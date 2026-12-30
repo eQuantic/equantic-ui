@@ -234,8 +234,8 @@ internal static class FactoryArguments
         }
         // One more, or 1 where the argument left out is a bound with nothing above it: an unbounded extent
         // (float.PositiveInfinity) or the end of a type's own range (int.MaxValue).
-        if (type == typeof(float)) { value = MathF.Abs((float)from!) < 1e6f ? (float)from + 1 : 1f; return true; }
-        if (type == typeof(double)) { value = Math.Abs((double)from!) < 1e6 ? (double)from + 1 : 1d; return true; }
+        if (type == typeof(float)) { value = from is float at && MathF.Abs(at) < 1e6f ? at + 1 : 1f; return true; }
+        if (type == typeof(double)) { value = from is double at && Math.Abs(at) < 1e6 ? at + 1 : 1d; return true; }
         if (type.IsPrimitive || type == typeof(decimal))
         {
             try
