@@ -125,11 +125,11 @@ public class ATypeTestAsksTheValueConformanceTests
             ("one held as a node", "return (Held.Node(true) is VisualNode) + \"|\" + (Held.Node(false) is VisualNode);"));
     }
 
-    /// <summary>A type nothing in the browser says a value is one of is refused with the line of the C#: a Guid is a string there,
-    /// every delegate a function, and it has no Uri. A tuple and a pair are asked what each of their items is (#3169).</summary>
+    /// <summary>A type nothing in the browser says a value is one of is refused with the line of the C#: every delegate is a function
+    /// there, and it has no Uri. A tuple and a pair are asked what each of their items is (#3169), and a Guid is in a box that says it is one
+    /// (#3382).</summary>
     [SkippableTheory]
     [InlineData("object o = \"x\"; return o is Uri;")]
-    [InlineData("object o = \"x\"; return o is Guid;")]
     [InlineData("object o = \"x\"; return (o as Action) == null;")]
     [InlineData("object o = \"x\"; return o switch { Delegate => 1, _ => 2 };")]
     [InlineData("object o = \"x\"; return o is Array;")]

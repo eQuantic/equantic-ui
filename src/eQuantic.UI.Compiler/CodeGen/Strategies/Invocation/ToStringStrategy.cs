@@ -192,6 +192,8 @@ public class ToStringStrategy : IConversionStrategy
         {
             var fmt = context.Converter.ConvertExpression(formatArg.Expression);
             context.UsedHelpers.Add(Eq.Import);
+            // A Guid is its text in the browser, so it goes in the box that writes the format's (#3339).
+            caller = JsExprWriter.Write(Boxing.Formattable(receiverType, JsExpr.Opaque(caller), context));
             // The alignment slot stays empty: this shape has none, and the invariant flag is what
             // makes the helper stop reading the culture the reader happens to be in. A number says
             // which it is (FormatKind): a double takes no `D`, a float writes its own digits, an
