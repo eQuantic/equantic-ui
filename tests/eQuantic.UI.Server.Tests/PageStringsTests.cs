@@ -12,7 +12,8 @@ namespace eQuantic.UI.Server.Tests;
 /// from a page. eqc writes, beside the catalogues, which strings each page and the layout read
 /// (<c>page-strings.json</c>); the server inlines a document's page and layout strings, and a client
 /// navigation's payload brings the next page's. A catalogue the build ships whole (the SDK's own) rides
-/// every page, and a page the index does not know gets the whole catalogue.
+/// every page, and a page the index does not know gets the whole catalogue. The index names a page by its
+/// module, which for a page inside a class, as these are, or in lower case is not the class's own name.
 /// </summary>
 public class PageStringsTests
 {
@@ -44,7 +45,7 @@ public class PageStringsTests
             {"SdkResources/Search":"Search…","Strings/Admin.Orders":"Orders to ship","Strings/Menu.Title":"Menu","Strings/Shop.Title":"Our cakes"}
             """);
         File.WriteAllText(Path.Combine(equantic, "page-strings.json"), """
-            {"whole":["SdkResources"],"pages":{"StringsShopPage":["Strings/Shop.Title"],"StringsLayout":["Strings/Menu.Title"]}}
+            {"whole":["SdkResources"],"pages":{"PageStringsTests$StringsShopPage":["Strings/Shop.Title"],"PageStringsTests$StringsLayout":["Strings/Menu.Title"]}}
             """);
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = webRoot });

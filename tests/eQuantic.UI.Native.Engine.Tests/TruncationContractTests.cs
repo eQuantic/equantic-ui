@@ -68,7 +68,7 @@ public class TruncationContractTests
         return all;
     }
 
-    private static ITextMeasurer Named(string name) =>
+    internal static ITextMeasurer Named(string name) =>
         Hosted.First(m => m.Name == name).Create();
 
     /// <summary>Every measurer this machine hosts — what the theories below are about.</summary>

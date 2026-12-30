@@ -39,6 +39,7 @@ public class SyntaxSurfaceCoverageTests
     private static readonly Dictionary<Type, Coverage> Classification = new()
     {
         // ---- Expressions: claimed by a registered strategy --------------------------------------
+        [typeof(AliasQualifiedNameSyntax)] = new ByStrategy(typeof(AliasQualifiedNameStrategy)),
         [typeof(AnonymousMethodExpressionSyntax)] = new ByStrategy(typeof(AnonymousMethodExpressionStrategy)),
         [typeof(AnonymousObjectCreationExpressionSyntax)] = new ByStrategy(typeof(AnonymousObjectCreationStrategy)),
         [typeof(ArrayCreationExpressionSyntax)] = new ByStrategy(typeof(ArrayCreationStrategy)),
@@ -99,7 +100,6 @@ public class SyntaxSurfaceCoverageTests
         [typeof(RefExpressionSyntax)] = new FailsWith("EQ1001"),            // `ref x` as a value
         [typeof(UnsafeExpressionSyntax)] = new FailsWith("EQ1001"),         // C# 15 unsafe(expr) — pointer territory
         [typeof(ImplicitStackAllocArrayCreationExpressionSyntax)] = new FailsWith("EQ1001"),
-        [typeof(AliasQualifiedNameSyntax)] = new FailsWith("EQ1001"),       // global::A.B as a receiver
         [typeof(PredefinedTypeSyntax)] = new FailsWith("EQ1001"),           // a bare `char`/`int` receiver a gate declined
 
         // ---- Name/type nodes only ever consumed in TYPE positions -------------------------------

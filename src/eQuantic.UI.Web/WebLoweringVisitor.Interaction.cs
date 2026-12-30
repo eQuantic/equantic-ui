@@ -608,6 +608,7 @@ internal sealed partial class WebLoweringVisitor
         Simulated simulated => CapsAt(simulated.Child),
         OpacityMask opacityMask => CapsAt(opacityMask.Child),
         InFlow inFlow => CapsAt(inFlow.Child),
+        Hero hero => CapsAt(hero.Child),
         InView inView => CapsAt(inView.Child),
         Measured measured => CapsAt(measured.Child),
         // A value that moves draws no box of its own: the cap is its child's, as the TypeScript `capsAt` walks it.
