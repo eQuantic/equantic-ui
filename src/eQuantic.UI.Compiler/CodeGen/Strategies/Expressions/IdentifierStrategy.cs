@@ -183,17 +183,15 @@ public class IdentifierStrategy : IExpressionIrStrategy
                         {
                             if (PlatformMemberRead.ReportIfUntranslated(symbol, identifier, context))
                                 return JsExpr.Literal("undefined");
+                            var self = (context.SemanticHelper.GetOperation(identifier) as IMethodReferenceOperation)?.Instance?.Type;
                             if (methodSymbol is { Name: "Equals", Parameters.Length: 1, ContainingType.SpecialType: SpecialType.System_Object }
                                 && !TwinMethodName.HoldsANameOfItsOwn(methodSymbol))
                             {
                                 context.UsedHelpers.Add(Eq.Import);
-                                return JsExpr.Call(JsExpr.Identifier(Eq.EqualsGroup), JsExpr.This, JsExpr.Identifier(Eq.SameItem));
+                                return DelegateIdentity.Over(self, methodSymbol, JsExpr.This, held =>
+                                    JsExpr.Call(JsExpr.Identifier(Eq.EqualsGroup), held, JsExpr.Identifier(Eq.SameItem)), context)!;
                             }
-                            context.UsedHelpers.Add(Eq.Import);
-                            return JsExpr.Call(JsExpr.Identifier(Eq.DelegateBound),
-                                context.SemanticHelper.GetOperation(identifier) is IMethodReferenceOperation { Instance: { } self }
-                                    ? ValueCopies.Captured(self.Type, JsExpr.This)
-                                    : JsExpr.This, member);
+                            return DelegateIdentity.Bound(self, ValueCopies.Captured(self, JsExpr.This), slot, context);
                         }
                     }
 

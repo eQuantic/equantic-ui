@@ -158,10 +158,16 @@ public sealed partial class PhotonHost
     /// <summary>A finger that travels past the slop is scrolling or dragging, and its hold asks for nothing.</summary>
     private void MoveContext(Point point)
     {
-        if (_press.ContextHold is not { } hold) return;
-        var dx = point.X - hold.At.X;
-        var dy = point.Y - hold.At.Y;
-        if (dx * dx + dy * dy > Touch.PressCancelSlop * Touch.PressCancelSlop) _press.ContextHold = null;
+        if (_press.ContextHold is { } hold && PastSlop(hold.At, point)) _press.ContextHold = null;
+    }
+
+    /// <summary>Whether a pointer that went down at <paramref name="from"/> has gone too far by <paramref name="to"/>, in any
+    /// direction, for its press to still be a tap or a hold.</summary>
+    private static bool PastSlop(Point from, Point to)
+    {
+        var dx = to.X - from.X;
+        var dy = to.Y - from.Y;
+        return dx * dx + dy * dy > Touch.PressCancelSlop * Touch.PressCancelSlop;
     }
 
     /// <summary>

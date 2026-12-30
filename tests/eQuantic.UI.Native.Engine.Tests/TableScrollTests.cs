@@ -311,6 +311,68 @@ public class TableScrollTests
         scroll.Offset.Down.Should().Be(30 * 28 - 588 - 100, "a drag that ended moves nothing more");
     }
 
+    // ---- where an ask sends it --------------------------------------------------------------------
+
+    [Fact]
+    public void AnAsk_SendsTheGridAsFarAsItReaches()
+    {
+        var scroll = Arranged(rows: 30);
+        scroll.Reach.Should().Be(new TableOffset(ExcelColumns * 96.0 - 888, 30 * 28 - 588));
+
+        scroll.GoTo(new TableOffset(300, 5000), animated: true);
+
+        scroll.Offset.Should().Be(new TableOffset(300, 30 * 28 - 588), "less motion was asked for, so it is there at once");
+    }
+
+    [Fact]
+    public void AnAsk_Glides_UnlessItSaysOtherwise()
+    {
+        var scroll = Arranged(reduceMotion: false);
+        scroll.GoTo(new TableOffset(0, 1000), animated: true);
+        scroll.Advance(0).Should().BeTrue();
+        scroll.Advance(100).Should().BeTrue();
+        scroll.Offset.Down.Should().BeInRange(1, 999);
+
+        scroll.GoTo(new TableOffset(0, 400), animated: false);
+
+        scroll.Offset.Down.Should().Be(400);
+        scroll.Advance(200).Should().BeFalse("the glide it interrupted has ended");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AWheelTakesTheGridFromAnAsk_WhereItStands(bool stepped)
+    {
+        var scroll = Arranged(reduceMotion: false);
+        scroll.GoTo(new TableOffset(0, 3000), animated: true);
+        scroll.Advance(0);
+        scroll.Advance(16);
+        var stood = scroll.Offset.Down;
+
+        scroll.Wheel(0, -40, stepped, KeyModifiers.None);
+        for (var at = 32; at < 2000; at += 16) scroll.Advance(at);
+
+        scroll.Offset.Down.Should().BeApproximately(stood - 40, 0.001);
+    }
+
+    [Theory]
+    [InlineData("End", ExcelRows * 28.0 - 588)]
+    [InlineData("Home", 0)]
+    public void AnEndKey_ReachesTheEnd_OnceAGlideHasBegun(string key, double down)
+    {
+        var scroll = Arranged(reduceMotion: false);
+        scroll.Wheel(0, 500, stepped: false, KeyModifiers.None);
+        scroll.Wheel(0, 300, stepped: true, KeyModifiers.None);
+        scroll.Advance(0);
+        scroll.Advance(16);
+
+        scroll.Key(key, KeyModifiers.None).Should().BeTrue();
+
+        scroll.Offset.Down.Should().Be(down);
+        scroll.Advance(32).Should().BeFalse();
+    }
+
     // ---- requests -------------------------------------------------------------------------------
 
     [Fact]

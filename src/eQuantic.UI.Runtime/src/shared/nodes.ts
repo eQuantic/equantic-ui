@@ -7,10 +7,14 @@ import type {
   PointerEvent,
   Rect,
   Size,
+  SurfaceRoom,
   TextEdit,
   TextEditingValue,
   TypeScaling,
 } from './value-types';
+import type { FlightPath } from './components/FlightPath';
+import type { HeroPlaceholder } from './components/HeroPlaceholder';
+import type { HeroShuttle } from './components/HeroShuttle';
 import type { PickedFile } from './picked-file';
 import type { Brush, Gradient, OpacityGradient } from './vocabulary';
 import type { Border } from './value-types';
@@ -260,6 +264,23 @@ export interface AnimatedBuilderValue {
   readonly arrivalValue: number;
   start(reduced: boolean, nowMs: number): ValueAnimation;
   update(animation: ValueAnimation, reduced: boolean, nowMs: number): void;
+}
+
+/** Wire shape of the C# `Hero` (#1561): a child that flies to the Hero of its tag on the next screen. */
+export interface HeroNode extends VisualNodeValue {
+  nodeKind: 'hero';
+  tag: string;
+  child: VisualNodeValue;
+  motion: MotionSpecValue | null;
+  path: FlightPath | null;
+  shuttle: ((shuttle: HeroShuttle) => VisualNodeValue) | null;
+  placeholder: ((placeholder: HeroPlaceholder) => VisualNodeValue) | null;
+}
+
+/** Wire shape of the C# `HeroPicture` (#1561): what a Hero looked like, as a flight hands it to an app's builder. */
+export interface HeroPictureNode extends VisualNodeValue {
+  nodeKind: 'heroPicture';
+  drawing: object;
 }
 
 /** Wire shape of the C# `LayoutBuilder` (#1555): a child built for the room its box has, which the
@@ -787,7 +808,7 @@ export interface InViewNode extends VisualNodeValue {
   nodeKind: 'inView';
   child: VisualNodeValue;
   onChanged?: (visible: boolean) => void;
-  /** How much has to show before it counts, 0–1. */
+  /** How much has to show before it counts, 0–1: of the child, or of what it can take of a surface it is larger than. */
   threshold?: number;
 }
 
@@ -1027,6 +1048,7 @@ export interface TableRectValue {
  */
 export interface TableScrollModelLike {
   readonly offset: { across: number; down: number };
+  readonly reach: { across: number; down: number };
   readonly viewport: { width: number; height: number };
   arrange(
     window: Size,
@@ -1043,6 +1065,7 @@ export interface TableScrollModelLike {
   thumbOf(axis: string): TableRectValue | null;
   apply(request: unknown, rows: TableSpansLike, columns: TableSpansLike, pinnedRows: number, pinnedColumns: number): boolean;
   reveal(area: Rect, across: boolean, down: boolean): boolean;
+  goTo(offset: { across: number; down: number }, animated: boolean): void;
   key(key: string, modifiers: number): boolean;
   autoScroll(pointer: Point | null): void;
 }
@@ -1102,6 +1125,9 @@ export interface SurfaceOffers {
    * what it draws and its carets. A note takes the pointer: over one, the model hears nothing, and a press on it is
    * its own. */
   notes?: readonly VisualNodeValue[] | null;
+  /** Told how much room there is for the options and the notes, once a pass is written and while something shows
+   * (C# `OnRoomChanged`). */
+  onRoomChanged?: ((room: SurfaceRoom) => void) | null;
 }
 
 export interface SheetSurfaceNode extends VisualNodeValue, SurfaceOffers {

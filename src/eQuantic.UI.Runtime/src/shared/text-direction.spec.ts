@@ -33,8 +33,11 @@ const lower = (node: unknown): HtmlNode => lowerVisualNode(node as VisualNodeVal
 const declarations = (node: HtmlNode): string[] =>
   effectiveStyle({ attributes: node.attributes })
     .split(';')
-    .map((part) => part.trim().replace(/\s*:\s*/, ': '))
-    .filter((part) => part.length > 0);
+    .filter((part) => part.trim().length > 0)
+    .map((part) => {
+      const colon = part.indexOf(':');
+      return `${part.slice(0, colon).trim()}: ${part.slice(colon + 1).trim()}`;
+    });
 
 let log: string[] = [];
 

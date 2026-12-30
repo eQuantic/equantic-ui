@@ -117,7 +117,7 @@ public static class TypeSymbolExtensions
     internal static string? RenamedTwin(this INamedTypeSymbol type) =>
         type is { TypeKind: TypeKind.Class or TypeKind.Struct }
         // The name first, which answers for nearly every top-level type without reading its symbol.
-        && (type.ContainingType is not null || eQuantic.UI.JsNames.Untaken(type.Name) != type.Name)
+        && (type.ContainingType is not null || eQuantic.UI.JsNames.OfType(type.Name) != type.Name)
         && (type.Locations.Any(location => location.IsInSource)
             || type.IsTranspiledRuntime())
             ? type.TwinTypeName()
@@ -212,6 +212,10 @@ public static class TypeSymbolExtensions
     /// (#528).</summary>
     public static bool IsNamed(this ITypeSymbol? type, string fullName) =>
         type.UnwrapNullable()?.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString() == fullName;
+
+    /// <summary>Whether <paramref name="type"/> is C# 13's lock, which guards nothing where there is one thread: an object with
+    /// nothing in it.</summary>
+    internal static bool IsLock(this ITypeSymbol? type) => type.IsNamed("System.Threading.Lock");
 
     /// <summary>A date the runtime's formatter writes: a DateTime, a DateOnly, a TimeOnly or a
     /// DateTimeOffset, transparently unwrapping <c>Nullable&lt;T&gt;</c>.</summary>

@@ -433,7 +433,7 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
         {
             var natural = content switch { "MWM" => 28.2f, "WW" => 20.2f, _ => throw new ArgumentException(content) };
             return new TextMeasurement(MathF.Min(natural, maxWidth), style.LineHeight, style.LineHeight,
-                [new MeasuredLine(MathF.Min(natural, maxWidth), natural > maxWidth)]);
+                [new MeasuredLine(MathF.Min(natural, maxWidth), natural > maxWidth, 0, content.Length)]);
         }
     }
 

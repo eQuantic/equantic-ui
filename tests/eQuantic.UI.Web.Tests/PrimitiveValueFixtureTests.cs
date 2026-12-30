@@ -174,6 +174,7 @@ public class PrimitiveValueFixtureTests
                 state = Role(Motion.State),
                 enter = Role(Motion.Enter),
                 exit = Role(Motion.Exit),
+                flight = Role(Motion.Flight),
             },
             windowSizeClasses = new
             {

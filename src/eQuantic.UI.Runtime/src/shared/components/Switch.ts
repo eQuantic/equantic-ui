@@ -24,7 +24,7 @@ export class Switch extends StatelessComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let layers = SelectionParts$layers(theme, this.style, (slot) => slot.switch);
-        let parts = SelectionParts$lay(layers, context.density === 'compact', (set) => set.rest, (set) => set.compact, $eq.delegates.bound(SwitchParts, SwitchParts.merge), this.on ? (set) => set.selected : null);
+        let parts = SelectionParts$lay(layers, context.density === 'compact', (set) => set.rest, (set) => set.compact, $eq.delegates.bound(SwitchParts, SwitchParts.merge), [this.on ? (set) => set.selected : null]);
         let track = (parts?.track ?? new PartStyle()).applyTo(new BoxStyle(), theme, 'primary', this.disabled);
         let handle = (parts?.handle ?? new PartStyle()).applyTo(new BoxStyle(), theme, 'primary', this.disabled);
         let width = track.width.value;

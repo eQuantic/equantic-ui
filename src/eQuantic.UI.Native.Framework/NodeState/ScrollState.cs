@@ -7,7 +7,7 @@ namespace eQuantic.UI.Native.Framework;
 /// a wheel or a fling sent it while it glides there. Moved through the host's
 /// <see cref="ScrollClock"/>; read by the layout and written by the paint walk, off the node the frame keeps.
 /// </summary>
-internal sealed class ScrollState : IDisposable
+internal class ScrollState : IDisposable
 {
     /// <summary>Where the view stands: the node's own <c>Offset</c> from the first frame that drew it
     /// (<see cref="Horizontal"/>), and then where the host scrolled it or the app asked it to go.</summary>
@@ -20,6 +20,9 @@ internal sealed class ScrollState : IDisposable
 
     /// <summary>Where the view glides to, or null when it does not.</summary>
     public float? Target;
+
+    /// <summary>Whether an ask sent it to <see cref="Target"/> (<see cref="ScrollClock.GlideTo"/>), and not the person.</summary>
+    public bool Sent;
 
     /// <summary>The version of the last <see cref="ScrollRequest"/> the view went to, or null
     /// while it has honoured none: the same request built again moves nothing.</summary>

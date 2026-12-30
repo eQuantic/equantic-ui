@@ -128,10 +128,8 @@ internal static class CodeCompletionView
     /// at <paramref name="word"/>'s left (where the word being completed starts, in the surface's
     /// coordinates) and its top is the bottom of the word's line, or its rows end at the top of the
     /// line when a page fits only there. When it fits neither side, it takes the roomier one and as
-    /// many rows as fit, never fewer than one. It never leaves the view on the left or on the right,
-    /// the view being from <paramref name="viewLeft"/> across <paramref name="viewWidth"/> (zero while
-    /// nothing has measured it). A line scrolled out of the view takes its list with it, below it as
-    /// ever.
+    /// many rows as fit, never fewer than one. The sides are the window's, and across it stands as every
+    /// note does (<see cref="CodeNoteBuilder.AcrossFrom"/>), in the <paramref name="room"/> its surface has.
     /// <para>
     /// On its side away from the line the list draws the selected entry's documentation,
     /// <paramref name="documentation"/> lines each <paramref name="documentationLine"/> tall. It takes
@@ -142,33 +140,26 @@ internal static class CodeCompletionView
     /// </para>
     /// </summary>
     internal static (float X, float Y, int Rows, bool Above, int DocumentationLines) Place(
-        CodeBlock.CodeMetrics metrics, Rect word, float viewTop, float viewBottom, float viewLeft,
-        float viewWidth, int wanted, float width, int documentation, float documentationLine)
+        CodeBlock.CodeMetrics metrics, Rect word, SurfaceRoom room, int wanted, float width, int documentation,
+        float documentationLine)
     {
-        var below = viewBottom - (word.Y + word.Height);
-        var above = word.Y - viewTop;
-        var shown = word.Y + word.Height > viewTop && word.Y < viewBottom;
+        var below = room.Window.Bottom - (word.Y + word.Height);
+        var above = word.Y - room.Window.Top;
         var rows = wanted;
         var up = false;
-        if (shown && HeightOf(metrics, wanted) > below)
+        if (HeightOf(metrics, wanted) > below)
         {
             if (HeightOf(metrics, wanted) <= above) up = true;
             else
             {
                 up = above > below;
-                var room = (up ? above : below) - HeightOf(metrics, 0);
-                rows = Math.Max(1, Math.Min(wanted, (int)MathF.Floor(room / metrics.LineHeight)));
+                var tall = (up ? above : below) - HeightOf(metrics, 0);
+                rows = Math.Max(1, Math.Min(wanted, (int)MathF.Floor(tall / metrics.LineHeight)));
             }
         }
-        var lines = documentation;
-        if (shown)
-        {
-            var spare = (up ? above : below) - HeightOf(metrics, rows) - DocumentationChrome;
-            lines = Math.Max(0, Math.Min(lines, (int)MathF.Floor(spare / documentationLine)));
-        }
-        var x = word.X - LabelInset(metrics);
-        if (viewWidth > 0) x = MathF.Min(x, viewLeft + viewWidth - width);
-        x = MathF.Max(x, viewLeft);
+        var spare = (up ? above : below) - HeightOf(metrics, rows) - DocumentationChrome;
+        var lines = Math.Max(0, Math.Min(documentation, (int)MathF.Floor(spare / documentationLine)));
+        var x = CodeNoteBuilder.AcrossFrom(word.X - LabelInset(metrics), width, room);
         var y = up
             ? word.Y - HeightOf(metrics, rows) - DocumentationHeightOf(documentationLine, lines)
             : word.Y + word.Height;
