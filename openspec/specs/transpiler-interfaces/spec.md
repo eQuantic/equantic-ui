@@ -355,7 +355,7 @@ included.
 
 - **WHEN** `interface IResult { bool Ok { get; } }` stands beside `interface IResult<T> : IResult { static string Of(T v)
   => "one" + v; }`, in one file or in two, a class has `where T : IResult`, and a page calls `IResult<int>.Of(1)`
-- **THEN** the build succeeds with no EQ1005 and no EQ1006, and the call is made on the module `IResult$1`
+- **THEN** the build succeeds with no EQ1005, and the call is made on the module `IResult$1`
 
 #### Scenario: A static each type has of its own
 
@@ -385,7 +385,7 @@ included.
 
 - **WHEN** one file declares `partial interface ICfg { static int X; }` and another `partial interface ICfg { static
   ICfg() { X = 5; } }`
-- **THEN** the build says with EQ1006 that `ICfg` is divided, as it does of a class's halves
+- **THEN** `ICfg.X` is 5, as in .NET
 
 #### Scenario: An operator of a generic interface
 

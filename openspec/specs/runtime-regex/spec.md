@@ -99,8 +99,8 @@ construct when it is built, on the web: `RightToLeft`, `\G`, a conditional, a ba
 name, a group name or number two groups share, a backreference under `IgnoreCase` or to a group that may not have
 matched, a backreference a loop reads before its group closes, a capture a loop may leave unset, and a loop whose
 body may match nothing. Under `NonBacktracking`, a lookaround, an atomic group and a backreference SHALL throw the
-`NotSupportedException` .NET throws, with its message. The build SHALL refuse `Captures`, the span members and
-`[GeneratedRegex]` with a diagnostic.
+`NotSupportedException` .NET throws, with its message. The build SHALL refuse `Captures`, the span members and,
+in client code, a member marked `[GeneratedRegex]` with a diagnostic.
 
 #### Scenario: A pattern .NET cannot parse
 

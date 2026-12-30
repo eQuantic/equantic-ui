@@ -171,8 +171,7 @@ A type of a referenced project that is not reached SHALL NOT collide with anythi
 - **WHEN** the app and the referenced project each declare `internal static class Guard` in the same
   namespace, a page calls the app's, and the page calls a type of the referenced project that calls
   its own
-- **THEN** the build fails with EQ1005 at the referenced project's file, and reports no type as
-  declared twice (EQ1006)
+- **THEN** the build fails with EQ1005 at the referenced project's file
 
 #### Scenario: One file of the library declares two types of one name, and a page reaches one
 

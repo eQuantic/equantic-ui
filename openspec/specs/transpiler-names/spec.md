@@ -469,8 +469,8 @@ eqc SHALL refuse with EQ1005, before any module of it is written, a module that 
 struct of the source whose twin it writes and a type the runtime carries under one twin name, naming
 both types, at the module's declaration. What only server code names (a `[ServerOnly]` member, a Server
 Action's body), `nameof`, an attribute and a constant written as its value SHALL NOT count. Two
-declarations of one name in one file SHALL be refused with EQ1005, naming both full names, when their
-namespaces differ, and with EQ2009 when they are the halves of one type. A name a module takes from one
+types of one name in one file SHALL be refused with EQ1005, naming both full names, when their
+namespaces differ. A name a module takes from one
 place only SHALL be imported from there.
 
 #### Scenario: The app's record beside the vocabulary's node
