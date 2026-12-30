@@ -23,13 +23,13 @@ internal readonly record struct PatternPlacement(RRect Border, RRect Padding, RR
     /// <summary>The areas of a box at <paramref name="bounds"/>, as the layout insets its child
     /// (<c>MeasureVisitor.InsetsOf</c>): the border's room, then the padding. A border drawn over the box, or centred on
     /// its edge or outside it, is CSS's outline and leaves the padding box the box itself, its room inside the padding.</summary>
-    public static PatternPlacement Of(Rect bounds, CornerRadii radius, Border border, EdgeInsets padding)
+    public static PatternPlacement Of(Rect bounds, CornerRadii radius, Border border, ResolvedInsets padding)
     {
         var room = border.Room;
         var laid = border.Overlay || border.Align != BorderAlign.Inside ? default : room;
         var whole = new RRect(bounds, radius);
         var inside = Inset(whole, laid);
-        var content = new EdgeInsets(padding.Start + room.Start - laid.Start, padding.Top + room.Top - laid.Top,
+        var content = new ResolvedInsets(padding.Start + room.Start - laid.Start, padding.Top + room.Top - laid.Top,
             padding.End + room.End - laid.End, padding.Bottom + room.Bottom - laid.Bottom);
         return new PatternPlacement(whole, inside, Inset(inside, content));
     }
@@ -52,7 +52,7 @@ internal readonly record struct PatternPlacement(RRect Border, RRect Padding, RR
         pattern.Attachment == TileAttachment.Window && window is { } against ? against : this[pattern.Area].Rect;
 
     /// <summary><paramref name="area"/> less <paramref name="insets"/>, its corners less the larger inset beside each.</summary>
-    private static RRect Inset(RRect area, EdgeInsets insets)
+    private static RRect Inset(RRect area, ResolvedInsets insets)
     {
         var rect = area.Rect;
         var inner = new Rect(rect.X + insets.Start, rect.Y + insets.Top,

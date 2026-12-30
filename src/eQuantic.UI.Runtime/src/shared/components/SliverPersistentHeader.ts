@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, Column, Pinned, SizeValue, Spacer, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, Column, Pinned, SizeValue, Space, Spacer, VisualNode } from "../runtime-exports";
 import { SliverConstraints } from "./SliverConstraints";
 import { SliverContext } from "./SliverContext";
 import { SliverGeometry } from "./SliverGeometry";
@@ -47,7 +47,7 @@ export class SliverPersistentHeader extends Sliver {
     }
 
     static gap(maxExtent: number) {
-        return maxExtent > 0 ? Spacer.fixed(maxExtent) : new Column();
+        return maxExtent > 0 ? Spacer.fixed(Space.fromFloat(maxExtent)) : new Column();
     }
 
     static hold(held: VisualNode, maxExtent: number, minExtent: number, pinned: boolean, constraints: SliverConstraints) {

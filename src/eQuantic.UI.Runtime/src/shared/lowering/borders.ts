@@ -3,9 +3,11 @@
  * the same words, since the class a declaration hashes to is how hydration recognises the server's markup.
  */
 import { exception } from '../../utils/exceptions';
+import { paddingDeclarations } from '../css-distances';
 import { pair, px, tokenValue } from '../css-values';
 import { invalidArgument } from '../../utils/guards';
-import { Border, BorderSide, EdgeInsets } from '../value-types';
+import { sectionInEffect, spaceScaleOf } from '../photon-context';
+import { Border, BorderSide, ResolvedInsets, Space } from '../value-types';
 import type { BoxStyleValue, EdgeInsetsValue } from '../nodes';
 import type { BorderLineValue } from '../enums.generated';
 import type { ShadowLayer } from './styles';
@@ -15,19 +17,19 @@ const f = Math.fround;
 /** C# `default(Border)`: a box with none. */
 export const NO_BORDER = new Border();
 
-/** `own` and the room a border keeps, less what CSS's border takes of it, side by side. */
-function held(own: EdgeInsetsValue, room: EdgeInsetsValue, widths: EdgeInsetsValue): EdgeInsets {
-  return new EdgeInsets(
-    f(f(own.start + room.start) - widths.start),
-    f(f(own.top + room.top) - widths.top),
-    f(f(own.end + room.end) - widths.end),
-    f(f(own.bottom + room.bottom) - widths.bottom),
-  );
+const NO_INSETS = new ResolvedInsets();
+
+/** A padding in dp on the scale of the section it is drawn in, which only a step asks for. */
+function measured(padding: EdgeInsetsValue | null | undefined): ResolvedInsets {
+  if (!padding) return NO_INSETS;
+  const dp = (distance: EdgeInsetsValue['start']): number => {
+    const space = Space.from(distance);
+    return space.isLiteral ? space.value : spaceScaleOf(sectionInEffect().theme).resolve(space);
+  };
+  return new ResolvedInsets(dp(padding.start), dp(padding.top), dp(padding.end), dp(padding.bottom));
 }
 
-const NO_INSETS = new EdgeInsets();
-
-const sameInsets = (a: EdgeInsetsValue, b: EdgeInsetsValue): boolean =>
+const sameInsets = (a: ResolvedInsets, b: ResolvedInsets): boolean =>
   a.start === b.start && a.top === b.top && a.end === b.end && a.bottom === b.bottom;
 
 /** The CSS word of a line. */
@@ -68,7 +70,7 @@ export function requireCollapsedShape(border: Border, collapsed: Border): void {
 }
 
 /** Whether `excess` on the four sides of `state` is one spread shadow: the same on each, in one colour. */
-function isSpread(excess: EdgeInsetsValue, state: Border): boolean {
+function isSpread(excess: ResolvedInsets, state: Border): boolean {
   return excess.top === excess.bottom && excess.top === excess.start && excess.top === excess.end
     && state.top.color.equals(state.bottom.color) && state.top.color.equals(state.start.color)
     && state.top.color.equals(state.end.color);
@@ -81,7 +83,7 @@ export function statesABorder(style: BoxStyleValue): boolean {
 }
 
 /** The width declarations of the four sides alone (C# `CssBorder.Wide`), one value where they agree and `collapse` asks for it. */
-const wide = (widths: EdgeInsetsValue, collapse: boolean): Record<string, string> =>
+const wide = (widths: ResolvedInsets, collapse: boolean): Record<string, string> =>
   bySide('width', px(widths.start), px(widths.top), px(widths.end), px(widths.bottom), collapse);
 
 /** A border as CSS draws it: CSS's own `border` inside the box, an `outline` where it takes no room. */
@@ -93,14 +95,20 @@ export class CssBorder {
   }
 
   /** The widths CSS's border takes: each side's where it is one, none where it is an outline. */
-  get widths(): EdgeInsets {
+  get widths(): ResolvedInsets {
     const b = this.border;
-    return this.isOutline ? NO_INSETS : new EdgeInsets(b.start.width, b.top.width, b.end.width, b.bottom.width);
+    return this.isOutline ? NO_INSETS : new ResolvedInsets(b.start.width, b.top.width, b.end.width, b.bottom.width);
   }
 
-  /** The padding a box of `own` padding writes. */
-  padding(own: EdgeInsetsValue): EdgeInsets {
-    return held(own, this.border.room, this.widths);
+  /** The room the border keeps that CSS's border does not take, which the box's padding is written with (C# `Kept`). */
+  get kept(): ResolvedInsets {
+    return this.keptBeside(this.widths);
+  }
+
+  /** The room the border keeps, less `widths` that CSS's border takes of it (C# `KeptBeside`). */
+  keptBeside(widths: ResolvedInsets): ResolvedInsets {
+    const room = this.border.room;
+    return new ResolvedInsets(room.start - widths.start, room.top - widths.top, room.end - widths.end, room.bottom - widths.bottom);
   }
 
   /** The declarations that draw it, none where it draws nothing. */
@@ -141,7 +149,9 @@ export class CssBorder {
 /** What a box's states write when their diffs state a border, over the one it has at rest (C# `StateBorders`). */
 export class StateBorders {
   private readonly resting: CssBorder;
-  private readonly own: EdgeInsetsValue;
+  private readonly padding: EdgeInsetsValue | null | undefined;
+  /** The padding in dp: whether a state's side fits in it is a matter of numbers, and what is written keeps its steps. */
+  private readonly own: ResolvedInsets;
   /** Whether CSS draws a border at rest or in a state, which a state that draws none takes away. */
   private readonly bordered: boolean;
   /** Whether a state changes the widths CSS's border takes, and with them the padding, so every state that states a border writes both. */
@@ -156,7 +166,8 @@ export class StateBorders {
 
   constructor(style: BoxStyleValue) {
     this.resting = new CssBorder(style.border ?? NO_BORDER);
-    this.own = style.padding ?? NO_INSETS;
+    this.padding = style.padding;
+    this.own = measured(style.padding);
     let moves = false;
     let insets = false;
     let outlined = this.resting.isOutline;
@@ -166,8 +177,9 @@ export class StateBorders {
       const border = diff?.border;
       if (border == null) continue;
       outlined ||= new CssBorder(border).isOutline;
-      moves ||= !sameInsets(this.paddingUnder(border), this.resting.padding(this.own));
-      bordered ||= !sameInsets(this.widthsUnder(border), NO_INSETS);
+      const widths = this.widthsUnder(border);
+      moves ||= !sameInsets(widths, this.resting.widths);
+      bordered ||= !sameInsets(widths, NO_INSETS);
       const excess = this.excessOf(border);
       if (sameInsets(excess, NO_INSETS)) continue;
       insets = true;
@@ -181,13 +193,13 @@ export class StateBorders {
   }
 
   /** The widths CSS's border takes under `state`: the state's where the padding and the room hold them. */
-  widthsUnder(state: Border): EdgeInsetsValue {
+  widthsUnder(state: Border): ResolvedInsets {
     const resting = this.resting.widths;
     if (state.isNone || new CssBorder(state).isOutline) return resting;
     const room = this.resting.border.room;
     const fits = (width: number, own: number, kept: number, otherwise: number) =>
       width <= f(own + kept) ? width : otherwise;
-    return new EdgeInsets(
+    return new ResolvedInsets(
       fits(state.start.width, this.own.start, room.start, resting.start),
       fits(state.top.width, this.own.top, room.top, resting.top),
       fits(state.end.width, this.own.end, room.end, resting.end),
@@ -217,14 +229,7 @@ export class StateBorders {
     }
     if (this.hasOutline && !css.isOutline) entries['outline'] = 'none';
     if (!this.holdsPadding) return entries;
-    const padding = this.paddingUnder(state);
-    if (padding.start === padding.end) {
-      entries['padding'] = `${px(padding.top)} ${px(padding.end)} ${px(padding.bottom)} ${px(padding.start)}`;
-    } else {
-      entries['padding-block'] = pair(px(padding.top), px(padding.bottom));
-      entries['padding-inline'] = pair(px(padding.start), px(padding.end));
-    }
-    return entries;
+    return Object.assign(entries, paddingDeclarations(this.padding, this.resting.keptBeside(this.widthsUnder(state))));
   }
 
   /**
@@ -261,14 +266,10 @@ export class StateBorders {
     return layers;
   }
 
-  private paddingUnder(state: Border): EdgeInsets {
-    return held(this.own, this.resting.border.room, this.widthsUnder(state));
-  }
-
-  private excessOf(state: Border): EdgeInsetsValue {
+  private excessOf(state: Border): ResolvedInsets {
     if (state.isNone || new CssBorder(state).isOutline) return NO_INSETS;
     const widths = this.widthsUnder(state);
-    return new EdgeInsets(
+    return new ResolvedInsets(
       f(state.start.width - widths.start),
       f(state.top.width - widths.top),
       f(state.end.width - widths.end),

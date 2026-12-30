@@ -213,7 +213,7 @@ internal sealed class CollapsedLook
         var collapsed = ShadowLayer.Of(_theme, elevation, _collapsed.Shadows ?? _resting.Shadows);
         if (resting.Count == 0 && collapsed.Count == 0) return null;
 
-        var slots = ShadowSlots.Of(_theme, _resting);
+        var slots = ShadowSlots.Of(_theme, _section.Spacing, _resting);
         var parts = new List<string> { slots.HasInner ? TokenCss.WideRingSlot : TokenCss.RingSlot };
         foreach (var inner in (ReadOnlySpan<bool>)[false, true])
         {

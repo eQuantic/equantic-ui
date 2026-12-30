@@ -392,12 +392,35 @@ public sealed class LayoutNode
     public float ScrollOffset { get; internal set; }
 
     /// <summary>
+    /// What a <see cref="Box"/>, a flex line or a <see cref="Grid"/> keeps between its edge and what it lays out, its border
+    /// left out, in dp on the spacing scale in effect where the node stood when it was measured (#2448): the nearest
+    /// <see cref="Theme"/>'s, whose node the paint walk is past. Zero for every other node. What draws after the measure
+    /// reads this and never the node's own <see cref="EdgeInsets"/>, whose sides may be steps.
+    /// </summary>
+    public ResolvedInsets Padding { get; internal set; }
+
+    /// <summary>
+    /// The one distance a node states for what comes after its measure, in dp on the scale in effect where it stood:
+    /// a <see cref="Pinned"/>'s <see cref="Pinned.Offset"/>, an <see cref="Anchored"/>'s <see cref="Anchored.Gap"/> and a
+    /// <see cref="Sortable"/>'s <see cref="Sortable.Indent"/>. Zero for every other node. Read as <see cref="Padding"/> is.
+    /// </summary>
+    public float Distance
+    {
+        get => _few?.Distance ?? 0f;
+        internal set { if (_few is not null || value != 0f) Few.Distance = value; }
+    }
+
+    /// <summary>
     /// How far the <see cref="Pinned"/> header this node is has collapsed, <c>clamp((Offset - top) / CollapseExtent, 0, 1)</c>
     /// with <c>top</c> where the pin drew it, or null for a node that is no header, a header that collapses nothing and a
     /// floating one. Stamped after the scroll view's measure, which is where a header's place is decided; the emit pass hands
     /// it to the boxes in the header, whose <see cref="BoxStyle.Collapsed"/> look blends in by it (#1558).
     /// </summary>
-    public float? CollapseFraction { get; internal set; }
+    public float? CollapseFraction
+    {
+        get => _few?.CollapseFraction;
+        internal set { if (_few is not null || value is not null) Few.CollapseFraction = value; }
+    }
 
     /// <summary>
     /// The position this node was laid out for, or null for a node the layout makes itself (the item
@@ -413,19 +436,21 @@ public sealed class LayoutNode
     /// <summary>The size a state gives this box (#2569), or null where no state changes it: the layout measured the node at
     /// its resting size, which is what took its place among the others, and its rectangle becomes this one about the
     /// resting rectangle's centre once every ancestor is placed.</summary>
-    internal Size? Drawn { get; set; }
+    internal Size? Drawn
+    {
+        get => _few?.Drawn;
+        set { if (_few is not null || value is not null) Few.Drawn = value; }
+    }
 
     /// <summary>The rectangle layout gave this node, which is what it takes among the others: its <see cref="Bounds"/>, but
     /// for a box a state resizes, whose bounds are the ones it is drawn in.</summary>
-    internal Rect Resting => _resting ?? Bounds;
-
-    private Rect? _resting;
+    internal Rect Resting => _few?.Resting ?? Bounds;
 
     /// <summary>Draws the box in a rectangle of <paramref name="size"/> about the centre of the one layout gave it.</summary>
     internal void DrawAt(Size size)
     {
         var resting = Bounds;
-        _resting = resting;
+        Few.Resting = resting;
         Bounds = new Rect(resting.X + (resting.Width - size.Width) / 2, resting.Y + (resting.Height - size.Height) / 2,
             size.Width, size.Height);
     }
@@ -442,12 +467,32 @@ public sealed class LayoutNode
         Presence = 1f;
         DragOffset = 0f;
         ScrollRange = 0f;
+        Padding = default;
         ScrollOffset = 0f;
-        CollapseFraction = null;
         _kept = null;
         Element = null;
-        Drawn = null;
-        _resting = null;
+        _few?.Clear();
+    }
+
+    private OfAFew Few => _few ??= new OfAFew();
+
+    private OfAFew? _few;
+
+    /// <summary>
+    /// What a handful of the nodes of a tree carry, a pinned header, an anchored panel, a sortable list, a box a state
+    /// resizes, held apart so every other node pays one reference for all of it. A frame whose tree somebody keeps makes
+    /// every node again, so a member of <see cref="LayoutNode"/> is paid once for each node of each frame
+    /// (<c>PerfHarnessTests</c>): the size and the rectangle of a resized box alone were 32 bytes of it. A node goes back to the
+    /// pool with its own, emptied.
+    /// </summary>
+    private sealed class OfAFew
+    {
+        public float Distance;
+        public float? CollapseFraction;
+        public Size? Drawn;
+        public Rect? Resting;
+
+        public void Clear() => (Distance, CollapseFraction, Drawn, Resting) = (0f, null, null, null);
     }
 }
 
@@ -556,8 +601,8 @@ public static class LayoutEngine
     /// </summary>
     private static void Absolutize(LayoutNode node, float originX, float originY, float windowWidth)
     {
-        node.Bounds = node.Source is Pinned { Float: true } floating && node.Children.Count == 1
-            ? new Rect(0, floating.Offset, windowWidth, node.Children[0].Bounds.Height)
+        node.Bounds = node.Source is Pinned { Float: true } && node.Children.Count == 1
+            ? new Rect(0, node.Distance, windowWidth, node.Children[0].Bounds.Height)
             : node.Bounds with { X = node.Bounds.X + originX, Y = node.Bounds.Y + originY };
         // A state's size (#2569): the rectangle of that size about the centre of the one layout gave the box, which its
         // parent and its siblings were measured around. Its content was measured in it, and stands from its corner.

@@ -100,7 +100,7 @@ public sealed record BoxConstraints
     /// The room left inside <paramref name="insets"/>: each bound less the insets on its axis, never
     /// below zero, and a maximum never below its minimum.
     /// </summary>
-    public BoxConstraints Deflate(EdgeInsets insets)
+    public BoxConstraints Deflate(ResolvedInsets insets)
     {
         var minWidth = MathF.Max(0, MinWidth - insets.Horizontal);
         var minHeight = MathF.Max(0, MinHeight - insets.Vertical);
