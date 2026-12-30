@@ -87,6 +87,16 @@ public sealed class CodeCompletion
     /// <summary>Whether a list is showing: a word is being completed and something matches it.</summary>
     public bool IsOpen => _active && _items.Count > 0;
 
+    /// <summary>
+    /// Whether the view draws the list, which the view says as it places it: not while the line it belongs to is out of
+    /// sight, nor where it has no room (#1024). A list nobody sees takes no key: the arrows, Enter, Tab and Escape are the
+    /// code's. True for a list that just opened, and where no view draws anything.
+    /// </summary>
+    public bool IsDrawn { get; set; } = true;
+
+    /// <summary>Whether the list is there to take a key: open, and drawn.</summary>
+    internal bool TakesKeys => IsOpen && IsDrawn;
+
     /// <summary>Whether a word is being completed and a provider asked for it has not answered yet.</summary>
     public bool IsLoading => _active && _requests.Any(request => !request.Answered);
 
@@ -660,7 +670,7 @@ public sealed class CodeCompletion
     /// </summary>
     internal bool AcceptsOn(char typed)
     {
-        if (!IsOpen || _selected < 0) return false;
+        if (!TakesKeys || _selected < 0) return false;
         var offer = _shown[_selected];
         if (offer.Item.CommitCharacters is not { } characters || !characters.Contains(typed)) return false;
         if (IsAskedFor(offer.Item)) return true;
@@ -690,6 +700,7 @@ public sealed class CodeCompletion
         _list = null;
         var was = _active;
         _active = false;
+        IsDrawn = true;
         _choosing = false;
         _accepted = null;
         _edits.Clear();

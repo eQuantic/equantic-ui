@@ -939,7 +939,19 @@ public sealed class DisplayListBuilder
         _current = transform * _current;
     }
 
-    /// <summary>Ends the last <see cref="PushTransform"/> or <see cref="PushPaintTransform"/>.</summary>
+    /// <summary>
+    /// Goes back to <paramref name="place"/>, recorded earlier in the frame, whatever is pushed now: what a subtree
+    /// kept for the end of the frame is drawn where the walk found it, on the very pixels, and not at a transform
+    /// recomposed from its parts. It goes after what is recorded so far, and answers to the clip pushed now and not to
+    /// the place's: <see cref="DrawAgain"/> is what goes back to both.
+    /// </summary>
+    public void PushPlace(in DrawingPlace place)
+    {
+        _stack.Push((_current, _placed));
+        (_current, _placed) = (place.Transform, place.Placed);
+    }
+
+    /// <summary>Ends the last <see cref="PushTransform"/>, <see cref="PushPaintTransform"/> or <see cref="PushPlace"/>.</summary>
     public void Pop() => (_current, _placed) = _stack.Pop();
 
     /// <summary>The clip around each open layer, which is the clip again when the layer ends.</summary>
@@ -949,7 +961,7 @@ public sealed class DisplayListBuilder
     public int CommandCount => _commands.Count;
 
     /// <summary>Where the next command goes: after which commands, under which transform and inside which clip.
-    /// <see cref="DrawAgain"/> comes back to it.</summary>
+    /// <see cref="DrawAgain"/> comes back to it, and <see cref="PushPlace"/> to its transform alone.</summary>
     public DrawingPlace Place => new(_commands.Count, _current, _placed, _clip);
 
     /// <summary>

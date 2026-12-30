@@ -578,7 +578,7 @@ public static class UI
     public static CodeSurface CodeSurface(VisualNode child, ICodeSurfaceModel model,
         Action? onChanged = null, string? label = null, string? description = null,
         bool invalid = false, VisualNode? options = null, Point optionsOrigin = default, int highlightedOption = -1,
-        IReadOnlyList<Positioned>? notes = null, string? key = null) =>
+        IReadOnlyList<Positioned>? notes = null, Action<SurfaceRoom>? onRoomChanged = null, string? key = null) =>
         new CodeSurface(child, model)
         {
             OnChanged = onChanged,
@@ -588,7 +588,7 @@ public static class UI
             Options = options,
             OptionsOrigin = optionsOrigin,
             HighlightedOption = highlightedOption,
-            Notes = notes ?? [], Key = key,
+            Notes = notes ?? [], OnRoomChanged = onRoomChanged, Key = key,
         };
 
     /// <summary>
@@ -603,7 +603,8 @@ public static class UI
     /// </summary>
     public static SheetSurface SheetSurface(VisualNode child, ISheetSurfaceModel model,
         Action? onChanged = null, string? label = null, VisualNode? options = null, Point optionsOrigin = default,
-        int highlightedOption = -1, IReadOnlyList<Positioned>? notes = null, string? key = null) =>
+        int highlightedOption = -1, IReadOnlyList<Positioned>? notes = null,
+        Action<SurfaceRoom>? onRoomChanged = null, string? key = null) =>
         new SheetSurface(child, model)
         {
             OnChanged = onChanged,
@@ -611,7 +612,7 @@ public static class UI
             Options = options,
             OptionsOrigin = optionsOrigin,
             HighlightedOption = highlightedOption,
-            Notes = notes ?? [], Key = key,
+            Notes = notes ?? [], OnRoomChanged = onRoomChanged, Key = key,
         };
 
     /// <summary>

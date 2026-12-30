@@ -303,6 +303,41 @@ describe('TableViewport on the web', () => {
     view.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   });
 
+  // A box around the table draws it at half its size: a pixel of the finger's is two of the grid's.
+  const drawnAtHalf = (view: HTMLElement) => {
+    const { clientWidth: width, clientHeight: height } = view;
+    Object.defineProperty(view, 'offsetWidth', { value: width, configurable: true });
+    view.getBoundingClientRect = () => new DOMRect(0, 0, width / 2, height / 2);
+  };
+
+  it('follows the finger in a table drawn at another size, and passes on what it could not take as the page has it', () => {
+    const page = pageAround(500);
+    const { scroll, view } = build({ rows: 20, height: 300, parent: page });
+    const end = toItsEnd(view, scroll, 56);
+    drawnAtHalf(view);
+
+    pointer(view, 'pointerdown', 150, 140);
+    pointer(view, 'pointermove', 150, 120);
+    expect(scroll.offset.down).toBe(end - 16);
+    pointer(view, 'pointermove', 150, 80);
+    pointer(view, 'pointerup', 150, 80);
+
+    expect(scroll.offset.down).toBe(end);
+    expect(page.scrollTop, 'the 60 the finger moved, less the 28 the grid took of them on screen').toBe(532);
+    view.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+
+  it('drags the thumb where it is drawn, in a table drawn at another size', () => {
+    const { scroll, view } = build({ rows: 100 });
+    const thumb = scroll.thumbOf('vertical')!;
+    drawnAtHalf(view);
+    const [x, y] = [(thumb.x + 4) / 2, (thumb.y + 4) / 2];
+    pointer(view, 'pointerdown', x, y, 'mouse');
+    pointer(view, 'pointermove', x, y + 10, 'mouse');
+    expect(scroll.thumbOf('vertical')!.y - thumb.y).toBeCloseTo(20, 0);
+    pointer(view, 'pointerup', x, y + 10, 'mouse');
+  });
+
   it('leaves a drag surface inside a cell its gesture', () => {
     const { scroll, view } = build();
     const grip = document.createElement('div');
@@ -527,6 +562,17 @@ describe('TableViewport on the web', () => {
     body.scrollTop = 40;
     body.dispatchEvent(new Event('scroll'));
     expect(body.scrollTop).toBe(0);
+  });
+
+  it('brings a focused control in by the size the table is laid out at, whatever it is drawn at', () => {
+    const { scroll, view } = build();
+    const target = view.children[0].querySelector('span') as HTMLElement;
+    drawnAtHalf(view);
+    target.getBoundingClientRect = () => new DOMRect(100, 350, 48, 14);
+
+    target.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+    expect([scroll.offset.across, scroll.offset.down]).toEqual([0, 140]);
   });
 
   it('is a stop of the Tab order, and the keys it takes scroll it', () => {

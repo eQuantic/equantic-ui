@@ -446,6 +446,25 @@ describe('the extent across the axis the view hands its slivers, transpiled (#20
     expect(probe.handed[0]).toBe(630);
   });
 
+  it('hands the height a view states before the viewport is reported, and the guess when it states none', async () => {
+    const heights: number[][] = [[], [], []];
+    const along = (handed: number[]) =>
+      new (class extends Across {
+        layout(constraints: SliverConstraints) {
+          handed.push(constraints.viewportExtent);
+          return super.layout(constraints);
+        }
+      })();
+
+    await mount(() => new CustomScrollView([along(heights[0])], { height: SizeValue.fixed(1400) }));
+    await mount(() => new CustomScrollView([along(heights[1])], { height: SizeValue.fixed(300) }));
+    await mount(() => new CustomScrollView([along(heights[2])], { height: SizeValue.fill }));
+
+    expect(heights.map((handed) => handed[0])).toEqual([1400, 300, 800]);
+    // The report is what every later build reads, whatever the view stated.
+    expect(heights.map((handed) => handed[handed.length - 1])).toEqual([400, 400, 400]);
+  });
+
   it('builds again when the viewport only widens, and hands every sliver the new width', async () => {
     const alone = new Across();
     const grouped = new Across();

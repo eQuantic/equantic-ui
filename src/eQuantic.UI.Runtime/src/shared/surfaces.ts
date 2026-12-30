@@ -1,6 +1,6 @@
 /**
  * The surfaces: the node kinds only some pages draw whose drawing is finished against the document, once it is written
- * (a table's window, the picture of a canvas that fills, a builder's room). Each has an after-write half that its node's
+ * (a table's window, the picture of a canvas that fills, a builder's room, what an editor offers past its edge). Each has an after-write half that its node's
  * own module brings, so what runs it cannot import it: a page with no table downloaded the table's whole viewport because
  * the end of a pass named the module (#2341). The half registers itself here when it loads, and whoever writes a tree or
  * takes one away asks this module, which asks the ones the page loaded.
@@ -12,8 +12,18 @@
  * Every surface, in the order a write settles them. A measured box is read once the scroll views have their offsets, and
  * before what is sized from it. A table fits itself to the scroller around it, which has its offset by
  * then, and a custom layout places boxes a table or a canvas inside it was measured in, whose observers draw them again.
+ * An editor's room comes last: it is read where all of them left the editor.
  */
-const SURFACES = ['camera', 'frame', 'measured', 'table', 'canvas', 'layoutBuilder', 'customLayout'] as const;
+const SURFACES = [
+  'camera',
+  'frame',
+  'measured',
+  'table',
+  'canvas',
+  'layoutBuilder',
+  'customLayout',
+  'surfaceRoom',
+] as const;
 
 /** A surface, by the name its module registers it under. */
 export type SurfaceName = (typeof SURFACES)[number];

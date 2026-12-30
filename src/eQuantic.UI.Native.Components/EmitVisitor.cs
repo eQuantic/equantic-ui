@@ -218,7 +218,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// children come first, then its pinned ones, in child order. Painted later, a header is drawn over the rows that scroll under it,
     /// and its regions, registered later, take the press there. Painted in child order, a header, the first child of
     /// its column, lay under every row and lost its presses to them. A header pins within its parent, sticky's
-    /// containing block, so what it can cover is its parent's content.
+    /// containing block, so what it can cover is its parent's content. One a component here built is raised as one
+    /// written here is (<see cref="IsPinnedHeader"/>).
     /// <para>
     /// What follows the document and not the paint stays at the header's place among its siblings: its focus stops,
     /// which Tab walks in order, its shortcuts, of which the last declared answers a chord, and its live regions, said
@@ -238,7 +239,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         {
             if (IsFixedChrome(child))
                 DeferFixed(inner with { Node = child });
-            else if (child.Source is Pinned)
+            else if (IsPinnedHeader(child))
                 (raised ??= []).Add(new RaisedChild(child, index, inner.Input.PlaceInDocument, inner.Press.Fixed?.Count ?? 0));
             else
                 Emit(inner with { Node = child });
@@ -254,6 +255,21 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     {
         while (node.Source is UiComponent && node.Children.Count == 1) node = node.Children[0];
         return node.Source is Pinned { Float: true };
+    }
+
+    /// <summary>
+    /// Whether <paramref name="node"/> is a pinned header to its siblings: a <see cref="Pinned"/> written there, or one
+    /// that components and wrappers that draw no box hold there, through any number of them. The web draws no box for
+    /// either, so the sticky element stands among the siblings itself, and Photon already PINS such a header against
+    /// the section that holds it (<c>MeasureVisitor.PinSticky</c>). A floating one is fixed chrome whatever holds it
+    /// (<see cref="IsFixedChrome"/>), so it is met inside its wrapper and never raised.
+    /// </summary>
+    private static bool IsPinnedHeader(LayoutNode node)
+    {
+        while (node.Source is not Pinned && node.Children.Count == 1
+               && (node.Source is UiComponent || node.Source is SingleChildNode wrapper && wrapper.IsLayoutTransparent()))
+            node = node.Children[0];
+        return node.Source is Pinned { Float: false };
     }
 
     /// <summary>
@@ -299,7 +315,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             var moved = chrome.State.Input.ReturnToDocument(chrome.Place, since);
             // Every later one stands after this one in the document, so each moves by what this one returned.
             for (var o = i + 1; o < fixedChrome.Count; o++)
-                fixedChrome[o] = fixedChrome[o] with { Place = Plus(fixedChrome[o].Place, moved) };
+                fixedChrome[o] = fixedChrome[o] with { Place = fixedChrome[o].Place + moved };
         }
         (press.Surface, press.Look) = (surface, look);
     }
@@ -330,12 +346,11 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             {
                 var at = child.FixedBefore + putBack;
                 for (var f = at; f < siblingsFixed + putBack; f++)
-                    kept[f] = kept[f] with { Place = Plus(kept[f].Place, moved) };
+                    kept[f] = kept[f] with { Place = kept[f].Place + moved };
                 // Kept inside the raised child, at a place among what it registered, which went back to its place.
-                var back = new InputSink.DocumentPlace(child.Place.Stops - since.Stops,
-                    child.Place.Shortcuts - since.Shortcuts, child.Place.Lives - since.Lives);
+                var back = child.Place - since;
                 for (var f = keptBefore; f < kept.Count; f++)
-                    kept[f] = kept[f] with { Place = Plus(kept[f].Place, back) };
+                    kept[f] = kept[f] with { Place = kept[f].Place + back };
                 var inside = kept.Count - keptBefore;
                 if (inside > 0 && keptBefore != at)
                 {
@@ -355,17 +370,12 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
                     || (other.Place.Shortcuts == child.Place.Shortcuts && other.Index > child.Index) ? moved.Shortcuts : 0;
                 var lives = other.Place.Lives > child.Place.Lives
                     || (other.Place.Lives == child.Place.Lives && other.Index > child.Index) ? moved.Lives : 0;
-                raised[o] = other with
-                {
-                    Place = new InputSink.DocumentPlace(other.Place.Stops + stops, other.Place.Shortcuts + shortcuts,
-                        other.Place.Lives + lives),
-                };
+                var offers = other.Place.Offers > child.Place.Offers
+                    || (other.Place.Offers == child.Place.Offers && other.Index > child.Index) ? moved.Offers : 0;
+                raised[o] = other with { Place = other.Place + new InputSink.DocumentPlace(stops, shortcuts, lives, offers) };
             }
         }
     }
-
-    private static InputSink.DocumentPlace Plus(InputSink.DocumentPlace place, InputSink.DocumentPlace by) =>
-        new(place.Stops + by.Stops, place.Shortcuts + by.Shortcuts, place.Lives + by.Lives);
 
     /// <summary>A child painted after its siblings: the node, its place among them, where its stops and shortcuts
     /// belong, and how much fixed chrome the layer had kept when it was met.</summary>
@@ -443,26 +453,19 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
     public Nothing Visit(Text node, EmitState s) { EmitTextNode(node, s); Descend(s); return Nothing.Value; }
     public Nothing Visit(TextEntry node, EmitState s) { EmitTextEntry(node, s); Descend(s); return Nothing.Value; }
-    /// <summary>The code, then its caret, then what the surface offers at the caret (its second
-    /// child, when it has options) and its notes: over the caret, and registered last, so a press on a row
-    /// of the list lands on the row and not on the code under it. The hit regions its notes hold are
-    /// recorded (<see cref="CodeNoteLayer"/>), so a note covers a control painted before it.</summary>
+    /// <summary>The code, then its caret. What the surface offers at the caret and its notes are kept for the overlay
+    /// pass (<see cref="QueueOffers"/>), which draws them over the page and past the edges that clip the code.</summary>
     public Nothing Visit(CodeSurface node, EmitState s)
     {
-        var code = s.Input.CodeCount;
+        TellRoom(node.OnRoomChanged, s);
         EmitCode(node, s);
-        var registered = s.Input.CodeCount > code;
         var children = s.Node.Children;
         // What the surface draws is consumed with the field (SemanticsVisitor.Visit(CodeSurface)), so a control drawn in
         // it, a fold's placeholder or a line's number, is no Tab stop either (#2434), as on the web: a pointer still
         // presses it, and the keyboard reaches what it reveals through the surface, as the caret opens a fold.
         if (children.Count > 0) Emit(s with { Node = children[0], Input = s.Input.WithoutFocusStops() });
         EmitCodeCaret(node, s);
-        var firstNote = node.Options is not null ? 2 : 1;
-        for (var i = 1; i < Math.Min(firstNote, children.Count); i++) Emit(s with { Node = children[i] });
-        var firstHit = s.Input.HitCount;
-        for (var i = firstNote; i < children.Count; i++) Emit(s with { Node = children[i] });
-        if (registered && children.Count > firstNote) s.Input.Add(new CodeNoteLayer(code, firstHit, s.Input.HitCount));
+        QueueOffers(s);
         return Nothing.Value;
     }
     public Nothing Visit(Image node, EmitState s) { EmitImageNode(node, s); Descend(s); return Nothing.Value; }
