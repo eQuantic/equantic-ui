@@ -70,6 +70,8 @@ type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
 const FIELD = 'input, textarea, select';
 const BOX = /^(checkbox|radio)$/;
+/** The types a browser says `change` of only as the focus leaves: the others said it at each step of a range or a date. */
+const TYPED_IN = /^(text|textarea|search|tel|url|email|password|number)$/;
 const NAMES = ['id', 'name', 'type', 'aria-label', 'aria-labelledby', 'placeholder'];
 
 function fieldsByName(part: Element): Map<string, Field[]> {
@@ -112,14 +114,11 @@ function handOver(from: Field, to: Field): boolean {
  * calls it once it is mounted, and answers what it answers.
  */
 export function sayWhatWasUsed(hydration: HydrationResult): HydrationResult {
-  for (const field of hydration.used) {
-    const typed =
-      field instanceof HTMLTextAreaElement ||
-      (field instanceof HTMLInputElement && !/^(checkbox|radio|file)$/.test(field.type));
+  for (const field of hydration.used as Field[]) {
     // Of a group, the browser tells the one that is picked, and not the one that no longer is.
     if (field instanceof HTMLInputElement && field.type === 'radio' && !field.checked) continue;
     field.dispatchEvent(new Event('input', { bubbles: true }));
-    if (!typed || field !== document.activeElement)
+    if (field !== document.activeElement || !TYPED_IN.test(field.type))
       field.dispatchEvent(new Event('change', { bubbles: true }));
   }
   return hydration;

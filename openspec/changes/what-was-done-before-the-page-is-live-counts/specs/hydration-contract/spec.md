@@ -5,8 +5,9 @@
 ### Requirement: What a person did before the page was live is told to the page
 
 Once a page it hydrated is mounted, the runtime SHALL tell it of each field a person used before that, in the order of the document, with the
-events the browser sends for the same change: `input`, and `change` for a field the person is done with. A text field that still has the focus
-SHALL be told by `input` alone, as a browser says nothing else of a field that is being typed in. Of a group of radios only the picked one SHALL be told. The
+events the browser sends for the same change: `input`, and `change` for a field the person is done with. A field that is typed in and still has
+the focus SHALL be told by `input` alone, as a browser says nothing else of it until the focus leaves. A range, a date and a colour SHALL say both
+with the focus too, as the browser did at each step. Of a group of radios only the picked one SHALL be told. The
 handlers SHALL run after the page's `OnMount` and before its next render, which SHALL then draw what the person did.
 
 A field was used when what it holds, its tick or its picks are not what its markup alone makes. A field whose value the browser writes by
@@ -36,6 +37,11 @@ that was picked SHALL take nothing.
 
 - **WHEN** the server wrote a range from 0 to 10 with no value, which the browser draws at 5
 - **THEN** the page is told nothing of it
+
+#### Scenario: A range that was moved and still has the focus
+
+- **WHEN** a person moved a served range to 8 and did nothing after it before the page was live
+- **THEN** it says `input` and `change` once the page is mounted
 
 #### Scenario: A field in a part the server could not measure
 

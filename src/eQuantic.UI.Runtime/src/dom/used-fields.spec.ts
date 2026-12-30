@@ -66,6 +66,20 @@ describe('a field used before the page was live', () => {
     expect(heard).toEqual(['name input Ada', 'name change Ada', 'note input Dear Ana']);
   });
 
+  it.each<[string, string, string[]]>([
+    ['number', '12', ['input 12']],
+    ['search', 'cake', ['input cake']],
+    ['range', '80', ['input 80', 'change 80']],
+    ['date', '2026-12-31', ['input 2026-12-31', 'change 2026-12-31']],
+    ['color', '#ff0000', ['input #ff0000', 'change #ff0000']],
+  ])('that has the focus says what a browser said by then: %s', (type, value, said) => {
+    live(`<input id="it" type="${type}">`, () => {
+      field<HTMLInputElement>('it').value = value;
+      field<HTMLInputElement>('it').focus();
+    });
+    expect(heard).toEqual(said.map((words) => `it ${words}`));
+  });
+
   it('says a box that was ticked and one that was cleared', () => {
     live('<input id="news" type="checkbox"><input id="terms" type="checkbox" checked>', () => {
       field<HTMLInputElement>('news').checked = true;
