@@ -3,7 +3,8 @@
   "routes": {
     "/": 199,
     "/404": 154,
-    "/control-states": 289,
+    "/borders": 154,
+    "/control-states": 334,
     "/declarative": 199,
     "/focus": 154,
     "/focus/fields": 199,
