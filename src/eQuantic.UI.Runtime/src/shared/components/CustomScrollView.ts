@@ -9,7 +9,7 @@ import { SliverSequence } from "./SliverSequence";
 export class CustomScrollView extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CustomScrollView';
     _offset: number = 0;
-    _viewport: Size = new Size();
+    _viewport: Size = Size.$zero();
     _built: SliverGeometry[] = [];
     _sequence: SliverSequence;
     _sliverContext: any = null;
@@ -17,8 +17,8 @@ export class CustomScrollView extends StatefulComponent {
     _correction: number = 0;
     _delivered: number = 0;
     _cacheExtent: number = 250;
-    _width!: SizeValue;
-    _height!: SizeValue;
+    _width: SizeValue = SizeValue.$zero();
+    _height: SizeValue = SizeValue.$zero();
     _viewportGuess: number = 800;
     _crossAxisGuess: number = 800;
     declare slivers: Sliver[];

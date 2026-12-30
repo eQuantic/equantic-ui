@@ -9,7 +9,6 @@ namespace eQuantic.UI.Primitives;
 /// A value with a kind, its numbers and the factories that set them, as <see cref="RadialExtent"/> is.
 /// </para>
 /// </summary>
-[ZeroConstructs("vocabulary.ts: a bare `new GradientLine()` is the direction kind toward right, the angle 0 and both points at the origin.")]
 public readonly record struct GradientLine
 {
     private GradientLine(GradientLineKind kind, GradientDirection direction, float degrees, Point start, Point end)

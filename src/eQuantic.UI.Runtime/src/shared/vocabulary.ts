@@ -72,6 +72,7 @@ import {
   CornerRadii,
   EdgeInsets,
   ImageSource,
+  NO_CURVE,
   Point,
   ScrollRequest,
   ShadowSpec,
@@ -84,7 +85,7 @@ import { bindStyleClasses } from './theme-slots';
 import type { ContentStyle } from './content-style';
 import { requireIconSize } from './icon-size';
 import type { MotionSpec } from './primitive-values';
-import { hashesByValue } from '../utils/hash';
+import { valueTwins } from './value-twins';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import { twinJson } from '../utils/twin-json';
 
@@ -299,16 +300,16 @@ export class BoxStyle implements Settled {
   clip = false;
   /** Spec S1 group opacity (null = opaque). */
   opacity?: number | null;
-  /** Spec S1 static transform (the Transform2D wire shape). */
-  transform?: unknown;
-  /** Spec S1 aspect-ratio constraint (0 = none). */
-  aspectRatio = 0;
   /** Spec S3 frosted glass (0 = none). */
   backdropBlur = 0;
   /** The box's own shadows, the first on top (C# `BoxStyle.Shadows`, #2482); null = none. */
   shadows: ShadowSpec[] | null = null;
   /** Element blur (this box's own pixels). */
   blur = 0;
+  /** Spec S1 static transform (the Transform2D wire shape). */
+  transform?: unknown;
+  /** Spec S1 aspect-ratio constraint (0 = none). */
+  aspectRatio = 0;
   /** Spec S6: animates changes to the covered channels (null = snap). */
   transition?: TransitionSpec | null;
   /** Spec S5 state diffs: the box's own hover, and its control's focus and press. */
@@ -367,6 +368,11 @@ export class BoxStyle implements Settled {
       );
     }
   }
+
+  /** C# `default(BoxStyle)`: no edge, where a style built with no arguments has every edge (C#'s initializer). */
+  static $zero(): BoxStyle {
+    return new BoxStyle({ borderSides: 0 });
+  }
 }
 
 export class Box extends VisualNode {
@@ -375,7 +381,7 @@ export class Box extends VisualNode {
   child: VisualChild | null;
 
   constructor(
-    style: BoxStyle = new BoxStyle(),
+    style: BoxStyle = BoxStyle.$zero(),
     child: VisualChild | null = null,
     config?: EqConfig,
   ) {
@@ -716,6 +722,11 @@ export class GridTrack {
     if (!(min >= 1) || !Number.isFinite(min)) throw refused('min', 'An auto-fill track needs a finite minimum of at least 1dp.');
     if (!(weight >= 1) || !Number.isFinite(weight)) throw refused('weight', 'An auto-fill track needs a finite weight of at least 1.');
     return Object.assign(new GridTrack('fill', weight), { min, repeats: true });
+  }
+
+  /** C# `default(GridTrack)`. */
+  static $zero(): GridTrack {
+    return new GridTrack('hug', 0);
   }
 }
 
@@ -1326,6 +1337,11 @@ export class KeyChord {
   static readonly arrowRight = new KeyChord('ArrowRight');
   static readonly arrowDown = new KeyChord('ArrowDown');
   static readonly arrowLeft = new KeyChord('ArrowLeft');
+
+  /** C# `default(KeyChord)`. */
+  static $zero(): KeyChord {
+    return new KeyChord(null!);
+  }
 }
 
 /** Mirror of the C# `[Flags] KeyModifiers` (numeric, like every flags enum). */
@@ -1423,6 +1439,11 @@ export class TransitionSpec {
   /** C# twin: `TransitionSpec.All(200)`. */
   static all(durationMs: number = Motion.baseMs): TransitionSpec {
     return new TransitionSpec(StyleChannels.all, durationMs);
+  }
+
+  /** C# `default(TransitionSpec)`: no channel, no time and the curve of four zeros. */
+  static $zero(): TransitionSpec {
+    return Object.assign(new TransitionSpec(0, 0), { easing: NO_CURVE });
   }
 }
 
@@ -1607,6 +1628,11 @@ export class GradientStop {
   static fromColorToken(color: ColorToken): GradientStop {
     return new GradientStop(color);
   }
+
+  /** C# `default(GradientStop)`. */
+  static $zero(): GradientStop {
+    return new GradientStop();
+  }
 }
 
 /** Mirror of the C# `GradientLine`: toward a side or corner (the default, toward right), at an angle, or between two
@@ -1651,6 +1677,11 @@ export class GradientLine {
   /** C#'s conversion from a side or corner. */
   static fromGradientDirection(direction: GradientDirectionValue): GradientLine {
     return new GradientLine({ direction });
+  }
+
+  /** C# `default(GradientLine)`: toward the right. */
+  static $zero(): GradientLine {
+    return new GradientLine();
   }
 }
 
@@ -1933,11 +1964,16 @@ export class TileLength {
     }
     return TileLength.of(length, false);
   }
+
+  /** C# `default(TileLength)`. */
+  static $zero(): TileLength {
+    return new TileLength();
+  }
 }
 
 /** `new ArgumentOutOfRangeException(paramName, point, message)`, the point written as its record writes it. */
 function refusedPoint(paramName: string, value: Point, message: string): Error {
-  return refusedValue(paramName, value, message, ({ x, y }) => `Point { X = ${singleText(x)}, Y = ${singleText(y)} }`);
+  return refusedValue(paramName, value, message, String);
 }
 
 /** What an image tile says of a source that names nothing (C# `ImagePattern.EmptySource`). */
@@ -2095,6 +2131,11 @@ export class OpacityStop {
     readonly offset = 0,
     readonly opacity = 0,
   ) {}
+
+  /** C# `default(OpacityStop)`. */
+  static $zero(): OpacityStop {
+    return new OpacityStop();
+  }
 }
 
 /**
@@ -2180,6 +2221,11 @@ export class RadialExtent {
   /** Radii in dp on each axis, refused unless each is a finite number above 0. */
   static dp(x: number, y: number): RadialExtent {
     return RadialExtent.of('dp', RadialExtent.positive(x, 'x'), RadialExtent.positive(y, 'y'));
+  }
+
+  /** C# `default(RadialExtent)`. */
+  static $zero(): RadialExtent {
+    return new RadialExtent();
   }
 }
 
@@ -2519,12 +2565,6 @@ export class RangeValue {
   min: number;
   max: number;
 
-  /**
-   * The trailing config stays even though #243 took the one member that used it. A positional
-   * record struct's components are `init`-settable in C#, so `new RangeValue(0.45f, 0, 1) { Now = … }`
-   * is legal and eqc lowers it to a config object — a twin without the slot would drop it silently,
-   * which is what `vocabulary-config.spec.ts` exists to refuse.
-   */
   constructor(
     now: number,
     min: number,
@@ -2546,6 +2586,11 @@ export class RangeValue {
    */
   get number(): string {
     return floatText(Math.fround(this.now), 4);
+  }
+
+  /** C# `default(RangeValue)`. */
+  static $zero(): RangeValue {
+    return new RangeValue(0, 0, 0);
   }
 }
 
@@ -2852,6 +2897,11 @@ export class IconGlyph {
   static fromIcons(glyph: string): IconGlyph {
     return CuratedIcons.resolve(glyph);
   }
+
+  /** C# `default(IconGlyph)`. */
+  static $zero(): IconGlyph {
+    return new IconGlyph(null!, null!, 'fill', null!, 0);
+  }
 }
 
 export class Icon extends VisualNode {
@@ -2924,6 +2974,11 @@ export class VectorStop {
     this.offset = offset;
     this.color = color;
   }
+
+  /** C# `default(VectorStop)`. */
+  static $zero(): VectorStop {
+    return new VectorStop(0, Color.transparent);
+  }
 }
 
 /** Mirror of the C# `VectorGradient`, in the SVG's own terms — see `VectorGradientValue`. */
@@ -2952,6 +3007,11 @@ export class VectorGradient {
     this.radius = radius;
     this.userSpace = userSpace;
     this.stops = stops;
+  }
+
+  /** C# `default(VectorGradient)`. */
+  static $zero(): VectorGradient {
+    return new VectorGradient(0, 0, 0, 0, 0, false, null!);
   }
 }
 
@@ -3007,6 +3067,11 @@ export class VectorPaint {
   resolve(tint: ColorValue): ColorValue {
     if (this.kind === 'inherit') return Color.withOpacity(tint, this.alpha);
     return this.paints ? this.color : Color.transparent;
+  }
+
+  /** C# `default(VectorPaint)`: `None`. */
+  static $zero(): VectorPaint {
+    return new VectorPaint('none', { r: 0, g: 0, b: 0, a: 0 });
   }
 }
 
@@ -3072,6 +3137,11 @@ export class VectorShape implements Settled {
   /** Whether the shape takes a press, and with it the focus and the hover (C# `IsInput`). */
   get isInput(): boolean {
     return this.onPressed != null;
+  }
+
+  /** C# `default(VectorShape)`. */
+  static $zero(): VectorShape {
+    return new VectorShape(null!, VectorPaint.none, VectorPaint.none, 0, false, 0);
   }
 }
 
@@ -3342,7 +3412,7 @@ export class Spacer extends VisualNode implements Settled {
 
 /** The twins of the vocabulary's records and structs: each hashes by its members, as `equals`
  * compares it (`ValueTwinHashTests` holds this list to the C#). */
-hashesByValue(
+valueTwins({
   StyleDiff,
   TextRun,
   BoxStyle,
@@ -3370,7 +3440,7 @@ hashesByValue(
   VectorPaint,
   VectorShape,
   VectorDrawing,
-);
+});
 
 /** A part look builds boxes and diffs, and cannot import this module (it is imported by the design system it is part of). */
 bindStyleClasses({ BoxStyle, StyleDiff, Brush, SolidBrush });

@@ -7,7 +7,7 @@ export class DashedOutline extends StatelessComponent {
     static thickness: number = 2;
     _width: number = 0;
     _height: number = 0;
-    _tone!: ColorToken;
+    _tone: ColorToken = ColorToken.$zero();
     _sides: number = 0;
 
     constructor(width?: any, height?: any, tone?: any, sides?: any, props?: any) {
