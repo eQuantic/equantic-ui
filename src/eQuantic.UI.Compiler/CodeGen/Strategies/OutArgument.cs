@@ -103,7 +103,7 @@ internal static class OutArgument
             {
                 var holder = Place(variable, context, hole, holders, self);
                 if (ValueCopies.IsMutableValue(type) && !ValueCopies.IsThis(variable))
-                    holders?.Add(new ValueCopies.Holder(type, JsExpr.Opaque(holder), MayBeThis: self is null && HeldValues.MayBeThis(variable, context)));
+                    holders?.Add(new ValueCopies.Holder(type, JsExpr.Opaque(holder), context, MayBeThis: self is null && HeldValues.MayBeThis(variable, context)));
                 return element >= 0 ? $"{holder}[{element}]" : $"{holder}.{((JsMember)place).Name}";
             }
         }

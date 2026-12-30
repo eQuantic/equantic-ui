@@ -135,7 +135,7 @@ internal static class ObjectInitializer
                         Ask(name, targetType);
                         var held = JsExpr.Member(target, Member(name, context));
                         var heldType = context.SemanticHelper.GetType(name);
-                        if (ValueCopies.IsMutableValue(heldType) && nested.Expressions.Count > 0) _elements.Add(ValueCopies.Owned(heldType!, held));
+                        if (ValueCopies.IsCopied(heldType, context) && nested.Expressions.Count > 0) _elements.Add(ValueCopies.Owned(heldType!, held, context));
                         Collect(held, heldType, nested);
                         break;
 
