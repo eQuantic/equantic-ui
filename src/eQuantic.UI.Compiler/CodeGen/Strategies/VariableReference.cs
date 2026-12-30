@@ -156,7 +156,7 @@ internal static class VariableReference
         var given = context.Converter.ConvertIr(argument);
         return Given(parameter, parameter.OriginalDefinition.Type is ITypeParameterSymbol && ValueCopies.IsMutableValue(value?.Type)
             && value is not (IObjectCreationOperation or IDefaultValueOperation or ITupleOperation or IWithOperation)
-                ? ValueCopies.Copy(value!.Type!, given) : given);
+                ? ValueCopies.Copy(value!.Type!, given, context) : given);
     }
 
     /// <summary>Whether <paramref name="value"/> is a variable a parameter that is only read refers to.</summary>
@@ -248,7 +248,7 @@ internal static class VariableReference
             held.Where(value => ValueCopies.Replaces(type, value.Type!)).Select(Object)
                 .Concat(self is not null && ValueCopies.Replaces(type, self) ? [own ??= Taken(JsExpr.This)] : [])
                 .Distinct().Select(name => $"{variable} === {name}"));
-        var read = readsACopy ? JsExprWriter.Write(ValueCopies.Copy(whole!, JsExpr.Identifier(place))) : place;
+        var read = readsACopy ? JsExprWriter.Write(ValueCopies.Copy(whole!, JsExpr.Identifier(place), context)) : place;
         if (onlyRead)
         {
             // TypeScript does not carry into an accessor that the variable was found not to be null before the call.

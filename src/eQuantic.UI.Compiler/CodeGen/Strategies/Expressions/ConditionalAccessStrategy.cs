@@ -244,7 +244,7 @@ public class ConditionalAccessStrategy : IConversionStrategy
         && context.SemanticHelper.GetOperation(original) is IConditionalAccessOperation bound
         && bound.WhenNotNull.DescendantsAndSelf().OfType<IConditionalAccessInstanceOperation>()
             .FirstOrDefault(received => original.Expression.Span.Contains(received.Syntax.Span)) is { } receiver
-        && (receiver.Parent is IConversionOperation { IsImplicit: true } || ValueCopies.IsMutableValue(receiver.Type))
+        && (receiver.Parent is IConversionOperation { IsImplicit: true } || ValueCopies.IsCopied(receiver.Type, context))
             ? receiver
             : null;
 

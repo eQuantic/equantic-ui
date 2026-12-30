@@ -248,9 +248,9 @@ public static class PatternConverter
         if (context.SemanticHelper.GetOperation(pattern) is not IPatternOperation { InputType: var input, NarrowedType: var narrowed } matched) return access;
         var read = Strategies.Boxing.Read(input, narrowed, access, context);
         // A value matched as an interface or an object is boxed, a copy of its own that every pattern of the operation asks.
-        if ((input.UnwrapNullable() ?? input) is var held && Strategies.ValueCopies.IsMutableValue(held) && narrowed.IsReferenceType)
+        if ((input.UnwrapNullable() ?? input) is var held && Strategies.ValueCopies.IsCopied(held, context) && narrowed.IsReferenceType)
             return context.MatchParts.Copy(access, narrowed, Strategies.Boxing.ChangesWhenBoxed(held) ? read
-                : JsExprWriter.Write(Strategies.ValueCopies.Copy(held, JsExpr.Opaque(access))));
+                : JsExprWriter.Write(Strategies.ValueCopies.Copy(held, JsExpr.Opaque(access), context)));
         // The value a box or a nullable holds is out of it here, and a copy of it by then.
         return SymbolEqualityComparer.Default.Equals(input, narrowed) ? read : Own(read, narrowed, matched, context);
     }
@@ -276,9 +276,7 @@ public static class PatternConverter
     /// <summary>A copy of the value at <paramref name="access"/>, the one every pattern of the operation reads. A field a generic
     /// class declares and nobody assigned holds none.</summary>
     private static string Copied(string access, ITypeSymbol type, ConversionContext context) =>
-        context.MatchParts.Copy(access, type, JsExprWriter.WriteIn(type.IsTupleType
-            ? Strategies.ValueCopies.Copy(type, JsExpr.Opaque(access))
-            : Strategies.ValueCopies.CopyOrNull(JsExpr.Opaque(access)), JsPrecedence.Call));
+        context.MatchParts.Copy(access, type, JsExprWriter.WriteIn(Strategies.ValueCopies.CopyOrNull(type, JsExpr.Opaque(access), context), JsPrecedence.Call));
 
     private static string BuildRecursive(SyntaxNode pattern, string access,
         ConversionContext context)
