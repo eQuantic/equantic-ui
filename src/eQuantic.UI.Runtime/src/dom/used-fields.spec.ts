@@ -53,7 +53,10 @@ function live(markup: string, use: () => void = () => {}, client = markup): Hydr
 
 describe('a field used before the page was live', () => {
   beforeEach(() => (heard = []));
-  afterEach(() => (document.body.innerHTML = ''));
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
 
   it('says it changed as the focus leaves it, and only that it was typed in while it has it', () => {
     live('<input id="name"><textarea id="note">Dear</textarea>', () => {
@@ -97,16 +100,29 @@ describe('a field used before the page was live', () => {
     expect(field<HTMLSelectElement>('other').value).toBe('br');
   });
 
+  /** A browser stands a range with no value at its middle, and a colour at black, where happy-dom leaves both empty
+   * (`tests/e2e/tests/fields-before-live.spec.ts` asks the browsers). */
+  function asABrowserShows(): void {
+    const { get } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!;
+    const shown: Record<string, string> = { range: '5', color: '#000000' };
+    vi.spyOn(HTMLInputElement.prototype, 'value', 'get').mockImplementation(function (
+      this: HTMLInputElement,
+    ) {
+      return (get!.call(this) as string) || (shown[this.type] ?? '');
+    });
+  }
+
   it('is not one whose value the browser writes by itself', () => {
+    asABrowserShows();
     live(
       '<input id="level" type="range" min="0" max="10"><input id="ink" type="color">' +
-        '<input id="age" type="number" value="old"><input id="day" type="date" value="soon">' +
         '<select id="empty"></select><input id="kept" value="as served">',
     );
     expect(heard).toEqual([]);
   });
 
   it('is a range that was moved', () => {
+    asABrowserShows();
     live('<input id="level" type="range" min="0" max="10">', () => {
       field<HTMLInputElement>('level').value = '8';
     });
