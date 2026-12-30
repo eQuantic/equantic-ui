@@ -45,6 +45,19 @@ public class InViewDrawnTests
         Seen(Moved(null), Moved(Transform2D.Translate(0, 300))).Should().Equal(true, false);
     }
 
+    /// <summary>The transform may be the child's own, or that of what stands in an InView inside it.</summary>
+    [Fact]
+    public void AChildThatMovesItself_IsSeenWhereItDrawsItself()
+    {
+        static Box Own(float down) => new(new BoxStyle { Width = 200, Height = 50, Transform = Transform2D.Translate(0, down) });
+
+        Seen(say => new InView(Own(300), say)).Should().BeEmpty("it draws itself under the window");
+        Seen(say => new InView(Own(300), say), say => new InView(Own(0), say)).Should().Equal(true);
+        Seen(say => new InView(new InView(Own(300), _ => { }), say)).Should().BeEmpty();
+        Seen(say => new Box(new BoxStyle { Width = 200, Height = 50, Transform = Transform2D.Translate(0, 300) }, new InView(Own(-300), say)))
+            .Should().Equal(new[] { true }, "it moves itself back into the window it was moved out of");
+    }
+
     /// <summary>The part of it that shows is a part of what is drawn.</summary>
     [Fact]
     public void AChildDrawnHalfOut_IsAskedForThePartThatShows()

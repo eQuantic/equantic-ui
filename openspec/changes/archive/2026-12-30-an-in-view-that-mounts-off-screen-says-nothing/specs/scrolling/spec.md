@@ -1,4 +1,3 @@
-
 ## MODIFIED Requirements
 
 ### Requirement: A node reports when its child is on screen
@@ -8,8 +7,8 @@ and SHALL report each transition once. A child SHALL be taken for not on screen 
 SHALL report nothing, and what was last reported SHALL stand while the child becomes another node. With a `Threshold` of 0 any
 part that shows SHALL count, and a child that only touches what it is seen through SHALL NOT. A child that shows whole SHALL
 reach a `Threshold` of 1. A child with no area SHALL be on screen where it stands, the edge included, whatever the `Threshold`
-is. A child SHALL be seen where it is drawn, through every transform around it, and one that draws no box of its own SHALL be
-what is drawn inside it. A `Threshold` under 0, over 1 or NaN SHALL be refused where it is written. The room of a child SHALL
+is. A child SHALL be seen where it is drawn, through its own transform and every one around it, and one that draws no box of
+its own SHALL be what is drawn inside it. A `Threshold` under 0, over 1 or NaN SHALL be refused where it is written. The room of a child SHALL
 be the window, and no more than any scroll view around the child, and each of them and the child SHALL be measured at the
 size it is laid out at. A child larger than
 its room SHALL be asked for that part of the most of itself the room can show, on each axis, so one taller than its room

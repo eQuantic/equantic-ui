@@ -60,7 +60,7 @@ a child 11.7 tall at 2.1 was less than whole in the last digit.
 ## Where a child is drawn
 
 Photon's walk compared the child's layout with the window. Its input already finds where a node is drawn, through every
-transform around it, so the same place is asked for the child and for each clip around it, and what shows is kept in the
+transform around it, and a pressable already reads the one its child draws itself under, so the same place is asked for the child and for each clip around it, and what shows is kept in the
 window's space. The rule for a child larger than its room still reads sizes as they are laid out, on both targets, so that an
 entrance that scales a child changes where it is and not what it is asked for. A drag that has not settled is not followed: the
 offset is the finger's, and is gone when it lifts.

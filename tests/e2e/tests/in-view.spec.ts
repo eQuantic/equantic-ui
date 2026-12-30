@@ -281,6 +281,16 @@ test('a child drawn beside the window is on screen when it is brought in (#3353)
   expect(await seen(page)).toEqual([true, false]);
 });
 
+test('and so is one that moves itself (#3353)', async ({ page }) => {
+  await mount(page, { before: 100, width: 400, height: 40, threshold: 0.5 });
+  const move = (transform: string) => page.evaluate((transform) => (document.querySelector<HTMLElement>('#scene [data-eq-inview]')!.style.transform = transform), transform);
+  expect(await seen(page)).toEqual([true]);
+  await move('translateY(700px)');
+  expect(await seen(page)).toEqual([true, false]);
+  await move('');
+  expect(await seen(page)).toEqual([true, false, true]);
+});
+
 for (const inside of ['inView', 'adaptive'] as const)
   for (const threshold of [0, 0.5])
     test(`a child that draws no box of its own, as ${inside} is, is what is drawn inside it, at a threshold of ${threshold} (#3353)`, async ({ page }) => {
@@ -296,11 +306,13 @@ for (const inside of ['inView', 'adaptive'] as const)
 
 test('a window made narrow draws another arm, which is on screen as the one before it was, and leaves it (#3353)', async ({ page }) => {
   await mount(page, { before: 100, width: 400, height: 40, inside: 'adaptive', threshold: 0 });
-  /** How tall the arm shown is: the other one, where the document holds it, is not displayed. */
+  /** How tall the arm drawn is. */
   const height = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#scene [data-eq-inview] *')].map((box) => box.offsetHeight).find((height) => height > 0));
   expect([await height(), await seen(page)]).toEqual([40, [true]]);
   await page.setViewportSize({ width: 500, height: 600 });
-  await expect.poll(height).toBe(60);
+  // A page is drawn again as its window crosses the width of an arm, by the boot. The scene is mounted apart from the page.
+  await change(page, {});
+  expect(await height()).toBe(60);
   expect(await seen(page), 'the narrow arm is on screen, and so was the wide one').toEqual([true]);
   await scroll(page, 200);
   expect(await seen(page)).toEqual([true, false]);
