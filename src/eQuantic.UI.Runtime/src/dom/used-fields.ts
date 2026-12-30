@@ -39,8 +39,9 @@ function asServed<T extends Element>(field: T): T {
 /**
  * Draws the client's part where the server's `served` stands, with `draw`, and hands each field of it what the person did with
  * the one it replaces: the value, the ticks, the picks, and the focus with its caret, so who is typing goes on. Answers the
- * fields that took something. The two parts may differ, so a field is known by what names it, and one that is not told apart
- * from the others takes nothing: words in a field they were not written in are worse than words written again.
+ * fields that took something, in the order of the document. The two parts may differ, so a field is known by what names it, and
+ * one that is not told apart from the others takes nothing: words in a field they were not written in are worse than words
+ * written again.
  */
 export function drawOver(served: Element, draw: () => Element): Element[] {
   const { activeElement } = document;
@@ -61,7 +62,9 @@ export function drawOver(served: Element, draw: () => Element): Element[] {
       keepTheCaret(from, to);
     });
   }
-  return used;
+  return used.sort((one, other) =>
+    one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+  );
 }
 
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
@@ -94,7 +97,7 @@ function handOver(from: Field, to: Field): void {
 
 /**
  * Says to the page what was done with `fields`, in the order of the document, as the browser would have: `input`, and `change`
- * for one the person is done with. A field that still has the focus says `change` by itself, as it loses it.
+ * for one the person is done with, which a text field that still has the focus is not.
  */
 export function sayWhatWasUsed(fields: readonly Element[]): void {
   for (const field of fields) {

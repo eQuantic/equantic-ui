@@ -6,7 +6,7 @@
 
 Once a page it hydrated is mounted, the runtime SHALL tell it of each field a person used before that, in the order of the document, with the
 events the browser sends for the same change: `input`, and `change` for a field the person is done with. A text field that still has the focus
-SHALL be told by `input` alone, since the browser says `change` as it is left. Of a group of radios only the picked one SHALL be told. The
+SHALL be told by `input` alone, as a browser says nothing else of a field that is being typed in. Of a group of radios only the picked one SHALL be told. The
 handlers SHALL run after the page's `OnMount` and before its next render, which SHALL then draw what the person did.
 
 A field was used when what it holds, its tick or its picks are not what its markup alone makes. A field whose value the browser writes by

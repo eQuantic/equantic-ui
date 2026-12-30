@@ -213,6 +213,22 @@ describe('a field used in a part the client draws again', () => {
     ]);
   });
 
+  it('says what the fields took in the order they stand, whatever they are called', () => {
+    const line = (at: number) => `<input id="quantity" class="${at}"><input id="note-${at}">`;
+    live(
+      `<div ${UNMEASURED_MARK}>${line(1)}${line(2)}</div>`,
+      () =>
+        [...document.querySelectorAll('input')].forEach((input, at) => (input.value = String(at))),
+      `<div>${line(1)}${line(2)}</div>`,
+    );
+    expect(heard.filter((said) => said.includes('input'))).toEqual([
+      'quantity input 0',
+      'note-1 input 1',
+      'quantity input 2',
+      'note-2 input 3',
+    ]);
+  });
+
   it('takes nothing that may have been written in another', () => {
     const quantity = '<input aria-label="Quantity">';
     live(

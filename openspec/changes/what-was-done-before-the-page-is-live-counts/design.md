@@ -36,8 +36,8 @@ After the root is mounted, and after its `OnMount`: what the person did is a ges
 that fills a field as it mounts has the person's words over its own, as it would for a gesture a moment later. The handler runs in the same task as
 the hydration, so nothing renders between.
 
-`change` waits for the focus: a browser says it as a field is left, and it says it by itself for one that is still being typed in. A box, a
-radio, a list and a file say both at once.
+A browser says `change` as a text field is left, so one that is still being typed in is told by `input` alone. A box, a radio, a list and a
+file say both at once.
 
 ## A part drawn again
 
