@@ -18,6 +18,7 @@ import type {
   VisualNodeValue,
 } from './nodes';
 import type { NodeKind } from './node-kinds.generated';
+import type { GlobalKey } from './components/GlobalKey';
 import type {
   AnimationRepeatValue,
   BoxAreaValue,
@@ -97,25 +98,6 @@ export { Border, BorderSide, ShadowSpec, StyleChannels } from './value-types';
  * rendered it. Cross-pinned by vocabulary-config.spec.ts.
  */
 export type EqConfig = Record<string, unknown>;
-
-/**
- * Mirror of the C# `GlobalKey` (#797): an identity a node keeps wherever it is placed. A node that carries
- * one, moved under another parent in one build, takes its position along, and the stateful components below
- * it keep their instances. The identity is the instance: an app makes one and keeps it in a field of the
- * component that builds the tree. The label is for a reader, never compared.
- */
-export class GlobalKey {
-  readonly label: string | null;
-
-  constructor(label: string | null = null, config?: EqConfig) {
-    this.label = label;
-    if (config) Object.assign(this, config);
-  }
-
-  toString(): string {
-    return this.label ? `GlobalKey(${this.label})` : 'GlobalKey';
-  }
-}
 
 export abstract class VisualNode {
   abstract readonly nodeKind: NodeKind;
@@ -1115,7 +1097,7 @@ export class InFlow extends VisualNode {
  * Tells you when its child is ON SCREEN (the C# `InView`). An IntersectionObserver, not a scroll
  * listener — see in-view.ts for why that matters on a page watching thirty headings.
  */
-export class InView extends VisualNode {
+export class InView extends VisualNode implements Settled {
   readonly nodeKind = 'inView';
   child: VisualChild;
   onChanged: (visible: boolean) => void;
@@ -1125,7 +1107,15 @@ export class InView extends VisualNode {
     super();
     this.child = child;
     this.onChanged = onChanged;
-    if (config) Object.assign(this, config);
+    initialize(this, config);
+  }
+
+  $settle(): void {
+    // The C# `Threshold` init accessor's refusal, NaN's included: a browser's observer throws at any other, in the commit that
+    // attaches every InView of the page.
+    if (!(this.threshold >= 0 && this.threshold <= 1)) {
+      throw refusedSingle('Threshold', this.threshold, 'A threshold is the part of the child that has to show, from 0, any sliver of it, to 1, all of it.');
+    }
   }
 }
 

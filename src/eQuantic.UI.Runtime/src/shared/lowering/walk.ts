@@ -15,6 +15,8 @@ import { forgetShortcutsSince, shortcutMark } from '../../dom/shortcuts';
 import { getActivePass, setRootLowering, setRootRelowering, type ElementRoots, type Relowered, type SubtreePatch } from '../element-roots';
 import { ElementFrame } from '../element-frame';
 import type { BuildOwner } from '../components/BuildOwner';
+import type { GlobalKey } from '../components/GlobalKey';
+import { KEY_MARKER, wordOf } from '../key-marks';
 import type { Element as Position } from '../components/Element';
 import { liveOwner as makeLiveOwner, structuralOwner as makeStructuralOwner } from '../element-engine';
 import { adaptiveWindowWidth, documentHoldsEveryArm } from '../adaptive-window';
@@ -23,7 +25,8 @@ import { ambientLoweringContext, faceNames, getPhotonTheme, photonComponentConte
 import { sameColors } from '../theme-colors';
 import { beginParts, controlsLeft, inPartsWalk, leaveAgain, leftOpen, otherLowered } from '../naming-parts';
 import { passInvalidator, setPassInvalidator } from '../pass-invalidator';
-import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atomizer';
+import { adaptiveGateOpen, hashDeclaration } from '../style-atomizer';
+import { bookmarkRoom } from '../bookmark-target';
 import type { VisualNodeValue } from '../nodes';
 import { collectBuilds, declarerAmong, doesNotStand, lowerRecorded, lowerWithin, openRecord, patchableAt, recordOf, replay, standing, writeByRule, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
@@ -716,6 +719,16 @@ export function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlN
   // the same field; SSR emits no attribute for it.
   if (lowered) carryKey(node, lowered);
 
+  // Where a key's node is, for what is asked of the key (#676). Behind the words the element has, by a rule, as the
+  // bookmark's class below: a component and the node its build returned are one element, and each can carry a key.
+  const { globalKey } = node as { globalKey?: GlobalKey | null };
+  if (lowered && globalKey) {
+    writeByRule(lowered, (root) => {
+      const others = root.attributes[KEY_MARKER];
+      root.attributes[KEY_MARKER] = others ? `${others} ${wordOf(globalKey)}` : wordOf(globalKey);
+    });
+  }
+
   // The C# twin writes exactly this (WebRealizer.LowerNode), because an in-page link may point at
   // ANY node — and because SSR and hydration disagreeing by one attribute is a diverged tree.
   const bookmarked = node as { bookmark?: string };
@@ -728,13 +741,13 @@ export function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlN
     // inline here would put SSR and hydration one attribute apart on every bookmarked element,
     // and the reconciler would patch it on every hydrate. The hash is the same on both sides
     // (that cross-pin is what the atomiser exists for), so the class list stays byte-identical.
-    const room = atomizeEntries({ 'scroll-margin-top': 'var(--eq-anchor-offset, 0px)' });
+    const room = bookmarkRoom();
     // Behind whatever classes the element has, so a rule for a component whose root it is: the difference alone does
     // not say whether the class was appended or sorted among them.
-    if (room.class) {
+    if (room) {
       writeByRule(lowered, (root) => {
         const existing = root.attributes['class'];
-        root.attributes['class'] = existing ? `${existing} ${room.class}` : room.class;
+        root.attributes['class'] = existing ? `${existing} ${room}` : room;
       });
     }
   }

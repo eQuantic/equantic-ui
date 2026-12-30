@@ -337,6 +337,10 @@ public sealed class RealizeResult
     /// view through, and no pointer reaches (<see cref="FrameRegions.ScrollsOffScreen"/>).</summary>
     internal IReadOnlyList<ScrollRegion> ScrollRegionsOffScreen { get; init; } = Array.Empty<ScrollRegion>();
 
+    /// <summary>The nodes that carry a <see cref="GlobalKey"/>, on screen or not, in the order they were drawn
+    /// (<see cref="FrameRegions.Keyed"/>).</summary>
+    internal IReadOnlyList<KeyedNode> KeyedNodes { get; init; } = Array.Empty<KeyedNode>();
+
     /// <summary>Drag-to-dismiss surfaces, in paint order (topmost last).</summary>
     public IReadOnlyList<DragRegion> DragRegions { get; }
 
@@ -446,7 +450,11 @@ public static class PhotonRealizer
         // of the layout in sight starts there.
         float lift = 0,
         // The host's flights (#1561): a Hero of a tree realized without them is its child, in place.
-        HeroClock? heroes = null)
+        HeroClock? heroes = null,
+        // Where the caret stands when a wrap gives its index two places: at the end of the line above.
+        bool caretUpstream = false,
+        // Whether the caret moved since the last frame, which a field of several lines scrolls to.
+        bool caretMoved = false)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var (mode, contrast, reducedMotion, typeScale) =
@@ -492,6 +500,8 @@ public static class PhotonRealizer
             TextAt = textAt,
             CaretIndex = caretIndex,
             CaretVisible = caretVisible,
+            CaretUpstream = caretUpstream,
+            CaretMoved = caretMoved,
             SelectionStart = selectionStart,
             SelectionEnd = selectionEnd,
             MarkedText = markedText,
@@ -516,6 +526,7 @@ public static class PhotonRealizer
             ViewportW = viewportWidth,
             ViewportH = viewportHeight,
             InSight = new Rect(0, lift, viewportWidth, viewportHeight),
+            TextMeasurer = context.Measurer,
             TextRasterizer = textRasterizer,
             TextCache = textCache,
             ImageLoader = imageLoader,
@@ -655,6 +666,7 @@ public static class PhotonRealizer
             LiveRegions = regions.LivesOrEmpty,
             TransformedRegions = regions.TransformedOrEmpty,
             ScrollRegionsOffScreen = regions.ScrollsOffScreenOrEmpty,
+            KeyedNodes = regions.KeyedOrEmpty,
             PanelLayers = regions.PanelsOrEmpty,
             ContextRegions = regions.ContextsOrEmpty,
             DropRegions = regions.DropsOrEmpty,

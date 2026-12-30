@@ -35,4 +35,41 @@ public class NullConditionalValueConformanceTests
     [InlineData(false)]
     public void ANullConditionalAnswersNull_WhereItsValueIsUsed(bool typeAnnotations) =>
         ModuleGraph.AssertSameAsDotNet(Declarations, typeAnnotations, Cases);
+
+    private const string Written = """
+        using System.Collections.Generic;
+        public class Reading
+        {
+            public byte Level = 255;
+            public int Total = int.MaxValue;
+            public char Letter = 'a';
+            public int Seven = 7;
+            public float Single = 0.1f;
+            public long Long = long.MaxValue;
+            public decimal Money = 1.5m;
+            public string[] Values = ["v"];
+        }
+        public class Friend { public string Nick = "n"; public Friend? Other; }
+        """;
+
+    /// <summary>A compound assignment behind <c>?.</c> settles on its type as an unguarded one does, whatever path reaches the
+    /// place it writes (#2895).</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACompoundAssignmentBehindAGuard_SettlesOnItsType(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Written, typeAnnotations,
+            ("a byte", "Reading? r = new(); r?.Level += 1; return r!.Level;"),
+            ("an int", "Reading? r = new(); r?.Total += 1; return r!.Total;"),
+            ("a char", "Reading? r = new(); r?.Letter += (char)1; return r!.Letter;"),
+            ("an int divided", "Reading? r = new(); r?.Seven /= 2; return r!.Seven;"),
+            ("a float", "Reading? r = new(); r?.Single += 0.2f; return r!.Single;"),
+            ("a long", "Reading? r = new(); r?.Long += 1; return r!.Long.ToString();"),
+            ("a decimal", "Reading? r = new(); r?.Money *= 2; return r!.Money.ToString();"),
+            ("a flag", "bool[]? flags = [false]; flags?[0] |= true; return flags![0];"),
+            ("an element from the end", "List<Friend>? list = [new()]; list?[^1].Nick += \"x\"; return list![0].Nick;"),
+            ("an element of a member", "Reading? r = new(); r?.Values[0] += \"a\"; return r!.Values[0];"),
+            ("an element of an element", "int[][]? a = [[1]]; a?[0][0] += 1; return a![0][0];"),
+            ("a member past a null-forgiving one", "List<Friend>? list = [new() { Other = new() }]; list?[0].Other!.Nick += \"x\"; return list![0].Other!.Nick;"),
+            ("one that is null", "Reading? r = null; r?.Total += 1; List<Friend>? list = null; list?[^1].Nick += \"x\"; return r is null && list is null;"));
 }

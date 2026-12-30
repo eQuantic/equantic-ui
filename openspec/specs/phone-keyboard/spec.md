@@ -268,3 +268,177 @@ field that asks none: on iOS, `None` SHALL reach UIKit as a nil `textContentType
 
 - **WHEN** a signed decimal field is tapped on the iOS simulator and on the Android emulator
 - **THEN** the keyboard that opens has the minus, and `-0,5` typed on it reaches the field
+
+### Requirement: A finger on a field of several lines may be there to scroll
+
+On Photon a finger that presses a field of several lines SHALL put the caret under it and open the keyboard when it lifts, and
+only if it did not go past the slop in any direction. One that did SHALL scroll the field, or the scroll view around it where
+the field has nowhere to go that way, and SHALL be no tap, whether anything scrolled under it or not. A keyboard that repeats
+the state it was told, as one does to end its composition when a finger lifts, SHALL move neither the field nor its caret.
+
+#### Scenario: A scroll that begins on the text
+
+- **WHEN** a finger goes down on a field that holds more than its lines, moves up and lifts
+- **THEN** the field scrolled, and the keyboard is not open
+
+#### Scenario: The keyboard speaks after the finger
+
+- **WHEN** a finger scrolled the field away from its caret, and the keyboard then ends its composition with the text and the
+  selection the field holds
+- **THEN** the field stays where the finger left it
+
+#### Scenario: A tap
+
+- **WHEN** a finger goes down on the second line and lifts there
+- **THEN** the caret stands on the second line under it, and the keyboard opens
+
+### Requirement: The line being typed stays above the keyboard
+
+When the caret of a field of several lines moves, or the room above the keyboard shrinks, what scrolls around the field SHALL
+bring the caret's line into view, and a screen the host lifts SHALL be lifted enough to show it, where the whole field does not
+fit above the keyboard.
+
+#### Scenario: A field taller than what is left
+
+- **WHEN** a field of ten lines is edited on a page with room for four, and the caret goes to its last line
+- **THEN** the last line is drawn in the room there is
+
+### Requirement: An action key submits a field of several lines
+
+The action key of a phone's keyboard, where it shows one beside Enter, SHALL submit a field of several lines and end the edit, as
+it does a field of one, and SHALL write nothing.
+
+#### Scenario: A keyboard with both keys
+
+- **WHEN** the action key is pressed in a field of three lines that holds "One"
+- **THEN** `onSubmit` is called once, the field still holds "One", and the session reports `Ended` after the next frame
+
+### Requirement: An attached keyboard walks the lines Photon drew
+
+With a keyboard attached to a phone, the up and the down arrow, Home and End in a field of several lines SHALL be the host's,
+which knows where its lines are, and SHALL NOT be read by the platform's own text view. In a composition, and with ⌥ on an
+iPhone, they SHALL stay the platform's.
+
+#### Scenario: Two lines up on an iPhone
+
+- **WHEN** the caret stands at the end of the twelfth line and the up arrow of an attached keyboard is pressed twice
+- **THEN** the caret stands on the tenth line, at the column it had
+
+### Requirement: The keyboard hears that a field took more lines
+
+A field that grows from one line to several, or back, while it is edited SHALL start the keyboard over, whose key for one line
+submits and for several writes a line.
+
+#### Scenario: A summary that takes three lines once it is long
+
+- **WHEN** a field of one line is given three while its keyboard is open
+- **THEN** the session reports `Retargeted` after the next frame, and nothing after it
+
+### Requirement: What is typed quickly on iOS stays typed
+
+The iOS shell SHALL refuse a correction that would only take back words typed after the one it corrects: an edit that ends at the
+caret, with nothing selected and no composition, whose replacement is what the text it replaces already begins with, followed there
+by a space and more words. Every other edit up to the caret SHALL stay the keyboard's. When a touch moves the caret to a field, the
+shell SHALL move the keyboard to that field without waiting for the next frame, and SHALL leave the closing of the keyboard to the
+frame. The letters the keyboard still held when the caret left a field SHALL reach that field, before the next frame is drawn and,
+when a finger lifts first, before what the touch does. What the keyboard types while the shell writes a field's state into its
+text view SHALL reach that field, at its caret.
+
+#### Scenario: A sentence typed as the keyboard opens
+
+- **WHEN** a field is tapped and "One line and then some more. " is typed at once, and iOS, having corrected "One" to "one", asks to
+  put "one" over "one line"
+- **THEN** the edit is refused, and the field ends with every word that was typed
+
+#### Scenario: A correction of the word being typed
+
+- **WHEN** iOS asks to put "the" over "teh", or "someone" over "some one"
+- **THEN** the correction is made
+
+#### Scenario: A selection replaced
+
+- **WHEN** "one line" is selected and "one" is put in its place
+- **THEN** the field holds "one"
+
+#### Scenario: Another field tapped while the app is slow to draw
+
+- **WHEN** a second field is tapped and letters are typed before the next frame
+- **THEN** the second field holds them, and the first holds what it held
+
+#### Scenario: Letters typed just before the tap
+
+- **WHEN** "abcdef" is typed in a field while the app is slow to draw, and another field is tapped before iOS handed over "def"
+- **THEN** the first field holds "abcdef", and the second holds none of it
+
+#### Scenario: A finger that stays down while a frame is drawn
+
+- **WHEN** the same is typed, and a frame is drawn after the finger landed on a field of one line and before it lifts
+- **THEN** the first field holds "abcdef", and the second holds none of it
+
+#### Scenario: The app rewrites what is typed
+
+- **WHEN** the app answers "abc" with "ABC", and "de" is typed while the shell shows it
+- **THEN** the app is handed "ABCde"
+
+### Requirement: What is typed around a tap on Android reaches its field
+
+While a keyboard is connected to something being edited, the Android shell SHALL answer a finger that lands or lifts after every
+edit the keyboard sent before that moment, and before every edit it sent after it. When a touch moves the caret to a field, what the
+keyboard types until it hears of that field SHALL be typed there, at its caret, and a change the keyboard makes to what it typed
+since the touch SHALL be made there too. When that typing rewrote a composition the touch cut, the characters that stand where the
+composition stood SHALL be the first field's, and what follows them the other's. An edit that changes what the keyboard had before
+the touch SHALL change neither field, and SHALL start the keyboard over.
+
+The shell SHALL start the keyboard over on the field pressed without waiting for a frame. When the touch was answered more than 50 ms
+after it was made, or the keyboard typed since, and the field takes ordinary text of the same kind and hides none of it, the shell
+SHALL wait until nothing was typed for 400 ms. The closing of the keyboard SHALL stay with the frame.
+
+#### Scenario: Letters typed just before the tap
+
+- **WHEN** "abcdef" is typed in a field while the app is slow to draw, and another field is tapped before the app read "bcdef"
+- **THEN** the first field holds "abcdef", and the second holds none of it
+
+#### Scenario: Letters typed just after the tap
+
+- **WHEN** the other field is tapped and "second" is typed at once, the app still drawing
+- **THEN** the second field holds "second", and the first holds what it held
+
+#### Scenario: Typing that goes on while the keyboard would start over
+
+- **WHEN** a tap on another field is answered 600 ms late, and the letters of "second" go on arriving after that
+- **THEN** the second field holds "second", and the keyboard starts over on it once the typing pauses
+
+#### Scenario: A password field pressed late
+
+- **WHEN** a tap on a field that hides what is typed is answered 600 ms late
+- **THEN** the keyboard starts over on it as soon as what it had typed is read
+
+#### Scenario: A finger that stays down while a frame is drawn
+
+- **WHEN** the same is typed, and a frame is drawn after the finger landed on a field of one line and before it lifts
+- **THEN** each field holds what was typed in it
+
+#### Scenario: A composition cut by the tap
+
+- **WHEN** "かｎ" is being composed in a field, another field is tapped, and the keyboard's composition becomes "かなか"
+- **THEN** the first field holds "かな" and the second "か"
+
+#### Scenario: Two fields tapped while a frame is drawn
+
+- **WHEN** a second field is tapped and "ab" is typed, and a third is tapped and "cd" is typed, all in one frame
+- **THEN** the second field holds "ab" and the third holds "cd"
+
+#### Scenario: Another place in the same field
+
+- **WHEN** "abcdef" is typed in a field, the start of it is tapped and "xy" is typed, all in one frame
+- **THEN** the field holds "xyabcdef"
+
+#### Scenario: A button that sends what was typed
+
+- **WHEN** "abcdef" is typed in a field while the app is slow to draw, and a button that sends the field's text is tapped
+- **THEN** the button's handler reads "abcdef"
+
+#### Scenario: The field that was left, tapped again
+
+- **WHEN** another field is tapped and "ab" is typed, and the first is tapped and "cd" is typed, all in one frame
+- **THEN** the other field holds "ab", and the first holds what it held with "cd" typed at its caret

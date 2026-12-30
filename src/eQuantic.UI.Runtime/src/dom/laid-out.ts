@@ -6,6 +6,7 @@
  */
 
 import { Size } from '../shared/value-types';
+import { isInTopLayer } from './top-layer';
 
 /** The style of an element drawn where it was laid out, with nothing that `transformOf` reads. */
 export const UNMOVED = { transform: 'none', translate: 'none', rotate: 'none', scale: 'none' };
@@ -43,10 +44,12 @@ function shapeOf(matrix: DOMMatrixReadOnly | null): DOMMatrixReadOnly | null {
   return new DOMMatrixReadOnly([matrix.a, matrix.b, matrix.c, matrix.d, 0, 0]);
 }
 
-/** What the boxes around `element` scale and turn it by, or null when none does. */
+/** What the boxes around `element` scale and turn it by, or null when none does. A panel in the top layer stays inside them
+ * in the document and is drawn by none (`top-layer.ts`). */
 export function shapeAround(element: Element): DOMMatrixReadOnly | null {
   let around: DOMMatrixReadOnly | null = null;
-  for (let at = element.parentElement; at; at = at.parentElement) {
+  for (let at = element; !isInTopLayer(at) && at.parentElement; ) {
+    at = at.parentElement;
     const shape = shapeOf(transformOf(at));
     if (shape) around = around ? shape.multiply(around) : shape;
   }

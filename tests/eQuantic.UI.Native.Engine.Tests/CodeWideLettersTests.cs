@@ -32,7 +32,7 @@ public class CodeWideLettersTests
                 if (spaces) width += style.Tracking;
             }
             return new TextMeasurement(MathF.Min(width, maxWidth), style.LineHeight, style.LineHeight,
-                [new MeasuredLine(width, width > maxWidth)]);
+                [new MeasuredLine(width, width > maxWidth, 0, content.Length)]);
         }
     }
 
