@@ -126,12 +126,90 @@ internal static class Boxing
     }
 
     /// <summary>
-    /// Whether a value of <paramref name="from"/> converted to <c>object</c> is a list or an array, marked as
-    /// compared by reference: an array, a <c>List&lt;T&gt;</c>, or a collection interface, which holds one of
-    /// them where it holds an array. A tuple implements no collection interface, so it is never marked.
+    /// Whether <paramref name="value"/> is handed to code of the app's that is generic over its type, as an argument or as what a
+    /// field or a property of a <c>T</c> is given. What reads it there knows it as a <c>T</c>.
     /// </summary>
-    internal static bool IsMarked(ITypeSymbol? from, ITypeSymbol? to) =>
-        to?.SpecialType == SpecialType.System_Object && IsCollection(from);
+    internal static bool IsHeldAsAParameter(IOperation value) => value.Parent switch
+    {
+        IArgumentOperation { Parameter: { } parameter } => IsAParameter(parameter, parameter.OriginalDefinition.Type),
+        ISimpleAssignmentOperation { Target: IFieldReferenceOperation { Field: var field } } given when ReferenceEquals(given.Value, value) =>
+            IsAParameter(field, field.OriginalDefinition.Type),
+        ISimpleAssignmentOperation { Target: IPropertyReferenceOperation { Property: var property } } given when ReferenceEquals(given.Value, value) =>
+            IsAParameter(property, property.OriginalDefinition.Type),
+        _ => false,
+    };
+
+    private static bool IsAParameter(ISymbol taker, ITypeSymbol type) =>
+        type.UnwrapNullable() is ITypeParameterSymbol && taker.Locations.Any(location => location.IsInSource);
+
+    /// <summary>
+    /// Whether a value of <paramref name="from"/> converted to <paramref name="to"/> may be written later by what takes it. One
+    /// handed to a comparison of .NET's is not, nor is one <c>string.Format</c> and <c>string.Concat</c> write there and then by
+    /// its type, nor a collection handed to an interface for a moment: every call of LINQ takes one, and so does a loop, and
+    /// each only reads its items.
+    /// </summary>
+    internal static bool IsKept(ITypeSymbol? from, ITypeSymbol? to, IOperation? conversion)
+    {
+        if (from is null || to is null) return true;
+        if (TakenBy(conversion) is { } method && !method.Locations.Any(location => location.IsInSource)
+            && (!IsCollection(from) && method.Name is nameof(Equals) or nameof(ReferenceEquals) or nameof(IComparable.CompareTo)
+                || method is { Name: nameof(string.Format) or nameof(string.Concat), ContainingType.SpecialType: SpecialType.System_String }
+                    && StringConversion.ReachesTheFormatterAsText(from)))
+            return false;
+        if (to.TypeKind != TypeKind.Interface || !IsHeldByItsName(from)) return true;
+        for (var (value, at) = (conversion, conversion?.Parent); at is not null; (value, at) = (at, at.Parent))
+            switch (at)
+            {
+                case IArgumentOperation { Parameter: { } parameter }:
+                    return parameter.Locations.Any(location => location.IsInSource);
+                case ISymbolInitializerOperation or IArrayInitializerOperation or ITupleOperation:
+                case IAssignmentOperation assignment when ReferenceEquals(assignment.Value, value):
+                    return true;
+                case IReturnOperation:
+                    return at.Syntax.FirstAncestorOrSelf<AnonymousFunctionExpressionSyntax>() is null;
+                case IConditionalOperation or ICoalesceOperation or ISwitchExpressionArmOperation or ISwitchExpressionOperation
+                    or IParenthesizedOperation or IConversionOperation { OperatorMethod: null }:
+                    continue;
+                default:
+                    return false;
+            }
+        return false;
+    }
+
+    /// <summary>The method <paramref name="value"/> is an argument of, on its own or as one of the values a call lists.</summary>
+    private static IMethodSymbol? TakenBy(IOperation? value)
+    {
+        var taker = value?.Parent;
+        while (taker is IArrayInitializerOperation or IArrayCreationOperation { IsImplicit: true } or ICollectionExpressionOperation { IsImplicit: true }
+               or IConversionOperation { IsImplicit: true })
+            taker = taker.Parent;
+        return (taker as IArgumentOperation)?.Parent is IInvocationOperation { TargetMethod: var method } ? method : null;
+    }
+
+    /// <summary>Whether <paramref name="type"/> is a collection, or another class of .NET's, whose text is its type's name.</summary>
+    private static bool IsHeldByItsName(ITypeSymbol type) =>
+        type is not INamedTypeSymbol { IsTupleType: true } and not INamedTypeSymbol { IsAnonymousType: true } && type.IsReferenceType && !type.TwinIsData();
+
+    /// <summary>
+    /// A value of <paramref name="from"/> on its way into <paramref name="to"/>, where its static type stops saying what it is,
+    /// with what only that type says: a list and an array are compared by reference from then on, and either, a tuple, an
+    /// anonymous object, a value held as data and a class of .NET's own carry the text .NET writes for them
+    /// (<see cref="StringConversion.HeldText"/>), which the browser cannot read from what it holds. Null for a value that says
+    /// both itself.
+    /// </summary>
+    internal static JsExpr? Held(ITypeSymbol? from, ITypeSymbol? to, JsExpr value, ConversionContext context)
+    {
+        if (from is null || !IsABox(to) && to is not { TypeKind: TypeKind.Dynamic }) return null;
+        if (!IsCollection(from) || to!.TypeKind == TypeKind.Interface)
+            return StringConversion.HeldText(from, context) is { } text ? Call(Eq.Held, text) : null;
+        return StringConversion.HeldText(from, context) is { } name ? Call(Eq.Reference, name) : Call(Eq.Reference);
+
+        JsExpr Call(string helper, params JsExpr[] told)
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            return JsExpr.Call(JsExpr.Identifier(helper), [value, .. told]);
+        }
+    }
 
     /// <summary>Whether a value of the type is a list, an array, or what an interface of the collections holds, which no tuple is.</summary>
     internal static bool IsCollection(ITypeSymbol? type) =>
@@ -148,7 +226,7 @@ internal static class Boxing
     /// or null where that is the value itself.
     /// </summary>
     internal static JsExpr? AsObject(ITypeSymbol type, JsExpr value, ConversionContext context) =>
-        Carries(type) ? Box(type, value, context) : IsCollection(type) ? Mark(value, context) : null;
+        Carries(type) ? Box(type, value, context) : Held(type, context.SemanticModel?.Compilation.ObjectType, value, context);
 
     /// <summary>
     /// Whether a type test of <paramref name="typeSyntax"/> (<c>o is Tone</c>, <c>Tone t =&gt;</c>, <c>case float f:</c>)
@@ -208,12 +286,5 @@ internal static class Boxing
             _ => null,
         };
         return constant?.Type is { } type && Carries(type) && !type.IsNullableValue() && IsABox(input) ? type : null;
-    }
-
-    /// <summary><c>$eq.reference(value)</c>: the list or the array, marked.</summary>
-    internal static JsExpr Mark(JsExpr value, ConversionContext context)
-    {
-        context.UsedHelpers.Add(Eq.Import);
-        return JsExpr.Call(JsExpr.Identifier(Eq.Reference), value);
     }
 }

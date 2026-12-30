@@ -20,6 +20,7 @@
 
 import { exception } from './exceptions';
 import { inInvariantCulture } from './format-culture';
+import { heldText, isReference } from './marks';
 import { numberText, type NumberKind } from './number-text';
 import { answers, NUMBER, TEXT, type TypedNumber } from './protocols';
 
@@ -83,9 +84,18 @@ function textOf(value: unknown, format: string | null, kind: NumberKind): string
   // A number held with its type: one of string.Format's, or a boxed float, which writes its own digits (#768).
   if (answers(value, NUMBER)) return numberText(value[NUMBER].value, format, value[NUMBER].kind);
   if (answers(value, TEXT)) return value[TEXT](format);
-  // What takes no format writes its own text, as a value that is not IFormattable does in .NET.
-  return isPair(value) ? pairText(value) : String(value);
+  // What takes no format writes its own text, as a value that is not IFormattable does in .NET: the one its type told
+  // where it became an object, and else what it holds, a tuple's items or a pair's halves.
+  const told = heldText(value);
+  if (told !== undefined) return told;
+  if (isPair(value)) return pairText(value);
+  if (Array.isArray(value)) return isReference(value) ? ANY_LIST : tupleText(value);
+  // A ToString may answer null, which is no text.
+  return typeof value === 'object' ? ((value as object).toString() ?? '') : String(value);
 }
+
+/** The text of a list or an array nobody said the type of, by the interface both are: never its items. */
+const ANY_LIST = 'System.Collections.IList';
 
 /**
  * What the type says of a value that the value cannot, where the compiler writes it into text: a
@@ -120,13 +130,19 @@ export function printed(value: unknown, how: Printed | null | undefined): string
  */
 export function recordText(value: unknown, name: string, members: readonly PrintedMember[]): string {
   if (value === null || value === undefined) return '';
-  const data = value as Record<string, unknown>;
-  const written = members.map((member) => {
-    const [label, how] = typeof member === 'string' ? [member, undefined] : member;
-    return `${label} = ${printed(data[label.charAt(0).toLowerCase() + label.slice(1)], how)}`;
-  });
-  const body = written.length === 0 ? '{ }' : `{ ${written.join(', ')} }`;
+  const body = members.length === 0 ? '{ }' : `{ ${membersText(value, members)} }`;
   return name === '' ? body : `${name} ${body}`;
+}
+
+/** The members alone of a {@link recordText}, `A = 1, B = x`, which a `PrintMembers` of the app's own is written beside. */
+export function membersText(value: unknown, members: readonly PrintedMember[]): string {
+  const data = value as Record<string, unknown>;
+  return members
+    .map((member) => {
+      const [label, how] = typeof member === 'string' ? [member, undefined] : member;
+      return `${label} = ${printed(data[label.charAt(0).toLowerCase() + label.slice(1)], how)}`;
+    })
+    .join(', ');
 }
 
 /**

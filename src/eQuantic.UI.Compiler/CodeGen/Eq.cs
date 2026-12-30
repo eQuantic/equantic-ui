@@ -230,6 +230,9 @@ public static class Eq
     /// <summary>The record text .NET writes (<c>Color { R = 1, G = 2, B = 3, A = 4 }</c>) for a value the
     /// browser holds as plain data, and the empty string for a null one.</summary>
     public const string RecordText = "$eq.text.record";
+    /// <summary>The members alone of a record's text (<c>R = 1, G = 2</c>), which a <c>PrintMembers</c> of the app's own
+    /// is written beside.</summary>
+    public const string MembersText = "$eq.text.members";
     /// <summary>The method group <c>value.ToString</c> of a value the browser holds as plain data: a
     /// delegate writing <see cref="RecordText"/> of the value it was made with.</summary>
     public const string RecordTextGroup = "$eq.text.recordGroup";
@@ -624,6 +627,9 @@ public static class Eq
     /// <summary>A list or an array converted to <c>object</c> or an interface, compared and hashed by its
     /// identity from then on (#954).</summary>
     public const string Reference = "$eq.reference";
+
+    /// <summary>A value on its way into <c>object</c> with the text .NET writes for it, which only its static type says.</summary>
+    public const string Held = "$eq.held";
 
     /// <summary>An anonymous object, never equal to a value held as data of the same members (#742).</summary>
     public const string Anonymous = "$eq.anonymous";

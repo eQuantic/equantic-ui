@@ -1,0 +1,69 @@
+using eQuantic.UI.Conformance.Tests.Infrastructure;
+using Xunit;
+
+namespace eQuantic.UI.Conformance.Tests;
+
+/// <summary>
+/// A record that declares its own <c>PrintMembers</c>, which is how C# lets one keep a member out of its text, writes its text
+/// through it in the browser too, and so does one derived from it (#3176). The twin wrote every public member whatever the
+/// record declared, so the text showed what the app meant to hide.
+/// </summary>
+public class ARecordsOwnPrintMembersConformanceTests
+{
+    private const string Source = """
+        using System.Collections.Generic;
+        using System.Text;
+        public record Secret(string Key) { protected virtual bool PrintMembers(StringBuilder b) { b.Append("***"); return true; } }
+        public record Kept(string Key, int N) : Secret(Key);
+        public record Further(string Key, int N, float F) : Kept(Key, N);
+        public record Nothing(string Key) : Secret(Key);
+        public record Both(string Key, int N) : Secret(Key) { protected override bool PrintMembers(StringBuilder b) { if (base.PrintMembers(b)) b.Append(", "); b.Append("N is ").Append(N); return true; } }
+        public record None(string Key) { protected virtual bool PrintMembers(StringBuilder b) => false; }
+        public record OverNone(string Key, int N) : None(Key);
+        public record struct Cut(int A, int B) { private readonly bool PrintMembers(StringBuilder b) { b.Append("A = ").Append(A); return true; } }
+        public sealed record Shut(int A) { private bool PrintMembers(StringBuilder b) { b.Append(A); return true; } }
+        public record Low(int A, float F);
+        public record Mid(int A, int B) : Low(A, 0.1f) { protected override bool PrintMembers(StringBuilder b) { b.Append('['); var any = base.PrintMembers(b); b.Append(']'); return any; } }
+        public record High(int A, int B, int C) : Mid(A, B);
+        public record Bare;
+        public record OverBare(int A) : Bare { protected override bool PrintMembers(StringBuilder b) { b.Append(base.PrintMembers(b)); return false; } }
+        public record Said(int A) { public string Say() { var b = new StringBuilder(); var any = PrintMembers(b); return b.ToString() + any; } }
+        public record SaidBelow(int A, float F) : Said(A);
+        public record SaidNothing { public string Say() { var b = new StringBuilder(); return PrintMembers(b) + b.ToString(); } }
+        public record Texted(string Key) { protected virtual bool PrintMembers(StringBuilder b) { b.Append("no"); return true; } public override string ToString() => "own"; }
+        public record BelowTexted(string Key, int N) : Texted(Key);
+        """;
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ItsTextIsWhatItPrints(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("itself", "return new Secret(\"k\").ToString();"),
+            ("in a text and a sum", "return $\"{new Secret(\"k\")}\" + new Secret(\"k\");"),
+            ("held as an object", "object o = new Secret(\"k\"); return o + \"|\" + new List<object> { new Kept(\"k\", 1) }[0];"),
+            ("one that answers false", "return new None(\"k\").ToString() + new OverNone(\"k\", 2);"),
+            ("a record struct", "return new Cut(1, 2).ToString() + $\"{new Cut(3, 4)}\";"),
+            ("a sealed record", "return new Shut(1).ToString();"),
+            ("a record with a ToString of its own", "return new Texted(\"k\").ToString() + new BelowTexted(\"k\", 2);"));
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OneDerivedFromItPrintsItsBasesFirst(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("one that declares none", "return new Kept(\"k\", 2).ToString() + new Further(\"k\", 2, 0.1f);"),
+            ("one with nothing of its own", "return new Nothing(\"k\").ToString();"),
+            ("one that calls the base's", "return new Both(\"k\", 2).ToString();"),
+            ("one over a base that declares none", "return new Mid(1, 2).ToString() + new High(1, 2, 3) + new Low(4, 0.2f);"),
+            ("one over a base with no members", "return new OverBare(1).ToString() + new Bare();"));
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheOneCSharpWritesIsCalledToo(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("by the record", "return new Said(1).Say() + new Said(1);"),
+            ("by a base, over a derived record", "return new SaidBelow(1, 0.1f).Say() + new SaidBelow(2, 1.5f);"),
+            ("by a record with no members", "return new SaidNothing().Say() + new SaidNothing();"));
+}

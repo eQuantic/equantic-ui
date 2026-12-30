@@ -1,0 +1,8 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.Held = "$eq.held" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.MembersText = "$eq.text.members" -> string!
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.PrintMembersStrategy
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.PrintMembersStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.PrintMembersStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.PrintMembersStrategy.PrintMembersStrategy() -> void
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.PrintMembersStrategy.Priority.get -> int

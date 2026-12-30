@@ -1,0 +1,111 @@
+using eQuantic.UI.Conformance.Tests.Infrastructure;
+using Xunit;
+
+namespace eQuantic.UI.Conformance.Tests;
+
+/// <summary>
+/// A value writes what .NET writes for it wherever its static type stops saying what it is: held as an <c>object</c>, a
+/// <c>dynamic</c>, an interface or the <c>T</c> of a generic body (#2883, #2987, #2992). The browser holds a tuple, an array and
+/// a list as one JavaScript array and a color as a plain object, so it wrote <c>1,b</c> and <c>[object Object]</c>.
+/// </summary>
+public class AValueHeldAsAnObjectIsItsTextConformanceTests
+{
+    private const string Source = """
+        using System;
+        using System.Collections.Generic;
+        using System.Linq;
+        using eQuantic.UI.Primitives;
+        public enum Tone { Warm, Cold }
+        public class Pair { public (int A, string B) Held = (1, "b"); public (float F, bool G) Prop { get; } = (0.1f, true); public List<int> Items = new(); }
+        public readonly record struct Money(decimal Amount);
+        public record Named(IReadOnlyList<int> Items, IEnumerable<string> Others);
+        public record Holds(object What);
+        public class Bag<T> { public T At = default!; public T Kept { get; set; } = default!; public string Text() => "" + At + "|" + Kept; }
+        public record Boxed<T>(T Value);
+        public static class Shows { public static string Show<T>(this T value) => $"<{value}>"; }
+        """;
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HeldAsAnObject_ItWritesTheTextOfItsType(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("a tuple", "object o = (1, \"b\"); return o + \"a\";"),
+            ("a tuple of floats and tuples", "object o = (0.1f, (true, 'c')); return $\"{o}\" + o.ToString();"),
+            ("a tuple of everything", "object o = (new[] { 1 }, new List<int>(), (1, 0.1f), Tone.Cold, new Money(1.50m)); return \"\" + o;"),
+            ("a tuple a field and a property hold", "var p = new Pair(); object a = p.Held; object b = p.Prop; object c = p.Items; return \"\" + a + b + c;"),
+            ("a tuple, which a box copies", "var t = (A: 1, B: 0.5f); object o = t; t.A = 2; return \"\" + o + t;"),
+            ("an array", "object o = new int[2]; return o + \"a\";"),
+            ("a list", "object o = new List<int> { 1 }; return \"\" + o + o.ToString();"),
+            ("what a split, a ToArray and a ToList answer", "object a = \"a b\".Split(' '); object b = new List<int> { 1 }.ToArray(); object c = new[] { 1, 2 }.Where(x => x > 1).ToList(); return \"\" + a + b + c;"),
+            ("a dictionary, a set and a queue", "object a = new Dictionary<string, int>(); object b = new HashSet<string>(); object c = new Queue<string>(); return \"\" + a + b + c;"),
+            ("an anonymous object", "object o = new { A = 1, B = \"x\", F = 0.1f }; return \"\" + o;"),
+            ("a pair", "object o = new KeyValuePair<string, float>(\"a\", 0.1f); return \"\" + o;"),
+            ("a delegate", "object o = (Func<int>)(() => 1); return \"\" + o;"),
+            ("a nullable tuple", "(int, float)? t = (1, 0.1f); object? o = t; t = null; object? n = t; return \"\" + o + n + \"|\";"),
+            ("what a conditional answers", "var yes = true; object o = yes ? (1, 0.1f) : new int[1]; return \"\" + o;"),
+            ("an interface", "IComparable c = (1, 0.1f); IEquatable<Money> m = new Money(1.5m); return \"\" + c + m;"),
+            ("an array of objects", "object[] xs = { (1, 2), (0.1f, 'c'), new[] { 1 } }; return \"\" + xs[0] + xs[1] + xs[2];"),
+            ("a loop over tuples", "var s = \"\"; foreach (object o in new[] { (1, 0.1f), (3, 4f) }) s += o; return s;"),
+            ("a join and a composite format", "object o = (1, 0.1f); return string.Join(\"|\", new object[] { o, new[] { 1 }, new List<int>() }) + string.Format(\"{0}|{1}\", o, new int[1]);"),
+            ("a builder's", "var b = new System.Text.StringBuilder(); object o = new int[1]; b.Append((1, 0.1f)).Append(o).Append(new { A = 1 }).AppendFormat(\"{0}{1}\", (2, 0.2f), o); return b.ToString();"),
+            ("a Convert.ToString and a Concat", "object o = (1, 0.1f); return Convert.ToString(o) + Convert.ToString((object)new int[1]) + string.Concat(o, new int[1], \"|\") + string.Concat(new object[] { o, 1 });"),
+            ("a cast", "return (object)(1, 0.1f) + \"a\" + ((object)new List<int>()).ToString() + ((IComparable)(2, 0.2f));"),
+            ("a record's member", "return new Holds(new List<int> { 1 }).ToString() + new Holds((1, 0.1f)) + new Holds(new[] { 1 });"));
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HeldAsAnObject_ItIsStillEqualAsItWas(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("two lists", "object a = new List<int> { 1 }; object b = new List<int> { 1 }; return a.Equals(b) + \"|\" + a.Equals(a);"),
+            ("two tuples", "object a = (1, 2); object b = (1, 2); return a.Equals(b) + \"|\" + (a.GetHashCode() == b.GetHashCode());"),
+            ("two anonymous objects", "object a = new { A = 1 }; object b = new { A = 1 }; return a.Equals(b) + \"|\" + a.Equals(1);"),
+            ("two colors", "object a = Color.White; object b = Color.White; return a.Equals(b) + \"|\" + a.Equals(Color.Black);"));
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HeldAsACollectionsInterface_ItNeverWritesItsItems(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("a record's members", "return new Named(new List<int> { 1 }, new[] { \"a\" }).ToString();"),
+            ("a list", "IReadOnlyList<int> xs = new List<int> { 1 }; return \"\" + xs + $\"{xs}\" + xs.ToString();"),
+            ("an array", "IEnumerable<int> xs = new[] { 1 }; return $\"{xs}\" + xs;"),
+            ("one held as an object after", "ICollection<int> xs = new List<int> { 1 }; object o = xs; return \"\" + o;"));
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HeldAsATypeParameter_ItWritesTheTextOfItsType(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("a field and a property", "return new Bag<int[]> { At = new[] { 1 }, Kept = new int[2] }.Text() + new Bag<(int, float)> { At = (1, 0.1f), Kept = (2, 0.2f) }.Text();"),
+            ("an assignment", "var bag = new Bag<List<int>>(); bag.At = new List<int> { 1 }; bag.Kept = bag.At; return bag.Text();"),
+            ("a constructor's parameter", "return new Boxed<int[]>(new[] { 1 }).ToString() + new Boxed<(int, float)>((1, 0.1f));"),
+            ("a local function's", "string Show<T>(T v) => \"v=\" + v; return Show((1, 0.1f)) + Show(new List<int>()) + Show(new { A = 1 });"),
+            ("an extension's receiver", "return (1, 0.1f).Show() + new[] { 1 }.Show() + new List<int> { 1 }.Show();"));
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HeldAsADynamic_ItWritesTheTextOfItsType(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("nothing", "dynamic? d = null; return d + \"a\" + (\"b\" + d);"),
+            ("nothing, added to", "dynamic? d = null; d += \"a\"; return d;"),
+            ("a bool", "dynamic d = true; return d + \"a\" + (\"b\" + d);"),
+            ("a number", "dynamic d = 1.5; return d + \"a\" + (\"b\" + d);"),
+            ("a tuple and a list", "dynamic d = (1, 0.1f); dynamic e = new List<int>(); return d + \"a\" + (\"b\" + e);"),
+            ("two numbers", "dynamic d = 1; return d + 2;"),
+            ("a number and a text", "dynamic d = 1; dynamic e = \"x\"; return d + e;"),
+            ("an object a text is added to", "object o = 1; o += \"a\"; o += \"b\"; return o;"));
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AValueHeldAsData_WritesItsRecordsText(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("a color", "object o = Color.White; return \"\" + o + $\"{o}\" + o.ToString();"),
+            ("a curve", "object o = new Curve(0.2f, 0f, 0.1f, 1f); return \"\" + o + $\"{o}\" + o.ToString();"),
+            ("joined and formatted", "object o = Color.White; return string.Join(\"|\", new object[] { o, Color.Black }) + string.Format(\"{0,5}|{1}\", o, Color.Black);"),
+            ("in a list and a tuple", "var xs = new List<object> { Color.White }; object o = (Color.Black, 1); return \"\" + xs[0] + o;"),
+            ("in a generic body", "return Color.White.Show() + new Boxed<Color>(Color.Black);"));
+}

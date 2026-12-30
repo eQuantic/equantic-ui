@@ -49,6 +49,11 @@ public static class ValueFlow
                 : StringConversion.ToDotNetString(node, translated, context);
         }
 
+        // A value handed to code of the app's that is generic over its type is held there as a T, which says no more of it than
+        // an object does, and no conversion shows it.
+        if (Boxing.IsHeldAsAParameter(operation))
+            return Boxing.Held(operation.Type, context.SemanticModel?.Compilation.ObjectType, translated, context) ?? translated;
+
         if (operation.Parent is not IConversionOperation { IsImplicit: true } conversion) return Tested(operation, translated, context);
         if (!ReferenceEquals(conversion.Operand, operation)) return translated;
 
@@ -130,7 +135,7 @@ public static class ValueFlow
         return parent switch
         {
             // An operator of the type's own that answers a text takes its operands as they are.
-            IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, OperatorMethod: null, Type.SpecialType: SpecialType.System_String } => true,
+            IBinaryOperation sum => StringConversion.AddsText(sum),
             ICompoundAssignmentOperation compound => StringConversion.AddsText(compound) && ReferenceEquals(compound.Value, operation),
             IInterpolationOperation { FormatString: null, Alignment: null } hole => ReferenceEquals(hole.Expression, operation),
             IArgumentOperation { Parent: IInvocationOperation { Parent: IInterpolatedStringAppendOperation } call } argument
@@ -184,11 +189,13 @@ public static class ValueFlow
             return folded;
 
         // A VALUE HELD AS OBJECT keeps the type the browser cannot read from it (Boxing): an enum member and a float
-        // are boxed with it, an unboxing asks the box, and a list or an array is marked as compared by reference
-        // (#552, #768, #954).
+        // are boxed with it, an unboxing asks the box, and any other whose type alone says how it is compared or what
+        // .NET writes for it carries that (#552, #768, #954, #2883).
         if (kind.IsBoxing && Boxing.Carries(from) && Boxing.IsABox(to)) return Boxing.Box(from!, translated, context);
         if (kind.IsUnboxing && Boxing.Unbox(to, translated, context) is { } unboxed) return unboxed;
-        if (kind.IsReference && Boxing.IsMarked(from, to)) return Boxing.Mark(translated, context);
+        if ((kind.IsReference || kind.IsBoxing) && Boxing.IsKept(from, to, at)
+            && Boxing.Held(from, to, at is IConversionOperation boxing ? ValueCopies.Boxed(boxing, translated, context) : translated, context) is { } held)
+            return held;
 
         // A null array, or a null text, is a segment or a span of NOTHING in .NET, and no array at all here, whose length nothing reads.
         // What converts an element of something else says no operation, and may be one.

@@ -155,6 +155,7 @@ import {
   format,
   recordText,
   recordTextGroup,
+  membersText,
   stringFormat,
   stringFormatInvariant,
   stringFormatArray,
@@ -306,7 +307,7 @@ import {
   unboxTo,
   values as enumValues,
 } from './utils/box';
-import { anonymousObject, asReference } from './utils/marks';
+import { anonymousObject, asReference, held } from './utils/marks';
 import { lockGate, newObject } from './utils/net-object';
 import { provideService, resolveService } from './utils/services';
 import { StyleBuilder } from './utils/style-builder';
@@ -393,6 +394,7 @@ export const $eq = {
   isBox: isBoxOf,
   /** A list or an array converted to `object` or an interface, compared and hashed by its identity from then on (#954). */
   reference: asReference,
+  held,
   /** An anonymous object, never equal to a value held as data of the same members (#742). */
   anonymous: anonymousObject,
   /** A rewritten resx accessor (Track L D2): resolves against the installed culture catalog at
@@ -561,6 +563,7 @@ export const $eq = {
     format,
     record: recordText,
     recordGroup: recordTextGroup,
+    members: membersText,
     /** A value tuple's text, `(1, a)`, and its `ToString` method group. */
     tuple: tupleText,
     tupleGroup: tupleTextGroup,

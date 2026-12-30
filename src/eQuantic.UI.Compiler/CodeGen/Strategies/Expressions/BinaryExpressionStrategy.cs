@@ -56,6 +56,8 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
         // (#948): the static then runs only over two values, and an absent one answers as C#'s lift does.
         // It was handed the null itself, and threw reading a member of it.
         var bound = context.SemanticHelper.GetOperation(binary) as IBinaryOperation;
+        if (bound is { OperatorKind: BinaryOperatorKind.Add, Type.TypeKind: TypeKind.Dynamic })
+            StringConversion.ReportUndecided(binary, bound.LeftOperand, bound.RightOperand, context);
         if (bound is { OperatorKind: BinaryOperatorKind.ConditionalAnd or BinaryOperatorKind.ConditionalOr, OperatorMethod: { } logicalMethod })
             return UserDefinedOperators.Conditional(logicalMethod, op, leftIr, rightIr, bound.IsLifted, context);
         if (bound is { OperatorMethod: { MethodKind: MethodKind.UserDefinedOperator, IsImplicitlyDeclared: false } operatorMethod }
