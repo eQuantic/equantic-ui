@@ -55,6 +55,35 @@ public class APressOnAFieldFocusesItsEntryTests
         host.TextTarget.Should().NotBeNull();
     }
 
+    [Fact]
+    public void APressUnderTheLastOfSeveralLines_PutsTheCaretOnThatLine()
+    {
+        var typed = "";
+        var host = Host(new TextInput("a\nbb", value => typed = value, title: "Name", lines: 2), MaterialTheme.Instance);
+
+        // Under the lines, in the container's own 8 at the bottom.
+        var under = host.Semantics().Single(s => s.Role == SemanticRole.TextField).Bounds.Bottom + 4;
+        Press(host, 300, under);
+        host.TextInput("x");
+
+        typed.Should().Be("a\nbbx");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFingerOnTheRoomAroundSeveralLines_OpensTheKeyboardOnATapAlone(bool scrolls)
+    {
+        var host = Host(new TextInput("a\nbb", _ => { }, title: "Name", lines: 2), MaterialTheme.Instance);
+
+        host.PressDown(200, 4, kind: PointerKind.Touch);
+        host.TextTarget.Should().BeNull("the finger may be there to scroll the page");
+        if (scrolls) host.PointerMove(200, 64, PointerKind.Touch);
+        host.PressUp(200, scrolls ? 64 : 4, PointerKind.Touch);
+
+        (host.TextTarget is null).Should().Be(scrolls);
+    }
+
     [Theory]
     [InlineData(10, 8)]
     [InlineData(10, 86)]
