@@ -48,6 +48,9 @@ internal static class IterableTwin
     /// <summary>The name of the member JavaScript's iteration reads.</summary>
     private const string Iterator = "[Symbol.iterator]";
 
+    /// <summary>The name of the member JavaScript's <c>for await</c> reads.</summary>
+    private const string AsyncIterator = "[Symbol.asyncIterator]";
+
     /// <summary>
     /// The method <paramref name="type"/>'s iteration goes through: what implements
     /// <c>IEnumerable&lt;T&gt;.GetEnumerator()</c> for it, or the non-generic <c>IEnumerable</c>'s where it
@@ -69,21 +72,55 @@ internal static class IterableTwin
     }
 
     /// <summary>
-    /// What a <c>foreach</c> walks where the <c>GetEnumerator()</c> it binds is a method of the app's other
-    /// than the one the collection's <c>[Symbol.iterator]</c> calls: <c>$eq.linq.iterate</c> over that
-    /// method's enumerator, called by the name it holds. A <c>foreach</c> over a class with a public
-    /// <c>GetEnumerator()</c> beside an explicit <c>IEnumerable&lt;T&gt;.GetEnumerator()</c> walks the public
-    /// one, as C# binds it. Null for every other loop, which walks the collection's own iteration.
+    /// The method an <c>await foreach</c> over the interface goes through: what implements
+    /// <c>IAsyncEnumerable&lt;T&gt;.GetAsyncEnumerator()</c> for <paramref name="type"/>, or null for a type that is no async sequence.
     /// </summary>
-    public static JsExpr? ForEachSource(ForEachStatementInfo info, ITypeSymbol? collection, JsExpr source, HashSet<string> usedHelpers)
+    private static IMethodSymbol? AsyncEnumeratorOf(INamedTypeSymbol type) =>
+        Implementation(type, OverAsync(type, "IAsyncEnumerable").FirstOrDefault(), "GetAsyncEnumerator") as IMethodSymbol;
+
+    /// <summary>The constructions of <c>IAsyncEnumerable&lt;T&gt;</c> or <c>IAsyncEnumerator&lt;T&gt;</c> that <paramref name="type"/>
+    /// implements, each once, as <see cref="Over"/> answers the ones of a sequence that waits for nothing.</summary>
+    public static IReadOnlyList<INamedTypeSymbol> OverAsync(INamedTypeSymbol type, string name) =>
+        type.AllInterfaces.Where(face => face is { Arity: 1 } && face.Name == name && face.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic")
+            .Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default).ToList();
+
+    /// <summary>
+    /// What a <c>foreach</c> or an <c>await foreach</c> walks where the enumerator it binds is a method of the app's other
+    /// than the one the collection's own iteration calls: the runtime's walk over that method's enumerator, called as C# binds it.
+    /// A <c>foreach</c> over a class with a public <c>GetEnumerator()</c> beside an explicit
+    /// <c>IEnumerable&lt;T&gt;.GetEnumerator()</c> walks the public one, and one over a type an extension gives a
+    /// <c>GetEnumerator</c> walks what the extension answers (#3373). Null for every other loop, which walks the collection's own
+    /// iteration. A walk the browser has no form of is refused (EQ2004): through an extension of a package that carries no source, and
+    /// through an enumerator whose <c>MoveNextAsync</c> or <c>DisposeAsync</c> answers no task.
+    /// </summary>
+    public static JsExpr? ForEachSource(CommonForEachStatementSyntax loop, ITypeSymbol? collection, JsExpr source, ConversionContext context)
     {
-        if (info.GetEnumeratorMethod is not { MethodKind: MethodKind.Ordinary, IsStatic: false, IsExtensionMethod: false } bound
-            || !bound.Locations.Any(location => location.IsInSource)
-            || collection is INamedTypeSymbol named && EnumeratorOf(named) is { } iterated
-               && SymbolEqualityComparer.Default.Equals(iterated.OriginalDefinition, bound.OriginalDefinition))
+        if (context.SemanticHelper.ForEachInfo(loop) is not { GetEnumeratorMethod: { } bound } info) return null;
+        if (info.IsAsynchronous && new[] { info.MoveNextMethod, info.DisposeMethod }.FirstOrDefault(step =>
+                step is not null && !Strategies.Expressions.AwaiterOfAType.IsAPromise(step.ReturnType)) is { } unknown)
+            return Refused(loop, unknown, "Answer a ValueTask or a Task from it.", context);
+        JsExpr? enumerator;
+        if (Strategies.Expressions.ImpliedCall.IsAnExtensions(bound))
+        {
+            if (!Strategies.Expressions.ImpliedCall.TwinCarries(bound.ExtensionBlockHome() ?? bound.ContainingType))
+                return Refused(loop, bound, "Bring the source that declares it into the compilation, or walk a sequence the type hands out.", context);
+            enumerator = Strategies.Expressions.ImpliedCall.Of(source, collection, bound, _ => [], loop.Expression, context);
+        }
+        else if (bound.IsStatic || !bound.Locations.Any(location => location.IsInSource)
+            || collection is INamedTypeSymbol named && (info.IsAsynchronous ? AsyncEnumeratorOf(named) : EnumeratorOf(named)) is { } iterated
+               && Same(iterated, bound))
             return null;
-        usedHelpers.Add(Eq.Import);
-        return JsExpr.Call(JsExpr.Identifier(Eq.LinqIterate), JsExpr.Call(JsExpr.Member(source, TwinMethodName.Of(bound))));
+        else
+            enumerator = JsExpr.Call(JsExpr.Member(source, TwinMethodName.Of(bound)));
+        context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(info.IsAsynchronous ? Eq.LinqIterateAsync : Eq.LinqIterate), enumerator ?? source);
+    }
+
+    private static JsExpr Refused(CommonForEachStatementSyntax loop, IMethodSymbol method, string instead, ConversionContext context)
+    {
+        context.Report(loop.Expression, ConversionSeverity.Error, "EQ2004",
+            $"The loop calls '{method.ToDisplayString()}', which has no JavaScript translation, so '{loop.Expression}' has nothing to walk in the browser. {instead}");
+        return JsExpr.Literal("undefined");
     }
 
     /// <summary>
@@ -235,24 +272,26 @@ internal static class IterableTwin
     /// <summary>
     /// <c>[Symbol.iterator]() { return $eq.linq.iterate(this.getEnumerator()); }</c> for the twin of the type
     /// that declares the method its iteration goes through, or takes it from an interface, whose defaults its twin
-    /// carries (#3291), and null for any other: a type that is no sequence, one whose <c>GetEnumerator()</c> stays on
-    /// the server, or one that inherits its iteration from a base's twin.
+    /// carries (#3291), and <c>[Symbol.asyncIterator]</c> the same way for a type an <c>await foreach</c> walks (#3373). None for any
+    /// other: a type that is no sequence, one whose <c>GetEnumerator()</c> stays on the server, or one that inherits its iteration
+    /// from a base's twin.
     /// </summary>
-    public static JsClassMember? IteratorOf(INamedTypeSymbol type, HashSet<string> usedHelpers)
+    public static IEnumerable<JsClassMember> IteratorsOf(INamedTypeSymbol type, HashSet<string> usedHelpers)
     {
-        if (EnumeratorOf(type) is not { } through
-            || through.IsHostOnly()
-            || !(Same(through.ContainingType, type) || through.ContainingType.TypeKind == TypeKind.Interface && !InheritsIt(type, through)))
-            return null;
-        usedHelpers.Add(Eq.Import);
-        return JsClassMember.Method("", Iterator, "", "", "",
-            JsStatement.Block([JsStatement.Return(JsExpr.Call(JsExpr.Identifier(Eq.LinqIterate),
-                JsExpr.Call(JsExpr.ThisMember(TwinMethodName.Of(through)))))]));
+        foreach (var (name, walk, method) in new (string, string, Func<INamedTypeSymbol, IMethodSymbol?>)[]
+                 { (Iterator, Eq.LinqIterate, EnumeratorOf), (AsyncIterator, Eq.LinqIterateAsync, AsyncEnumeratorOf) })
+        {
+            if (method(type) is not { } through || through.IsHostOnly()
+                || !(Same(through.ContainingType, type) || through.ContainingType.TypeKind == TypeKind.Interface
+                    // The base iterates through a default both take.
+                    && !(type.BaseType is { } parent && method(parent) is { } inherited && Same(inherited, through))))
+                continue;
+            usedHelpers.Add(Eq.Import);
+            yield return JsClassMember.Method("", name, "", "", "",
+                JsStatement.Block([JsStatement.Return(JsExpr.Call(JsExpr.Identifier(walk),
+                    JsExpr.Call(JsExpr.ThisMember(TwinMethodName.Of(through)))))]));
+        }
     }
-
-    /// <summary>Whether the base of <paramref name="type"/> already iterates through <paramref name="method"/>, a default both take.</summary>
-    private static bool InheritsIt(INamedTypeSymbol type, IMethodSymbol method) =>
-        type.BaseType is { } parent && EnumeratorOf(parent) is { } inherited && Same(inherited, method);
 
     /// <summary>
     /// Refuses a <c>foreach</c> or <c>await foreach</c> whose bound enumeration protocol reaches a

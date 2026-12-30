@@ -243,6 +243,7 @@ import {
 import { boolConvert, boolParse, boolTryParse } from './utils/boolean-text';
 import { sortedSet, sortedDictionary, sortedList } from './utils/sorted';
 import { liftArith, liftCmp, liftUnary, unwrap } from './utils/nullable';
+import { iterateAsync, produced } from './utils/async-sequence';
 import { awaited } from './utils/awaiter';
 import { equals, equalsGroup, equalsInstance } from './utils/equals';
 import { hash, hashCombine, hashFields, hashGroup, identityHash, instanceHash } from './utils/hash';
@@ -414,6 +415,8 @@ export const $eq = {
     enumerable,
     firstOrDefault,
     iterate,
+    iterateAsync,
+    produced,
     lastOrDefault,
     max,
     maxBy,

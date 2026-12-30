@@ -28,10 +28,8 @@ public class ForEachStatementStrategy : IStatementStrategy
         var sourceType = context.SemanticHelper.GetType(foreachStmt.Expression);
         IterableTwin.FenceForEach(foreachStmt, sourceType, context);
         // A class's public GetEnumerator() beside the interface's, which C#'s foreach binds and its
-        // iteration does not, is called as the loop binds it (IterableTwin.ForEachSource).
-        var bound = foreachStmt.AwaitKeyword.Value == null && context.SemanticHelper.ForEachInfo(foreachStmt) is { } info
-            ? IterableTwin.ForEachSource(info, sourceType, source, context.UsedHelpers)
-            : null;
+        // iteration does not, is called as the loop binds it, and so is an extension's (IterableTwin.ForEachSource).
+        var bound = IterableTwin.ForEachSource(foreachStmt, sourceType, source, context);
         var collection = JsExprWriter.Write(sourceType switch
         {
             _ when bound is not null => bound,

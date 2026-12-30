@@ -2355,9 +2355,9 @@ public class TypeScriptEmitter
             foreach (var indexer in cls.TwinMembers().OfType<IndexerDeclarationSyntax>())
                 EmitIndexer(indexer, c);
             // A sequence of the app's is iterable as its own GetEnumerator() says (#612).
-            if (!asStatic && ModelFor(cls)?.GetDeclaredSymbol(cls) is INamedTypeSymbol sequence
-                && IterableTwin.IteratorOf(sequence, _converter.UsedHelpers) is { } iterator)
-                c.Member(iterator, cls);
+            if (!asStatic && ModelFor(cls)?.GetDeclaredSymbol(cls) is INamedTypeSymbol sequence)
+                foreach (var iterator in IterableTwin.IteratorsOf(sequence, _converter.UsedHelpers))
+                    c.Member(iterator, cls);
             EmitOperators(cls, c);
 
             // A twin that keeps a store (PropertyStore, #591) writes it in JSON under its property's
