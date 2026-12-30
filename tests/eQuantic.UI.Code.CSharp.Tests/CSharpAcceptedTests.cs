@@ -272,19 +272,75 @@ public sealed class CSharpAcceptedTests : IDisposable
         editor.Document.Text.Should().Be("class P\n{\n    public override string ToString()\n    {\n        return base.ToString();\n    }\n}");
     }
 
-    /// <summary>The types a method names may need a <c>using</c>, at the top of the file: the method is written without it.</summary>
+    /// <summary>The types a method names may need a <c>using</c>, at the top of the file: it is written with the method, in one step.</summary>
     [Fact]
-    public void AnOverrideOfTypesNotImported_IsWrittenAlone()
+    public void AnOverrideOfTypesNotImported_IsWrittenWithTheirUsings()
     {
-        var editor = Offered("class P : System.Text.Json.Serialization.JsonConverter<int>\n{\n    |\n}", "override HandleN", "HandleNull");
-        editor.HandleKey("Escape", KeyModifiers.None, KeyboardConvention.Standard, null);
-        editor = Offered("class P : System.Text.Json.Serialization.JsonConverter<int>\n{\n    |\n}", "override Rea",
+        const string marked = "class P : System.Text.Json.Serialization.JsonConverter<int>\n{\n    |\n}";
+        var editor = Offered(marked, "override Rea",
             "Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)", item => item.Snippet is not null);
 
         editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
 
-        editor.Document.Text.Should().Be("class P : System.Text.Json.Serialization.JsonConverter<int>\n{\n    public override int Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)\n    {\n        throw new NotImplementedException();\n    }\n}");
+        editor.Document.Text.Should().Be("using System.Text.Json;\n\nclass P : System.Text.Json.Serialization.JsonConverter<int>\n{\n    public override int Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)\n    {\n        throw new NotImplementedException();\n    }\n}");
         editor.Document.Line(editor.Caret.Line)[..editor.Caret.Column].Should().EndWith("throw new NotImplementedException();");
+        editor.Undo();
+        editor.Document.Text.Should().Be(marked.Replace("|", "override Rea", StringComparison.Ordinal));
+    }
+
+    /// <summary>A name the file does not import brings its <c>using</c>, wherever the file has them, and the list opens on it as on any
+    /// other: typed whole, it is accepted for what it writes above.</summary>
+    [Theory]
+    [InlineData("class P { void M() { | } }", "using System.Text.Json;\n\nclass P { void M() { JsonSerializer } }")]
+    [InlineData("using System;\nusing System.Xml;\n\nclass P { void M() { | } }", "using System;\nusing System.Text.Json;\nusing System.Xml;\n\nclass P { void M() { JsonSerializer } }")]
+    [InlineData("using System;\n|", "using System;\nusing System.Text.Json;\nJsonSerializer")]
+    [InlineData("|", "using System.Text.Json;\n\nJsonSerializer")]
+    public void ATypeThatIsNotImported_IsWrittenWithItsUsing(string marked, string written)
+    {
+        foreach (var typed in new[] { "JsonSer", "JsonSerializer" })
+        {
+            var editor = Offered(marked, typed, "JsonSerializer", item => item.AdditionalEdits is not null);
+
+            editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
+
+            editor.Document.Text.Should().Be(written);
+            editor.Document.Line(editor.Caret.Line)[..editor.Caret.Column].Should().EndWith("JsonSerializer");
+            editor.Undo();
+            editor.Document.Text.Should().Be(marked.Replace("|", typed, StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>What is imported is not imported again, and a name typed by hand changes no other line.</summary>
+    [Fact]
+    public void ANameTyped_ImportsNothingByItself()
+    {
+        const string code = "class P { void M() { | } }";
+
+        Answered(code, "JsonSerializer.Serialize(1); ").Document.Text.Should().Be("class P { void M() { JsonSerializer.Serialize(1);  } }");
+    }
+
+    /// <summary><c>await</c> in a method that is not <c>async</c> makes it one.</summary>
+    [Fact]
+    public void AnAwait_MakesItsMethodAsync()
+    {
+        var editor = Offered("class P\n{\n    void M(Task t)\n    {\n        |\n    }\n}", "aw", "await", item => item.AdditionalEdits is not null);
+
+        editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
+
+        editor.Document.Text.Should().Be("class P\n{\n    async Task M(Task t)\n    {\n        await\n    }\n}");
+        editor.Caret.Should().Be(new CodePosition(4, 13));
+    }
+
+    /// <summary>A call that starts on a line above has its <c>await</c> there.</summary>
+    [Fact]
+    public void AnAwaitAfterACallOfTwoLines_GoesBeforeIt()
+    {
+        var editor = Offered("class P\n{\n    async Task M(HttpClient c)\n    {\n        c\n            .GetAsync(\"\")|\n    }\n}", ".aw", "await", item => item.AdditionalEdits is not null);
+
+        editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
+
+        editor.Document.Line(4).Should().Be("        await c");
+        editor.Document.Line(5).Should().Be("            .GetAsync(\"\")");
     }
 
     /// <summary>A parenthesis typed after a method to override would go in the body written, where the caret is left.</summary>

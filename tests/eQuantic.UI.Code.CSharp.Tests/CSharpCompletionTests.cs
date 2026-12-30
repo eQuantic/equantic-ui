@@ -140,32 +140,34 @@ public class CSharpCompletionTests
         saying.Items.Should().NotBeEmpty().And.Contain(item => item.CommitCharacters!.Contains('.'));
     }
 
-    /// <summary><c>await</c> after a call goes before it, and where that is another line it cannot be written. In a method that is
-    /// not <c>async</c> yet it is the keyword alone.</summary>
+    /// <summary><c>await</c> is offered wherever it means something, and what it writes at the caret is the entry's: what goes on another
+    /// line, or on the method it is in, is written away from it.</summary>
     [Theory]
     [InlineData("class P\n{\n    async Task M(HttpClient c)\n    {\n        c.GetAsync(\"\").aw|\n    }\n}", "await c.GetAsync(\"\")")]
-    [InlineData("class P\n{\n    async Task M(HttpClient c)\n    {\n        c\n            .GetAsync(\"\").aw|\n    }\n}", null)]
+    [InlineData("class P\n{\n    async Task M(HttpClient c)\n    {\n        c\n            .GetAsync(\"\").aw|\n    }\n}", "", "4:8-4:8 await ")]
     [InlineData("class P\n{\n    async Task M(Task t)\n    {\n        aw|\n    }\n}", "await")]
-    [InlineData("class P\n{\n    void M(Task t)\n    {\n        aw|\n    }\n}", "await")]
-    [InlineData("class P\n{\n    void M(Task t)\n    {\n        t.aw|\n    }\n}", null)]
+    [InlineData("class P\n{\n    void M(Task t)\n    {\n        aw|\n    }\n}", "await", "2:4-2:4 async ", "2:4-2:8 Task")]
+    [InlineData("class P\n{\n    int M(Task t)\n    {\n        aw|\n    }\n}", "await", "2:4-2:4 async ", "2:4-2:7 Task<int>")]
+    [InlineData("class P\n{\n    void M(Task t)\n    {\n        t.aw|\n    }\n}", "", "2:4-2:4 async ", "2:4-2:8 Task", "4:8-4:8 await ")]
     [InlineData("class P { async Task M(Task t) { t.aw| } }", "await t")]
-    [InlineData("class P { void M(Task t) { aw| } }", "await")]
-    [InlineData("class P { void M(Task t) { t.aw| } }", null)]
-    [InlineData("class P { Action A = () => aw|; }", "await")]
-    public async Task Await_IsOffered_WhereItCanBeWritten(string code, string? written)
+    [InlineData("class P { Action A = () => aw|; }", "async () => await")]
+    public async Task Await_IsOffered_WithWhatItTakes(string code, string written, params string[] away)
     {
-        var item = (await _file.InvokedAsync(code)).Items.SingleOrDefault(item => item.Label == "await");
+        var item = (await _file.InvokedAsync(code)).The("await");
 
-        (item is not null).Should().Be(written is not null);
-        if (item is null) return;
         var resolved = await _file.ResolveAsync(item, default);
+
         (resolved.InsertText ?? resolved.Label).Should().Be(written);
+        (resolved.AdditionalEdits ?? []).Select(Said).Should().Equal(away);
     }
+
+    private static string Said(CodeTextEdit edit) =>
+        $"{edit.Range.Start.Line}:{edit.Range.Start.Column}-{edit.Range.End.Line}:{edit.Range.End.Column} {edit.Text}";
 
     /// <summary>A conversion goes before what the dot follows, as <c>await</c> does, and an operator in the dot's place.</summary>
     [Theory]
     [InlineData("class P { void M(int[] a) { var b = a.Length.|; } }", "(byte)", "((byte)a.Length)")]
-    [InlineData("class P\n{\n    void M(int[] a)\n    {\n        var b = a\n            .Length\n            .|;\n    }\n}", "(byte)")]
+    [InlineData("class P\n{\n    void M(int[] a)\n    {\n        var b = a\n            .Length\n            .|;\n    }\n}", "(byte)", ")")]
     [InlineData("class P { void M(TimeSpan a) { var b = a.|; } }", "+", " + $0", "+a$0")]
     [InlineData("class P\n{\n    void M(TimeSpan a)\n    {\n        var b = a\n            .|;\n    }\n}", "+", "+ $0")]
     public async Task AnOperator_IsOffered_WhereItCanBeWritten(string code, string label, params string[] written)
@@ -216,14 +218,50 @@ public class CSharpCompletionTests
         (await _file.InvokedAsync("class P { void M(int[] a) { a.| } }")).Labels().Should().NotContain("foreach");
     }
 
-    /// <summary>Accepting one adds a <c>using</c> at the top of the file, and an entry writes on its own line.</summary>
+    /// <summary>A type the file does not import is offered with its namespace beside it, after every name the file has, and once
+    /// selected says the <c>using</c> it writes.</summary>
     [Fact]
-    public async Task ATypeThatIsNotImported_IsNotOffered()
+    public async Task ATypeThatIsNotImported_IsOfferedAfterWhatIs_WithItsUsing()
     {
         const string word = "class P { void M() { Json| } }";
+        var list = await _file.InvokedAsync(word);
+        var item = list.The("JsonSerializer");
+        item.Detail.Should().Be("System.Text.Json");
+        item.WrittenOnceResolved.Should().BeTrue();
+        item.AdditionalEdits.Should().BeNull("a word has three thousand of them, and each is made for the one selected");
+        item.CommitCharacters.Should().BeNull();
+        list.Items.Where(other => other.Detail is null).Should().NotBeEmpty()
+            .And.OnlyContain(other => string.CompareOrdinal(other.SortText, item.SortText) < 0);
 
-        (await _file.InvokedAsync(word)).Labels().Should().NotContain("JsonSerializer");
-        (await _file.InvokedAsync("using System.Text.Json;\n" + word)).Labels().Should().Contain("JsonSerializer");
+        var resolved = await _file.ResolveAsync(item, default);
+
+        resolved.Detail.Should().Be("System.Text.Json", "it is what is written, and what tells it from another of its name");
+        resolved.Documentation.Should().StartWith("class System.Text.Json.JsonSerializer\n");
+        (resolved.InsertText ?? resolved.Label).Should().Be("JsonSerializer");
+        resolved.AdditionalEdits.Should().ContainSingle().Which.Text.Should().StartWith("using System.Text.Json;\n");
+
+        var imported = (await _file.InvokedAsync("using System.Text.Json;\n" + word)).The("JsonSerializer");
+        imported.Detail.Should().BeNull();
+        imported.WrittenOnceResolved.Should().BeFalse();
+    }
+
+    /// <summary>One name in two namespaces is two entries.</summary>
+    [Fact]
+    public async Task ANameOfTwoNamespaces_IsOfferedForEach()
+    {
+        var timers = (await _file.InvokedAsync("class P { void M() { Time| } }")).Items.Where(item => item.Label == "Timer");
+
+        timers.Select(item => item.Detail).Should().Contain("System.Timers").And.OnlyHaveUniqueItems();
+    }
+
+    /// <summary>An extension method of a namespace not imported is a member too.</summary>
+    [Fact]
+    public async Task AnExtensionMethodThatIsNotImported_IsOffered_WithItsUsing()
+    {
+        var item = (await _file.TypedAsync("class P { void M(int[] a) { a.| } }")).The("ToImmutableArray<>");
+
+        item.Detail.Should().Be("System.Collections.Immutable");
+        (await _file.ResolveAsync(item, default)).AdditionalEdits.Should().ContainSingle().Which.Text.Should().StartWith("using System.Collections.Immutable;\n");
     }
 
     [Fact]
