@@ -8,7 +8,7 @@ namespace eQuantic.UI.Primitives;
 /// var upload = uploads.Start(file, Uploads.Models);
 /// _subscription = upload.Subscribe(_ =&gt; SetState(() =&gt; { }));
 /// …
-/// if (upload.State == UploadState.Completed) await SaveModel(upload.Result!);
+/// if (await upload.WaitForEndAsync() is { } model) await SaveModel(model);
 /// </code>
 /// <para>
 /// The file travels in parts, and an upload whose connection drops goes on from the last part the
@@ -87,8 +87,11 @@ public abstract class Upload
     /// <summary>Goes on from where the server stands. Does nothing unless the upload is paused.</summary>
     public abstract void Resume();
 
-    /// <summary>Stops for good, and asks the server to remove what arrived. Does nothing once the upload
-    /// completed or was cancelled.</summary>
+    /// <summary>
+    /// Stops for good: the upload is <see cref="UploadState.Cancelled"/> at once, and the server is asked to
+    /// remove what arrived, again while it is busy with it, which nobody waits for. Does nothing once the
+    /// upload completed or was cancelled.
+    /// </summary>
     public abstract void Cancel();
 
     /// <summary>
@@ -97,4 +100,40 @@ public abstract class Upload
     /// fine.
     /// </summary>
     public abstract IDisposable Subscribe(Action<Upload> onChanged);
+
+    /// <summary>
+    /// Waits for the upload to end, and answers its <see cref="Result"/>: the file once it
+    /// <see cref="UploadState.Completed"/>, and null once it <see cref="UploadState.Failed"/> or was
+    /// <see cref="UploadState.Cancelled"/>. A page that sends a file as one step of something else awaits it:
+    /// <code>
+    /// if (await uploads.Start(file, Uploads.Photos).WaitForEndAsync() is { } photo) await AddPhoto(photo);
+    /// </code>
+    /// <para>
+    /// A paused upload has not ended, and the wait goes on until it is resumed and ends. An upload that has
+    /// already ended answers at once.
+    /// </para>
+    /// </summary>
+    /// <param name="cancellationToken">Ends the wait, and not the upload, which goes on:
+    /// <see cref="Cancel"/> is what stops it.</param>
+    /// <exception cref="OperationCanceledException">The token cancelled before the upload ended.</exception>
+    public async Task<UploadedFile?> WaitForEndAsync(CancellationToken cancellationToken = default)
+    {
+        if (!HasEnded)
+        {
+            var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var changes = Subscribe(_ => EndIfItHas());
+            // A subscription hears only what comes after it, and the upload may have ended just before.
+            EndIfItHas();
+            await ended.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            void EndIfItHas()
+            {
+                if (HasEnded) ended.TrySetResult();
+            }
+        }
+
+        return Result;
+    }
+
+    private bool HasEnded => State is UploadState.Completed or UploadState.Failed or UploadState.Cancelled;
 }

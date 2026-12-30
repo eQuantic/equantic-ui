@@ -21,11 +21,16 @@
  * One page sends three files at a time (`UploadSlots`): the others stay `waiting` and start, in the order
  * they were started, as one of the three completes, fails, is paused or is cancelled. Choosing fifty
  * photographs then never meets the server's limit of unfinished uploads per person.
+ *
+ * A cancel removes the upload from the server, which is asked again while it is busy with it: it may still
+ * be taking the part the cancel cut (#3387). A creation is the one request a pause and a cancel let end,
+ * because its answer is all that names what the server made.
  */
 
 import { PickedFile } from './picked-file';
 import { UploadedFile, type UploadPolicy } from './primitive-values';
 import type { UploadRefusalValue, UploadStateValue } from './enums.generated';
+import { taskCanceled, type CancellationToken } from '../utils/cancellation';
 import { addressInCulture } from '../utils/culture';
 import { TusAborted, tusMetadata, tusRequest, type TusAnswer, type TusRequest } from './devices/tus';
 import { throwIfNull } from '../utils/guards';
@@ -165,6 +170,8 @@ export class Upload {
   /** How many bytes the server is known to hold. */
   private offset = 0n;
   private inFlight: TusRequest | null = null;
+  /** The creation the server has not answered yet, which whoever resumes the upload waits for too. */
+  private creating: Promise<void> | null = null;
   /** Bumped by a pause and a cancel, so a drive they interrupted stops where it stands. */
   private generation = 0;
 
@@ -240,7 +247,33 @@ export class Upload {
     if (this._state === 'completed' || this._state === 'cancelled') return;
     this.interrupt();
     this.change('cancelled');
-    this.terminate();
+    void this.terminate();
+  }
+
+  /**
+   * The C# `WaitForEndAsync`: the uploaded file once the upload completed, and null once it failed or was
+   * cancelled. A pause is no end. The token ends the wait alone, and an upload that has ended answers
+   * whatever the token says.
+   */
+  waitForEndAsync(cancellationToken?: CancellationToken | null): Promise<UploadedFile | null> {
+    if (this.ended) return Promise.resolve(this.result);
+    if (cancellationToken?.isCancellationRequested) return Promise.reject(taskCanceled(cancellationToken));
+    return new Promise((resolve, reject) => {
+      const changes = this.subscribe(() => {
+        if (!this.ended) return;
+        changes.dispose();
+        registration?.dispose();
+        resolve(this.result);
+      });
+      const registration = cancellationToken?.register(() => {
+        changes.dispose();
+        reject(taskCanceled(cancellationToken));
+      });
+    });
+  }
+
+  private get ended(): boolean {
+    return this.state === 'completed' || this.state === 'failed' || this.state === 'cancelled';
   }
 
   subscribe(onChanged: (upload: Upload) => void): Subscription {
@@ -309,7 +342,7 @@ export class Upload {
             this.url = remembered;
             askOffset = true;
           } else {
-            await this.create(generation);
+            await (this.creating ??= this.create().finally(() => (this.creating = null)));
             askOffset = false;
           }
         }
@@ -365,25 +398,29 @@ export class Upload {
     }
   }
 
-  private async create(generation: number): Promise<void> {
+  /**
+   * Creates the upload on the server. Not a request a pause or a cancel aborts (`send`): the server may
+   * have made the upload by then, and its answer is the only thing that says where.
+   */
+  private async create(): Promise<void> {
     // The server says a refusal in the culture the address names, the page's (#2026).
-    const answer = await this.send('POST', addressInCulture(this.endpoint), {
+    const answer = await tusRequest('POST', addressInCulture(this.endpoint), {
       'Upload-Length': this.file.size.toString(),
       'Upload-Metadata': tusMetadata({
         policy: this.policy.name,
         filename: this.file.name,
         filetype: this.file.mimeType,
       }),
-    });
+    }).answer;
     const location = answer.status === 201 ? answer.header('Location') : null;
     if (location === null) throw failureOf(answer);
     this.url = new URL(location, baseAddress()).toString();
     this.offset = 0n;
     this.waited = 0;
     this.slots.open();
-    remember(this.fingerprint(), this.url);
     // Cancelled while the server was creating it: what it made is removed rather than left to expire.
-    if (this.generation !== generation && this._state === 'cancelled') this.terminate();
+    if (this._state === 'cancelled') void this.terminate();
+    else remember(this.fingerprint(), this.url);
   }
 
   /** How many bytes the server holds, or null when it knows no such upload for this browser. */
@@ -414,7 +451,7 @@ export class Upload {
   }
 
   private async send(
-    method: 'POST' | 'HEAD' | 'PATCH' | 'DELETE',
+    method: 'HEAD' | 'PATCH',
     url: string,
     headers: Record<string, string>,
     body?: Blob,
@@ -429,14 +466,24 @@ export class Upload {
     }
   }
 
-  /** Asks the server to remove what arrived, and forgets the address. Nothing waits for the answer. */
-  private terminate(): void {
+  /**
+   * Forgets the address, and asks the server to remove what arrived: again, with the pauses of a part,
+   * while trying again may mend it. The page waits for none of it, and an upload the server never removed
+   * is removed at its expiry.
+   */
+  private async terminate(): Promise<void> {
     forget(this.fingerprint());
     const url = this.url;
     if (url === null) return;
-    tusRequest('DELETE', url, {}).answer.catch(() => {
-      // Nothing to do: an upload nobody removes is removed by the server at its expiry.
-    });
+    for (let tries = 0; ; tries++) {
+      // One the browser itself gave up (a page it put aside) was not answered either.
+      const status = await tusRequest('DELETE', url, {}).answer.then(
+        (answer) => answer.status,
+        () => 0,
+      );
+      if (!mayMend(status) || tries >= this.retryDelays.length) return;
+      await delay(this.retryDelays[tries]);
+    }
   }
 
   private complete(): void {
@@ -480,12 +527,18 @@ export class Upload {
   }
 }
 
+/**
+ * Whether asking again may mend this answer: nothing answered; the server failed; the offset moved under
+ * the part (409); the upload is busy with another request (423).
+ */
+function mayMend(status: number): boolean {
+  return status === 0 || status >= 500 || status === 409 || status === 423;
+}
+
 /** A refusal for a 4xx the server explained, an interruption for anything trying again may mend. */
 function failureOf(answer: TusAnswer): Error {
   const { status } = answer;
-  // Nothing answered; the server failed; the offset moved under the part (409); the upload is busy
-  // with another request (423).
-  if (status === 0 || status >= 500 || status === 409 || status === 423) return new Interrupted();
+  if (mayMend(status)) return new Interrupted();
   const text = answer.text.trim();
   const reason = text.length > 0 ? text : `The server refused the upload (${status}).`;
   // A limit that frees itself, which the server marks with how long to wait (the person's unfinished uploads).

@@ -133,6 +133,11 @@ The sample's `/uploads` page sends files through `FileUpload` to the real upload
 2. **A file the policy does not accept is refused in its row**: `setup.exe` shows the policy's reason and
    nothing reaches the endpoint.
 3. **The server's own refusal reaches the row in its words**: a creation answered 413 shows its body.
+4. **A cancelled upload leaves the server** (#3387): over a slow line (`support/slow-line.ts`), which goes on
+   delivering what the browser gave up, the server answers the first removal 423, being still busy with the
+   part, and 204 to a later one. A HEAD then answers 404.
+5. **A page awaits an upload's end** (#3388): "Send one file" sends a file and hands what arrived to the Server
+   Action from one method, and a file the policy refuses ends the wait with nothing.
 
 ### `space-scope.spec.ts`
 

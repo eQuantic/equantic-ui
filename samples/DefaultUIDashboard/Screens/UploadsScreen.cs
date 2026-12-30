@@ -8,10 +8,11 @@ namespace eQuantic.Console;
 /// Files sent to the server in parts (#1215): the <c>FileUpload</c> component does the choosing,
 /// the sending and the progress, and hands each file that arrived to a Server Action, which reads it as a
 /// stream and answers how many bytes it read and their SHA-256, the proof that what arrived is what was
-/// sent.
+/// sent. The button below the area sends one file as a step of its own press, which awaits the upload's end
+/// (#3388).
 /// </summary>
 [Page("/uploads", Title = "Uploads — eQuantic Console")]
-public sealed class UploadsScreen : StatefulComponent
+public sealed class UploadsScreen(IFilePicker? picker, IUploads? uploads) : StatefulComponent
 {
     private readonly List<string> _received = new();
 
@@ -50,6 +51,14 @@ public sealed class UploadsScreen : StatefulComponent
         SetState(() => _received.Add(said));
     }
 
+    private async Task SendOne()
+    {
+        if (picker is null || uploads is null) return;
+        if (await picker.PickFileAsync(SampleUploads.Models.Filters) is not { } file) return;
+        if (await uploads.Start(file, SampleUploads.Models).WaitForEndAsync() is { } uploaded) await Received(uploaded);
+        else SetState(() => _received.Add($"{file.Name} was not sent."));
+    }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
@@ -58,6 +67,7 @@ public sealed class UploadsScreen : StatefulComponent
             Text("Drop 3D models or notes, or choose them. Each one travels in parts the server takes in "
                 + "turn, and a Server Action reads what arrived.", TypeRole.BodyM, theme.TextSecondary),
             FileUpload(SampleUploads.Models, onCompleted: file => _ = Received(file)),
+            Button("Send one file", Variant.Secondary, onPressed: () => _ = SendOne()),
         ]);
         foreach (var said in _received) column.Add(Text(said, TypeRole.BodyM, theme.TextPrimary));
         return Box(new BoxStyle
