@@ -34,7 +34,7 @@ public class AsExpressionStrategy : IConversionStrategy
         // bindings are annotated when the output is TypeScript.
         var parameter = context.TypeAnnotations ? "($as: any)" : "$as";
         var test = PatternConverter.TypeCheck(type, "$as", context);
-        // A member or a float leaves its box, or enters one, as a pattern binds it (Boxing).
+        // A member or a float leaves its box, or enters one, as a pattern binds it, and a list or a tuple is told its text (Boxing).
         var held = Boxing.Read(Boxing.InputOf(type, context), context.SemanticHelper.GetType(type), "$as", context);
         return $"({parameter} => {test} ? {held} : null)({value})";
     }
