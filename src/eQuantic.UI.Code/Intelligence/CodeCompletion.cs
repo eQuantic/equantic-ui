@@ -416,7 +416,8 @@ public sealed class CodeCompletion
     /// Lays out what the answers offer for <see cref="Filter"/>, once per answer rather than once per
     /// keystroke: every offer in the order the providers answered, its sort key, case aside, and its
     /// group, the offers that are one entry (one label and one inserted text) whichever provider
-    /// offered them.
+    /// offered them. A provider that offers one twice means two things by it, <c>Timer</c> of two
+    /// namespaces, so each of an answer's joins an entry of another answer alone (#2947).
     /// </summary>
     private void Gather()
     {
@@ -424,11 +425,15 @@ public sealed class CodeCompletion
         var groups = new Dictionary<string, int>();
         foreach (var answer in _answers)
         {
+            var offered = new Dictionary<string, int>();
             foreach (var offer in answer.Offers)
             {
                 // As it was answered: what a resolve says of one copy makes it no other entry.
                 var item = offer.Answered;
-                var key = EntryOf(item);
+                var entry = EntryOf(item);
+                var before = offered.TryGetValue(entry, out var count) ? count : 0;
+                offered[entry] = before + 1;
+                var key = before + ":" + entry;
                 if (!groups.TryGetValue(key, out var group))
                 {
                     group = groups.Count;
@@ -562,7 +567,8 @@ public sealed class CodeCompletion
     /// <summary>
     /// Puts the selected entry in the document, over the word typed (or the provider's own range,
     /// see <see cref="CodeCompletionItem.Replacing"/>), and closes the list with the caret after
-    /// it. One edit, so one undo gives back the word as it was typed: Enter and Tab. An entry whose
+    /// it. One edit, so one undo gives back the word as it was typed: Enter and Tab. What it writes away from
+    /// the caret (<see cref="CodeCompletionItem.AdditionalEdits"/>) is of that one step. An entry whose
     /// provider has not said yet what it writes (<see cref="CodeCompletionItem.WrittenOnceResolved"/>) is
     /// written when it does, the list open until then.
     /// </summary>
@@ -585,20 +591,31 @@ public sealed class CodeCompletion
         }
         var range = RangeOf(offer);
         var text = offer.Item.InsertText ?? offer.Item.Label;
+        var away = AwayFrom(offer, range);
         Close(raise: true);
+        if (away is null)
+        {
+            // The name alone would be code that does not compile, with nothing said of it.
+            Failed?.Invoke(new InvalidOperationException(
+                "A completion answered additional edits that overlap, or that stand outside the document."));
+            return true;
+        }
 
         // With several carets the entry goes in at each, replacing around each what it replaces around the
         // primary, as VS Code applies one suggestion at every cursor (#1012). A snippet goes in the same way,
         // and its session starts (#1013).
         var caret = _editor.Caret;
         if (offer.Item.Snippet is { } snippet && range.Start.Line == caret.Line && range.End.Line == caret.Line)
-            return _editor.InsertSnippetAround(snippet, caret.Column - range.Start.Column, range.End.Column - caret.Column);
-        if (_editor.HasOtherCarets && range.Start.Line == caret.Line && range.End.Line == caret.Line)
+            return _editor.InsertSnippetAround(snippet, caret.Column - range.Start.Column, range.End.Column - caret.Column, away);
+        if ((_editor.HasOtherCarets || away.Count > 0) && range.Start.Line == caret.Line && range.End.Line == caret.Line)
         {
-            var replaced = _editor.ReplaceAroundEveryCaret(caret.Column - range.Start.Column, range.End.Column - caret.Column, text);
+            var replaced = _editor.ReplaceAroundEveryCaret(caret.Column - range.Start.Column, range.End.Column - caret.Column, text, away);
             if (replaced) Written(text);
             return replaced;
         }
+
+        // An entry over a range that is not on the caret's line goes in once, as what it writes away from it does.
+        if (away.Count > 0) return _editor.Rewrite(CodeTextEdit.InOrder([.. away, new CodeTextEdit(range, text)], _editor.Document)!);
 
         // Accepting what is already there is a step that changes nothing, and nothing to undo.
         if (_editor.Document.TextIn(range) == text)
@@ -609,6 +626,16 @@ public sealed class CodeCompletion
         _editor.Apply(range, text);
         Written(text);
         return true;
+    }
+
+    /// <summary>What <paramref name="offer"/> writes away from the caret, in the document's order and where it stands now, or null
+    /// when it cannot be written beside <paramref name="replaced"/>, what the entry replaces.</summary>
+    private IReadOnlyList<CodeTextEdit>? AwayFrom(CodeCompletionOffer offer, CodeRange replaced)
+    {
+        if (offer.Item.AdditionalEdits is not { Count: > 0 } additional) return [];
+        var away = offer.Answer.CarriedAway(additional, _edits);
+        List<CodeTextEdit> all = [.. away, new CodeTextEdit(replaced, "")];
+        return CodeTextEdit.InOrder(all, _editor.Document) is null ? null : CodeTextEdit.InOrder(away, _editor.Document);
     }
 
     /// <summary>Whether what accepting <paramref name="offer"/> writes is still its provider's to say.</summary>
@@ -641,7 +668,8 @@ public sealed class CodeCompletion
             if (_openedBySpace && Word().Length == 0 && !IsAskedFor(offer.Item)) return false;
             // A choice taken, and a snippet, which starts a session whatever its text, are always accepted.
             if (_choosing || offer.Item.Snippet is not null || IsUnwritten(offer)) return true;
-            return _editor.Document.TextIn(RangeOf(offer)) != (offer.Item.InsertText ?? offer.Item.Label);
+            return offer.Item.AdditionalEdits is { Count: > 0 }
+                || _editor.Document.TextIn(RangeOf(offer)) != (offer.Item.InsertText ?? offer.Item.Label);
         }
     }
 

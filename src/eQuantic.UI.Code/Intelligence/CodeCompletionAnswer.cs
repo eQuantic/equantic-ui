@@ -53,6 +53,19 @@ internal sealed class CodeCompletionAnswer
         return _to;
     }
 
+    /// <summary>Where <paramref name="additional"/>, what an item writes away from the caret, stands once carried through
+    /// <paramref name="edits"/>, the list's edits. As marks are: what is typed right where one goes is not part of it.</summary>
+    public List<CodeTextEdit> CarriedAway(IReadOnlyList<CodeTextEdit> additional, IReadOnlyList<CodeEdit> edits)
+    {
+        var carried = new List<CodeTextEdit>(additional);
+        for (var at = Asked; at < edits.Count; at++)
+        {
+            var shift = new CodeShift(edits[at]);
+            for (var i = 0; i < carried.Count; i++) carried[i] = carried[i] with { Range = shift.Carry(carried[i].Range) };
+        }
+        return carried;
+    }
+
     /// <summary>Whether the provider asked to be asked again as the word changes.</summary>
     public bool IsIncomplete { get; }
 
