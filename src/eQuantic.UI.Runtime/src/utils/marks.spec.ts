@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { equals } from './equals';
-import { collectionText, format, membersText, tupleText } from './format';
+import { format } from './format';
 import { hash } from './hash';
 import { sameKey } from './key-equality';
 import { anonymousObject, asReference, held, heldText, isAnonymous, isReference } from './marks';
+import { collectionText, membersText, tupleText } from './plain-text';
 
 describe('a value held as plain JavaScript, marked as what it is in .NET (#742, #954)', () => {
   it('compares and hashes a list that went into object by reference, and a tuple by its elements', () => {

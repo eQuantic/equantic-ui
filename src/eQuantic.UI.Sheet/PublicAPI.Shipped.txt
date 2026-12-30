@@ -102,8 +102,7 @@ eQuantic.UI.Sheet.SheetController.FillSource.get -> eQuantic.UI.Sheet.SheetRange
 eQuantic.UI.Sheet.SheetController.FillTarget.get -> eQuantic.UI.Sheet.SheetRange?
 eQuantic.UI.Sheet.SheetController.FillToData() -> bool
 eQuantic.UI.Sheet.SheetController.Filling.get -> bool
-eQuantic.UI.Sheet.SheetController.FocusChanged(bool focused) -> void
-eQuantic.UI.Sheet.SheetController.FocusVersion.get -> int
+eQuantic.UI.Sheet.SheetController.FocusNode.get -> eQuantic.UI.Primitives.FocusNode!
 eQuantic.UI.Sheet.SheetController.Follow() -> bool
 eQuantic.UI.Sheet.SheetController.FormulaBar.get -> eQuantic.UI.Sheet.SheetFormulaBar!
 eQuantic.UI.Sheet.SheetController.GoTo(string! reference) -> bool
@@ -112,7 +111,6 @@ eQuantic.UI.Sheet.SheetController.Grid.set -> void
 eQuantic.UI.Sheet.SheetController.HandleKey(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, eQuantic.UI.Primitives.KeyboardConvention convention, eQuantic.UI.Primitives.ITextClipboard? clipboard) -> bool
 eQuantic.UI.Sheet.SheetController.HandlePointer(eQuantic.UI.Primitives.PointerPhase phase, eQuantic.UI.Primitives.Point position, eQuantic.UI.Primitives.KeyModifiers modifiers, int clicks, eQuantic.UI.Primitives.PointerKind kind) -> bool
 eQuantic.UI.Sheet.SheetController.HandleText(string! text) -> bool
-eQuantic.UI.Sheet.SheetController.HasKeyboard.get -> bool
 eQuantic.UI.Sheet.SheetController.History.get -> eQuantic.UI.Sheet.SheetHistory!
 eQuantic.UI.Sheet.SheetController.InputBounds.get -> eQuantic.UI.Primitives.Rect
 eQuantic.UI.Sheet.SheetController.Insert(eQuantic.UI.Sheet.SheetAxis axis, int at, int count = 1) -> bool
@@ -131,7 +129,6 @@ eQuantic.UI.Sheet.SheetController.Ranges.get -> System.Collections.Generic.IRead
 eQuantic.UI.Sheet.SheetController.Redo() -> bool
 eQuantic.UI.Sheet.SheetController.Refresh() -> void
 eQuantic.UI.Sheet.SheetController.Refreshed -> System.Action?
-eQuantic.UI.Sheet.SheetController.RequestFocus() -> void
 eQuantic.UI.Sheet.SheetController.Resize(eQuantic.UI.Sheet.SheetAxis axis, int index, float size) -> void
 eQuantic.UI.Sheet.SheetController.RevealCell.get -> eQuantic.UI.Sheet.CellRef
 eQuantic.UI.Sheet.SheetController.RevealVersion.get -> int
@@ -269,8 +266,7 @@ eQuantic.UI.Sheet.SheetFormulaBar.ClaimsEscape(eQuantic.UI.Primitives.KeyboardCo
 eQuantic.UI.Sheet.SheetFormulaBar.CopyText() -> string!
 eQuantic.UI.Sheet.SheetFormulaBar.CursorAt(eQuantic.UI.Primitives.Point position) -> eQuantic.UI.Primitives.PointerCursor
 eQuantic.UI.Sheet.SheetFormulaBar.Cut() -> string!
-eQuantic.UI.Sheet.SheetFormulaBar.FocusChanged(bool focused) -> void
-eQuantic.UI.Sheet.SheetFormulaBar.FocusVersion.get -> int
+eQuantic.UI.Sheet.SheetFormulaBar.FocusNode.get -> eQuantic.UI.Primitives.FocusNode!
 eQuantic.UI.Sheet.SheetFormulaBar.Grid.get -> eQuantic.UI.Code.CodeGrid
 eQuantic.UI.Sheet.SheetFormulaBar.Grid.set -> void
 eQuantic.UI.Sheet.SheetFormulaBar.HandleKey(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, eQuantic.UI.Primitives.KeyboardConvention convention, eQuantic.UI.Primitives.ITextClipboard? clipboard, string? unmodified = null) -> bool
@@ -280,7 +276,6 @@ eQuantic.UI.Sheet.SheetFormulaBar.HoldsTheCaret.get -> bool
 eQuantic.UI.Sheet.SheetFormulaBar.Paste(string! text) -> bool
 eQuantic.UI.Sheet.SheetFormulaBar.ReadWhole() -> eQuantic.UI.Primitives.WholeReading
 eQuantic.UI.Sheet.SheetFormulaBar.Reading.get -> eQuantic.UI.Primitives.TextReading
-eQuantic.UI.Sheet.SheetFormulaBar.RequestFocus() -> void
 eQuantic.UI.Sheet.SheetFormulaBar.RevealVersion.get -> int
 eQuantic.UI.Sheet.SheetFormulaBar.SetComposition(string! text) -> bool
 eQuantic.UI.Sheet.SheetGrid
@@ -327,8 +322,7 @@ eQuantic.UI.Sheet.SheetNameBox.CopyText() -> string!
 eQuantic.UI.Sheet.SheetNameBox.CursorAt(eQuantic.UI.Primitives.Point position) -> eQuantic.UI.Primitives.PointerCursor
 eQuantic.UI.Sheet.SheetNameBox.Cut() -> string!
 eQuantic.UI.Sheet.SheetNameBox.Entry.get -> eQuantic.UI.Code.CodeEditorController!
-eQuantic.UI.Sheet.SheetNameBox.FocusChanged(bool focused) -> void
-eQuantic.UI.Sheet.SheetNameBox.FocusVersion.get -> int
+eQuantic.UI.Sheet.SheetNameBox.FocusNode.get -> eQuantic.UI.Primitives.FocusNode!
 eQuantic.UI.Sheet.SheetNameBox.Grid.get -> eQuantic.UI.Code.CodeGrid
 eQuantic.UI.Sheet.SheetNameBox.Grid.set -> void
 eQuantic.UI.Sheet.SheetNameBox.HandleKey(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, eQuantic.UI.Primitives.KeyboardConvention convention, eQuantic.UI.Primitives.ITextClipboard? clipboard, string? unmodified = null) -> bool
@@ -341,7 +335,6 @@ eQuantic.UI.Sheet.SheetNameBox.Placed() -> void
 eQuantic.UI.Sheet.SheetNameBox.ReadWhole() -> eQuantic.UI.Primitives.WholeReading
 eQuantic.UI.Sheet.SheetNameBox.Reading.get -> eQuantic.UI.Primitives.TextReading
 eQuantic.UI.Sheet.SheetNameBox.Removed() -> void
-eQuantic.UI.Sheet.SheetNameBox.RequestFocus() -> void
 eQuantic.UI.Sheet.SheetNameBox.RevealVersion.get -> int
 eQuantic.UI.Sheet.SheetNameBox.SetComposition(string! text) -> bool
 eQuantic.UI.Sheet.SheetNameBox.Typing.get -> bool
