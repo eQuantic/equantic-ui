@@ -66,8 +66,10 @@ internal sealed class PhotonKeyboard : IDisposable
     }
 
     /// <summary>
-    /// Gives the field the caret left what was typed in it before the finger lifted (#3371): what the
-    /// proxy took since the caret left, and the letters UIKit still holds, the app having been busy. UIKit
+    /// Gives the field the caret left what was typed in it before the finger lifted, or before the frame
+    /// when that comes first (#3371): what the proxy took since the caret left, and the letters UIKit
+    /// still holds, the app having been busy. Asked BEFORE the frame builds what the app did with the
+    /// field, or a field it emptied would be given its old text again. UIKit
     /// types those when the proxy takes another text, and not when it takes its own or its selection
     /// again, so it is given one: the proxy is about to be another field's, or nobody's. A field the caret
     /// is still in is left alone, and with it the word being typed there. The proxy keeps what the field

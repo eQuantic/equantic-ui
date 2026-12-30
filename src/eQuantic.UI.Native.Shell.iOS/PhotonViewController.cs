@@ -377,6 +377,8 @@ public sealed class PhotonViewController : UIViewController
         var drawable = Send(view.MetalLayer.Handle, Sel("nextDrawable"));
         if (drawable == IntPtr.Zero) return;         // the pool is empty this vsync; try the next
 
+        // A finger may still be down on the field the caret went to, and the frame gives the keyboard that one.
+        _keyboard?.Finish();
         var builder = new DisplayListBuilder();
         _host.RenderFrame(builder, nowMs);
         _backend.RenderToDrawable(builder.Build(), Send(drawable, Sel("texture")),
