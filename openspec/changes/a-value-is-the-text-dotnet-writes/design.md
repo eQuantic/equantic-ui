@@ -59,7 +59,7 @@ the flow analysis about fields and elements, and are held by rows now.
 
 C# writes `ToString` as `Name { ` + `PrintMembers(builder)` + ` }`, and a declared `PrintMembers` replaces the one it would synthesize. The twin writes
 its text in one expression from the members, which is kept for every record that declares none and derives from none that does. Where one does,
-the twin's `toString` calls `printMembers` with a builder, and each record of the chain holds one: its own, or the one C# synthesizes, which calls
+the twin's `toString` calls it with a builder, under a name no other method takes (`printMembers$`, since a record may declare a `PrintMembers(int)` too), and each record of the chain holds one: its own, or the one C# synthesizes, which calls
 the base's first. A `base.PrintMembers(b)` over a base outside that chain is written in place, as the append of the base's members.
 
 ### An `object` added to a `dynamic`

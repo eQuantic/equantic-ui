@@ -14,7 +14,8 @@ copy of it SHALL be as they were.
 
 A collection held as an interface of a collection's SHALL be told where it goes into a member of a record or of a tuple, whose text writes it.
 Held so anywhere else, and wherever nothing told it, it SHALL write `System.Collections.IEnumerable`, the same on every page, and never its
-items. A collection class of the app's own SHALL write its own `ToString`.
+items. A collection class of the app's own SHALL write its own `ToString`. An array told its text SHALL keep its size: an `Add` through an
+`IList<T>` or an `ICollection<T>` SHALL be refused as .NET refuses it.
 
 An enum member and a float held as a type parameter or a `dynamic`, and what a function answers, a sequence holds or a variable lent by `ref`
 holds as a type parameter, are outside this (#3365).
@@ -35,6 +36,11 @@ holds as a type parameter, are outside this (#3365).
 - **WHEN** `new Named(new List<int> { 1 }, new[] { "a" }).ToString()` runs over `record Named(IReadOnlyList<int> Items, IEnumerable<string> Others)`
 - **THEN** it answers ``Named { Items = System.Collections.Generic.List`1[System.Int32], Others = System.String[] }``, as .NET does; it answered
   `Named { Items = 1, Others = a }`
+
+#### Scenario: An array in a record's list
+
+- **WHEN** `new Sized(new int[1]).Xs.Add(2)` runs over `record Sized(IList<int> Xs)`
+- **THEN** it throws `NotSupportedException`, as .NET does, and the record writes `Sized { Xs = System.Int32[] }`
 
 #### Scenario: A collection held as an interface outside a record
 

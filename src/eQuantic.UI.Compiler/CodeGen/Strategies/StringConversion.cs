@@ -78,7 +78,16 @@ public static class StringConversion
     private static bool IsADynamicSum(ITypeSymbol? answered, IOperation left, IOperation right) =>
         answered?.TypeKind == TypeKind.Dynamic && (IsText(left) || IsText(right));
 
-    private static bool IsText(IOperation operand) => Written(operand)?.SpecialType == SpecialType.System_String;
+    /// <summary>Whether an operand is a text for certain: a <c>string</c>, and a sum over a <c>dynamic</c> a text is already in,
+    /// which C# types <c>dynamic</c> as well.</summary>
+    private static bool IsText(IOperation operand) =>
+        Written(operand)?.SpecialType == SpecialType.System_String
+        || (operand is IConversionOperation { IsImplicit: true } conversion ? conversion.Operand : operand) switch
+        {
+            IBinaryOperation sum => AddsText(sum),
+            ICompoundAssignmentOperation compound => AddsText(compound),
+            _ => false,
+        };
 
     /// <summary>The type an operand has where it is written, before the conversion C# makes for the operator.</summary>
     private static ITypeSymbol? Written(IOperation operand) =>
@@ -91,6 +100,7 @@ public static class StringConversion
     /// </summary>
     internal static void ReportUndecided(SyntaxNode sum, IOperation left, IOperation right, ConversionContext context)
     {
+        if (IsText(left) || IsText(right)) return;
         var (first, second) = (Written(left), Written(right));
         if (first is { TypeKind: TypeKind.Dynamic } == second is { TypeKind: TypeKind.Dynamic }
             || first?.SpecialType != SpecialType.System_Object && second?.SpecialType != SpecialType.System_Object) return;

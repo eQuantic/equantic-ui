@@ -191,7 +191,7 @@ public static class ValueFlow
         if (kind.IsBoxing && Boxing.Carries(from) && Boxing.IsABox(to)) return Boxing.Box(from!, translated, context);
         if (kind.IsUnboxing && Boxing.Unbox(to, translated, context) is { } unboxed) return unboxed;
         if ((kind.IsReference || kind.IsBoxing) && Boxing.IsKept(from, to, at)
-            && Boxing.Held(from, to, at is IConversionOperation boxing ? ValueCopies.Boxed(boxing, translated, context) : translated, context) is { } held)
+            && Boxing.Held(from, to, Sized(kind, from, to, at is IConversionOperation boxing ? ValueCopies.Boxed(boxing, translated, context) : translated, context), context) is { } held)
             return held;
 
         // A null array, or a null text, is a segment or a span of NOTHING in .NET, and no array at all here, whose length nothing reads.
@@ -278,18 +278,20 @@ public static class ValueFlow
         if (kind.IsEnumeration)
             return Types.EnumConversion.Convert(from, to, convertedConstant, translated, isChecked, context) ?? translated;
 
-        // A T[] behind a face that can change a size is marked where the static type still says it is one:
-        // a list and an array are one JavaScript array here, and a call through the face grew it (#711).
-        if (kind.IsReference && from is IArrayTypeSymbol && to is INamedTypeSymbol { IsGenericType: true } face
-            && face.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.ICollection<T>" or "System.Collections.Generic.IList<T>")
-        {
-            context.UsedHelpers.Add(Eq.Import);
-            return JsExpr.Call(JsExpr.Identifier(Eq.FixedSize), translated);
-        }
-
         // Identity, reference, boxing, null/default literals, method groups, lambdas,
         // interpolated strings, tuples: the value is already what JavaScript needs.
-        return translated;
+        return Sized(kind, from, to, translated, context);
+    }
+
+    /// <summary>A <c>T[]</c> behind a face that can change a size, marked where the static type still says it is one: a list and an
+    /// array are one JavaScript array here, and a call through the face grew it (#711). Any other value is itself.</summary>
+    private static JsExpr Sized(Conversion kind, ITypeSymbol? from, ITypeSymbol? to, JsExpr translated, ConversionContext context)
+    {
+        if (!kind.IsReference || from is not IArrayTypeSymbol || to is not INamedTypeSymbol { IsGenericType: true } face
+            || face.OriginalDefinition.ToDisplayString() is not ("System.Collections.Generic.ICollection<T>" or "System.Collections.Generic.IList<T>"))
+            return translated;
+        context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(Eq.FixedSize), translated);
     }
 
     /// <summary>

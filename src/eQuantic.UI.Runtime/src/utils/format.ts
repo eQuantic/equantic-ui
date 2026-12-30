@@ -90,12 +90,18 @@ function textOf(value: unknown, format: string | null, kind: NumberKind): string
   if (told !== undefined) return told;
   if (isPair(value)) return pairText(value);
   if (Array.isArray(value)) return isReference(value) ? ANY_COLLECTION : tupleText(value);
+  if (isUntoldCollection(value)) return ANY_COLLECTION;
   // A ToString may answer null, which is no text.
   return typeof value === 'object' ? ((value as object).toString() ?? '') : String(value);
 }
 
 /** The text of a collection nobody told the type of, by the interface every one is: never its items. */
 const ANY_COLLECTION = 'System.Collections.IEnumerable';
+
+/** Whether `value` is a set, a dictionary or a query, which writes no text of its own. */
+function isUntoldCollection(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && Symbol.iterator in value && value.toString === Object.prototype.toString;
+}
 
 /**
  * The text of a value held as an interface of a collection's, `IReadOnlyList<int>` or `IEnumerable<string>`, which says

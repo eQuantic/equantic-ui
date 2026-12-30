@@ -32,7 +32,13 @@ analysis asked it, through an alias, a copy made by `with`, a pattern's variable
 
 A `+` or a `+=` of an `object` and a `dynamic`, in either order, SHALL fail the build with EQ1004 naming the sum: .NET binds it when it runs, a concatenation where the
 `dynamic` holds a string and a `RuntimeBinderException` where it holds anything else, and nothing at build tells which. A sum of two `dynamic`s, one
-of either beside a `string`, and one whose sides are cast to the types they hold SHALL build.
+of either beside a `string`, one beside a sum that already adds a `string`, and one whose sides are cast to the types they hold SHALL build. What is added after
+such a sum SHALL be written as text, as C#'s concatenation writes it.
+
+#### Scenario: An object after a text
+
+- **WHEN** `dynamic d = 1; object o = 2; return d + " " + o + true;` runs
+- **THEN** it answers `1 2True`, as .NET does
 
 #### Scenario: A number added to an object
 

@@ -94,4 +94,11 @@ describe('a value held with the text .NET writes for it (#2883, #2992)', () => {
     expect(format(asReference([1, 2]), null)).toBe('System.Collections.IEnumerable');
     expect(format({ toString: () => null }, null)).toBe('');
   });
+
+  it('writes a set, a map and a query nobody told the type of by the interface each is, and a plain object as itself', () => {
+    for (const untold of [new Set([1]), new Map(), (function* () { yield 1; })()])
+      expect(format(untold, null)).toBe('System.Collections.IEnumerable');
+    expect(format({ *[Symbol.iterator]() {}, toString: () => 'mine' }, null)).toBe('mine');
+    expect(format({ a: 1 }, null)).toBe('[object Object]');
+  });
 });

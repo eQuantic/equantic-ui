@@ -21,6 +21,8 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
         public record Named(IReadOnlyList<int> Items, IEnumerable<string> Others);
         public record Holds(object What);
         public record Kept { public IEnumerable<int> Items { get; set; } = new Queue<int>(); public IReadOnlyList<int> Field = new int[1]; }
+        public record Sized(IList<int> Xs);
+        public record Blank { public IReadOnlyList<int>? Items { get; set; } }
         public class Own : IReadOnlyList<int> { public int Count => 0; public int this[int i] => i; public IEnumerator<int> GetEnumerator() { yield break; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); public override string ToString() => "own"; }
         public class Plain : IEnumerable<int> { public IEnumerator<int> GetEnumerator() { yield return 1; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }
         public class Loud : Plain { public override string ToString() => "loud"; }
@@ -36,6 +38,7 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
             public static string Lent<T>(T value, out T same) { same = value; return "" + same; }
             public static void Swap<T>(ref T a, ref T b) { var c = a; a = b; b = c; }
             public static T Same<T>(T value) => value;
+            public static bool Grows<T>(T value) where T : ICollection<int> { try { value.Add(2); return true; } catch (NotSupportedException) { return false; } }
             public static string Listed<T>(params T[] values) => string.Join(";", values);
             public static string ListedTwo<T>(params List<T> values) => string.Join(";", values.Select(value => "" + value));
             extension<T>(T value) { public string Shown => "[" + value + "]"; public string Doubled() => value + "" + value; }
@@ -95,7 +98,20 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
             ("what a conditional and a ?? answer", "var yes = true; List<string>? none = null; return new Named(yes ? new List<int>() : new int[1], none ?? (IEnumerable<string>)new string[1]).ToString();"),
             ("an empty one", "return new Named(null!, null!).ToString();"),
             ("a tuple's element", "(IReadOnlyList<int> Items, int N) t = (new List<int>(), 1); return t.ToString();"),
-            ("a collection of the app's", "return new Named(new Own(), new[] { \"a\" }).ToString();"));
+            ("a collection of the app's", "return new Named(new Own(), new[] { \"a\" }).ToString();"),
+            ("a member given one where it has none", "var a = new Blank(); a.Items ??= new List<int>(); return a.ToString();"),
+            ("a tuple's element assigned", "(IReadOnlyList<int>? Items, int N) t = (new int[0], 1); t.Items = new List<int>(); var s = t.ToString(); t.Items = null; t.Items ??= new int[1]; return s + t;"));
+
+    /// <summary>A name told to an array takes nothing from what an array refuses: one behind an <c>IList</c> still has its size.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnArrayToldItsNameKeepsItsSize(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("in a record", "var r = new Sized(new int[1]); try { r.Xs.Add(2); return \"grew\" + r; } catch (NotSupportedException) { return \"kept\" + r; }"),
+            ("in a with", "var r = new Sized(new List<int>()) with { Xs = new int[1] }; try { r.Xs.Add(2); return \"grew\"; } catch (NotSupportedException) { return \"kept\"; }"),
+            ("in a tuple", "(IList<int> Xs, int N) t = (new int[1], 1); try { t.Xs.Add(2); return \"grew\" + t; } catch (NotSupportedException) { return \"kept\" + t; }"),
+            ("handed as a T", "return \"\" + Shows.Grows<IList<int>>(new int[1]) + Shows.Grows<IList<int>>(new List<int>());"));
 
     [SkippableTheory]
     [InlineData(true)]
@@ -129,7 +145,11 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
             ("a tuple and a list", "dynamic d = (1, 0.1f); dynamic e = new List<int>(); return d + \"a\" + (\"b\" + e);"),
             ("two numbers", "dynamic d = 1; return d + 2;"),
             ("a number and a text", "dynamic d = 1; dynamic e = \"x\"; return d + e;"),
-            ("an object a text is added to", "object o = 1; o += \"a\"; o += \"b\"; return o;"));
+            ("an object a text is added to", "object o = 1; o += \"a\"; o += \"b\"; return o;"),
+            ("an object after a text, and before one", "dynamic d = 1; object o = (1, 0.1f); return d + \" \" + o + \"|\" + (o + (\"a\" + d));"),
+            ("what is added after a text", "dynamic d = 1; return d + \"a\" + true + Tone.Cold + 0.1f + 1.50m + 5L + (int?)null + 'c' + new List<int>() + (true + (\"b\" + d));"),
+            ("an object after a sum that added a text", "dynamic d = 1; object o = Tone.Cold; return (d += \"a\") + o + true + d;"),
+            ("two numbers, and then a text", "dynamic d = 1; dynamic e = 2; object o = 3; return d + e + \"a\" + o + (d + e);"));
 
     [SkippableTheory]
     [InlineData(true)]

@@ -17,6 +17,7 @@ public class AnObjectAddedToADynamicTests
     [Theory]
     [InlineData("object total = 1; dynamic step = 2; total += step; return total;", "total += step")]
     [InlineData("object total = 1; dynamic step = 2; return total + step;", "total + step")]
+    [InlineData("object total = 1; dynamic step = 2; return step + step + total;", "step + step + total")]
     [InlineData("object total = 1; dynamic step = 2; return step + total;", "step + total")]
     [InlineData("object total = 1; dynamic step = 2; step += total; return step;", "step += total")]
     public void IsRefused_NamingTheSum(string body, string sum) =>
@@ -29,6 +30,9 @@ public class AnObjectAddedToADynamicTests
     [InlineData("dynamic a = 1; dynamic b = 2; a += b; return a + b;")]
     [InlineData("dynamic a = 1; a += \"x\"; return \"y\" + a;")]
     [InlineData("object a = 1; a += \"x\"; return \"y\" + a;")]
+    [InlineData("object total = 1; dynamic step = 2; return step + \"x\" + total;")]
+    [InlineData("object total = 1; dynamic step = 2; return total + (\"x\" + step);")]
+    [InlineData("object total = 1; dynamic step = 2; return (step += \"x\") + total;")]
     public void ASumThatSaysWhatItAdds_IsWritten(string body) => Refusals(body).Should().BeEmpty();
 
     private static IReadOnlyList<ConversionDiagnostic> Refusals(string body)

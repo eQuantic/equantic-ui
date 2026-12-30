@@ -182,12 +182,16 @@ internal static class Boxing
         {
             ITupleOperation => true,
             IArgumentOperation { Parameter.ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor, ContainingType.IsRecord: true } } => true,
-            ISimpleAssignmentOperation { Target: IMemberReferenceOperation { Member.ContainingType.IsRecord: true } } => true,
+            ISimpleAssignmentOperation { Target: IMemberReferenceOperation { Member: var given } } => WritesItsMembers(given.ContainingType),
+            ICoalesceAssignmentOperation { Target: IMemberReferenceOperation { Member: var given } } => WritesItsMembers(given.ContainingType),
             IPropertyInitializerOperation initializer => initializer.InitializedProperties.Any(property => property.ContainingType.IsRecord),
             IFieldInitializerOperation initializer => initializer.InitializedFields.Any(field => field.ContainingType.IsRecord),
             _ => false,
         };
     }
+
+    /// <summary>Whether the text of a value of <paramref name="type"/> writes its members: a record's and a tuple's.</summary>
+    private static bool WritesItsMembers(INamedTypeSymbol type) => type.IsRecord || type.IsTupleType;
 
     /// <summary>The method <paramref name="value"/> is an argument of, on its own or as one of the values a call lists.</summary>
     private static IMethodSymbol? TakenBy(IOperation? value)

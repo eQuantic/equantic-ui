@@ -57,7 +57,11 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
         // It was handed the null itself, and threw reading a member of it.
         var bound = context.SemanticHelper.GetOperation(binary) as IBinaryOperation;
         if (bound is { OperatorKind: BinaryOperatorKind.Add, Type.TypeKind: TypeKind.Dynamic })
+        {
+            // Both sides are text already (ValueFlow), whatever the type of each says of its own operators.
+            if (StringConversion.AddsText(bound)) return JsExpr.Binary(leftIr, "+", rightIr);
             StringConversion.ReportUndecided(binary, bound.LeftOperand, bound.RightOperand, context);
+        }
         if (bound is { OperatorKind: BinaryOperatorKind.ConditionalAnd or BinaryOperatorKind.ConditionalOr, OperatorMethod: { } logicalMethod })
             return UserDefinedOperators.Conditional(logicalMethod, op, leftIr, rightIr, bound.IsLifted, context);
         if (bound is { OperatorMethod: { MethodKind: MethodKind.UserDefinedOperator, IsImplicitlyDeclared: false } operatorMethod }

@@ -32,6 +32,9 @@ public class ARecordsOwnPrintMembersConformanceTests
         public record SaidNothing { public string Say() { var b = new StringBuilder(); return PrintMembers(b) + b.ToString(); } }
         public record Texted(string Key) { protected virtual bool PrintMembers(StringBuilder b) { b.Append("no"); return true; } public override string ToString() => "own"; }
         public record BelowTexted(string Key, int N) : Texted(Key);
+        public record Shaped(int A) { public string PrintMembers(int depth) => "d" + depth; public string Say() => PrintMembers(2); }
+        public record ShapedBelow(string Key) : Secret(Key) { public string PrintMembers(int depth) => "d" + depth; public string Say() => PrintMembers(3); }
+        public record ShapedBeside(int A) { protected virtual bool PrintMembers(StringBuilder b) { b.Append(PrintMembers(4)); return true; } public string PrintMembers(int depth) => "d" + depth; }
         """;
 
     [SkippableTheory]
@@ -66,4 +69,13 @@ public class ARecordsOwnPrintMembersConformanceTests
             ("by the record", "return new Said(1).Say() + new Said(1);"),
             ("by a base, over a derived record", "return new SaidBelow(1, 0.1f).Say() + new SaidBelow(2, 1.5f);"),
             ("by a record with no members", "return new SaidNothing().Say() + new SaidNothing();"));
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnotherMethodOfItsNameIsAnother(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("in a record that declares none", "return new Shaped(1).Say() + new Shaped(1);"),
+            ("in one derived from one that does", "return new ShapedBelow(\"k\").Say() + new ShapedBelow(\"k\");"),
+            ("beside its own", "return new ShapedBeside(1).PrintMembers(5) + new ShapedBeside(1);"));
 }

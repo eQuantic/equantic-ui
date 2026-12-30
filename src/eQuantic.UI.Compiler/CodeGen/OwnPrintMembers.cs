@@ -16,6 +16,10 @@ internal static class OwnPrintMembers
 {
     internal const string Name = "PrintMembers";
 
+    /// <summary>The name it holds on the twin, which no other method of the app's takes: a record may declare a
+    /// <c>PrintMembers(int)</c> beside the one C# writes.</summary>
+    internal const string TwinName = "printMembers$";
+
     /// <summary>The method the text of <paramref name="record"/> calls, the nearest at or above it that its twin holds, or
     /// null where the twin writes the members itself.</summary>
     internal static IMethodSymbol? CalledBy(INamedTypeSymbol? record)
