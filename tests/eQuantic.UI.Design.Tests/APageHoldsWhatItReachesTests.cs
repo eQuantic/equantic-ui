@@ -209,6 +209,35 @@ public sealed class APageHoldsWhatItReachesTests
         compiled.Js.Should().Contain("class Fresh ");
     }
 
+    /// <summary>A file the page reaches that C# cannot read, as one is while it is typed in, refuses the page once with what C# says of it, where it says
+    /// it. One the page does not reach stops nothing.</summary>
+    [Theory]
+    [InlineData("var a = 1 + ;", "CS1525")]
+    [InlineData("foreach (var x in ) { }", "CS1525")]
+    [InlineData("var a = true ? 1 ;", "CS1003,CS1525")]
+    [InlineData("var a = () => ;", "CS1525")]
+    [InlineData("var a = System.Math.Max(1, );", "CS1525")]
+    [InlineData("var a = new", "CS1002,CS1526")]
+    public void AFileHalfTyped_IsSaidWhereItStops(string statement, string said)
+    {
+        using var app = new BuiltApp();
+        const string Card = "public sealed class Kard { public string Says() { ; return \"a card\"; } }\npublic sealed class Other { public string Says() => \"other\"; }";
+        const string Greeting = "namespace Common; public sealed class Greeting { public string Says() { ; return \"a greeting\"; } }";
+        var card = app.Write("app/Card.cs", Card);
+        app.Write("app/Label.cs", "public sealed class Label { public string Says() => \"a label\"; }");
+        var session = Opened(app);
+        session.SyncBuffers([new OpenBuffer(card, Card.Replace("{ ;", "{ " + statement, StringComparison.Ordinal)),
+            new OpenBuffer(app.LibrarySource, Greeting.Replace("{ ;", "{ " + statement, StringComparison.Ordinal))]);
+
+        foreach (var (node, file) in new[] { ("new Text(new Kard().Says() + new Other().Says())", "Card.cs(1,"), ("new Text(new Common.Greeting().Says())", "Greeting.cs(1,") })
+        {
+            var marks = session.Compile(app.File, BuiltApp.PageOf(node)).Marks;
+            marks.Select(mark => mark.Code).Order().Should().Equal(said.Split(','));
+            marks.Should().OnlyContain(mark => mark.Message.StartsWith(file, StringComparison.Ordinal));
+        }
+        session.Compile(app.File, BuiltApp.PageOf("new Text(new Label().Says())")).Js.Should().Contain("a label");
+    }
+
     /// <summary>What was refused while another file was being typed in is refused no longer once it is mended, whichever file that is
     /// and however it is mended: typed, saved, or closed with nothing kept.</summary>
     [Theory]

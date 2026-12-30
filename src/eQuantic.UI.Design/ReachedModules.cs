@@ -122,7 +122,7 @@ internal sealed class ReachedModules(ComponentCompiler compiler)
             var declared = app.Compilation.GetSymbolsWithName(ModuleNames.OutermostType(name), SymbolFilter.Type).Where(type => type.ContainingType is null)
                 .SelectMany(type => type.DeclaringSyntaxReferences).Select(declaration => declaration.SyntaxTree).Distinct()
                 .Where(tree => !app.PackFiles.Contains(tree.FilePath)).ToList();
-            var among = declared.SelectMany(In);
+            var among = declared.SelectMany(tree => HandedSources.SamePath(tree.FilePath, path) || Unread(tree, name, null) is not { } unread ? In(tree) : [unread]);
             // The file being shown is as its text is now, never as the file on the disk is.
             return (declared.Any(tree => HandedSources.SamePath(tree.FilePath, path)) ? among : own.Where(module => module.Project is null).Concat(among))
                 .Where(module => module.Result.ComponentName == name);
@@ -148,6 +148,7 @@ internal sealed class ReachedModules(ComponentCompiler compiler)
             // The one that compiles the file: a project's folder may hold another project's.
             var (project, tree) = app.Projects.Select(each => (each.Key, each.Value.SyntaxTrees.FirstOrDefault(tree => tree.FilePath == type.File))).FirstOrDefault(each => each.Item2 is not null);
             if (tree is null) return [];
+            if (Unread(tree, type.Name, project) is { } unread) return types[type] = [unread];
             if (!_types.TryGetValue(type, out var compiled))
             {
                 // What a package's component draws is its author's, as what the framework's draws is: it carries no origin, so a click on it
@@ -166,7 +167,18 @@ internal sealed class ReachedModules(ComponentCompiler compiler)
             return types[type] = compiled.Results.Select(result => new Module(result, type.File, project)).ToList();
         }
 
-        static CompilationError Refusal(string code, string message, string file, int line = 1, int column = 1) =>
-            new() { Code = code, Message = message, SourcePath = file, Line = line, Column = column };
+        // One C# cannot read, as a file is while it is typed in, is the module it says it is and is told where it stops. No compiler was made for the tree of it.
+        static Module? Unread(SyntaxTree tree, string name, ReferencedProject? project)
+        {
+            var errors = tree.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Select(diagnostic =>
+            {
+                var at = diagnostic.Location.GetLineSpan().StartLinePosition;
+                return Refusal(diagnostic.Id, diagnostic.GetMessage(), tree.FilePath, at.Line + 1, at.Character + 1, $"{tree.FilePath}({at}){diagnostic.Id}");
+            }).ToList();
+            return errors.Count == 0 ? null : new Module(new CompilationResult { ComponentName = name, Success = false, Errors = errors }, tree.FilePath, project);
+        }
+
+        static CompilationError Refusal(string code, string message, string file, int line = 1, int column = 1, string? mistake = null) =>
+            new() { Code = code, Message = message, SourcePath = file, Line = line, Column = column, Mistake = mistake };
     }
 }

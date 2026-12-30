@@ -13,6 +13,7 @@ public sealed class AFileIsReadAsItWasLeftTests
 
     private static DesignSession Opened(BuiltApp app)
     {
+        app.WasWrittenYesterday();
         var session = Sessions.AnyPath();
         session.Initialize(app.Folder, app.RefsFile, generatedDir: null);
         return session;
@@ -131,19 +132,21 @@ public sealed class AFileIsReadAsItWasLeftTests
         Holds(session, app, page, "again");
     }
 
-    /// <summary>What a build writes, what a project left out when it was built and what another project holds are of neither the app nor its
-    /// libraries, whenever they are written.</summary>
+    /// <summary>What a build writes, what a library left out when it was built, one more file of a folder it left out whole, and what is in neither's folder
+    /// are of neither the app nor its libraries, whenever they are written.</summary>
     [Theory]
     [InlineData("app/bin/Release/Label.cs")]
     [InlineData("app/obj/Release/Label.cs")]
-    [InlineData("app/tools/Label.cs")]
+    [InlineData("lib/obj/Release/Label.cs")]
     [InlineData("lib/Left.cs")]
+    [InlineData("lib/samples/More.cs")]
+    [InlineData("lib/samples/deep/More.cs")]
     [InlineData("elsewhere/Label.cs")]
     public void AFileOfNeither_DeclaresNothing(string at)
     {
         using var app = new BuiltApp();
-        app.Write("app/tools/Tools.csproj", "<Project />");
         app.Write("lib/Left.cs", "");
+        app.Write("lib/samples/Sample.cs", "");
         var session = Opened(app);
 
         var file = app.Write(at, Label);
@@ -151,6 +154,138 @@ public sealed class AFileIsReadAsItWasLeftTests
         session.Compile(app.File, Page).Success.Should().BeFalse();
         session.SyncBuffers([new OpenBuffer(file, Label)]);
         session.Compile(app.File, Page).Success.Should().BeFalse();
+    }
+
+    /// <summary>The app's files are the ones eqc finds in its folder, when it is opened as later on: one in the folder of a project it does not reference is one of them,
+    /// goes with the others where it is moved, and is written there as they are.</summary>
+    [Fact]
+    public void TheAppsFiles_AreTheOnesEqcFinds()
+    {
+        using var app = new BuiltApp();
+        app.Write("app/tools/Tools.csproj", "<Project />");
+        var label = app.Write("app/tools/Label.cs", Label);
+        var session = Opened(app);
+        Holds(session, app, Page, "a label");
+
+        File.Move(label, Path.Combine(app.Folder, "Label.cs"));
+        Holds(session, app, Page, "a label");
+
+        app.Write("app/tools/Fresh.cs", "public sealed class Fresh { public string Says() => \"made\"; }");
+        Holds(session, app, BuiltApp.PageOf("new Text(new Fresh().Says())"), "made");
+    }
+
+    /// <summary>A file of a library made since it was last built is in no list of that build, and is the library's when the app is opened as it was
+    /// while it was open.</summary>
+    [Theory]
+    [InlineData("lib/Fresh.cs")]
+    [InlineData("lib/deep/Fresh.cs")]
+    public void AFileMadeSinceTheBuild_IsOfItsLibrary(string at)
+    {
+        using var app = new BuiltApp();
+        app.WasWrittenYesterday();
+        File.SetLastWriteTimeUtc(app.LibraryAssembly, DateTime.UtcNow.AddDays(-1));
+        app.Write(at, "namespace Common; public sealed class Fresh { public string Says() => \"made\"; }");
+        var session = Sessions.AnyPath();
+        session.Initialize(app.Folder, app.RefsFile, generatedDir: null);
+
+        Holds(session, app, BuiltApp.PageOf("new Text(new Common.Fresh().Says())"), "made");
+    }
+
+    /// <summary>Two files made at once in a new folder of a library are both its own.</summary>
+    [Fact]
+    public void TwoFilesMadeInANewFolder_AreOfTheLibrary()
+    {
+        using var app = new BuiltApp();
+        var session = Opened(app);
+        app.Write("lib/deep/One.cs", "namespace Common; public sealed class One { public string Says() => Two.Says(); }");
+        app.Write("lib/deep/Two.cs", "namespace Common; internal static class Two { public static string Says() => \"two\"; }");
+
+        Holds(session, app, BuiltApp.PageOf("new Text(new Common.One().Says())"), "Two");
+        session.Compile(app.File, BuiltApp.PageOf("new Text(new Common.One().Says())")).Js.Should().Contain("\"two\"".Replace('"', '\''));
+    }
+
+    /// <summary>A buffer closed while its file cannot be read holds what is on the disk once it can, though nobody wrote it since.</summary>
+    [Fact]
+    public void ABufferClosedWhileItsFileCannotBeRead_IsAsTheDiskHasIt()
+    {
+        using var app = new BuiltApp();
+        var label = app.Write("app/Label.cs", Label);
+        var session = Opened(app);
+        Holds(session, app, Page, "a label");
+        session.SyncBuffers([new OpenBuffer(label, Label.Replace("a label", "thrown away", StringComparison.Ordinal))]);
+        session.Compile(app.File, Page).Js.Should().Contain("thrown away");
+
+        using (Held(label)) session.SyncBuffers([]);
+
+        Holds(session, app, Page, "a label");
+    }
+
+    /// <summary>A file another of the same time takes the name of is that other one.</summary>
+    [Fact]
+    public void AFileOfTheSameTimeInItsPlace_IsRead()
+    {
+        using var app = new BuiltApp();
+        var label = app.Write("app/Label.cs", Label);
+        var other = app.Write("app/Label.txt", Label.Replace("a label", "another label", StringComparison.Ordinal));
+        var session = Opened(app);
+        Holds(session, app, Page, "a label");
+
+        File.Move(other, label, overwrite: true);
+
+        Holds(session, app, Page, "another label");
+    }
+
+    /// <summary>A file whose name changes in its case alone is the same file, on a disk that tells the two apart as on one that does not.</summary>
+    [Fact]
+    public void AFileRenamedInItsCase_DeclaresItsTypes()
+    {
+        using var app = new BuiltApp();
+        var label = app.Write("app/label.cs", Label);
+        var session = Opened(app);
+        Holds(session, app, Page, "a label");
+
+        File.Move(label, Path.Combine(app.Folder, "Label.cs"));
+        Holds(session, app, Page, "a label");
+        app.Write("app/Label.cs", Label.Replace("a label", "as saved", StringComparison.Ordinal));
+        Holds(session, app, Page, "as saved");
+    }
+
+    /// <summary>A file open beside the app and of no project of its is followed no further: what is above the folders the app is made of is not looked in, and one
+    /// that may not be read stops no question.</summary>
+    [Fact]
+    public void AFileOfNoProject_AsksNothingOfTheFoldersAbove()
+    {
+        if (OperatingSystem.IsWindows()) return; // A folder that may be entered and not listed is said by its mode.
+        using var app = new BuiltApp();
+        var note = app.Write("notes/Note.cs", "public sealed class Note { }");
+        var label = app.Write("app/Label.cs", Label);
+        var session = Opened(app);
+        var above = Path.GetDirectoryName(app.Folder)!;
+        var mode = File.GetUnixFileMode(above);
+        File.SetUnixFileMode(above, UnixFileMode.UserExecute);
+        try
+        {
+            session.SyncBuffers([new OpenBuffer(note, "public sealed class Note { int n; }"), new OpenBuffer(label, Label.Replace("a label", "as typed", StringComparison.Ordinal))]);
+            session.Compile(app.File, Page).Js.Should().Contain("as typed");
+        }
+        finally
+        {
+            File.SetUnixFileMode(above, mode);
+        }
+    }
+
+    /// <summary>Another program has the file, and nobody else may read it.</summary>
+    private static IDisposable Held(string file)
+    {
+        if (OperatingSystem.IsWindows()) return new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var mode = File.GetUnixFileMode(file);
+        File.SetUnixFileMode(file, UnixFileMode.None);
+        return new Released(() => File.SetUnixFileMode(file, mode));
+    }
+
+    private sealed class Released(Action release) : IDisposable
+    {
+        public void Dispose() => release();
     }
 
     /// <summary>A question that hands no buffers, as one of an app nobody types in does, is of what the disk holds and of what was typed before.</summary>

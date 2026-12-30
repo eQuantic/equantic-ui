@@ -229,5 +229,18 @@ internal sealed class BuiltApp : IDisposable
         return file;
     }
 
+    /// <summary>Every file and folder was last written a day ago, but for the class library's assemblies: they were built just now, after all of it was made. A question
+    /// asked at once is then of files whose time says they have not changed.</summary>
+    public void WasWrittenYesterday()
+    {
+        var yesterday = DateTime.UtcNow.AddDays(-1);
+        foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories)) System.IO.File.SetLastWriteTimeUtc(file, yesterday);
+        foreach (var folder in Directory.EnumerateDirectories(_root, "*", SearchOption.AllDirectories)) Directory.SetLastWriteTimeUtc(folder, yesterday);
+        WasBuilt();
+    }
+
+    /// <summary>The class library is built, and what it leaves out is left out.</summary>
+    public void WasBuilt() => System.IO.File.SetLastWriteTimeUtc(LibraryAssembly, DateTime.UtcNow);
+
     public void Dispose() => Directory.Delete(_root, recursive: true);
 }

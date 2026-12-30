@@ -98,6 +98,14 @@ public sealed class ALibraryIsReadAsItsAuthorSeesItTests
     [InlineData("int n = Common.Generated.Of(); return \"\";", "CS0029")]
     [InlineData("return Common.Generated.Make();", "CS0029")]
     [InlineData("return Common.Generated.Of() + Undefined;", "CS0103")]
+    [InlineData("return new Common.Names().Shout();", "CS1061")]
+    [InlineData("return Common.Shouts.Shout(new Common.Names());", null)]
+    [InlineData("return Shout(new Common.Names());", "CS0103")]
+    [InlineData("return Half();", "CS0103")]
+    [InlineData("return new Common.Greeting() is { Tag: 1 } ? \"\" : \"\";", "CS0117")]
+    [InlineData("return new Common.Names { Tag = 1 }.ToString()!;", null)]
+    [InlineData("return new Common.Greeting { Tag = 1 }.ToString()!;", "CS0117")]
+    [InlineData("Common.Names? names = null; return names?.Tag + names?.Says();", "CS1061")]
     public void WhatALibrarysGeneratorWrites_IsNoError(string statements, string? said)
     {
         using var app = new BuiltApp(beside: Halves, generated: Written);
@@ -116,6 +124,11 @@ public sealed class ALibraryIsReadAsItsAuthorSeesItTests
     [InlineData("Names.Nothing()", "CS0117")]
     [InlineData("Names.Plain(3)", "CS1501")]
     [InlineData("Undefined", "CS0103")]
+    [InlineData("Half()", "CS0103")]
+    [InlineData("Of() + Items", "CS0103,CS0103")]
+    [InlineData("new Whole().Kept() + new Whole().Own()", null)]
+    [InlineData("new Names().Shout()", null)]
+    [InlineData("new Whole().Nothing()", "CS1061")]
     public void WhatALibrarysGeneratorWrites_IsNoErrorInTheLibrary(string value, string? said)
     {
         using var app = new BuiltApp(beside: Halves, generated: Written);
@@ -125,9 +138,49 @@ public sealed class ALibraryIsReadAsItsAuthorSeesItTests
             + "public override eQuantic.UI.Primitives.VisualNode Build(eQuantic.UI.Primitives.ComponentContext context) => new eQuantic.UI.Primitives.Text(\"a sheet\"); }";
         session.SyncBuffers([new OpenBuffer(file, sheet)]);
 
-        session.Diagnose(file, sheet).Select(mark => mark.Code).Should().Equal(said is null ? [] : [said]);
-        session.Compile(file, sheet).Marks.Select(mark => mark.Code).Should().Equal(said is null ? [] : [said]);
-        session.Diagnose(Path.Combine(Path.GetDirectoryName(file)!, "Names.cs"), Halves["Names.cs"]).Should().BeEmpty();
+        session.Diagnose(file, sheet).Select(mark => mark.Code).Should().Equal(said?.Split(',') ?? []);
+        session.Compile(file, sheet).Marks.Select(mark => mark.Code).Should().Equal(said?.Split(',') ?? []);
+        foreach (var half in new[] { "Names.cs", "Whole.cs" }) session.Diagnose(Path.Combine(Path.GetDirectoryName(file)!, half), Halves[half]).Should().BeEmpty();
+    }
+
+    /// <summary>A member the library has changed since its last build is what its file says, beside what its generator writes, whose place the last build's assembly
+    /// takes: what that assembly says of the member is no mistake of the page's, nor of a file of the library's.</summary>
+    [Theory]
+    [InlineData("return new Common.Row().Show(\"x\" + Common.Generated.Of());", true)]
+    [InlineData("return new Common.Row().Show(\"x\" + Common.Generated.Of());", false)]
+    [InlineData("var text = new Common.Row().Count + Common.Generated.Of(); return text;", true)]
+    [InlineData("string text = new Common.Row().Count; Common.Generated.Of(); return text + Common.Generated.Of();", true)]
+    [InlineData("var count = new Common.Row().Count; return string.Concat(count, Common.Generated.Of()).Substring(count.Length);", true)]
+    [InlineData("System.IDisposable row = Common.Generated.Row(); return row.ToString()!;", true)]
+    [InlineData("return Common.Generated.Row().Show(\"x\");", false)]
+    public void AMemberChangedSinceTheBuild_IsNoErrorOfTheAssemblys(string statements, bool open)
+    {
+        using var app = new BuiltApp(beside: new Dictionary<string, string>(Halves) { ["Row.cs"] = Row }, generated: Written.Replace("public static string Of()",
+            "public static Row Row() => new(); public static string Of()", StringComparison.Ordinal));
+        var row = Path.Combine(Path.GetDirectoryName(app.LibrarySource)!, "Row.cs");
+        const string Changed = "namespace Common; public class Row : System.IDisposable { public string Show(string s) => s; public string Count => \"1\"; public void Dispose() { } }";
+        if (!open) File.WriteAllText(row, Changed);
+        var session = Opened(app);
+        var page = OnTheServer(statements);
+        var sheet = new OpenBuffer(Path.Combine(Path.GetDirectoryName(row)!, "Sheet.cs"), page.Replace("Home", "Sheet", StringComparison.Ordinal));
+        session.SyncBuffers(open ? [sheet, new OpenBuffer(row, Changed)] : [sheet]);
+
+        foreach (var (file, text) in new[] { (app.File, page), (sheet.Path, sheet.Text) })
+        {
+            session.Diagnose(file, text).Where(mark => mark.IsError).Select(mark => mark.Message).Should().BeEmpty();
+            session.Compile(file, text).Marks.Select(mark => mark.Message).Should().BeEmpty();
+        }
+    }
+
+    /// <summary>What the page does wrong with a member that has not changed is said, though another of its library has.</summary>
+    [Fact]
+    public void AMistakeBesideAChangedLibrary_IsSaid()
+    {
+        using var app = new BuiltApp(beside: new Dictionary<string, string>(Halves) { ["Row.cs"] = Row }, generated: Written);
+        var session = Opened(app);
+        session.SyncBuffers([new OpenBuffer(Path.Combine(Path.GetDirectoryName(app.LibrarySource)!, "Row.cs"), Row.Replace("Count => 1", "Count => 2; public int More => 3", StringComparison.Ordinal))]);
+
+        session.Diagnose(app.File, OnTheServer("return new Common.Row().Show(Common.Generated.Of());")).Where(mark => mark.IsError).Select(mark => mark.Code).Should().Equal("CS1503");
     }
 
     /// <summary>A component of a library is drawn on its own, among the library's files where it names what they keep to themselves, and where a
@@ -162,16 +215,40 @@ public sealed class ALibraryIsReadAsItsAuthorSeesItTests
             .Reason.Should().Contain("CS0117").And.Contain("Nothing");
     }
 
+    /// <summary>One beside a file of the library that is wrong is refused with that mistake and its place, as a build refuses it, and is never drawn with what the last
+    /// build had of that file.</summary>
+    [Theory]
+    [InlineData("\"typed\" + ", "CS1525")]
+    [InlineData("Undefined", "CS0103")]
+    [InlineData("Names.Half() + Names.Nothing()", "CS0117")]
+    public void AComponentBesideAFileThatIsWrong_IsNotDrawnFromTheLastBuild(string value, string said)
+    {
+        const string Card = "namespace Common;\npublic static class Card { public static string Of() => \"as built\" + Names.Half(); }";
+        using var app = new BuiltApp(beside: new Dictionary<string, string>(Halves) { ["Card.cs"] = Card }, generated: Written);
+        var session = Opened(app);
+        session.SyncBuffers([new OpenBuffer(Path.Combine(Path.GetDirectoryName(app.LibrarySource)!, "Card.cs"), Card.Replace("\"as built\" + Names.Half()", value, StringComparison.Ordinal))]);
+
+        session.RenderNative(app.LibrarySource, File.ReadAllText(app.LibrarySource).Replace("\"a banner\"", "Card.Of()", StringComparison.Ordinal), 100, 100, "comfortable")
+            .Reason.Should().Contain(said).And.Contain("Card.cs(2,");
+    }
+
     private static readonly Dictionary<string, string> Halves = new()
     {
         ["Names.cs"] = "namespace Common; public partial class Names { public static string Plain() => \"plain\"; public static partial string Half(); }",
+        // The generator says what it extends.
+        ["Whole.cs"] = "namespace Common; public partial class Whole { public string Own() => Kept() + Path; public static string Own(int n) => \"\"; public override string Kept() => base.Kept(); }",
     };
+
+    private const string Row = "namespace Common; public class Row { public int Show(int n) => n; public int Count => 1; }";
 
     private const string Written = """
         namespace Common
         {
-            public partial class Names { public static partial string Half() => "half"; public static implicit operator Names(int n) => new(); }
+            public partial class Names { public static partial string Half() => "half"; public static implicit operator Names(int n) => new(); public int Tag { get; set; } }
             public sealed class Made { public Made[] Items => [this]; }
+            public abstract class Base { public virtual string Kept() => "kept"; public string Path => ""; }
+            public partial class Whole : Base { }
+            public static class Shouts { public static string Shout(this Names names) => "!"; }
             public static class Generated
             {
                 public static string Of() => "generated";

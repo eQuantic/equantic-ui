@@ -27,14 +27,20 @@ internal sealed class HandedSources
     private readonly IReadOnlyDictionary<ReferencedProject, Compilation> _opened;
     private readonly Lazy<GeneratedNames> _generated;
 
-    private HandedSources(Compilation compilation, IReadOnlySet<string> packFiles, IReadOnlyDictionary<ReferencedProject, Compilation> projects, Func<string, bool> mayReference)
-        : this(compilation, packFiles, projects, projects, new Lazy<GeneratedNames>(() => new GeneratedNames(projects, mayReference)))
+    /// <summary>When a project was last built, by its own assemblies and by what the app's build says of it.</summary>
+    private readonly Func<ReferencedProject, DateTime> _builtAt;
+
+    private HandedSources(Compilation compilation, IReadOnlySet<string> packFiles, IReadOnlyDictionary<ReferencedProject, Compilation> projects, Func<string, bool> mayReference,
+        IReadOnlyList<string> lists)
+        : this(compilation, packFiles, projects, projects, new Lazy<GeneratedNames>(() => new GeneratedNames(projects, mayReference)),
+            project => lists.Append(project.AssemblyPath).Append(GeneratedNames.WrittenFor(project.AssemblyPath, mayReference)).Max(File.GetLastWriteTimeUtc))
     {
     }
 
     private HandedSources(Compilation compilation, IReadOnlySet<string> packFiles, IReadOnlyDictionary<ReferencedProject, Compilation> projects,
-        IReadOnlyDictionary<ReferencedProject, Compilation> opened, Lazy<GeneratedNames> generated)
+        IReadOnlyDictionary<ReferencedProject, Compilation> opened, Lazy<GeneratedNames> generated, Func<ReferencedProject, DateTime> builtAt)
     {
+        _builtAt = builtAt;
         Compilation = compilation;
         PackFiles = packFiles;
         Projects = projects;
@@ -53,6 +59,9 @@ internal sealed class HandedSources
 
     /// <summary>What a source generator writes in the projects, which their assemblies hold and no file of theirs does.</summary>
     public GeneratedNames Generated => _generated.Value;
+
+    /// <summary>When <paramref name="project"/> was last built: what was made in its folder since is in no list.</summary>
+    public DateTime BuiltAt(ReferencedProject project) => _builtAt(project);
 
     /// <summary>Whether <paramref name="project"/> is a library a package carries, whose source is its author's.</summary>
     public static bool IsAPackage(ReferencedProject project) => ProjectSources.IsMarker(project.ProjectFile);
@@ -82,13 +91,15 @@ internal sealed class HandedSources
         return all.RemoveSyntaxTrees(all.SyntaxTrees.Where(each => each != tree && !IsOfEveryFile(each)));
     }
 
-    private static bool IsOfEveryFile(SyntaxTree tree) =>
+    /// <summary>Whether <paramref name="tree"/> is one a project puts in every file of its: the usings of all of them.</summary>
+    public static bool IsOfEveryFile(SyntaxTree tree) =>
         tree.GetRoot() is CompilationUnitSyntax unit && unit.Usings.Any(directive => directive.GlobalKeyword.RawKind != 0);
 
     /// <summary>
     /// What a frame of <paramref name="tree"/> is compiled from, the first that compiles: the app, over the assemblies it references, or the project
     /// the file is of, whose internals it may name. Where a source generator writes something of that project no file holds it, and the
-    /// project's assembly does: the files that name it are left out, each type of theirs is the assembly's, and then every other file is.
+    /// project's assembly does: the files that name it are left out, each type of theirs is the assembly's, and then every other file is. A mistake in one of
+    /// them is no generator's, and stops the frame as it stops a build (<see cref="MistakesBeside"/>).
     /// </summary>
     public IEnumerable<Compilation> Drawing(SyntaxTree tree, IReadOnlyList<MetadataReference> assemblies)
     {
@@ -99,6 +110,7 @@ internal sealed class HandedSources
             yield break;
         }
         yield return own.RemoveReferences(own.References.Where(reference => reference is PortableExecutableReference { FilePath: { } file } && SamePath(file, project.AssemblyPath)));
+        if (MistakesBeside(tree, assemblies).Any()) yield break;
 
         // Under a name of its own, or what it takes from the assembly would be looked for in itself.
         var rest = own.WithAssemblyName($"{own.AssemblyName}.Frame");
@@ -107,6 +119,14 @@ internal sealed class HandedSources
         yield return rest;
         yield return Alone(tree, assemblies).WithAssemblyName(rest.AssemblyName);
     }
+
+    /// <summary>What C# says is wrong in the other files of the project <paramref name="tree"/> is of, or nothing for one of the app's, whose compilation says it.</summary>
+    public IEnumerable<Diagnostic> MistakesBeside(SyntaxTree tree, IReadOnlyList<MetadataReference> assemblies) =>
+        ProjectThatHolds(tree.FilePath) is not { } project ? [] : Projects[project].SyntaxTrees
+            .Where(beside => !SamePath(beside.FilePath, tree.FilePath) && With(beside).GetSemanticModel(beside).GetDiagnostics().Any(IsAnError))
+            .SelectMany(beside => DocumentDiagnostics.Of(beside, this, assemblies).Where(IsAnError));
+
+    private static bool IsAnError(Diagnostic diagnostic) => diagnostic.Severity == DiagnosticSeverity.Error;
 
     /// <summary>The compilation <paramref name="tree"/> is read in, over the projects as they were when the app was opened, or null where none of
     /// them has changed.</summary>
@@ -157,7 +177,7 @@ internal sealed class HandedSources
         var app = Now(Compilation, null);
         return new HandedSources(app, PackFiles, Projects.All(project => Now(project.Value, project.Key) == project.Value)
             ? Projects
-            : Projects.ToDictionary(project => project.Key, project => Now(project.Value, project.Key)), _opened, _generated);
+            : Projects.ToDictionary(project => project.Key, project => Now(project.Value, project.Key)), _opened, _generated, _builtAt);
 
         ReferencedProject? ProjectOf(Compilation compilation) => Projects.FirstOrDefault(project => ReferenceEquals(project.Value, compilation)).Key;
     }
@@ -195,6 +215,7 @@ internal sealed class HandedSources
         var folders = Attempt(() => Packs(handed, assemblies, mayRead).ToList()) ?? [];
         var packs = Attempt(() => folders.SelectMany(ProjectCompilationHelper.GetProjectSourceFiles).ToHashSet(paths)) ?? new HashSet<string>(paths);
         packs.ExceptWith(files);
+        string[] lists = [.. new[] { handed?.SourcesFile, handed?.ProjectsFile }.OfType<string>().Where(mayRead)];
 
         // As a build leaves them out: one in the app's own folder, or in a pack's, is read with it.
         var projects = graph is null ? [] : (Attempt(() => handed is null ? LibrariesOf(assemblies, mayRead) : ProjectsOf(handed, assemblies, mayRead)) ?? [])
@@ -208,11 +229,11 @@ internal sealed class HandedSources
             var theirs = projects.SelectMany(project => project.SourceFiles().Where(file => file.StartsWith(project.Directory, StringComparison.Ordinal))).ToHashSet(paths);
             var app = ProjectCompilations.Create(name, files.Where(file => !theirs.Contains(file)).Concat(packs), assemblies, addStandardReferences: false, projects, graph,
                 read, ParseDefaults.Options, out var built);
-            return new HandedSources(AsRead(app), packs, built, mayReference);
+            return new HandedSources(AsRead(app), packs, built, mayReference, lists);
         }
 
         HandedSources Alone(IReadOnlySet<string> packs) =>
-            new(AsRead(ProjectCompilationHelper.CompilationOf(files.Concat(packs).ToList(), assemblies, name, addStandardReferences: false, read)), packs, NoProject, mayReference);
+            new(AsRead(ProjectCompilationHelper.CompilationOf(files.Concat(packs).ToList(), assemblies, name, addStandardReferences: false, read)), packs, NoProject, mayReference, lists);
     }
 
     /// <summary>

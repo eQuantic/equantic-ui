@@ -318,15 +318,12 @@ public static class ProjectCompilationHelper
 
         foreach (var file in csFiles)
         {
-            // Skip obj and bin directories
-            var relativePath = Path.GetRelativePath(projectDirectory, file);
-            if (relativePath.StartsWith("obj" + Path.DirectorySeparatorChar) ||
-                relativePath.StartsWith("bin" + Path.DirectorySeparatorChar))
-            {
-                continue;
-            }
-
-            yield return file;
+            if (!IsBuilt(projectDirectory, file)) yield return file;
         }
     }
+
+    /// <summary>Whether <paramref name="path"/> is in what a build of the project in <paramref name="projectDirectory"/> writes, its <c>obj/</c> and
+    /// its <c>bin/</c>, or is one of the two.</summary>
+    internal static bool IsBuilt(string projectDirectory, string path) =>
+        Path.GetRelativePath(projectDirectory, path).Split(Path.DirectorySeparatorChar)[0] is "obj" or "bin";
 }

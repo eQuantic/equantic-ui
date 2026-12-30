@@ -899,11 +899,15 @@ public sealed class DesignSession
             }
             if (emitted is not { Success: true })
             {
-                // What is wrong with the file shown, before what stops one beside it.
-                var error = Said(path, text).Concat(emitted?.Diagnostics ?? []).FirstOrDefault(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+                // What is wrong with the file shown, before what is wrong with one beside it, which is named.
+                var error = Said(path, text).Concat(_app.MistakesBeside(tree, _assemblies)).Concat(emitted?.Diagnostics ?? [])
+                    .FirstOrDefault(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+                var at = error?.Location.GetLineSpan();
+                var place = at is not { IsValid: true } span || HandedSources.SamePath(span.Path, path) ? ""
+                    : $"{Path.GetFileName(span.Path)}({span.StartLinePosition.Line + 1},{span.StartLinePosition.Character + 1}): ";
                 return NativeFrameResult.Refused(error is null
                     ? "The project did not compile."
-                    : $"The project did not compile: {error.Id} {error.GetMessage()}");
+                    : $"The project did not compile: {place}{error.Id} {error.GetMessage()}");
             }
 
             if (page is null)
