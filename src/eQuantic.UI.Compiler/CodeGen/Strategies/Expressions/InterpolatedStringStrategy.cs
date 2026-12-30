@@ -124,6 +124,9 @@ public class InterpolatedStringStrategy : IConversionStrategy
             return alignment != null && padded ? Aligned(expr, alignment, context) : expr;
         }
 
+        // A GUID is its text in the browser, so it goes in the box that writes the format's (#3339).
+        if (format != null) expr = JsExprWriter.Write(Boxing.Formattable(holeType, JsExpr.Opaque(expr), context));
+
         // Without a format the text is the value's own, and an alignment only pads it: neither brings the formatter to the page.
         var invariant = context.WritesInvariant(interpolation.Parent);
         if (format == null && alignment != null)

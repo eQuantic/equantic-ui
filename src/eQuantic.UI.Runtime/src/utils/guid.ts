@@ -64,5 +64,38 @@ export function guidTryParse(text: string | null | undefined): string | undefine
   return text == null ? undefined : read(text);
 }
 
+/** Whether a text is one .NET writes for a Guid, which is what the browser holds for one: the lowercase `D` format. */
+export function isGuidText(text: unknown): text is string {
+  return typeof text === 'string' && D.test(text) && text === text.toLowerCase();
+}
+
+/**
+ * `Guid.ToString(format)`, over the canonical text: `N` with no hyphens, `D` as it is, `B` in braces, `P` in parentheses and `X` as
+ * the four groups in hexadecimal, a letter in either case. A null and an empty format are `D`, and any other throws, as in .NET
+ * (#3339).
+ */
+export function guidText(guid: string, format: string | null | undefined): string {
+  switch ((format || 'D').toUpperCase()) {
+    case 'D':
+      return guid;
+    case 'N':
+      return guid.replaceAll('-', '');
+    case 'B':
+      return `{${guid}}`;
+    case 'P':
+      return `(${guid})`;
+    case 'X': {
+      const digits = guid.replaceAll('-', '');
+      const bytes = Array.from({ length: 8 }, (_, at) => `0x${digits.slice(16 + 2 * at, 18 + 2 * at)}`);
+      return `{0x${digits.slice(0, 8)},0x${digits.slice(8, 12)},0x${digits.slice(12, 16)},{${bytes.join(',')}}}`;
+    }
+    default:
+      throw exception(
+        'System.FormatException',
+        'Format string can be only "D", "d", "N", "n", "P", "p", "B", "b", "X" or "x".',
+      );
+  }
+}
+
 /** `Guid.Empty`. */
 export const emptyGuid = '00000000-0000-0000-0000-000000000000';
