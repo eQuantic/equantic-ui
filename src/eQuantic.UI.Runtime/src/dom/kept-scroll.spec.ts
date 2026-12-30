@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HtmlNode } from '../core/types';
+import type { GlidingView } from './glide';
 import { followScrolls, giveScrollsBack } from './kept-scroll';
 import { Reconciler } from './reconciler';
 
@@ -121,6 +122,14 @@ for (const [browser, moves] of [['insertBefore, as Safari has', false], ['a move
       giveScrollsBack();
       expect(to).not.toHaveBeenCalled();
       expect(at('d-view').scrollTop).toBe(0);
+    });
+
+    it('sends a glide of the runtime\'s own on from where the browser forgot it', () => {
+      scroll('d-view', 0, 240);
+      const from: number[] = [];
+      (at('d-view') as GlidingView).__eqGlide = { goOn: (grown) => void from.push(grown, at('d-view').scrollTop), end: () => undefined };
+      show('dabc');
+      expect(from).toEqual([0, 240]);
     });
 
     it('leaves a scroller the browser gives its own offset back to, as an arm of the page is shown', () => {
