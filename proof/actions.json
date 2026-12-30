@@ -1,0 +1,831 @@
+{
+ "base": "14fb754e9b2a76e2385dab08c95477431406a844",
+ "suites": [
+  [
+   "Compiler",
+   "FullyQualifiedName~AServerActionNobodyRegisters|FullyQualifiedName~HydrationSpecEmission|FullyQualifiedName~ServerActionTimeout|FullyQualifiedName~AServerActionTheBrowser|FullyQualifiedName~ServerActionParameters|FullyQualifiedName~SharedPageServerAction|FullyQualifiedName~LinqStrategy|FullyQualifiedName~SwitchExpression|FullyQualifiedName~IntroducedFunctions|FullyQualifiedName~CollectionInit|FullyQualifiedName~NullConditional"
+  ],
+  [
+   "Conformance",
+   "FullyQualifiedName~ServerActionMark|FullyQualifiedName~ServerActionAnswer"
+  ],
+  [
+   "Server",
+   "FullyQualifiedName~ServerActionsNoCallNames"
+  ]
+ ],
+ "without": [
+  "src/eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/InPlace.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectCreationStrategy.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/SwitchExpressionStrategy.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/LinqTableStrategy.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Statements/TryStatementStrategy.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/VariableReference.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/TwinMethodName.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs",
+  "src/eQuantic.UI.Compiler/ComponentCompiler.cs",
+  "src/eQuantic.UI.Compiler/Parser/ComponentParser.cs",
+  "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+  "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+  "src/eQuantic.UI.Server/ServerActionRegistry.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueFlow.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/NullConditionalAssignment.cs"
+ ],
+ "versions": [
+  [
+   "is: any mark",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "(UnregisteredServerActions.IsRegistered(method) || method.ContainingType.TypeKind == TypeKind.Interface && mark.ReadApplication() is null)",
+   "mark is not null"
+  ],
+  [
+   "is: a package's contract is none",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   " || method.ContainingType.TypeKind == TypeKind.Interface && mark.ReadApplication() is null",
+   ""
+  ],
+  [
+   "is: a ValueTask is a value",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "Name: \"Task\" or \"ValueTask\"",
+   "Name: \"Task\""
+  ],
+  [
+   "is: a generic Task is a value",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "INamedTypeSymbol { Name: \"Task\" or \"ValueTask\" } task",
+   "INamedTypeSymbol { Name: \"Task\" or \"ValueTask\", Arity: 0 } task"
+  ],
+  [
+   "await: with no group",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "JsExpr.Group(JsExpr.Prefix(\"await\", written))",
+   "JsExpr.Prefix(\"await\", written)"
+  ],
+  [
+   "group: void too",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "{ Method: { ReturnsVoid: false } method } handed",
+   "{ Method: { } method } handed"
+  ],
+  [
+   "contract: an override unasked",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "Overridden(self).Concat(Implemented(self))",
+   "Implemented(self)"
+  ],
+  [
+   "contract: an interface unasked",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "Overridden(self).Concat(Implemented(self))",
+   "Overridden(self)"
+  ],
+  [
+   "contract: told of each",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "Mistake = $\"EQ2026 {place} {action.Name}\"",
+   "Mistake = $\"EQ2026 {place} {contract}\""
+  ],
+  [
+   "contract: each half told",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "                Mistake = $\"EQ2026 {place} {action.Name}\",\n",
+   ""
+  ],
+  [
+   "contract: an override of an action too",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "!SynchronousActions.Is(contract) && !ServerContract.Keeps(contract)",
+   "!ServerContract.Keeps(contract)"
+  ],
+  [
+   "contract: a kept one too",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "!SynchronousActions.Is(contract) && !ServerContract.Keeps(contract)",
+   "!SynchronousActions.Is(contract)"
+  ],
+  [
+   "contract: the nearest named",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "select (action, Root(action))",
+   "select (action, action.OverriddenMethod!)"
+  ],
+  [
+   "contract: change .NET",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "contract.Locations.Any(location => location.IsInSource)",
+   "true"
+  ],
+  [
+   "named: a generic one builds",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "IsRegistered(method) && !method.IsGenericMethod &&",
+   "IsRegistered(method) &&"
+  ],
+  [
+   "named: a generic component builds",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   " && !IsOfAGeneric(method)",
+   ""
+  ],
+  [
+   "named: a virtual one of it too",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "(method.ContainingType.IsSealed || method is { IsVirtual: false, IsOverride: false } or { IsSealed: true })",
+   "true"
+  ],
+  [
+   "named: a sealed type's builds",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "method.ContainingType.IsSealed || ",
+   ""
+  ],
+  [
+   "named: a sealed override builds",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   " or { IsSealed: true }",
+   ""
+  ],
+  [
+   "named: its own parameters alone",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "type.TypeParameters.Length > 0 || type.ContainingType is { } owner && IsGeneric(owner)",
+   "type.TypeParameters.Length > 0"
+  ],
+  [
+   "second: unasked",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "SecondsOfAName(self, model).Select(second => (second.Message, second.Name))",
+   "SecondsOfAName(self, model).Where(second => second.Message.Length == 0).Select(second => (second.Message, second.Name))"
+  ],
+  [
+   "second: by the method's name",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "ComponentParser.Stated(ServerActionMark.Of(action)!, \"Name\", model) as string ?? action.Name",
+   "action.Name"
+  ],
+  [
+   "second: its own type alone",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "LineOf(type).Reverse().SelectMany(at",
+   "LineOf(type).Take(1).SelectMany(at"
+  ],
+  [
+   "second: its base alone",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "LineOf(type).Reverse().SelectMany(at",
+   "LineOf(type).Take(2).Reverse().SelectMany(at"
+  ],
+  [
+   "stub: the base's name",
+   "src/eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs",
+   "action.SyntaxNode is { } marked ? TwinMethodName.Of(marked, ModelFor(marked)) : action.MethodName.ToCamelCase()",
+   "action.MethodName.ToCamelCase()"
+  ],
+  [
+   "stub: the reference sent",
+   "src/eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs",
+   "Strategies.VariableReference.ValueOf(p.Node, p.Name.ToJsIdentifier())",
+   "p.Name.ToJsIdentifier()"
+  ],
+  [
+   "stub: the plain default",
+   "src/eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs",
+   "Strategies.VariableReference.Default(p.Node, _converter.ConvertExpression(value, p.Type))",
+   "_converter.ConvertExpression(value, p.Type)"
+  ],
+  [
+   "stub: the plain type",
+   "src/eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs",
+   "Strategies.VariableReference.Type(p.Node, Annotate(p.Type))",
+   "Annotate(p.Type)"
+  ],
+  [
+   "in: a value at the call",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/VariableReference.cs",
+   "or MethodKind.LocalFunction or MethodKind.AnonymousFunction or MethodKind.DelegateInvoke } => true",
+   "or MethodKind.LocalFunction or MethodKind.AnonymousFunction or MethodKind.DelegateInvoke } method => !ServerActionMark.IsOn(method)"
+  ],
+  [
+   "wait: the argument's constant",
+   "src/eQuantic.UI.Compiler/Parser/ComponentParser.cs",
+   "mark is not null ? Stated(mark, name, model) : argument",
+   "argument"
+  ],
+  [
+   "wait: an int alone",
+   "src/eQuantic.UI.Compiler/Parser/ComponentParser.cs",
+   "mark.NamedArguments.FirstOrDefault(stated => stated.Key == name).Value.Value\n        ?? (",
+   "("
+  ],
+  [
+   "contract: one a place",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "Mistake = $\"EQ2026 {place} {action.Name}\"",
+   "Mistake = $\"EQ2026 {place}\""
+  ],
+  [
+   "is: an unknown answer",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "method.ReturnType is IErrorTypeSymbol\n            || ",
+   "false || "
+  ],
+  [
+   "await: never",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "case Around.Async:",
+   "case Around.Async when call.Parent is null:"
+  ],
+  [
+   "await: the method alone",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "is IMethodSymbol { IsAsync: true } ? Around.Async",
+   "is IMethodSymbol { IsAsync: true, MethodKind: MethodKind.Ordinary } ? Around.Async"
+  ],
+  [
+   "await: a lambda is its method's",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "function.Symbol.IsAsync ? Around.Async : Around.Other;\n                case ILocal",
+   "function.Symbol.IsAsync ? Around.Async : call.SemanticModel?.GetEnclosingSymbol(function.Syntax.SpanStart) is IMethodSymbol { IsAsync: true } ? Around.Async : Around.Other;\n                case ILocal"
+  ],
+  [
+   "await: a local function is never",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "                case ILocalFunctionOperation function:\n                    return function.Symbol.IsAsync ? Around.Async : Around.Other;",
+   "                case ILocalFunctionOperation function:\n                    return function.Parent is null ? Around.Async : Around.Other;"
+  ],
+  [
+   "await: a dropped one is not",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "case Around.Async:",
+   "case Around.Async when isRead:"
+  ],
+  [
+   "await: a void one is not",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "case Around.Async:",
+   "case Around.Async when !call.TargetMethod.ReturnsVoid:"
+  ],
+  [
+   "read: dropped is read",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "IExpressionStatementOperation => false",
+   "IExpressionStatementOperation => true"
+  ],
+  [
+   "read: a discard is read",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "        ISimpleAssignmentOperation { Target: IDiscardOperation } => false,\n",
+   ""
+  ],
+  [
+   "read: any assignment drops",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "ISimpleAssignmentOperation { Target: IDiscardOperation } => false",
+   "ISimpleAssignmentOperation => false"
+  ],
+  [
+   "read: a cast reads",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "        IConversionOperation { OperatorMethod: null } cast when ValueFlow.WritesNothing(cast, context) => Whole(cast, context),\n",
+   ""
+  ],
+  [
+   "read: a number's cast does not",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   " when ValueFlow.WritesNothing(cast, context) =>",
+   " =>"
+  ],
+  [
+   "read: a cast of the app's does not",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "IConversionOperation { OperatorMethod: null } cast when ValueFlow.WritesNothing(cast, context) =>",
+   "IConversionOperation { OperatorMethod: var made } cast when made is not null || ValueFlow.WritesNothing(cast, context) =>"
+  ],
+  [
+   "read: behind a guard reads",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "        IConditionalAccessOperation access when access.WhenNotNull == value => Whole(access, context),\n",
+   ""
+  ],
+  [
+   "read: what a guard asks does not",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "IConditionalAccessOperation access when access.WhenNotNull == value",
+   "IConditionalAccessOperation access"
+  ],
+  [
+   "read: a branch reads",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "        IConditionalOperation either when either.Condition != value => Whole(either, context),\n",
+   ""
+  ],
+  [
+   "read: a condition does not",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "IConditionalOperation either when either.Condition != value",
+   "IConditionalOperation either"
+  ],
+  [
+   "read: a fallback reads",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "        ICoalesceOperation either when either.WhenNull == value => Whole(either, context),\n",
+   ""
+  ],
+  [
+   "read: what a fallback stands behind does not",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "ICoalesceOperation either when either.WhenNull == value",
+   "ICoalesceOperation either"
+  ],
+  [
+   "read: an arm reads",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "        ISwitchExpressionArmOperation arm when arm.Value == value => Whole(arm.Parent!, context),\n",
+   ""
+  ],
+  [
+   "read: a guard of an arm does not",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "ISwitchExpressionArmOperation arm when arm.Value == value",
+   "ISwitchExpressionArmOperation arm"
+  ],
+  [
+   "read: FromResult reads",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "IArgumentOperation argument => !IsOfTask(argument, \"FromResult\")",
+   "IArgumentOperation => true"
+  ],
+  [
+   "read: every argument of Task",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "target.Name == method\n        && ",
+   "target.Name.Length > 0\n        && "
+  ],
+  [
+   "read: a Task of the app's",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   " && target.ContainingNamespace.ToDisplayString() == \"System.Threading.Tasks\";\n\n    /// <summary>What",
+   ";\n\n    /// <summary>What"
+  ],
+  [
+   "read: what a Task runs reads",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "        IReturnOperation returned => !IsRunAsATask(FunctionOf(returned)?.Parent, context),\n",
+   ""
+  ],
+  [
+   "read: every lambda's answer is a Task's",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "!IsRunAsATask(FunctionOf(returned)?.Parent, context)",
+   "FunctionOf(returned) is null"
+  ],
+  [
+   "read: a local function is the lambda around it",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "at is not null and not ILocalFunctionOperation;",
+   "at is not null;"
+  ],
+  [
+   "read: the statement around it alone",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "        for (var at = returned.Parent; at is not null and not ILocalFunctionOperation; at = at.Parent)\n            if (at is IAnonymousFunctionOperation function) return function;\n        return null;",
+   "        return returned.Parent?.Parent as IAnonymousFunctionOperation;"
+  ],
+  [
+   "read: at the converted node",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "which waits for it, {OrATask(call.TargetMethod)}\", call.Syntax, context);",
+   "which waits for it, {OrATask(call.TargetMethod)}\", expression.Parent!, context);"
+  ],
+  [
+   "filter: waits as its method",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "                case ICatchClauseOperation handler when handler.Filter == at:\n                    return Around.Filter;\n",
+   ""
+  ],
+  [
+   "filter: the whole handler",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "ICatchClauseOperation handler when handler.Filter == at",
+   "ICatchClauseOperation"
+  ],
+  [
+   "state: waits as its lambda",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "IsRunBySetState(function.Parent, context) ? Around.State",
+   "IsRunBySetState(function.Parent, context) && !function.Symbol.IsAsync ? Around.State"
+  ],
+  [
+   "state: by its name alone",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "{ Name: \"SetState\", ContainingType: { Name: \"StatefulComponent\" } component } } } && component.ContainingNamespace.ToDisplayString() == \"eQuantic.UI.Primitives\";",
+   "{ Name: \"SetState\" } } };"
+  ],
+  [
+   "state: a dropped one refused",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "case Around.State when isRead:",
+   "case Around.State:"
+  ],
+  [
+   "group: unasked",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "handed when Is(method) &&",
+   "handed when handed.Parent is null && Is(method) &&"
+  ],
+  [
+   "group: Task.Run's refused",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   " && !IsRunAsATask(handed.Parent, context):",
+   ":"
+  ],
+  [
+   "in place: C#'s own awaits",
+   "src/eQuantic.UI.Compiler/CodeGen/InPlace.cs",
+   "node is AwaitExpressionSyntax || ",
+   ""
+  ],
+  [
+   "in place: an action's",
+   "src/eQuantic.UI.Compiler/CodeGen/InPlace.cs",
+   " || node is InvocationExpressionSyntax call && SynchronousActions.IsAwaited(call, context)",
+   ""
+  ],
+  [
+   "in place: a lambda's in it",
+   "src/eQuantic.UI.Compiler/CodeGen/InPlace.cs",
+   "DescendantNodesAndSelf(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))",
+   "DescendantNodesAndSelf()"
+  ],
+  [
+   "in place: a switch is not",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/SwitchExpressionStrategy.cs",
+   "var waits = InPlace.Waits(switchExpr, context);",
+   "var waits = switchExpr.Arms.Count < 0;"
+  ],
+  [
+   "in place: an initializer is not",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectCreationStrategy.cs",
+   "var waits = InPlace.Waits(initializer, context);",
+   "var waits = initializer.Expressions.Count < 0;"
+  ],
+  [
+   "in place: Chunk reads its size within",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/LinqTableStrategy.cs",
+   "(($arr, $n) => { const $out = [];",
+   "(($arr) => { const $n = {1}; const $out = [];"
+  ],
+  [
+   "in place: Join reads its inner within",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/LinqTableStrategy.cs",
+   "(($outer, $inner) => { const $m = new Map(); for (const $x of $inner) { const $k = ({3})($x); if ($k == null) continue; let $g = $m.get($k); if (!$g) $m.set($k, $g = []); $g.push($x); } const $r",
+   "(($outer) => { const $m = new Map(); for (const $x of {1}) { const $k = ({3})($x); if ($k == null) continue; let $g = $m.get($k); if (!$g) $m.set($k, $g = []); $g.push($x); } const $r"
+  ],
+  [
+   "in place: GroupJoin reads its inner within",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/LinqTableStrategy.cs",
+   "(($outer, $inner) => { const $m = new Map(); for (const $x of $inner) { const $k = ({3})($x); if ($k == null) continue; let $g = $m.get($k); if (!$g) $m.set($k, $g = []); $g.push($x); } return",
+   "(($outer) => { const $m = new Map(); for (const $x of {1}) { const $k = ({3})($x); if ($k == null) continue; let $g = $m.get($k); if (!$g) $m.set($k, $g = []); $g.push($x); } return"
+  ],
+  [
+   "sequence: an action's is the app's",
+   "src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+   " || SynchronousActions.Is(method);",
+   ";"
+  ],
+  [
+   "contract: heirs told again",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "\n            && !(type.BaseType?.FindImplementationForInterfaceMember(contract) is IMethodSymbol above && Answers(above) && IsOrOverrides(action, above))",
+   ""
+  ],
+  [
+   "contract: its own alone",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "where action is not null && Answers(action)\n",
+   "where action is not null && Answers(action) && SymbolEqualityComparer.Default.Equals(action.ContainingType, type)\n"
+  ],
+  [
+   "contract: an override of it told again",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   " || method.OverriddenMethod is { } overridden && IsOrOverrides(overridden, above);",
+   ";"
+  ],
+  [
+   "contract: told of an abstract component's",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "ReturnsVoid: false, ContainingType.IsAbstract: false }",
+   "ReturnsVoid: false }"
+  ],
+  [
+   "contract: a void one too",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "method is { ReturnsVoid: false, ContainingType.IsAbstract: false } &&",
+   "method is { ContainingType.IsAbstract: false } &&"
+  ],
+  [
+   "contract: at the heir",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "(written ?? type.Identifier)",
+   "(SymbolEqualityComparer.Default.Equals(action.ContainingType, self) ? written ?? type.Identifier : type.Identifier)"
+  ],
+  [
+   "contract: names no heir",
+   "src/eQuantic.UI.Compiler/Services/SynchronousActionContracts.cs",
+   "{(isInherited ? $\" for '{self.Name}'\" : \"\")}",
+   ""
+  ],
+  [
+   "second: an override is one",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "return actions.FindAll(method => !overridden.Contains(method.OriginalDefinition));",
+   "return actions;"
+  ],
+  [
+   "second: the heirs told again",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "SymbolEqualityComparer.Default.Equals(method.ContainingType, type) && TwinMethodName",
+   "TwinMethodName"
+  ],
+  [
+   "second: overloads told twice",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   " && TwinMethodName.Of(method) != TwinMethodName.Of(first)",
+   ""
+  ],
+  [
+   "second: by the C# name",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "TwinMethodName.Of(method) != TwinMethodName.Of(first)",
+   "method.Name != first.Name"
+  ],
+  [
+   "second: one advice",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "(false, _) => \"State another Name for one of them.\",",
+   "(false, _) when first.Name.Length == 0 => \"State another Name for one of them.\","
+  ],
+  [
+   "second: advice by the name alone",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "first.Name == second.Name && TwinMethodName.SameSignature(second, first)",
+   "first.Name == second.Name"
+  ],
+  [
+   "left: nobody told",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "IsTheFirstToClose(self, type)\n",
+   "self.Arity < 0 && IsTheFirstToClose(self, type)\n"
+  ],
+  [
+   "left: a generic method of it told",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "!action.IsGenericMethod && !action.ContainingType.IsAbstract",
+   "!action.ContainingType.IsAbstract"
+  ],
+  [
+   "left: a base's own told",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "!action.ContainingType.IsAbstract && IsGeneric(action.ContainingType)",
+   "!action.ContainingType.IsAbstract"
+  ],
+  [
+   "left: told at the mark too",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "IsGeneric(action.ContainingType) && !IsOfAGeneric(action)",
+   "IsGeneric(action.ContainingType)"
+  ],
+  [
+   "left: an abstract heir told",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "!type.IsAbstract && !IsGeneric(type) && HasActions(type) && type.BaseType",
+   "!IsGeneric(type) && HasActions(type) && type.BaseType"
+  ],
+  [
+   "left: a generic heir told",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "!type.IsAbstract && !IsGeneric(type) && HasActions(type) && type.BaseType",
+   "!type.IsAbstract && HasActions(type) && type.BaseType"
+  ],
+  [
+   "left: every heir told",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   " && type.BaseType is { } above && (above.IsAbstract || IsGeneric(above))",
+   ""
+  ],
+  [
+   "left: past an abstract one untold",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "(above.IsAbstract || IsGeneric(above))",
+   "IsGeneric(above)"
+  ],
+  [
+   "left: one action a place",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "Sentence(ToOverride(action, self))), type.Identifier, sourcePath, action)",
+   "Sentence(ToOverride(action, self))), type.Identifier, sourcePath)"
+  ],
+  [
+   "left: making one builds",
+   "src/eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs",
+   "            Services.UnregisteredServerActions.ReportIfNobodyAnswers(creation, _context);\n",
+   ""
+  ],
+  [
+   "left: making an heir refused",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "|| !IsGeneric(made) || !HasActions(made)) return;",
+   "|| !HasActions(made)) return;"
+  ],
+  [
+   "server: one name for both",
+   "src/eQuantic.UI.Server/ServerActionRegistry.cs",
+   "(descriptor.Method.DeclaringType ?? descriptor.ComponentType).FullName",
+   "descriptor.ComponentType.FullName"
+  ],
+  [
+   "left: an abstract component's told twice",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "!action.IsGenericMethod && !action.ContainingType.IsAbstract",
+   "!action.IsGenericMethod"
+  ],
+  [
+   "in place: what an arm answers is waited for",
+   "src/eQuantic.UI.Compiler/CodeGen/InPlace.cs",
+   "waits ? JsExprWriter.Awaited(arrow, arguments)",
+   "waits ? $\"(await (async {arrow})({arguments}).then(($a) => $a[0]))\""
+  ],
+  [
+   "state: a method is not looked into",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "IsRunBySetState(handed.Parent, context) && ReadBy(method, context)",
+   "handed.Parent is null && ReadBy(method, context)"
+  ],
+  [
+   "state: the method as it is closed",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "handed.Method.WhatRuns() is { IsAsync: true } method",
+   "handed.Method is { IsAsync: true } method"
+  ],
+  [
+   "state: a function in the method too",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "\n            && SymbolEqualityComparer.Default.Equals(model.GetEnclosingSymbol(written.SpanStart), method)",
+   ""
+  ],
+  [
+   "state: what the method drops too",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "Is(call.TargetMethod) && IsRead(call, context) && AroundOf(call, context) == Around.Async",
+   "Is(call.TargetMethod) && AroundOf(call, context) == Around.Async"
+  ],
+  [
+   "told twice: the base of a generic one",
+   "src/eQuantic.UI.Compiler/CodeGen/SynchronousActions.cs",
+   "                    case not Around.Async when UnregisteredServerActions.IsAnsweredByNobody((expression as InvocationExpressionSyntax)?.Expression, context):\n                        break;\n",
+   ""
+  ],
+  [
+   "cast: a box is nothing",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueFlow.cs",
+   "return ReferenceEquals(Convert(conversion, value, context), value);",
+   "return conversion.GetConversion().IsBoxing || ReferenceEquals(Convert(conversion, value, context), value);"
+  ],
+  [
+   "cast: a nullable is nothing",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueFlow.cs",
+   "return ReferenceEquals(Convert(conversion, value, context), value);",
+   "return conversion.GetConversion().IsNullable || ReferenceEquals(Convert(conversion, value, context), value);"
+  ],
+  [
+   "cast: a reference is nothing",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueFlow.cs",
+   "return ReferenceEquals(Convert(conversion, value, context), value);",
+   "return conversion.GetConversion().IsReference || ReferenceEquals(Convert(conversion, value, context), value);"
+  ],
+  [
+   "cast: an enum is nothing",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueFlow.cs",
+   "return ReferenceEquals(Convert(conversion, value, context), value);",
+   "return conversion.GetConversion().IsEnumeration || ReferenceEquals(Convert(conversion, value, context), value);"
+  ],
+  [
+   "cast: a box is one",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueFlow.cs",
+   "return ReferenceEquals(Convert(conversion, value, context), value);",
+   "return !conversion.GetConversion().IsBoxing && ReferenceEquals(Convert(conversion, value, context), value);"
+  ],
+  [
+   "cast: a nullable is one",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueFlow.cs",
+   "return ReferenceEquals(Convert(conversion, value, context), value);",
+   "return !conversion.GetConversion().IsNullable && ReferenceEquals(Convert(conversion, value, context), value);"
+  ],
+  [
+   "cast: a reference is one",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueFlow.cs",
+   "return ReferenceEquals(Convert(conversion, value, context), value);",
+   "return !conversion.GetConversion().IsReference && ReferenceEquals(Convert(conversion, value, context), value);"
+  ],
+  [
+   "base: a call builds",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "called is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax } &&",
+   "called is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax, Parent: null } &&"
+  ],
+  [
+   "base: any receiver",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "called is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax } &&",
+   "called is MemberAccessExpressionSyntax &&"
+  ],
+  [
+   "base: a plain base's too",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "ServerActionMark.IsOn(action) && IsRegistered(action) && IsLeftToItsHeirs(action);",
+   "ServerActionMark.IsOn(action) && IsRegistered(action);"
+  ],
+  [
+   "told twice: below the one that hides",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   " && !IsToldAbove(method)))",
+   "))"
+  ],
+  [
+   "told twice: the next below alone is not",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "above is not null; above = above.OverriddenMethod)",
+   "above is not null; above = null)"
+  ],
+  [
+   "told twice: left below the one that hides",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "LineOf(self).SelectMany(at => SecondsOfAName(at, model))",
+   "SecondsOfAName(self, model)"
+  ],
+  [
+   "told twice: left by the one that hides",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "second.Hides?.OriginalDefinition), action => action.OriginalDefinition",
+   "second.Message.Length == 0 ? second.Hides : null), action => action.OriginalDefinition"
+  ],
+  [
+   "remedy: it hides nothing",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "var hides = HiddenBy(action, heir);",
+   "ISymbol? hides = null;"
+  ],
+  [
+   "remedy: hidden by its heir alone",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "HiddenBy(IMethodSymbol action, INamedTypeSymbol heir) => LineOf(heir)",
+   "HiddenBy(IMethodSymbol action, INamedTypeSymbol heir) => LineOf(heir).Take(1)"
+  ],
+  [
+   "remedy: an override hides",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   ".FirstOrDefault(member => !member.IsOverride && (",
+   ".FirstOrDefault(member => ("
+  ],
+  [
+   "remedy: another type is overridden",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "member is IMethodSymbol { IsStatic: false } method && SymbolEqualityComparer.Default.Equals(method.ReturnType, action.ReturnType);",
+   "member is IMethodSymbol { IsStatic: false } && action.Arity == 0;"
+  ],
+  [
+   "remedy: a static is overridden",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "member is IMethodSymbol { IsStatic: false } method",
+   "member is IMethodSymbol method"
+  ],
+  [
+   "remedy: a sealed one as a plain one",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "            { IsSealed: true } => $\"take the `sealed` off {named}, and {There(\"it\")}\",\n",
+   ""
+  ],
+  [
+   "remedy: no virtual asked",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "            _ when !IsOverridable(action) => $\"make {named} virtual, and {There(\"it\")}\",\n",
+   ""
+  ],
+  [
+   "remedy: a Name for a generic one",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "            (_, true) => Sentence(ToOverride(first, second.ContainingType)),\n",
+   ""
+  ],
+  [
+   "remedy: an override of another type",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "_ when AnswersAs(second, first) => $\"State",
+   "_ when first.Name.Length > 0 => $\"State"
+  ]
+ ]
+}
