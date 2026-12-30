@@ -42,8 +42,8 @@ the server.
 
 A local function SHALL read and write every variable of the block that declares it: each resource a `using` declaration of the block names,
 what a resource's value declares, and every variable after it, whether the function names it or calls another local function that does, in
-the block of a lambda after a `?.` and of a query's as in any other. A constant it reads SHALL be there wherever C# calls it from, a call
-written before the constant included.
+the block of a lambda after a `?.` and of a query's as in any other. A constant it reads and a variable it writes SHALL be there wherever
+C# calls the function from, or takes it as a value, ahead of the line that declares them included.
 
 #### Scenario: The second resource
 
@@ -64,6 +64,12 @@ written before the constant included.
 
 - **WHEN** `var early = Go(false); using Lease a = new(1); const int K = 3; return early + Go(true); int Go(bool deep) => deep ? K : 0;` runs
 - **THEN** it answers 3, as in .NET, and so does a block with no `using`, where the browser threw on `K`
+
+#### Scenario: A variable declared after the call that writes it
+
+- **WHEN** `Set(); using Lease a = new(1); int n = 1; Set(); return n + a.N; void Set() => n = 5;` runs
+- **THEN** it answers 6, as in .NET, and so does a block with no `using`, a delegate of `Set` taken first, and an `n` that an `out var`, a
+  deconstruction or a pattern declares, where the browser threw on `n`
 
 ### Requirement: What a label stands in front of is its block's
 

@@ -47,9 +47,11 @@ Each `try` is a scope C# does not have, and the block's local functions are writ
 top of the innermost `try` that declares what it reads, by itself or through the functions it calls. Declaring the resources ahead of the
 first `try` with `let`, and assigning each inside, would keep one scope and lose the `const`, and with it what TypeScript infers of each.
 
-A constant is the one thing of a block C# lets a function read before the line that declares it, since it is assigned before anything runs.
-So the constants a local function reads go to the front of the block, ahead of the functions, as a `switch` already writes its own. One that
-nothing stands in front of stays where it is, and one no function reads does too.
+C# lets a function be called, or taken as a value, ahead of the declaration of a variable it names in two cases, and JavaScript in neither,
+where the name is in its dead zone or in a `try` further in. A constant is assigned before anything runs, so its declaration goes to the
+front of the block with those it is made of, ahead of the functions. A variable the function writes and does not read is declared there with
+its type's zero, and assigned where the source declares it, which is how a `switch` writes a local its sections share. Any other variable
+stays where it is written: the compiler looks for the place a function is named first, by a statement or through another function.
 
 The block of a lambda after a `?.`, and of a query's, is a rebuilt copy, and the symbols answer with the original's declarations. The scopes
 are worked out over the original, and each statement is found in the copy by its place.

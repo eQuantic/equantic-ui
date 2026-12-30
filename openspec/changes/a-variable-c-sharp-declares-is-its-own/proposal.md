@@ -24,8 +24,9 @@ type, failed the build with EQ1001, and a member typed `global::Kid` wrote the a
   record, a type with a `Deconstruct` and an `object` that holds a tuple, nested and with discards, in an `is`, a `switch` and a `when`.
 - A variable whose name starts with a capital is written with a `$` after it, and so is a type whose name does not. The two never meet.
 - `global::Type` and `alias::Type` are the type they name, wherever an expression or a declaration names it.
-- A constant a local function reads is written ahead of the function where a statement could call it first, and a label no `break` and no
-  `continue` can name is left out, so a declaration behind one is its block's.
+- A constant a local function reads, and a variable it writes, is declared in front of the function where the function is called ahead of
+  the line that declares it.
+- A label no `break` and no `continue` can name is left out, so a declaration behind one is its block's.
 - The visual editor's preview finds the file of a type by the name of its module. It asked by the type's own name, and found neither a nested
   type of another file nor a member of a static class.
 

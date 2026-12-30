@@ -904,13 +904,14 @@ public class CSharpToJsConverter
         // So the declarations LEAD the block, in source order. Their bodies only dereference at CALL
         // time, which is why one that captures a local declared further down still reads it (and C#
         // already refuses a call before that local is assigned).
-        // They lead the `try` a `using` opens instead where they read what only it holds, and the constants they read lead
-        // them (LocalFunctionScopes).
+        // They lead the `try` a `using` opens instead where they name what only it holds, and what one called ahead of a
+        // declaration names is declared in front of them (LocalFunctionScopes).
         var scopes = Strategies.Statements.LocalFunctionScopes.Of(block, _context);
         _context.Depth++;
         try
         {
             return JsStatement.Block([
+                .. scopes.Variables,
                 .. Leading(0),
                 .. WithUsingDeclarations(scopes.Others, 0, 0, Leading),
             ]);

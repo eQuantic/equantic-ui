@@ -33,8 +33,9 @@ public class LocalDeclarationStrategy : IStatementStrategy
                 ? context.Converter.ConvertIr(variable.Initializer.Value)
                 : ValueCopies.Unassigned(context.SemanticHelper.GetType(decl.Declaration.Type), context) ?? JsExpr.Literal("null");
 
-            // One another section of the switch names is declared by the switch, for all of its sections.
-            if (SwitchBlock.IsShared(variable, context))
+            // One another section of the switch names is declared by the switch, for all of its sections, and one a local
+            // function writes ahead of it by its block.
+            if (SwitchBlock.IsShared(variable, context) || context.DeclaredAhead.Contains(decl))
             {
                 if (variable.Initializer is not null)
                     statements.Add(JsStatement.Hoisted(declared, JsStatement.Expression(JsExpr.Binary(JsExpr.Identifier(name), "=", init))));
@@ -48,6 +49,16 @@ public class LocalDeclarationStrategy : IStatementStrategy
             statements.Add(JsStatement.Hoisted(declared, JsStatement.Let(name, annotation, init)));
         }
         return JsStatement.Sequence(statements);
+    }
+
+    /// <summary>The declaration a block writes in front of its statements for <paramref name="locals"/>, if there is one:
+    /// each holds its type's zero until the statement that declares it assigns it.</summary>
+    internal static string InFrontOf(IEnumerable<VariableDeclaratorSyntax> locals, ConversionContext context)
+    {
+        var any = context.TypeAnnotations ? ": any" : "";
+        var written = string.Join(", ", locals.Select(local =>
+            $"{local.Identifier.ValueText.ToJsIdentifier()}{any} = {DefaultValue.Of((context.SemanticHelper.GetDeclaredSymbol(local) as ILocalSymbol)?.Type, context)}"));
+        return written.Length > 0 ? $"let {written};" : "";
     }
 
     /// <summary>

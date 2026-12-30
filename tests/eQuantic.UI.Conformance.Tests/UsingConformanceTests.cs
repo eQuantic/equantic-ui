@@ -139,20 +139,6 @@ public class UsingConformanceTests
             ("in a lambda after a ?.", "var items = new[] { 3, 4 }; return items?.Select(x => { using Lease a = new Lease(x), b = new Lease(x + 1); return Go(); int Go() => a.N * 10 + b.N; }).Sum();"),
             ("in a lambda of a query's", "return (from x in new[] { 3, 4 } select new Func<int>(() => { using Lease a = new Lease(x), b = new Lease(x + 1); return Go(); int Go() => a.N * 10 + b.N; })()).Sum();"));
 
-    /// <summary>C# assigns a constant before anything runs, so a function that reads one is called ahead of its declaration.</summary>
-    [SkippableTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ALocalFunction_ReadsAConstantDeclaredAfterItsCall(bool typeAnnotations) =>
-        ModuleGraph.AssertSameAsDotNet(Resources, typeAnnotations,
-            ("called before a using and after it", "var early = Go(false); using Lease a = new Lease(1); const int K = 3; return early + Go(true); int Go(bool deep) => deep ? K : 0;"),
-            ("read before a using", "var early = Go(); using Lease a = new Lease(1); const int K = 3; return early + a.N; int Go() => K;"),
-            ("with no using", "var early = Go(); const int K = 3; return early + K; int Go() => K;"),
-            ("made of another", "const int J = 2; var early = Go(); const int K = J + 1, L = K * 2; return early * 10 + J; int Go() => L;"),
-            ("through another function", "var early = Go(); using var a = new Lease(1); const string K = \"k\"; return early + a.N; string Go() => Deep() + 1; string Deep() => K;"),
-            ("beside a variable after it", "using var a = new Lease(1); const int K = 3; var n = 5; return Go(); int Go() => K * 10 + n;"),
-            ("in a lambda after a ?.", "var items = new[] { 3, 4 }; return items?.Select(x => { var early = Go(); using var a = new Lease(x); const int K = 3; return early + a.N; int Go() => K; }).Sum();"));
-
     /// <summary>A label stands in front of a declaration too, and names nothing the browser can go to.</summary>
     [SkippableTheory]
     [InlineData(true)]

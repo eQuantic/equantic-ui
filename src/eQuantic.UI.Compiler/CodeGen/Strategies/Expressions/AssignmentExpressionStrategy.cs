@@ -44,7 +44,7 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         var value = context.Converter.ConvertIr(assignment.Right);
         if (lowered.Called is { } called) value = DeconstructionPattern.Through(called, lowered.Receiver, assignment.Left, value, context);
         var written = JsExprWriter.Write(value);
-        if (ExpressionVariableScanner.DeclaresItself(assignment))
+        if (ExpressionVariableScanner.DeclaresItself(assignment, context))
             return $"let {lowered.Pattern} = {written}{DeconstructionPattern.StepDeclarators(lowered, context)}";
         if (lowered.Steps.Count == 0 && !ValueIsRead(assignment) && !captures && !lowered.Converts)
             return $"({lowered.Pattern} = {written})";
@@ -115,7 +115,7 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         if (left == "_" || left == "this._") return rightIr;
 
         // If it's a declaration deconstruction, prefix with 'let ' if not already handled
-        if (ExpressionVariableScanner.DeclaresItself(assignment) && !left.StartsWith("let "))
+        if (ExpressionVariableScanner.DeclaresItself(assignment, context) && !left.StartsWith("let "))
         {
             return $"let {left} {op} {right}";
         }

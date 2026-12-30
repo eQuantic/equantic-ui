@@ -266,6 +266,7 @@ public class ConversionContext
         Refused.Clear();
         InterpolationCultures.Clear();
         CapturedHoles.Clear();
+        DeclaredAhead.Clear();
     }
 
     /// <summary>
@@ -289,6 +290,13 @@ public class ConversionContext
     /// cleared with them.
     /// </summary>
     internal HashSet<SyntaxNode> Refused { get; } = new();
+
+    /// <summary>
+    /// The statements whose variables their block declares in front of its local functions, one of which writes them and is
+    /// called first (<see cref="Strategies.Statements.LocalFunctionScopes"/>): each assigns them where it stands. Cleared with
+    /// the diagnostics.
+    /// </summary>
+    internal HashSet<SyntaxNode> DeclaredAhead { get; } = new();
 
     /// <summary>
     /// The interpolations written in a culture a call names (#839), by whether it is the invariant one:

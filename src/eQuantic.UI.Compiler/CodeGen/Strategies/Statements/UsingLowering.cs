@@ -54,7 +54,8 @@ public static class UsingLowering
         bool isWritten, Func<IReadOnlyList<JsStatement>> rest, ConversionContext context)
     {
         // What the value declares (`using (var r = Open(out var size))`) is read by whatever the resource is held for.
-        var declared = ExpressionVariableScanner.Declarations(value, context).TrimEnd();
+        var origin = at.FirstAncestorOrSelf<StatementSyntax>();
+        var declared = origin is not null && context.DeclaredAhead.Contains(origin) ? "" : ExpressionVariableScanner.Declarations(value, context).TrimEnd();
         var made = value is null ? JsExpr.Literal("null") : context.Converter.ConvertIr(value);
         var dispose = DisposeOf(type, isAsync, context);
         dispose?.ReportIfHostOnly(value ?? at, context, (INamedTypeSymbol)type.UnwrapNullable()!);
@@ -67,7 +68,6 @@ public static class UsingLowering
         try { held = rest(); }
         finally { context.Depth--; }
 
-        var origin = at.FirstAncestorOrSelf<StatementSyntax>();
         var statements = new List<JsStatement>();
         if (declared.Length > 0) statements.Add(JsStatement.Raw(declared) with { Origin = origin });
         statements.Add((isWritten || copied is not null ? JsStatement.Let(name, "", made) : JsStatement.Const(name, made)) with { Origin = origin });
