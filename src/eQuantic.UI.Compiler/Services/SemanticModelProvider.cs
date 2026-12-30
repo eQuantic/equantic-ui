@@ -98,8 +98,8 @@ public class SemanticModelProvider
         if (held is { } other) return other.Compilation.ReplaceSyntaxTree(other.Tree, tree);
         if (_projectCompilation is not null) return _projectCompilation.AddSyntaxTrees(tree);
 
-        // No project compilation: the file alone. Nullable enabled, as ProjectCompilationHelper says: disabled
-        // annotations turn `Action?` into Nullable<Action> and silently break overload binding.
+        // No project compilation: the file alone, which says nothing of its project. Nullable enabled, as every template's
+        // project has it and as ProjectCompilationHelper reads a project nothing is handed of.
         return CSharpCompilation.Create(
             "eQuantic.UI.DynamicAssembly",
             [tree],

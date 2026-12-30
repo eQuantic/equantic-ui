@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Compiler.Models.ParameterDefinition.IsOptionalService.get -> bool
+eQuantic.UI.Compiler.Models.ParameterDefinition.IsOptionalService.set -> void

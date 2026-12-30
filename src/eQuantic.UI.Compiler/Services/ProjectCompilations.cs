@@ -34,14 +34,14 @@ internal static class ProjectCompilations
     /// <param name="projects">The referenced projects, in any order.</param>
     /// <param name="graph">Which project references which, as restore wrote it.</param>
     /// <param name="read">How an assembly is read; null reads each file anew.</param>
-    /// <param name="appOptions">What the app's files are parsed with; each project's are its own
-    /// (<see cref="ReferencedProject.ParseOptions"/>).</param>
+    /// <param name="app">What the C# compiler compiled the app with, or null where the host handed no list; each
+    /// project's is its own (<see cref="ReferencedProject.Sources"/>).</param>
     /// <param name="built">Each project a compilation was built for, with that compilation. A project
     /// with no C# source (another language's) keeps its assembly and is not here.</param>
     public static Compilation Create(string assemblyName, IEnumerable<string> sourceFiles,
         IEnumerable<string> assemblyPaths, bool addStandardReferences,
         IReadOnlyList<ReferencedProject> projects, ProjectGraph graph, Func<string, MetadataReference>? read,
-        CSharpParseOptions appOptions, out IReadOnlyDictionary<ReferencedProject, Compilation> built)
+        ProjectSources? app, out IReadOnlyDictionary<ReferencedProject, Compilation> built)
     {
         var sources = projects.ToDictionary(project => project, project => project.SourceFiles());
         var compiled = projects.Where(project => project.Sources is { } listed
@@ -101,14 +101,15 @@ internal static class ProjectCompilations
             var trees = Parse(sources[project], project.ParseOptions);
             trees.Add(Declarations(project));
             return compilations[project] = CSharpCompilation.Create(
-                project.AssemblyName, trees, references, ProjectCompilationHelper.Options);
+                project.AssemblyName, trees, references, ProjectCompilationHelper.OptionsOf(project.Sources));
         }
 
         var appReferences = new List<MetadataReference>(metadata);
         foreach (var project in compiled) appReferences.Add(Build(project).ToMetadataReference());
 
         built = compilations;
-        return CSharpCompilation.Create(assemblyName, Parse(sourceFiles, appOptions), appReferences, ProjectCompilationHelper.Options);
+        return CSharpCompilation.Create(assemblyName, Parse(sourceFiles, app?.ParseOptions ?? ParseDefaults.Options),
+            appReferences, ProjectCompilationHelper.OptionsOf(app));
     }
 
     /// <summary>A file the project's own directory holds, as against the global usings its build
