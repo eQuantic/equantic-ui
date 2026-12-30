@@ -1942,6 +1942,32 @@ public sealed partial class PhotonHost
         entry.OnChanged(value);
     }
 
+    /// <summary>Where the field being edited is, for a keyboard that has more to say to it once the caret left.</summary>
+    internal Element? TextPosition => _textAt;
+
+    /// <summary>
+    /// Hands the field at <paramref name="at"/>, which the caret left, the text that was typed in it before it did: a
+    /// keyboard may still hold letters when another field is pressed. The caret stays where it went. Answers false, and
+    /// changes nothing, when the field is gone, takes no edit, or holds that text already.
+    /// </summary>
+    internal bool FinishEditing(Element at, string text)
+    {
+        TextEntry? entry = null;
+        if (_lastFrame is { } frame)
+        {
+            for (var i = 0; i < frame.TextRegions.Count && entry is null; i++)
+                if (ReferenceEquals(frame.TextRegions[i].Element, at)) entry = frame.TextRegions[i].Entry;
+            entry ??= frame.HolderOf(at.Id)?.Entry;
+        }
+        if (entry is not { Disabled: false, ReadOnly: false, OnChanged: { } changed }) return false;
+        text = text.ReplaceLineEndings(entry.Lines <= 1 ? " " : "\n");
+        if (text == FieldText.Of(at, entry)) return false;
+        FieldText.Typed(at, entry, text);
+        NeedsRender = true;
+        changed(text);
+        return true;
+    }
+
     /// <summary>Clears keyboard focus (pointer interaction, escape).</summary>
     public void ClearFocus()
     {
