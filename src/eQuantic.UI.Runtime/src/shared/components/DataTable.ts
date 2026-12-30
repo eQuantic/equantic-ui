@@ -1,4 +1,4 @@
-import { $eq, $TextAlignmentValue, Adjustable, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, ScrollView, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $TextAlignmentValue, Adjustable, Border, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, ScrollView, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
 import { Checkbox } from "./Checkbox";
 import { DataColumn } from "./DataColumn";
 import { DataRow } from "./DataRow";
@@ -151,7 +151,7 @@ export class DataTable extends StatefulComponent {
         }
         let $n4: any; let $n5: any; let $n6: any; let $n7: any; let $n8: any; 
         let row = !this.reorders ? grid : new Sortable(($n4 = grid, $n5 = $eq.delegates.bound(this, this.dropped), $n6 = SdkStrings.sorting, $n7 = SdkStrings.tableColumns, $n8 = $eq.delegates.bound(this, this.hovered), $n4), DataTable.headerListId, $n5, $n6, null, '', 'horizontal', false, $n8, null, true, $n7);
-        return new Box(new BoxStyle({ width: SizeValue.fill, background: slot?.headerFill ?? theme.surfaceSubtle, borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border }), row);
+        return new Box(new BoxStyle({ width: SizeValue.fill, background: slot?.headerFill ?? theme.surfaceSubtle, border: new Border(slot?.borderWidth ?? 1, slot?.borderColor ?? theme.border) }), row);
     }
 
     heading(theme: any, slot: any, index: number) {
@@ -181,7 +181,7 @@ export class DataTable extends StatefulComponent {
         let width = Math.min(max, Math.max(min, column.track.value));
         let color = slot?.resizeHandleColor ?? theme.focusRing;
         let resize = this._config.onColumnResized!;
-        let edge = new Box(new BoxStyle({ width: SizeValue.fixed(DataTable.handleWidth), height: SizeValue.fill, cursor: 'colResize', borderSides: 2, borderWidth: 0, borderColor: color, hover: new StyleDiff({ borderWidth: DataTable.edgeLineWidth }) }));
+        let edge = new Box(new BoxStyle({ width: SizeValue.fixed(DataTable.handleWidth), height: SizeValue.fill, cursor: 'colResize', hover: new StyleDiff({ border: Border.only(2, DataTable.edgeLineWidth, color) }) }));
         let surface = new Draggable(edge, null, 'horizontal', min, max, width, (next: number) => resize(index, next), false, false);
         return new Adjustable(surface, (direction: number) => {
             let next = Math.min(max, Math.max(min, Math.fround(width + Math.fround(Math.fround(direction) * DataTable.resizeStep))));
@@ -261,7 +261,7 @@ export class DataTable extends StatefulComponent {
         for (const index of $eq.collections.listWalk(order)) {
             grid.add(DataTable.cell(index < $eq.collections.count(row.cells) ? $eq.collections.item(row.cells, index) : new Box(new BoxStyle()), $eq.collections.item(this._config.columns, index).align, slot, true, height));
         }
-        let box = new Box(new BoxStyle({ width: SizeValue.fill, minHeight: DataTable.rowHeight(slot), background: selected ? Brush.fromColorToken(theme.colors('primary').subtle) : null, borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border, hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }), transition: TransitionSpec.of(1, Motion.press) }), grid, { key: row.key });
+        let box = new Box(new BoxStyle({ width: SizeValue.fill, minHeight: DataTable.rowHeight(slot), background: selected ? Brush.fromColorToken(theme.colors('primary').subtle) : null, border: new Border(slot?.borderWidth ?? 1, slot?.borderColor ?? theme.border), hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }), transition: TransitionSpec.of(1, Motion.press) }), grid, { key: row.key });
         let onRowPressed = this._config.onRowPressed;
         return onRowPressed == null ? box : new Pressable(box, () => onRowPressed(row));
     }
@@ -274,7 +274,7 @@ export class DataTable extends StatefulComponent {
         for (let i = 0; i < order.length; i = i + 1 | 0) {
             grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('line', i % 2 === 0 ? 96 : 64)), $eq.collections.item(this._config.columns, order[i]).align, slot, true, height));
         }
-        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: DataTable.rowHeight(slot), borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border }), grid, { key: `pending-${$eq.text.format(index, null, undefined, undefined, 'int32')}` });
+        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: DataTable.rowHeight(slot), border: new Border(slot?.borderWidth ?? 1, slot?.borderColor ?? theme.border) }), grid, { key: `pending-${$eq.text.format(index, null, undefined, undefined, 'int32')}` });
     }
 
     static rowHeight(slot: any) {

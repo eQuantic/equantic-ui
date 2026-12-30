@@ -72,8 +72,7 @@ public sealed class AppShell : StatelessComponent
             Width = SizeValue.Fill,
             Padding = EdgeInsets.Symmetric(Space.S5, Space.S3),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         },
         Row(gap: Space.S4, cross: CrossAlign.Center, children: [
             Text("EQuanticApp", TypeRole.Title, theme.TextPrimary, maxLines: 1),

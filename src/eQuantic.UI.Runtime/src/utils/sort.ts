@@ -21,7 +21,7 @@ import { exception } from './exceptions';
 
 /** How a sort compares, and which of .NET's helpers it is: see the module's description. */
 export interface SortOrder<T> {
-  /** The comparison; null for a type .NET's default comparer cannot order, which throws when asked. */
+  /** The comparison; null for a type .NET's default comparer cannot order ({@link uncomparable}). */
   readonly compare: ((a: T, b: T) => number) | null;
   /** `'comparer'`: ArraySortHelper; `'comparable'`: GenericArraySortHelper; `'real'`: the same, for a
    *  double or a float, its NaNs moved to the front first. */
@@ -43,12 +43,18 @@ export function compareFailed(cause: unknown): Error {
   return error;
 }
 
-/** The comparison of an order, which for a type .NET cannot order throws as its default comparer does. */
+/** The comparison of an order, which for a type .NET cannot order is {@link uncomparable}. */
 export function comparisonOf<T>(order: SortOrder<T>): (a: T, b: T) => number {
   return order.compare ?? uncomparable;
 }
 
-function uncomparable(): number {
+/**
+ * `Comparer.Default.Compare` of two values that are no `IComparable`: it answers for a null, which comes first, and throws
+ * for any other two. A struct beside itself throws too, since .NET boxes each side.
+ */
+export function uncomparable(a: unknown, b: unknown): number {
+  if (a == null) return b == null ? 0 : -1;
+  if (b == null) return 1;
   throw exception('System.ArgumentException', 'At least one object must implement IComparable.');
 }
 

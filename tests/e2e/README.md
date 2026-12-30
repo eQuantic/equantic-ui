@@ -68,13 +68,14 @@ that passed only when run again is named on the run's page.
 ### `bookmark-landing.spec.ts`
 
 A link to the middle of a page stops with its target under the chrome that stays, never behind it (#100, #115, #237), on the
-hydration site's `/chapters`. The case waits until the page has not scrolled for forty frames, and compares the top of the chapter
-with the bottom of the bar:
+hydration site's `/chapters`, and on `/chapters/beside`, whose side bar is as tall as the window and over no chapter (#3347). The
+case waits until the page has not scrolled for forty frames, and compares the top of the chapter with the bottom of the bar:
 
 1. **A page opened at a chapter**, where the browser jumps before the room above a bookmark is measured.
 2. **A link pressed on the page.**
 
-Each runs twice, on a page that scrolls at once and on one whose root scrolls smoothly, where the jump takes most of a second.
+Each runs twice on each page, on one that scrolls at once and on one whose root scrolls smoothly, where the jump takes most of a
+second.
 
 ### `canvas-pointer.spec.ts`
 
@@ -150,6 +151,21 @@ drew (scripts off) and once after the runtime has adopted the page:
 `HydrationAssertTests` in `eQuantic.UI.Testing.Tests` serves the same page in-process and holds its hydration and its two
 scopes, on a pull request's own run.
 
+### `colour-scope.spec.ts`
+
+The colours of a section (#2310, #2311), read on the hydration site's `/colours` page with the same config, in Chromium
+and Firefox, in both modes and at Standard and More. Each case reads what the browser PAINTS, once on the markup the
+server drew (scripts off) and once after the runtime has adopted the page:
+
+1. **What names no colour is the nearest theme's**: a text in the section, in the page's theme nested in it and outside
+   both, a field's text and hint, and the scrollbars.
+2. **A foreground a box states above a section wins**, at rest, and under the pointer when only its hover states one.
+3. **A component of the section drawn again alone keeps the section's ink** after a press.
+4. **A selected glyph is the section's `OnSelection`**, and keeps its own colour where the nearest theme states none.
+5. **A focus ring drawn inside a control is the colour of the section the control stands in** (#2807), and not of one it holds.
+
+`HydrationAssertTests` serves the same page in-process on a pull request's own run, and holds its hydration and its scopes.
+
 ### `held-objects.spec.ts`
 
 What a page keeps beside what its prefetch loads (#2922), read on five pages of the hydration site and run with the same config
@@ -164,6 +180,34 @@ each case asks first that the runtime adopted the page and that it left no error
 5. **A form refuses what its rule refuses, and takes the rest** (`/sign-in`).
 
 `HydrationAssertTests` serves four of these pages on a pull request's own run, with no real focus and no layout.
+
+### `borders.spec.ts`
+
+A box's borders (#712), on the dashboard's `/borders`. The pixels are read from a photograph of the page:
+
+1. **A side alone tapers around the corners it meets.**
+2. **A hover that widens the border leaves the content where it stood**, and the box its size.
+3. **A focus ring stays under a press that raises the box**, and the other states drawn over no room, on the server's markup with
+   scripts off and again once the page hydrated.
+
+### `control-states.spec.ts`
+
+What a control's state reaches (#2569, #2602), on the dashboard's `/control-states`, in Chromium and in Firefox: a control of
+several nodes is a host that generates no box, a sized state is a slot around one, and each engine matches and glides them itself.
+
+1. **A pressed handle grows about its own centre, gliding, and moves nothing around it.**
+2. **A switch turned on glides its handle to the new size**, from code and out of a press.
+3. **The handle and its siblings stand where Photon draws them.**
+4. **A full corner glides to a small one as it is drawn.**
+5. **The ring of a surface a state sizes is drawn round the box in its slot.**
+6. **A part follows the control it is part of**: hovered with it and focused with it.
+7. **A disabled control shows no state.**
+8. **A press or a focus in a disabled control inside a field is not the field's.**
+9. **A label follows whether its field holds text**, gliding, and follows it back (#3010), and hover and focus lie over that look.
+   With scripts off, a field the server sends a value in is drawn that way.
+
+Each case that reads a glide makes it last a minute before the change, stops it half way and reads it there, then ends it, so
+neither the clock nor a slow machine decides what the case sees. An element that declares no glide is given none, and the case fails.
 
 ### `customer-search.spec.ts`
 
@@ -188,6 +232,16 @@ Each case reads the page once it has hydrated (`window.__EQ_HYDRATION__`) and th
 have landed. Hydration writes each served element's attributes as the client's tree says them, so a mark the test
 wrote on the server's markup before the page hydrated went with them, and on a loaded machine the cases read back no
 element (#2037).
+
+### `shadows.spec.ts`
+
+A box's shadows (#2482), on the dashboard's `/shadows`, each case on the server's markup with scripts off and again once the page
+hydrated:
+
+1. **The first of a list is on top, a shadow is cut under its box, and a spread keeps a square corner.**
+2. **A shadow cast sideways falls where its offset says.**
+3. **A hover that adds an outer shadow ahead of inner ones glides it in**, read half way through.
+4. **A card at the theme's level 3 casts the level's list.**
 
 ### `content-security.spec.ts`
 
@@ -228,6 +282,8 @@ The `/files` screen resizes its tree by the gap beside it, a `Listener` over an 
    the real computed styles finds nothing drawn in the gap, and the same drag moves nothing.
 3. **A press elsewhere moves nothing**: a press that went down on the screen's description and is dragged
    across the gap was never the gap's.
+4. **A pen's stroke carries its pressure and how it leans** (#1669): Chromium's own pen, pressed harder and leaned
+   another way at each move, reads so on the gap, and the mouse after it reads nothing of a pen.
 
 ### `direction.spec.ts`
 
@@ -347,6 +403,23 @@ window would, and each case waits for the plates the table names to be built:
    second after, the page writes nothing.
 6. **A plate holding a child wider than its column keeps the layout's width, and so does every other**: a child of 300
    put in the first plate moves no column, at each width.
+
+### `sliver-to-box-adapter.spec.ts`
+
+The sample's `/trail-log` page, two lists with a note between them that opens and closes, and a wall of photographs after
+them, in one scroll view (#2067). Nothing states the note's height: the view measures it. It runs in chromium and in
+firefox, and reads `fixtures/sliver-to-box-adapter.json`, written once: Photon reads the same file over the same screen
+(`TheTrailLogTableTests`).
+
+1. **The sightings built and the content's extent are the table's**, with the note closed and open, at each offset.
+2. **A note opened and closed above what is read moves nothing, not for a frame**: every frame is read as the
+   browser is about to paint it, and one sighting stands where it stood in all of them.
+3. **An image that loads above what is read moves nothing**, read the same way.
+4. **A note opened in view stays under the pointer**: the offset does not move.
+5. **What is typed in the note is there after scrolling away and back.**
+6. **Beside a scrollbar that takes space** (chromium), with the note a paragraph that wraps: where the bar comes and goes
+   with the content the page settles and writes nothing in the second after, and past the note, made narrower and wide
+   again five times, the offset comes back to where it was.
 
 ### `sheet-clipboard.spec.ts`
 

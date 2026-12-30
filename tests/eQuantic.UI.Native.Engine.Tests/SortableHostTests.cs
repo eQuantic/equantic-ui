@@ -142,6 +142,26 @@ public class SortableHostTests
         board.Columns[1].Should().Equal("b1", "a1", "b2");
     }
 
+    /// <summary>One card is carried at a time (#3223): a pen that presses another while the mouse carries one presses it,
+    /// and the mouse's goes on to where it is dropped.</summary>
+    [Fact]
+    public void ASecondPointer_CarriesNothingWhileAnotherCarriesACard()
+    {
+        var (host, board) = Open();
+        var (a1, a3, b2) = (CardAt(host, "a1"), CardAt(host, "a3"), CardAt(host, "b2"));
+
+        host.PressDown(a1.X, a1.Y);
+        host.PointerMove(a1.X + 10, a1.Y);
+        host.PressDown(a3.X, a3.Y, kind: PointerKind.Stylus, pointer: 12);
+        host.PointerMove(a3.X + 10, a3.Y, PointerKind.Stylus, pointer: 12);
+        host.PressUp(a3.X + 10, a3.Y, PointerKind.Stylus, pointer: 12);
+        host.PointerMove(b2.X, b2.Y - CardHeight / 2 - 2);
+        host.PressUp(b2.X, b2.Y - CardHeight / 2 - 2);
+
+        board.Dropped.Should().Equal(new SortDrop("a1", "todo", "doing", 1));
+        board.Pressed.Should().Equal("a3");
+    }
+
     [Fact]
     public void AnInListMove_CountsTheListWithoutTheItem()
     {
@@ -329,7 +349,7 @@ public class SortableHostTests
         var copy = LayerAt(commands, 0.5f);
         copy.Should().BeGreaterThan(0, "the copy is drawn at the list's own opacity");
         var shadow = commands[(copy + 1)..].First(c => c.Kind == DrawCommandKind.ShadowRRect);
-        var level = theme.Elevation(5);
+        var level = theme.Elevation(5).Single();
         shadow.StrokeWidth.Should().Be(level.Blur, "the copy's shadow is the theme's for level 5");
         var lean = commands[(copy + 1)..].First(c => c.Kind == DrawCommandKind.FillRRect).Transform.M12;
         lean.Should().BeLessThan(0, "moving right still leans the copy back");
@@ -347,10 +367,10 @@ public class SortableHostTests
         var copy = LayerAt(commands, (float)SortPlacement.CopyOpacity);
         copy.Should().BeGreaterThan(0);
         var shadow = commands[(copy + 1)..].First(c => c.Kind == DrawCommandKind.ShadowRRect);
-        var level = PhotonTheme.Instance.Elevation(SortPlacement.CopyElevation);
+        var level = PhotonTheme.Instance.Elevation(SortPlacement.CopyElevation).Single();
         shadow.StrokeWidth.Should().Be(level.Blur);
         var card = commands[(copy + 1)..].First(c => c.Kind == DrawCommandKind.FillRRect).Shape.Rect;
-        shadow.Shape.Rect.Width.Should().BeApproximately(card.Width + 2 * level.Spread, 0.01f,
+        shadow.Shadow!.Value.Shape.Rect.Width.Should().BeApproximately(card.Width + 2 * level.Spread, 0.01f,
             "the level's spread draws in, as the theme's shadow does");
     }
 

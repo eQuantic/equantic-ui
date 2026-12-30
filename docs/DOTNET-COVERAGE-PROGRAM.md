@@ -103,8 +103,8 @@ Design notes:
 - **LINQ**: Where/Select/SelectMany/indexed Select·Where/OrderBy/Distinct(By)/GroupBy/ToDictionary/Zip/
   Chunk/Min·MaxBy/Take(While)/Skip(While)/Aggregate/Sum/Min/Max/Average/Count/Any/All/First/Last/Concat/
   Reverse ✅; Join (order-preserving hash join), GroupJoin (left/group join), ToLookup ✅ (primitive
-  keys); OrderBy/OrderByDescending + ThenBy/ThenByDescending ✅ (single stable composite sort, source
-  copied); IGrouping ✅ (each group is the items array + a `key` prop — iterable, `g.Key`, `g.Sum()`,
+  keys); OrderBy/ThenBy, Order and their descending forms, MinBy/MaxBy ✅ (stable, each key read once
+  an element and compared as its type does or by the comparer handed); IGrouping ✅ (each group is the items array + a `key` prop — iterable, `g.Key`, `g.Sum()`,
   etc., first-occurrence order); **ILookup `[key]` indexer ✅** (returns the group for a key, or an empty
   sequence for an absent key — never throws).
 - **Collections**: List ✅, Dictionary ✅ (every `Dictionary`/`IDictionary`/`IReadOnlyDictionary` →

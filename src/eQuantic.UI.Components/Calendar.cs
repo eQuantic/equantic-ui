@@ -189,8 +189,7 @@ public sealed class Calendar : StatefulComponent
             // compose: today STAYS today when it is picked.
             CornerRadius = new CornerRadii(cellSize / 2),
             Background = selected ? primary.Base : null,
-            BorderWidth = !selected && isToday ? slot?.TodayRingWidth ?? 1.5f : 0,
-            BorderColor = primary.Base,
+            Border = new Border(!selected && isToday ? slot?.TodayRingWidth ?? 1.5f : 0, primary.Base),
             Opacity = reachable ? null : theme.DisabledOpacity,
             Hover = reachable && !selected ? new StyleDiff { Background = slot?.DayHoverFill ?? theme.SurfaceSubtle } : null,
         }, numeral.Centered());

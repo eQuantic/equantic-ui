@@ -217,10 +217,47 @@ public sealed class VectorCatalogSdkTests : IDisposable
     {
         Svg("Brand/mark.svg", Mark);
         File.WriteAllText(Path.Combine(_dir, "Assets", "Brand", "notes.txt"), "beside the artwork");
-        var project = Consumer("eQuantic.UI.Sdk.Native", "net10.0-android");
+
+        PackedOnAndroid().Should().Equal(["Assets/Brand/notes.txt"], "the defaults ran, and the catalog carries the drawing");
+    }
+
+    /// <summary>
+    /// The file an icon is made from stays out too, and so does every C# file the app compiles from <c>Assets/</c>
+    /// (#3343): the package carried the icon's source, readable by whoever opened it, or its picture beside the five
+    /// sizes made from it. A picture that is not the icon's stays, since an app may read it with Android's own API.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("Assets/AppIcon.cs", null)]
+    [InlineData("Assets/AppIcon.png", null)]
+    [InlineData("Assets/Brand/logo.png", "Assets/Brand/logo.png")]
+    public void OnAndroid_WhatTheIconIsMadeFromIsNotPacked(string icon, string? stated)
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "Assets", "Brand"));
+        foreach (var file in new[] { icon, "Assets/Brand/Shapes.cs", "Assets/Brand/photo.png", "Assets/notes.txt" })
+            File.WriteAllText(Path.Combine(_dir, file), "");
+
+        PackedOnAndroid("", stated is null ? [] : [$"-p:EqAppIconSource={stated}"])
+            .Should().BeEquivalentTo("Assets/Brand/photo.png", "Assets/notes.txt");
+    }
+
+    /// <summary>A C# file the app does not compile is content, a sample its editor opens, and is packed as any other.</summary>
+    [SkippableFact]
+    public void OnAndroid_CSharpTheAppShipsAsContentIsPacked()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "Assets", "Samples"));
+        foreach (var file in new[] { "Assets/AppIcon.cs", "Assets/Samples/Hello.cs" })
+            File.WriteAllText(Path.Combine(_dir, file), "");
+
+        PackedOnAndroid("<Compile Remove=\"Assets/Samples/**\" />").Should().Equal("Assets/Samples/Hello.cs");
+    }
+
+    /// <summary>What .NET for Android packs from the consumer's <c>Assets/</c>, by path.</summary>
+    private List<string> PackedOnAndroid(string items = "", params string[] more)
+    {
+        var project = Consumer("eQuantic.UI.Sdk.Native", "net10.0-android", items: items);
 
         var (exit, output, error) = ChildProcess.Dotnet(
-            ["msbuild", project, "-nologo", "-getProperty:UsingAndroidNETSdk", "-getItem:AndroidAsset"], Deadline, RepoRoot());
+            ["msbuild", project, "-nologo", "-getProperty:UsingAndroidNETSdk", "-getItem:AndroidAsset", .. more], Deadline, RepoRoot());
 
         exit.Should().Be(0, output + error);
         using var json = JsonDocument.Parse(output[output.IndexOf('{')..]);
@@ -228,11 +265,9 @@ public sealed class VectorCatalogSdkTests : IDisposable
         // Assets left none, and was told as a workload that is not installed.
         Skip.IfNot(json.RootElement.GetProperty("Properties").GetProperty("UsingAndroidNETSdk").GetString() == "true",
             "the Android workload is not installed here, so no default asset is packed to ask about");
-        var assets = json.RootElement.GetProperty("Items").TryGetProperty("AndroidAsset", out var found)
-            ? found.EnumerateArray().Select(item => item.GetProperty("Identity").GetString()!).ToList()
+        return json.RootElement.GetProperty("Items").TryGetProperty("AndroidAsset", out var found)
+            ? found.EnumerateArray().Select(item => item.GetProperty("Identity").GetString()!.Replace('\\', '/')).ToList()
             : [];
-        assets.Should().Contain(asset => asset.EndsWith("notes.txt"), "the defaults ran")
-            .And.NotContain(asset => asset.EndsWith(".svg"), "the catalog carries the drawing");
     }
 
     private void Svg(string path, string text)
@@ -243,7 +278,7 @@ public sealed class VectorCatalogSdkTests : IDisposable
     }
 
     /// <summary>A consumer of <paramref name="sdk"/> in the test's folder, for <paramref name="targetFramework"/>.</summary>
-    private string Consumer(string sdk, string targetFramework, string name = "Acme.Probe")
+    private string Consumer(string sdk, string targetFramework, string name = "Acme.Probe", string items = "")
     {
         var sdkDir = Path.Combine(RepoRoot(), "src", sdk, "Sdk");
         var project = Path.Combine(_dir, $"{name}.csproj");
@@ -257,6 +292,7 @@ public sealed class VectorCatalogSdkTests : IDisposable
                     <ApplicationId>tech.equantic.probe</ApplicationId>
                     <ApplicationTitle>Probe</ApplicationTitle>
                 </PropertyGroup>
+                <ItemGroup>{items}</ItemGroup>
                 <Import Project="{Path.Combine(sdkDir, "Sdk.targets")}" />
             </Project>
             """);

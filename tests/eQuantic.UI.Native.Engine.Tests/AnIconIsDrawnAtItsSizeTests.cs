@@ -118,14 +118,18 @@ public class AnIconIsDrawnAtItsSizeTests
         GoldenImage.MatchText(text.ToString(), "icon-sizes-web");
     }
 
-    /// <summary>A control's leading icon that names no size is drawn at the size its language states: Material's 18, and
-    /// Photon's own 20 beside it.</summary>
+    /// <summary>A button's leading icon that names no size is drawn at the size its language states for the button's size
+    /// (#2570): Material's 20 at its default, the small, and 24 at the medium, and Photon's own 20.</summary>
     [Fact]
     public void AButtonsIcon_IsTheSizeItsLanguageStates_OnBothTargets()
     {
-        foreach (var (theme, size) in new (IAppTheme, int)[] { (MaterialTheme.Instance, 18), (PhotonTheme.Instance, 20) })
+        foreach (var (theme, stated, size) in new (IAppTheme, SizeVariant?, int)[]
+                 {
+                     (MaterialTheme.Instance, null, 20), (MaterialTheme.Instance, SizeVariant.Medium, 24),
+                     (PhotonTheme.Instance, null, 20),
+                 })
         {
-            var button = new Button("Search", leading: new Icon(Icons.Search));
+            var button = new Button("Search", size: stated, leading: new Icon(Icons.Search));
             var rasterizer = new Recorder();
             Realize(button, 1, rasterizer, theme, width: 240);
             rasterizer.Asked.Should().Equal([(size, size)], $"{theme.GetType().Name} draws the icon at {size}");

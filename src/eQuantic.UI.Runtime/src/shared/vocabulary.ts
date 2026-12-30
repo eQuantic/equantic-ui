@@ -18,6 +18,7 @@ import type {
   VisualNodeValue,
 } from './nodes';
 import type { NodeKind } from './node-kinds.generated';
+import type { GlobalKey } from './components/GlobalKey';
 import type {
   AnimationRepeatValue,
   BoxAreaValue,
@@ -44,6 +45,7 @@ import {
   singleText,
   throwIfNull,
 } from '../utils/guards';
+import { requireStatedSize } from './stated-size';
 import type {
   BoxStyleValue,
   ColorTokenValue,
@@ -60,15 +62,16 @@ import { floatText } from './css-values';
 import { initialize, type Settled } from '../utils/initializer';
 import { listAdd, listWalk } from '../utils/list-version';
 import { lowerVisualNode } from './lowering';
+import { requireCollapsedShape } from './lowering/borders';
 import { ambientLoweringContext, registerDirectionalityNode, registerThemeNode } from './photon-context';
 import {
   artworkAspect,
+  Border,
   ColorToken,
   Color,
   CornerRadii,
   EdgeInsets,
   ImageSource,
-  NO_COLOR,
   Point,
   ScrollRequest,
   ShadowSpec,
@@ -85,7 +88,7 @@ import { hashesByValue } from '../utils/hash';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import { twinJson } from '../utils/twin-json';
 
-export { ShadowSpec, StyleChannels } from './value-types';
+export { Border, BorderSide, ShadowSpec, StyleChannels } from './value-types';
 
 /** Base of every abstract node: the wire discriminator + self-lowering into the web pipeline. */
 /**
@@ -95,25 +98,6 @@ export { ShadowSpec, StyleChannels } from './value-types';
  * rendered it. Cross-pinned by vocabulary-config.spec.ts.
  */
 export type EqConfig = Record<string, unknown>;
-
-/**
- * Mirror of the C# `GlobalKey` (#797): an identity a node keeps wherever it is placed. A node that carries
- * one, moved under another parent in one build, takes its position along, and the stateful components below
- * it keep their instances. The identity is the instance: an app makes one and keeps it in a field of the
- * component that builds the tree. The label is for a reader, never compared.
- */
-export class GlobalKey {
-  readonly label: string | null;
-
-  constructor(label: string | null = null, config?: EqConfig) {
-    this.label = label;
-    if (config) Object.assign(this, config);
-  }
-
-  toString(): string {
-    return this.label ? `GlobalKey(${this.label})` : 'GlobalKey';
-  }
-}
 
 export abstract class VisualNode {
   abstract readonly nodeKind: NodeKind;
@@ -171,28 +155,49 @@ export class StyleDiff implements Settled {
   background?: Brush | null;
   /** The foreground while active (C# `StyleDiff.Foreground`, #614). */
   foreground?: StyleDiffValue['foreground'];
-  borderColor?: StyleDiffValue['borderColor'];
-  borderWidth?: StyleDiffValue['borderWidth'];
+  /** The border while active, replacing the box's (C# `StyleDiff.Border`, #712). */
+  border?: Border | null;
   elevation?: StyleDiffValue['elevation'];
   opacity?: StyleDiffValue['opacity'];
   backdropBlur?: StyleDiffValue['backdropBlur'];
   /** The transform while active, replacing the base's (C# `StyleDiff.Transform`). */
   transform?: StyleDiffValue['transform'];
-  /** The custom shadows while active, replacing the base's (C# `StyleDiff.Shadows`). */
+  /** The box's own shadows while active, replacing the base's (C# `StyleDiff.Shadows`). */
   shadows?: StyleDiffValue['shadows'];
+  /** The box's corners while active (C# `StyleDiff.CornerRadius`, #2569). */
+  cornerRadius?: StyleDiffValue['cornerRadius'];
+  /** The box's width while active, about its centre (C# `StyleDiff.Width`, #2569). */
+  width?: StyleDiffValue['width'];
+  /** The box's height while active (C# `StyleDiff.Height`, #2569). */
+  height?: StyleDiffValue['height'];
+  /** The type the box hands down while active (C# `StyleDiff.Type`, #3010). */
+  type?: StyleDiffValue['type'];
 
   constructor(config?: StyleDiffValue) {
     if (config) initialize(this, config);
   }
 
-  /** A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused. */
+  /** A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused, as
+   * a shadow no target could draw is. */
   $settle(): void {
     if (this.background !== undefined) this.background = sized(Brush.from(this.background));
+    drawable(this.shadows as ShadowSpec[] | null | undefined);
   }
 
   /** Whether the state changes nothing (C# `StyleDiff.IsEmpty`): every member is null. */
   get isEmpty(): boolean {
     return Object.values(this).every((member) => member == null);
+  }
+
+  /** C# `StyleDiff.ChangesType`: whether a state of `style` changes the type the box hands down (#3010). */
+  static changesType(style: BoxStyle): boolean {
+    return (style.hover?.type ?? style.focus?.type ?? style.pressed?.type ?? style.scrolled?.type ?? style.populated?.type)
+      != null;
+  }
+
+  /** C# `StyleDiff.RequireStatedSize` (`stated-size.ts`). */
+  static requireStatedSize(style: BoxStyle): boolean {
+    return requireStatedSize(style as unknown as BoxStyleValue);
   }
 }
 
@@ -249,7 +254,7 @@ export interface SingleChildNodeConfig extends VisualNodeConfig {
  * less what every node has (`VisualNodeConfig` holds those) and what the constructor or the config says in the class's
  * own types (`Taken`). A member is declared ONCE, so the shape and the class that builds it cannot disagree on it.
  */
-type ConfigOf<Wire extends VisualNodeValue, Taken extends keyof Wire = never> = Partial<
+export type ConfigOf<Wire extends VisualNodeValue, Taken extends keyof Wire = never> = Partial<
   Omit<Wire, keyof VisualNodeValue | Taken>
 >;
 
@@ -288,10 +293,8 @@ export class BoxStyle implements Settled {
   /** What the text and icons inside that name no role, line limit, alignment or size take (C# `BoxStyle.Content`, #1577). */
   content?: ContentStyle | null;
   cornerRadius: CornerRadii = new CornerRadii();
-  borderWidth = 0;
-  borderColor: ColorTokenValue = NO_COLOR;
-  /** Every edge (C# `BorderSides.All` = 15) — so nothing written before this changes. */
-  borderSides = 15;
+  /** The box's border (C# `BoxStyle.Border`, #712). */
+  border: Border = new Border();
   elevation = 0;
   clip = false;
   /** Spec S1 group opacity (null = opaque). */
@@ -302,10 +305,8 @@ export class BoxStyle implements Settled {
   aspectRatio = 0;
   /** Spec S3 frosted glass (0 = none). */
   backdropBlur = 0;
-  /** Custom shadow (glow/halo — full spec; null = none), composed list, and the glossy inner highlight. */
-  shadow?: ShadowSpec | null;
+  /** The box's own shadows, the first on top (C# `BoxStyle.Shadows`, #2482); null = none. */
   shadows: ShadowSpec[] | null = null;
-  insetHighlight?: ColorTokenValue | null;
   /** Element blur (this box's own pixels). */
   blur = 0;
   /** Spec S6: animates changes to the covered channels (null = snap). */
@@ -314,6 +315,8 @@ export class BoxStyle implements Settled {
   hover?: StyleDiff | null;
   focus?: StyleDiff | null;
   pressed?: StyleDiff | null;
+  /** While the control holds text (C# `BoxStyle.Populated`, #3010). */
+  populated?: StyleDiff | null;
   /** The nearest pinned header's scroll (C# `BoxStyle.Scrolled`, #1769). */
   scrolled?: StyleDiff | null;
   /** The nearest collapsing header's collapse (C# `BoxStyle.Collapsed`, #1558). */
@@ -325,7 +328,12 @@ export class BoxStyle implements Settled {
     if (config) initialize(this, config);
   }
 
-  $settle(): void {
+  /** C# `BoxStyle.RequireCollapsedBorder`: a collapsed border of another shape than the box's own is refused. */
+  requireCollapsedBorder(): void {
+    if (this.collapsed?.border != null) requireCollapsedShape(this.border, this.collapsed.border);
+  }
+
+  $settle(set?: object): void {
     // A number arrives raw: C#'s float to SizeValue conversion passes through, and the twin makes it the size C#
     // made (SizeSeamsTests holds every member a number reaches this way, #2418).
     this.width = SizeValue.from(this.width);
@@ -334,6 +342,7 @@ export class BoxStyle implements Settled {
     this.maxHeight = SizeValue.from(this.maxHeight);
     // A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused.
     if (this.background !== undefined) this.background = sized(Brush.from(this.background));
+    drawable(this.shadows);
     // The C# `Collapsed` init accessor's refusals: only one plain colour interpolates, and a border width moves layout.
     const collapsed = this.collapsed?.background;
     if (collapsed != null && !(collapsed.brushKind === 'solid' && collapsed.area === 'border' && collapsed.clipTo === 'border')) {
@@ -342,10 +351,19 @@ export class BoxStyle implements Settled {
         'Background',
       );
     }
-    if (this.collapsed?.borderWidth != null) {
+    // A collapsed border blends colours alone, so whichever of the two is written second is checked against the other.
+    if (!this.border.isNone || (set != null && 'border' in set && !('collapsed' in set))) this.requireCollapsedBorder();
+    if (this.collapsed?.type != null) {
       throw invalidArgument(
-        "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint.",
+        'A collapsed look cannot set Type: a text set again moves layout, and a collapse moves only paint.',
         'Collapsed',
+      );
+    }
+    if (this.collapsed?.width != null || this.collapsed?.height != null) {
+      throw exception(
+        'System.ArgumentException',
+        `A collapsed look cannot set ${this.collapsed.width != null ? 'Width' : 'Height'}: ` +
+          "a state's size lays the box's content out again, and a collapse moves only paint. (Parameter 'Collapsed')",
       );
     }
   }
@@ -570,9 +588,6 @@ export class SafeArea extends VisualNode {
 export class Pinned extends VisualNode implements Settled {
   /** C# `Pinned.ScrolledThreshold`: how far, in dp, a header's surface scrolls before its scrolled style applies. */
   static readonly scrolledThreshold = 8;
-  /** C# `Pinned.ScrolledBase`: what the scrolled style is laid over, the hairline along the bottom edge
-   * (BorderSides.Bottom = 4). */
-  static readonly scrolledBase = new BoxStyle({ borderSides: 4 });
   readonly nodeKind = 'pinned';
   float = false;
   /** C# `Pinned.CollapseExtent`: how much of the header scrolls away before it pins (dp). */
@@ -601,6 +616,14 @@ export class Pinned extends VisualNode implements Settled {
     // The C# `CollapseExtent` init accessor's refusal: NaN and infinity are no distance either.
     if (!Number.isFinite(this.collapseExtent) || this.collapseExtent < 0) {
       throw refusedSingle('CollapseExtent', this.collapseExtent, 'A header collapses by a distance of zero or more, and never by less than none.');
+    }
+    // And the C# `ScrolledStyle` init accessor's: a header hands no type down.
+    if (this.scrolledStyle?.type != null) {
+      throw invalidArgument(
+        "A header's scrolled style cannot set Type: a header hands no type down. " +
+          'A box inside it sets one in its own Scrolled look.',
+        'ScrolledStyle',
+      );
     }
   }
 }
@@ -1074,7 +1097,7 @@ export class InFlow extends VisualNode {
  * Tells you when its child is ON SCREEN (the C# `InView`). An IntersectionObserver, not a scroll
  * listener — see in-view.ts for why that matters on a page watching thirty headings.
  */
-export class InView extends VisualNode {
+export class InView extends VisualNode implements Settled {
   readonly nodeKind = 'inView';
   child: VisualChild;
   onChanged: (visible: boolean) => void;
@@ -1084,7 +1107,15 @@ export class InView extends VisualNode {
     super();
     this.child = child;
     this.onChanged = onChanged;
-    if (config) Object.assign(this, config);
+    initialize(this, config);
+  }
+
+  $settle(): void {
+    // The C# `Threshold` init accessor's refusal, NaN's included: a browser's observer throws at any other, in the commit that
+    // attaches every InView of the page.
+    if (!(this.threshold >= 0 && this.threshold <= 1)) {
+      throw refusedSingle('Threshold', this.threshold, 'A threshold is the part of the child that has to show, from 0, any sliver of it, to 1, all of it.');
+    }
   }
 }
 
@@ -1238,9 +1269,14 @@ export class TextEntry extends VisualNode {
   kind: TextEntryKindValue = 'text';
   /** The rule every edit passes through before it lands (#1966); null takes edits as made. */
   formatter: ITextInputFormatter | null = null;
-  role = 'bodyL';
+  /** The type role it names, else the box's (C# `TextEntry.Role`, #3010). */
+  role: string | null = null;
   selectOnFocus = false;
   lines = 1;
+  /** False where the field draws the placeholder itself (C# `TextEntry.DrawsPlaceholder`). */
+  drawsPlaceholder = true;
+  /** Read and not changed (C# `TextEntry.ReadOnly`). */
+  readOnly = false;
 
   /** Every knob is a parameter, as the C# constructor takes it (#2142); the config carries only a node's own. */
   constructor(
@@ -1255,9 +1291,11 @@ export class TextEntry extends VisualNode {
     onSubmit: (() => void) | null = null,
     kind: TextEntryKindValue = 'text',
     formatter: ITextInputFormatter | null = null,
-    role = 'bodyL',
+    role: string | null = null,
     selectOnFocus = false,
     lines = 1,
+    drawsPlaceholder = true,
+    readOnly = false,
     config?: VisualNodeConfig,
   ) {
     super();
@@ -1275,6 +1313,8 @@ export class TextEntry extends VisualNode {
     this.role = role;
     this.selectOnFocus = selectOnFocus;
     this.lines = lines;
+    this.drawsPlaceholder = drawsPlaceholder;
+    this.readOnly = readOnly;
     if (config) Object.assign(this, config);
   }
 }
@@ -1495,19 +1535,19 @@ export abstract class Brush {
   }
 
   /** C# `Brush.Linear`. */
-  static linear(line: GradientLine, ...stops: GradientStop[]): LinearGradient {
+  static linear(line: GradientLine, stops: readonly GradientStop[]): LinearGradient {
     return new LinearGradient(line, stops);
   }
 
   /** C# `Brush.Radial`, both of them: with a centre and an extent, or the middle out to the farthest corner. */
-  static radial(first?: Point | GradientStop, second?: RadialExtent | GradientStop, ...rest: GradientStop[]): RadialGradient {
-    if (first instanceof Point) return new RadialGradient(first, second as RadialExtent, rest);
-    const stops = [first, second as GradientStop | undefined, ...rest].filter((stop): stop is GradientStop => stop !== undefined);
-    return new RadialGradient(new Point(0.5, 0.5), RadialExtent.farthestCorner, stops);
+  static radial(first: Point | readonly GradientStop[], extent?: RadialExtent, stops?: readonly GradientStop[]): RadialGradient {
+    return first instanceof Point
+      ? new RadialGradient(first, extent!, stops!)
+      : new RadialGradient(new Point(0.5, 0.5), RadialExtent.farthestCorner, first);
   }
 
   /** C# `Brush.Layered`. */
-  static layered(...layers: Brush[]): LayeredBrush {
+  static layered(layers: readonly Brush[]): LayeredBrush {
     return new LayeredBrush(layers);
   }
 
@@ -1930,6 +1970,17 @@ function sized<T extends Brush | null | undefined>(brush: T): T {
   return brush;
 }
 
+/** A list of shadows about to be kept (C# `ShadowSpec.Drawable`): a blur below zero, or one that is not a number, is
+ * refused where the list enters a box or a state's diff. */
+function drawable<T extends readonly ShadowSpec[] | null | undefined>(shadows: T): T {
+  for (const shadow of shadows ?? []) {
+    if (!(shadow.blur >= 0)) {
+      throw refused('Shadows', "A shadow's blur is zero or more.");
+    }
+  }
+  return shadows;
+}
+
 /**
  * Mirror of the C# `ArtworkPattern` (#1937): what a drawing tile and an image tile share — the size,
  * the repetition per axis and the position. The C# init accessors' refusals run once the config is
@@ -2310,6 +2361,9 @@ export class ScrollView extends VisualNode {
   onViewportChanged: ((viewport: Size) => void) | null = null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport = false;
+  /** What the content before the offset has grown by, as a running total (C# `ScrollView.OffsetCorrection`), or null
+   * for a view that takes none. */
+  offsetCorrection: number | null = null;
 
   constructor(
     child: VisualChild,
@@ -2324,6 +2378,7 @@ export class ScrollView extends VisualNode {
       onScrolled?: ((offset: number) => void) | null;
       onViewportChanged?: ((viewport: Size) => void) | null;
       fillViewport?: boolean;
+      offsetCorrection?: number | null;
     },
   ) {
     super();
@@ -2567,6 +2622,26 @@ export class LiveRegion extends VisualNode {
     this.child = child;
     this.urgency = urgency;
     this.label = label;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/**
+ * Mirror of the C# `Control` node: one control of several nodes, whose boxes follow its states (#2602). It draws
+ * nothing and adds no geometry.
+ */
+export class Control extends VisualNode {
+  readonly nodeKind = 'control';
+  child: VisualNode;
+  disabled = false;
+  /** Whether it is populated, said; null asks its entries (C# `Control.Populated`, #3010). */
+  populated: boolean | null = null;
+
+  constructor(child: VisualNode, disabled: boolean = false, populated: boolean | null = null, config?: EqConfig) {
+    super();
+    this.child = child;
+    this.disabled = disabled;
+    this.populated = populated;
     if (config) Object.assign(this, config);
   }
 }
@@ -3008,12 +3083,19 @@ export class VectorShape implements Settled {
     // on both targets.
     const diff = this.hover;
     const hoverFill = Brush.from(diff?.background);
-    if (diff && (diff.elevation != null || (hoverFill != null && hoverFill.brushKind !== 'solid') || diff.backdropBlur != null
-      || diff.transform != null || diff.shadows != null))
+    const border = diff?.border;
+    if (border != null && !(border.isUniform && border.start.line === 'solid' && border.align === 'inside' && !border.overlay))
       throw invalidArgument(
-        "A shape's hover can change its fill (Background, one colour), its stroke (BorderColor, BorderWidth) "
+        "A shape's hover strokes its path with one solid line: its Border has four sides alike, solid, with no "
+          + 'alignment and no overlay.',
+        'Border');
+    // Every member but the three a path has, whatever a state learns to change next.
+    const { background: _fill, border: _stroke, opacity: _opacity, ...others } = diff ?? {};
+    if ((hoverFill != null && hoverFill.brushKind !== 'solid') || Object.values(others).some((member) => member != null))
+      throw invalidArgument(
+        "A shape's hover can change its fill (Background, one colour), its stroke (Border) "
           + 'and its opacity, and nothing else: a path has no elevation, gradient fill, backdrop, '
-          + 'transform or shadow list.',
+          + 'transform, shadow list, corners, size or text.',
         'Hover');
   }
 

@@ -5,7 +5,8 @@ namespace eQuantic.UI.Primitives;
 /// callbacks hear every pointer over it, in its own coordinates: a press (<see cref="OnPointerDown"/>), its
 /// moves (<see cref="OnPointerMove"/>) and its end (<see cref="OnPointerUp"/>, or <see cref="OnPointerCancel"/>
 /// when the system took it away), a mouse or a pen passing over with nothing pressed
-/// (<see cref="OnPointerHover"/>), and a wheel or a trackpad (<see cref="OnPointerScroll"/>).
+/// (<see cref="OnPointerHover"/>), a wheel or a trackpad (<see cref="OnPointerScroll"/>), and two fingers' gesture on a
+/// trackpad (<see cref="OnPointerPanZoomUpdate"/>).
 /// <para>
 /// A pointer that went down on the listener is followed to its up or its cancel, wherever it moves: a drag that
 /// leaves the box still reports, in the same coordinates. A listener only listens, as Flutter's does: a button
@@ -25,8 +26,9 @@ public sealed class Listener : SingleChildNode
     public Listener(VisualNode child, Action<PointerEvent>? onPointerDown = null,
         Action<PointerEvent>? onPointerMove = null, Action<PointerEvent>? onPointerUp = null,
         Action<PointerEvent>? onPointerCancel = null, Action<PointerEvent>? onPointerHover = null,
-        Action<PointerEvent>? onPointerScroll = null, HitTestBehavior behavior = HitTestBehavior.DeferToChild,
-        bool holdsPointer = false)
+        Action<PointerEvent>? onPointerScroll = null, Action<PointerEvent>? onPointerPanZoomStart = null,
+        Action<PointerEvent>? onPointerPanZoomUpdate = null, Action<PointerEvent>? onPointerPanZoomEnd = null,
+        HitTestBehavior behavior = HitTestBehavior.DeferToChild, bool holdsPointer = false)
         : base(child)
     {
         OnPointerDown = onPointerDown;
@@ -35,6 +37,9 @@ public sealed class Listener : SingleChildNode
         OnPointerCancel = onPointerCancel;
         OnPointerHover = onPointerHover;
         OnPointerScroll = onPointerScroll;
+        OnPointerPanZoomStart = onPointerPanZoomStart;
+        OnPointerPanZoomUpdate = onPointerPanZoomUpdate;
+        OnPointerPanZoomEnd = onPointerPanZoomEnd;
         Behavior = behavior;
         HoldsPointer = holdsPointer;
     }
@@ -54,8 +59,36 @@ public sealed class Listener : SingleChildNode
     /// <summary>A mouse or a pen moved over the listener with nothing pressed. A finger never hovers.</summary>
     public Action<PointerEvent>? OnPointerHover { get; }
 
-    /// <summary>A wheel or a trackpad scrolled over the listener, by <see cref="PointerEvent.ScrollDelta"/>.</summary>
+    /// <summary>A wheel or a trackpad scrolled over the listener, by <see cref="PointerEvent.ScrollDelta"/>, and the
+    /// event's <see cref="PointerEvent.Kind"/> says which. A listener that hears a trackpad's gesture
+    /// (<see cref="OnPointerPanZoomUpdate"/>) hears the trackpad there, and only a wheel here.</summary>
     public Action<PointerEvent>? OnPointerScroll { get; }
+
+    /// <summary>Two fingers began a gesture on a trackpad over the listener (Flutter's <c>onPointerPanZoomStart</c>,
+    /// #1662).</summary>
+    public Action<PointerEvent>? OnPointerPanZoomStart { get; }
+
+    /// <summary>
+    /// A trackpad's gesture that began over the listener went on: <see cref="PointerEvent.PanZoom"/> says how far it carried
+    /// the content, how many times larger it made it and how far it turned it, since its start. A swipe that would scroll, a
+    /// pinch and a turn are one gesture, so a viewer reads all three at once.
+    /// <para>
+    /// In a browser, a pinch over a listener that hears any of a gesture's three events no longer zooms the page.
+    /// </para>
+    /// </summary>
+    public Action<PointerEvent>? OnPointerPanZoomUpdate { get; }
+
+    /// <summary>
+    /// A trackpad's gesture that began over the listener ended: the fingers lifted. A browser does not say when they do, nor
+    /// does Windows before 11 24H2, so there it ends once nothing came of it for <see cref="Touch.PanZoomQuietMs"/>, which
+    /// counts what a flick leaves behind.
+    /// </summary>
+    public Action<PointerEvent>? OnPointerPanZoomEnd { get; }
+
+    /// <summary>Whether the listener hears a trackpad's gesture as one, so its movement is not told as a scroll
+    /// too.</summary>
+    public bool HearsPanZoom =>
+        OnPointerPanZoomStart is not null || OnPointerPanZoomUpdate is not null || OnPointerPanZoomEnd is not null;
 
     /// <summary>Where the listener hears a pointer: only where its child is hit (the default), anywhere in its
     /// box hiding the listeners behind it, or anywhere in its box letting them hear too.</summary>

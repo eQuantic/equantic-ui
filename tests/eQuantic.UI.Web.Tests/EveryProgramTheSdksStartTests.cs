@@ -459,12 +459,12 @@ public class EveryProgramTheSdksStartTests
         var (directory, environment, record) = Prepare("Phone", "dotnet");
         Directory.CreateDirectory(Path.Combine(directory, "tools $x"));
         File.WriteAllText(Path.Combine(directory, "tools $x", "eqicon.dll"), "");
-        // The five mipmaps the Android icon target names as its outputs, which it touches after eqicon has
+        // The five pictures the Android icon target names as its outputs, which it touches after eqicon has
         // written them: the recorder writes nothing, so they are here before it runs.
         string[] buckets = ["mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"];
         foreach (var bucket in buckets)
         {
-            var mipmap = Path.Combine(directory, "generated $g", "android", "res", $"mipmap-{bucket}", "ic_launcher.png");
+            var mipmap = Path.Combine(directory, "generated $g", "android", "res", $"mipmap-{bucket}", "ic_launcher_artwork.png");
             Directory.CreateDirectory(Path.GetDirectoryName(mipmap)!);
             File.WriteAllText(mipmap, "");
         }
@@ -485,7 +485,7 @@ public class EveryProgramTheSdksStartTests
                     ("_EqFactsPlist", "$(MSBuildProjectDirectory)/obj/eQuantic/Facts.plist")),
                 new XElement("ItemGroup", new XElement("IntermediateAssembly", new XAttribute("Include", "obj/Cash$Flow.dll"))),
                 new XElement("ItemGroup", buckets.Select(bucket => new XElement("AndroidResource",
-                    new XAttribute("Include", $"$(_EqAssetsGenerated)/android/res/mipmap-{bucket}/ic_launcher.png"),
+                    new XAttribute("Include", $"$(_EqAssetsGenerated)/android/res/mipmap-{bucket}/ic_launcher_artwork.png"),
                     new XElement("_EqAppIcon", "true")))),
                 AppId(),
                 UsingTasks(shipped),

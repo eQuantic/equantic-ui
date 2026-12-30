@@ -27,7 +27,6 @@ src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/AsExpressionStrategy.cs 
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/AssignmentExpressionStrategy.cs  1  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/BinaryExpressionStrategy.cs  4  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ConditionalAccessStrategy.cs  1  no statement there
-src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/InitializerExpressionStrategy.cs  1  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/NullConditionalAssignment.cs  1  no statement there
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectCreationStrategy.cs  2  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/SwitchExpressionStrategy.cs  1  not looked at yet
@@ -36,9 +35,8 @@ src/eQuantic.UI.Compiler/CodeGen/Strategies/Invocation/ToStringStrategy.cs  1  n
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/AverageStrategy.cs  2  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/GroupByStrategy.cs  3  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/LinqSource.cs  1  arguments only: the arrow $eq.query.defer takes holds no C#, only $src and the template's parts, which the writer binds outside it (a lambda written in place stays, and runs nothing until called), so a lowering's await and per-element evaluation stay where C# put them (#685)
-src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/LinqTableStrategy.cs  21  not looked at yet
+src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/LinqTableStrategy.cs  17  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/LookupStrategy.cs  1  arguments only: the search reads its group, and the key is a template part the writer binds outside it
-src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/OrderByStrategy.cs  2  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/SumStrategy.cs  2  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/NullableLift.cs  2  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Primitives/BclSurfaceTailStrategy.cs  3  not looked at yet

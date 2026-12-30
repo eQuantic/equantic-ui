@@ -13,13 +13,13 @@ import { ElementRoots, enterPass, exitPass } from './element-roots';
 import { lowerVisualNode } from './lowering';
 import {
   ambientLoweringContext,
-  faceNames,
   getPhotonTheme,
   getAmbientTypeScale,
+  sectionInEffect,
   setAmbientTheme,
-  spaceScaleOf,
+  setSection,
 } from './photon-context';
-import { scopeTypeScale, scopeWhereFacesDiffer, scopeWhereSpacingDiffers } from './lowering/tree';
+import { scopeSection, scopeTypeScale, sectionOf } from './lowering/tree';
 import type { AppTheme, TypeScale } from './value-types';
 
 /**
@@ -63,6 +63,7 @@ export class VisualNodeComponent extends HtmlElement {
     // nothing for it, so the text takes the page's, and what the components compute from it does too (#343).
     const ambientTheme = getPhotonTheme();
     const ambientScale = getAmbientTypeScale();
+    const around = sectionInEffect();
     // Inside a host page render this JOINS the page's pass: the page owns the element trees, since
     // bridges are rebuilt every render and cannot. Standalone (tests, direct embedding) this
     // instance's own trees keep what it composes across its renders, and every render builds.
@@ -75,20 +76,15 @@ export class VisualNodeComponent extends HtmlElement {
       // dispatch), so the cast states what the runtime already does.
       const lowered = lowerVisualNode(this.node as VisualNodeValue, ambientLoweringContext());
       // A bridge with a theme of its own is a themed subtree, as Photon draws it in its frame's theme: where
-      // its faces differ from the ones in effect where it stands, its root carries their scope, and its text
-      // is drawn and measured in them (C# twin: `MarkupHost.StandsIn`, review of #2315).
-      const scoped = this.theme
-        ? (scopeWhereSpacingDiffers(
-            scopeWhereFacesDiffer(lowered, this.theme, faceNames(ambientTheme)),
-            this.theme,
-            spaceScaleOf(ambientTheme),
-          ) as HtmlNode)
-        : lowered;
+      // its faces, its spacing or its colours differ from the ones in effect where it stands, its root carries their
+      // scope, and its text is drawn and measured in them (C# twin: `MarkupHost.StandsIn`, review of #2315).
+      const scoped = this.theme ? scopeSection(lowered, sectionOf(this.theme, around), around) : lowered;
       // And at the text size the host stated, which the server wrote on its root (C# twin: `ScopeTypeScale`).
       return scopeTypeScale(scoped, this.typeScale) as HtmlNode;
     } finally {
       exitPass();
       setAmbientTheme(ambientTheme, ambientScale);
+      setSection(around);
     }
   }
 }

@@ -98,7 +98,7 @@ public struct DrawUniforms
     public Float4 ColorA;    // sRGB 0..1 straight alpha (solid / gradient start)
     public Float4 ColorB;    // sRGB 0..1 straight alpha (gradient end)
     public Float4 Gradient;  // start.x, start.y, end.x, end.y (LOCAL space) | texture w/h for textured draws
-    public Float4 Flags;     // x: 0 fill | 1 stroke | 2 shadow · y: GradientKind · z: 1 = clipped · w: 1 = premultiplied stops
+    public Float4 Flags;     // x: 0 fill | 1 stroke | 2 outer shadow | 3 annular | 4 inner shadow | 5 border · y: GradientKind · z: 1 = clipped · w: 1 = premultiplied stops
     public Float4 ClipRect;  // DEVICE-space clip: center.x, center.y, halfSize.w, halfSize.h
     public Float4 ClipRadii; // tl, tr, br, bl
 
@@ -118,6 +118,8 @@ public struct DrawUniforms
 
         var shape = command.Shape;
         var paint = command.Paint;
+        var cast = command.Shadow;
+        if (cast is { } shadow) shape = shadow.Shape;
 
         uniforms.Inv0 = new Float4(inv.M11, inv.M21, inv.M31, scale);
         uniforms.Inv1 = new Float4(inv.M12, inv.M22, inv.M32, command.StrokeWidth);
@@ -137,8 +139,9 @@ public struct DrawUniforms
             command.Kind switch
             {
                 DrawCommandKind.StrokeRRect => 1,
-                DrawCommandKind.ShadowRRect => 2,
+                DrawCommandKind.ShadowRRect => command.Shadow is { Inner: true } ? 4 : 2,
                 DrawCommandKind.FillAnnularSector => 3,
+                DrawCommandKind.Border => 5,
                 _ => 0,
             },
             // 0 solid · 1 linear · 2 radial — the paint kinds share the `Gradient` slot, so a radial
@@ -151,6 +154,15 @@ public struct DrawUniforms
         {
             uniforms.ClipRect = new Float4(clip.Rect.Center.X, clip.Rect.Center.Y, clip.Rect.Width / 2, clip.Rect.Height / 2);
             uniforms.ClipRadii = new Float4(clip.Radii.TopLeft, clip.Radii.TopRight, clip.Radii.BottomRight, clip.Radii.BottomLeft);
+        }
+        // A shadow's Rect and Radii are its blurred shape; the box it is cut against rides where a gradient would (#2482).
+        if (cast is not null)
+        {
+            var box = command.Shape;
+            // No stops to mix: the slot says how much an outer shadow's box covers its edge.
+            uniforms.Flags.W = cast.Value.Covered;
+            uniforms.ColorB = new Float4(box.Rect.Center.X, box.Rect.Center.Y, box.Rect.Width / 2, box.Rect.Height / 2);
+            uniforms.Gradient = new Float4(box.Radii.TopLeft, box.Radii.TopRight, box.Radii.BottomRight, box.Radii.BottomLeft);
         }
         return true;
     }

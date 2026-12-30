@@ -117,7 +117,7 @@ public static class TypeSymbolExtensions
     internal static string? RenamedTwin(this INamedTypeSymbol type) =>
         type is { TypeKind: TypeKind.Class or TypeKind.Struct }
         // The name first, which answers for nearly every top-level type without reading its symbol.
-        && (type.ContainingType is not null || eQuantic.UI.JsNames.Untaken(type.Name) != type.Name)
+        && (type.ContainingType is not null || eQuantic.UI.JsNames.OfType(type.Name) != type.Name)
         && (type.Locations.Any(location => location.IsInSource)
             || type.IsTranspiledRuntime())
             ? type.TwinTypeName()
@@ -161,14 +161,15 @@ public static class TypeSymbolExtensions
     /// <para>
     /// Broader than <see cref="IsUiComponent"/> deliberately. That one asks "is this a component
     /// class", which a <c>Column</c> is not; origin stamping has to cover the vocabulary too, or a
-    /// click on a layout container finds nothing to select.
+    /// click on a layout container finds nothing to select. The vocabulary's own <c>VisualNode</c>, and not a class of the
+    /// app's that has its name: that one is the plain class it is.
     /// </para>
     /// </summary>
     public static bool IsVisualNode(this ITypeSymbol? type)
     {
         for (var t = type; t != null; t = t.BaseType)
         {
-            if (t.Name == "VisualNode") return true;
+            if (t.Name == "VisualNode" && t.ContainingNamespace?.ToDisplayString() == "eQuantic.UI.Primitives") return true;
         }
         return false;
     }
@@ -211,6 +212,10 @@ public static class TypeSymbolExtensions
     /// (#528).</summary>
     public static bool IsNamed(this ITypeSymbol? type, string fullName) =>
         type.UnwrapNullable()?.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString() == fullName;
+
+    /// <summary>Whether <paramref name="type"/> is C# 13's lock, which guards nothing where there is one thread: an object with
+    /// nothing in it.</summary>
+    internal static bool IsLock(this ITypeSymbol? type) => type.IsNamed("System.Threading.Lock");
 
     /// <summary>A date the runtime's formatter writes: a DateTime, a DateOnly, a TimeOnly or a
     /// DateTimeOffset, transparently unwrapping <c>Nullable&lt;T&gt;</c>.</summary>

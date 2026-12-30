@@ -325,7 +325,7 @@ public class SpreadsheetViewportTests
         var gridline = new ColorToken(Color.FromRgb(0x12, 0x34, 0x56), Color.FromRgb(0x65, 0x43, 0x21));
         var (host, _) = Open(50, 8, theme: new SheetSlotTheme(PhotonTheme.Instance, new SheetTheme { Gridline = gridline }));
 
-        CellBox(host, 2, 2).Style.BorderColor.Should().Be(gridline);
+        CellBox(host, 2, 2).Style.Border.Top.Color.Should().Be(gridline);
         CellBox(host, 2, 2).Style.Background.Should().Be(Brush.Solid(PhotonTheme.Instance.Surface), "what the slot does not name is the default");
     }
 
@@ -347,7 +347,7 @@ public class SpreadsheetViewportTests
 
         sheet.Ranges.Should().HaveCount(2);
         Walk(host.LastFrame!.Root).Select(n => n.Source).OfType<Box>()
-            .Count(box => box.Style.BorderWidth == 1.5f && box.Style.BorderColor == outline)
+            .Count(box => box.Style.Border.Start.Width == 1.5f && box.Style.Border.Start.Color == outline)
             .Should().Be(2, "every range is outlined in the colour the theme names");
     }
 
@@ -356,7 +356,7 @@ public class SpreadsheetViewportTests
     {
         var (host, _) = Open(50, 8);
 
-        CellBox(host, 2, 2).Style.BorderColor.Should().Be(PhotonTheme.Instance.Border);
+        CellBox(host, 2, 2).Style.Border.Top.Color.Should().Be(PhotonTheme.Instance.Border);
         var header = Cells(host).First(c => c.Cell.Row == 0 && c.Cell.Column == 3).Node;
         Walk(header).Select(n => n.Source).OfType<Box>().First().Style.Background
             .Should().Be(Brush.Solid(PhotonTheme.Instance.SurfaceSubtle), "the headers in its subtle surface");

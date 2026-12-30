@@ -9,6 +9,14 @@
  *  - `text` — a string in the current culture, as `string.CompareTo` orders one;
  *  - `comparable` — by the value's own `compareTo`: a decimal, a date, and a type of the app's own
  *    that implements `IComparable`;
+ *  - `boxed` — a key held as `object` or `IComparable`, by the type the value shows it has: what is
+ *    boxed with its type (an enum's member, a float) by that type, a tuple by its items in turn, and
+ *    anything else by its kind, a text in the current culture, since a char and a string of one
+ *    character are one string here, as is an enum's member inside a tuple;
+ *  - `reference` — a key held as a type no tuple has, a class or an interface of a collection: the same, but an
+ *    array there is a list, which has no order;
+ *  - `uncomparable` — a struct .NET cannot compare, which throws for a value beside itself too;
+ *  - a list of orderings — a tuple, an array here, by each item in turn, as `ValueTuple.CompareTo` does;
  *  - an enum's values by name ({@link EnumOrder}) — a member crosses as its camelCase name, and
  *    .NET orders it by its value, so `High` after `Low` whatever their names say.
  *
@@ -16,9 +24,17 @@
  * `Max`/`Min`, every sorted collection the compiler builds, and every one a hydration rebuilds, so
  * a set that crossed from the server orders as one the browser makes.
  */
+import { Boxed, compareTo as compareBoxed } from './box';
+import { exception } from './exceptions';
+import { isReference } from './marks';
+import { typeOf } from './protocols';
+import { implementsInterface } from './runtime-types';
+import { uncomparable } from './sort';
 import { compare as compareStrings } from './string-statics';
+import { heldType } from './unboxing';
+import { isFixedSize } from './view';
 
-export type Ordering = 'value' | 'real' | 'text' | 'comparable' | EnumOrder;
+export type Ordering = 'value' | 'real' | 'text' | 'comparable' | 'boxed' | 'reference' | 'uncomparable' | EnumOrder | readonly Ordering[];
 
 /**
  * A non-flags enum's members, by the camelCase name a value crosses as, and the value .NET orders it
@@ -31,21 +47,32 @@ interface Comparable {
 }
 
 /**
- * The comparer of each enum, by its members' names and values: every order the compiler writes for one
- * enum is an object of its own, and two sorted sets of it compare with one function, as .NET's share
- * `Comparer<T>.Default`, where each made its own and the set operations took another path (#865).
+ * The comparer of each enum, by its members' names and values, and of each tuple, by its items' orderings:
+ * every order the compiler writes for one type is an object of its own, and two sorted sets of it compare with
+ * one function, as .NET's share `Comparer<T>.Default`, where each made its own and the set operations took
+ * another path (#865).
  */
-const enumComparers = new Map<string, (a: unknown, b: unknown) => number>();
+const builtComparers = new Map<string, (a: unknown, b: unknown) => number>();
 
-/** The comparer of an ordering: one function for each, an enum's included. */
+/** What tells one ordering from another: its name, or what it is built of. */
+function describe(ordering: Ordering): string {
+  if (typeof ordering === 'string') return ordering;
+  if (isATuple(ordering)) return `(${ordering.map(describe).join()})`;
+  return JSON.stringify(Object.entries(ordering).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)));
+}
+
+function isATuple(ordering: EnumOrder | readonly Ordering[]): ordering is readonly Ordering[] {
+  return Array.isArray(ordering);
+}
+
+/** The comparer of an ordering: one function for each, an enum's and a tuple's included. */
 export function comparerOf(ordering: Ordering): (a: unknown, b: unknown) => number {
   if (typeof ordering === 'object') {
-    const entries = Object.entries(ordering).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0));
-    const members = JSON.stringify(entries);
-    let comparer = enumComparers.get(members);
+    const built = describe(ordering);
+    let comparer = builtComparers.get(built);
     if (comparer === undefined) {
-      comparer = byEnum(ordering);
-      enumComparers.set(members, comparer);
+      comparer = isATuple(ordering) ? byItems(ordering) : byEnum(ordering);
+      builtComparers.set(built, comparer);
     }
     return comparer;
   }
@@ -56,6 +83,12 @@ export function comparerOf(ordering: Ordering): (a: unknown, b: unknown) => numb
       return byCompareTo;
     case 'real':
       return byReal;
+    case 'boxed':
+      return byBox;
+    case 'reference':
+      return byReference;
+    case 'uncomparable':
+      return uncomparable;
     default:
       return byValue;
   }
@@ -101,4 +134,71 @@ function byCompareTo(a: unknown, b: unknown): number {
   if (a == null) return b == null ? 0 : -1;
   if (b == null) return 1;
   return (a as Comparable).compareTo(b);
+}
+
+function byItems(orderings: readonly Ordering[]): (a: unknown, b: unknown) => number {
+  const items = orderings.map(comparerOf);
+  return (a, b) => {
+    if (a == null) return b == null ? 0 : -1;
+    if (b == null) return 1;
+    for (let at = 0; at < items.length; at++) {
+      const order = items[at]((a as readonly unknown[])[at], (b as readonly unknown[])[at]);
+      if (order !== 0) return order;
+    }
+    return 0;
+  };
+}
+
+/** `Comparer.Default.Compare` of two keys held as an `object`. */
+function byBox(a: unknown, b: unknown): number {
+  return byWhatEachIs(a, b, isComparable);
+}
+
+/** The same where no key is a tuple: an array there is a list, which has no order. */
+function byReference(a: unknown, b: unknown): number {
+  return byWhatEachIs(a, b, (value) => !Array.isArray(value) && isComparable(value));
+}
+
+/** One object beside itself is equal and a null is first, before either is asked. Then the first one compares itself, or
+ * the second where the first is no `IComparable`, its answer turned round. */
+function byWhatEachIs(a: unknown, b: unknown, comparable: (value: unknown) => boolean): number {
+  if (a === b) return 0;
+  if (a == null || b == null) return uncomparable(a, b);
+  if (comparable(a)) return byItself(a, b);
+  return comparable(b) ? -byItself(b, a) : uncomparable(a, b);
+}
+
+/**
+ * Whether the value is an `IComparable`, the one contract .NET's default comparer asks a value for: one of JavaScript's
+ * own, a boxed one, a tuple, which is an array no mark says is a list, one of .NET's that says its type, or one whose
+ * class says it implements the interface. An `IComparable<T>` alone, or a method of that name, is not it.
+ */
+function isComparable(value: unknown): boolean {
+  if (typeof value !== 'object' || value instanceof Boxed) return typeof value !== 'function';
+  if (Array.isArray(value)) return !isReference(value) && !isFixedSize(value);
+  if (typeof (value as Partial<Comparable>).compareTo !== 'function') return false;
+  return typeOf(value) !== undefined || implementsInterface(value, 'System.IComparable');
+}
+
+/** `a.CompareTo(object)`, which refuses a value of another type. */
+function byItself(a: unknown, b: unknown): number {
+  if (a instanceof Boxed) return compareBoxed(a, b);
+  // A tuple compares itself as `ValueTuple` does, each item by its own default comparer.
+  if (Array.isArray(a)) return byBoxedItems(a, b);
+  if (typeof a === 'object') return (a as Comparable).compareTo(b);
+  if (typeof a !== typeof b) {
+    throw exception('System.ArgumentException', `Object must be of type ${heldType(a).replace('System.', '')}.`);
+  }
+  return typeof a === 'string' ? byText(a, b) : typeof a === 'number' ? byReal(a, b) : byValue(a, b);
+}
+
+function byBoxedItems(a: readonly unknown[], b: unknown): number {
+  if (!Array.isArray(b) || a.length !== b.length) {
+    throw exception('System.ArgumentException', "The parameter should be a ValueTuple type of appropriate arity. (Parameter 'other')");
+  }
+  for (let at = 0; at < a.length; at++) {
+    const order = byBox(a[at], b[at]);
+    if (order !== 0) return order;
+  }
+  return 0;
 }

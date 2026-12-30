@@ -20,4 +20,3 @@ eQuantic.UI.Primitives.TraversalStop.SkipTraversal.get -> bool
 eQuantic.UI.Primitives.TraversalStop.SkipTraversal.init -> void
 eQuantic.UI.Primitives.ICodeSurfaceModel.FocusNode.get -> eQuantic.UI.Primitives.FocusNode!
 eQuantic.UI.Primitives.ISheetSurfaceModel.FocusNode.get -> eQuantic.UI.Primitives.FocusNode!
-eQuantic.UI.Primitives.TextEntry.TextEntry(string! value, System.Action<string!>? onChanged = null, string? label = null, string? placeholder = null, bool disabled = false, bool obscure = false, string? description = null, bool invalid = false, System.Action? onSubmit = null, eQuantic.UI.Primitives.TextEntryKind kind = eQuantic.UI.Primitives.TextEntryKind.Text, eQuantic.UI.Primitives.ITextInputFormatter? formatter = null, eQuantic.UI.Primitives.TypeRole role = eQuantic.UI.Primitives.TypeRole.BodyL, bool selectOnFocus = false, int lines = 1) -> void

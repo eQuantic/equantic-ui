@@ -176,7 +176,7 @@ test('a table is as tall as its rows, in a taller room and in a shorter one (#27
       expect(spare, `${where}: the view ends at the last row's border`).toBeLessThanOrEqual(2);
       if ('beside' in room) continue;
       const gap = await page.locator(PROBE).evaluate((host) => {
-        const row = [...host.querySelectorAll<HTMLElement>('div')].filter((box) => getComputedStyle(box).display === 'grid').at(-1)!;
+        const row = [...host.querySelectorAll<HTMLElement>('div')].filter((box) => getComputedStyle(box).display === 'grid' && box.childElementCount > 1).at(-1)!;
         const under = [...host.querySelectorAll('*')].find((box) => !box.childElementCount && box.textContent === 'under the table')!;
         return Math.round(under.getBoundingClientRect().top - row.getBoundingClientRect().bottom);
       });
@@ -207,7 +207,7 @@ test('columns of weights under 1 fill the table beside one held at its least wid
   await nextFrames(page);
   // A border of 1 on each side leaves 300: the last column's fifth is 60, under its 64, and the others share 236 by 0.5 and 0.3.
   const widths = await page.locator('#weights-probe').evaluate((host) =>
-    [...host.querySelectorAll<HTMLElement>('div')].filter((row) => getComputedStyle(row).display === 'grid')
+    [...host.querySelectorAll<HTMLElement>('div')].filter((row) => getComputedStyle(row).display === 'grid' && row.childElementCount === 3)
       .map((row) => [...row.children].map((cell) => cell.getBoundingClientRect().width)));
   expect(widths, 'the heading and the row').toHaveLength(2);
   for (const row of widths) [147.5, 88.5, 64].forEach((width, column) => expect(row[column]).toBeCloseTo(width, 0));

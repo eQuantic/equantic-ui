@@ -40,7 +40,7 @@ public class AnchoredPanelGesturesTests
     private sealed class FixedWidthMeasurer : Framework.ITextMeasurer
     {
         public Framework.TextMeasurement Measure(string text, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines) =>
-            new(text.Length * 8f, style.LineHeight, style.LineHeight, [new Framework.MeasuredLine(text.Length * 8f, false)]);
+            new(text.Length * 8f, style.LineHeight, style.LineHeight, [new Framework.MeasuredLine(text.Length * 8f, false, 0, text.Length)]);
     }
 
     /// <summary>A recognizer that writes down every event its detector routes to it.</summary>

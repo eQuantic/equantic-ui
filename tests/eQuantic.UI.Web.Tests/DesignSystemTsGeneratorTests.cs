@@ -60,8 +60,9 @@ public class DesignSystemTsGeneratorTests
             Body(ts, rung).Should().Contain($"case 'medium': return {value};",
                 $"the A12 medium row reaches the browser as `Sizing.{rung}`");
 
-        // XLarge is the C# switch's default arm — unknown sizes resolve the same way on both sides.
-        Body(ts, "height").Should().Contain("default: return 56;");
+        // Every size has a case of its own, and a value that is no size throws, as the C# switch does (#2570).
+        Body(ts, "height").Should().Contain("case 'xLarge': return 56;").And.Contain("case 'xSmall': return 24;")
+            .And.Contain("default: throw refusedValue('size', size,");
 
         // The two that belong to one control rather than to the ladder, and cross with the rest.
         ts.Should().Contain("buttonMinWidth: 64,");

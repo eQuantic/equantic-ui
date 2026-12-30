@@ -218,6 +218,10 @@ public class InlinedConstantStrategy : IConversionStrategy
         // Track L D2: same belt as TryResolveConstant — resource-shaped owners never inline.
         if (Services.ResourceClasses.IsResourceClass(member.ContainingType)) return false;
 
+        // A class that stays on the server keeps what it writes, a glyph's initializer too (#3190): the
+        // name is refused where the code writes it. A constant is C#'s own to copy, and is read as its value.
+        if (member.ContainingType.IsKeptOut()) return false;
+
         // Scoped to the write-once IconGlyph contract (the concrete, safe case). The type check is
         // by fully-qualified name so only the real Primitives type triggers.
         if (fieldType.Name != "IconGlyph"

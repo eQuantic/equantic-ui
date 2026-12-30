@@ -223,7 +223,7 @@ public class APageTheContainerBuildsConformanceTests
         public sealed class Themed(IAppTheme theme) : StatelessComponent
         {
             public string Says() => (theme is PhotonTheme) + "|" + theme.DisabledOpacity + "|" + theme.Shape(ShapeScale.Medium)
-                + "|" + theme.Elevation(2).Blur + "|" + (theme == PhotonTheme.Instance) + "|" + (PhotonTheme.Instance is PhotonTheme);
+                + "|" + theme.Elevation(2)[0].Blur + "|" + (theme == PhotonTheme.Instance) + "|" + (PhotonTheme.Instance is PhotonTheme);
             public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
         }
 

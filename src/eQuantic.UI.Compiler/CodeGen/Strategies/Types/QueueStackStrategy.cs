@@ -113,7 +113,7 @@ public class QueueStackStrategy : IExpressionIrStrategy
                 // reads it when the delegate is made: `items.ForEach(queue.Enqueue)` lost it, and each
                 // call threw a TypeError on `this`. A take answers through an out, which no group can.
                 if (Takes.Contains(method.Name)) return Refused(access, method, context);
-                return JsExpr.Template($"{{0}}.{TwinName(method)}.bind({{0}})", [receiver]);
+                return DelegateIdentity.Bound(context.SemanticHelper.GetType(access.Expression), receiver, TwinName(method), context);
             }
         }
         return JsExpr.Opaque(context.Unhandled(node, "Queue/Stack"));
@@ -234,20 +234,22 @@ public class QueueStackStrategy : IExpressionIrStrategy
         if (type is not INamedTypeSymbol { TypeArguments: [var element] }
             || context.SemanticHelper.GetOperation(creation) is not IObjectCreationOperation operation)
             return null;
-        var ordering = ValueOrdering.Of(element);
+        string? ordering = null;
+        var asks = false;
         JsExpr? source = null;
         string? parameter = null;
         foreach (var argument in operation.Arguments)
         {
             if (argument.ArgumentKind == ArgumentKind.DefaultValue) continue;
             if ((argument.Parameter?.Type).IsCollectionComparer())
-                ordering = argument.Value.OrderingAskedFor(element);
+                (asks, ordering) = (true, argument.Value.OrderingAskedFor(element, context));
             else
             {
                 source = context.Converter.ConvertIr((ExpressionSyntax)argument.Value.Syntax);
                 parameter = argument.Parameter?.Name;
             }
         }
+        if (!asks) ordering = ValueOrdering.OfACollection(element, creation, context);
         var factory = JsExpr.Identifier($"$eq.collections.sortedSet{TsNamedType.TypeArguments(type, context)}");
         if (source is not null && parameter is not null)
             return JsExpr.Call(factory, source, JsExpr.Literal(ordering ?? "undefined"), JsExpr.Literal($"'{parameter}'"));

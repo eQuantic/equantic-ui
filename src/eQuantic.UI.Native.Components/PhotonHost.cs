@@ -34,6 +34,8 @@ public sealed partial class PhotonHost
     {
         ArgumentNullException.ThrowIfNull(settings);
         Boundary = boundary ?? new ComponentBoundary();
+        _press = _mouse;
+        _presses.Add(_mouse);
         _root = root;
         _theme = theme;
         _settings = settings;
@@ -41,6 +43,7 @@ public sealed partial class PhotonHost
         Height = height;
         _measurer = measurer;
         _owner = Boundary.Owner();
+        _heroes = new HeroClock(Boundary);
 
         // ONCE, for the whole tree: a SetState marks its position in the owner, and the owner asks
         // for the frame. Nothing subscribes per instance, so nothing can subscribe twice (#935: the
@@ -48,6 +51,7 @@ public sealed partial class PhotonHost
         // added a handler each time).
         _owner.BuildRequested += RequestFrame;
         _focus.RequestAsked += AskedForFocus;
+        _owner.RevealAsked += RequestFrame;
         _surfaceChanged = SurfaceChanged;
 
         // Hot reload reaches a running app through a static seam — every live host signs up, so an
@@ -423,14 +427,15 @@ public sealed partial class PhotonHost
         // asked for before this point is in this frame, and anything after it is in the next.
         var rebuildAll = Interlocked.Exchange(ref _rebuildAll, 0) == 1;
         _iconCache.BeginFrame();
-        _lastFrame = PhotonRealizer.Realize(_root, Width, height, _theme, settings, builder, _measurer, _pressed, _focusVisible ? _focused : null, _hovered, _owner, timeMs, _transitions, _presences, _drags, TextRasterizer, _textCache, RenderScale, IconRasterizer, _iconCache, ImageLoader, _imageCache, _patternCache, _opacityStopCache, safeArea, _pressedAt,
+        _lastFrame = PhotonRealizer.Realize(_root, Width, height, _theme, settings, builder, _measurer, _focusVisible ? _focused : null, _hovered, _owner, timeMs, _transitions, _presences, _drags, TextRasterizer, _textCache, RenderScale, IconRasterizer, _iconCache, ImageLoader, _imageCache, _patternCache, _opacityStopCache, safeArea, PressedPlaces(),
             _focusVisible ? _focusedId : 0, _textAt, caretIndex, CaretVisible,
             selection.Start, selection.End, density: Density,
             markedText: _marked, composing: _composing,
             hoveredAt: _hoverAt, hoveredPart: _hoveredPart,
             nodePool: RecycleFrames ? _nodePool : null,
             windowControlsInsets: WindowControlsInsets, sizedLike: previousFrame, discarded: TakeDiscarded(),
-            rebuildAll: rebuildAll, log: Log, surfaceChanged: _surfaceChanged);
+            rebuildAll: rebuildAll, log: Log, surfaceChanged: _surfaceChanged, lift: _lift, heroes: _heroes,
+            caretUpstream: _caretUpstream, caretMoved: _caretMoved);
         // Every detector this build drew keeps its recognizers, handed what the build wrote (#1563).
         KeepDetectors();
         // The carried item's copy goes over everything the frame drew, as the web's lies over the page.
@@ -460,7 +465,12 @@ public sealed partial class PhotonHost
             _focused = null;
             ForgetFocus();
         }
-        if (_textAt is { IsActive: false }) LeaveText();
+        if (_textAt is { IsActive: false })
+        {
+            // Another field may stand in its place, under the same node: it goes on from here (LandOn).
+            _leftCaret = (_caret, _anchor);
+            LeaveText();
+        }
         // The frame's stops go to the focus manager, which tells the nodes whose stop left (#1897).
         AttachFocus();
         // WHAT CHANGED, once per frame. Here rather than in the semantics walk because that walk is
@@ -486,12 +496,18 @@ public sealed partial class PhotonHost
         if (RevealCodeCarets()) NeedsRender = true;
         // And so is the row of an open list the keyboard moved to (#2696).
         if (RevealPanelRows()) NeedsRender = true;
+        // And the node a component asked for, which this frame drew where the ask found it (#676).
+        if (BringIntoView()) NeedsRender = true;
 
         // The space shrank under the edit, and this frame laid out in what is left: the field being
         // edited is brought into it, or the person types into a field they cannot see. A keyboard
         // rising does that, as an inset or, where the system resizes the window for it, as a
         // shorter window; so does a phone turned on its side.
         if (shorter && RevealEditing()) NeedsRender = true;
+        // And the line the caret moved to, in a field taller than what is left of the page. A field that was covered
+        // shows its lines on the frame this one asks for, and the caret is looked for again there.
+        if (RevealCaretLine()) NeedsRender = true;
+        _caretMoved = shorter;
         // Where nothing scrolls the field into view, the screen is lifted until it shows.
         if (Lift(height)) NeedsRender = true;
 
@@ -501,7 +517,7 @@ public sealed partial class PhotonHost
         // due at the next blink transition, and the shells' idle ticks ask IsFrameDue alongside
         // NeedsRender. While a drag draws a selection the caret does not blink at all (it is forced
         // solid), and the pointer is what drives frames — nothing to schedule.
-        double? caretDue = _textAt is not null && _hasKeyboard && !NeedsRender && !_dragSelecting && !_codeDragging
+        double? caretDue = _textAt is not null && _hasKeyboard && !NeedsRender && !Selecting
             ? _caretPhaseMs + (Math.Floor((_lastTimeMs - _caretPhaseMs) / CaretBlinkMs) + 1) * CaretBlinkMs
             : null;
         // A live region that owes its words is due when its quiet window ends (#1081): one frame then, as
@@ -545,23 +561,6 @@ public sealed partial class PhotonHost
     public ComponentBoundary Boundary { get; }
 
 
-    private Pressable? _pressed;
-
-    /// <summary>An inert control consumed the press — the release must not fall through to links.</summary>
-    private bool _pressSwallowed;
-
-    /// <summary>The pressed control's position, so the release finds it in whatever frame is current
-    /// by then. The node itself does not survive a Build; its position does, for as long as the same
-    /// control stands there, and a control that took its place is not the one pressed.</summary>
-    private Element? _pressedAt;
-
-    /// <summary>The id of the region the held press began on: its position's, or the shape's for an input
-    /// shape of a drawing, since every shape of one drawing shares its position (#674).</summary>
-    private int _pressedId;
-
-    /// <summary>The link the held press began on, where no control took it: its position, and the id that tells apart the
-    /// links of one paragraph, which share theirs. Only that link follows on the release (#2756).</summary>
-    private (Element At, int Id)? _pressedLink;
     private VisualNode? _hovered;
     /// <summary>The hover CHAIN — every region under the pointer, topmost first, tracked by position
     /// (the press's rebuild-surviving rule) with the node kept for the Hoverable callbacks. CSS
@@ -577,45 +576,6 @@ public sealed partial class PhotonHost
     private readonly List<VisualNode> _hoverNodes = new();
     private readonly TransitionClock _transitions = new();
     private readonly ScrollClock _scrolls = new();
-
-    /// <summary>
-    /// A finger on a scrollable surface. Armed on press and only ACTIVE once it has travelled past
-    /// the slop along the view's own axis — so a tap inside a list is still a tap, and a sideways
-    /// swipe never scrolls a vertical list. It holds the view's position, which keeps the offset: a
-    /// view that leaves under the finger takes the gesture with it, rather than handing it to the
-    /// next view drawn at its place.
-    /// </summary>
-    private ScrollPan? _pan;
-
-    /// <summary>
-    /// The nearest scroller around <see cref="_pan"/>'s on the other axis, a candidate beside it. The finger takes the one
-    /// it has travelled further along, once for the gesture, and the other lets go: a strip in a page scrolls sideways and
-    /// the page scrolls down, from the same place (#2809). Under a finger's candidate pan of a table both go on, and what
-    /// the table cannot follow passes on along each axis to the scroller around it on that axis, as the web passes it
-    /// (#1007).
-    /// </summary>
-    private ScrollPan? _panBeside;
-
-    /// <summary>A finger's pan of one scroll view: the axis it moves along, where the finger and the view stood when it was
-    /// armed, how fast the finger last went, and what takes the screen to the space the view was laid out in.</summary>
-    private record struct ScrollPan(Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-        float LastAt, double LastTimeMs, float Velocity, bool Active, Matrix2D? Space);
-
-    /// <summary>
-    /// A press a table viewport's scroll took. On a scrollbar it is the scroll's from the start
-    /// (<c>Active</c>). A finger's is a CANDIDATE, as a pan of a scroll view is: the press goes on to the
-    /// cell under it, and the table takes it only once it travels past the slop, cancelling that press,
-    /// so a tap on a cell is still a tap.
-    /// <para>
-    /// The press keeps where it began in the table's own space (<c>Local</c>) and how a step on screen
-    /// maps into it (<c>PerX</c>, <c>PerY</c>), read once from the frame it began in: a pan that passes to
-    /// the scroller around the table moves the table on screen, and a point read against the next frame
-    /// would have the finger travel by however far the page moved (#1007). <c>From</c> is where the grid
-    /// stood, so what it did not follow is the finger's travel less what it took.
-    /// </para>
-    /// </summary>
-    private (TableViewport Viewport, Rect Bounds, Element Element, float StartX, float StartY, Point Local,
-        Point PerX, Point PerY, TableOffset From, bool Active)? _tablePress;
 
     /// <summary>
     /// Whether a wheel or drag GLIDES to where it was sent instead of jumping there. On by default
@@ -636,14 +596,7 @@ public sealed partial class PhotonHost
     public static Action<string>? DefaultLog { get; set; }
     private readonly PresenceClock _presences = new();
     private readonly DragClock _drags = new();
-
-    /// <summary>The in-flight drag candidate: armed on press inside a drag region, ACTIVATED once
-    /// the pointer travels past the slop (which cancels the pressable press), resolved on release.</summary>
-    // The armed gesture surface. `Node` is a DragDismiss or a Draggable — the rules live on it, so
-    // the host only tracks where the finger started and whether the slop has been passed. `Element`
-    // is its position, which keeps the drag. Its start and its extent are in the surface's own space
-    // (see InGestureSpace), and `Space` is what takes a point there.
-    private (Element Element, VisualNode Node, float StartX, float StartY, float Extent, bool Active, Matrix2D? Space)? _drag;
+    private readonly HeroClock _heroes;
 
     /// <summary>The clock of the last rendered frame — glide-backs anchor to it on release.</summary>
     private double _lastTimeMs;
@@ -858,15 +811,7 @@ public sealed partial class PhotonHost
         for (var i = tables.Count - 1; i >= 0; i--)
         {
             var table = tables[i];
-            TableViewCell? cell = null;
-            var at = stop.Element;
-            for (var parent = at.Parent; parent is not null; at = parent, parent = parent.Parent)
-            {
-                if (!ReferenceEquals(parent, table.Element)) continue;
-                cell = at.Configuration as TableViewCell;
-                break;
-            }
-            if (cell is null || cell.Mark) continue;
+            if (CellAround(stop.Element, table.Element) is not { Mark: false } cell) continue;
             var viewport = table.Viewport;
             var area = new Rect(stop.Bounds.X - table.Bounds.X, stop.Bounds.Y - table.Bounds.Y,
                 stop.Bounds.Width, stop.Bounds.Height);
@@ -876,6 +821,15 @@ public sealed partial class PhotonHost
             return true;
         }
         return false;
+    }
+
+    /// <summary>The cell of <paramref name="table"/> that <paramref name="at"/> stands in, itself included: the element right
+    /// under the viewport's own on the way up. Null where it stands in none.</summary>
+    private static TableViewCell? CellAround(Element at, Element table)
+    {
+        for (var parent = at.Parent; parent is not null; at = parent, parent = parent.Parent)
+            if (ReferenceEquals(parent, table)) return at.Configuration as TableViewCell;
+        return null;
     }
 
     /// <summary>
@@ -932,6 +886,15 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
+    /// Brings the line a caret moved to into view, in a field of several lines, by every view that scrolls around it: a
+    /// field taller than what the keyboard leaves of the page is in view, and the line being typed may not be. The field
+    /// itself scrolled to it as it was drawn. Answers whether anything scrolled.
+    /// </summary>
+    private bool RevealCaretLine() =>
+        _caretMoved && _textAt is { } at && TextTarget is { } entry && FieldLines.Takes(entry)
+            && CaretInFrame() is { } caret && RevealRect(at, caret, null);
+
+    /// <summary>
     /// Brings what is being edited into view, by its focus stop, which a frame keeps where its
     /// viewport no longer reaches (a field the keyboard just covered has no region left to find it
     /// by). Answers whether anything scrolled.
@@ -960,8 +923,13 @@ public sealed partial class PhotonHost
             {
                 var field = edited.Bounds;
                 if (field.Bottom > laidHeight)
+                {
                     lift = Math.Clamp(field.Bottom + ScrollIntoViewMargin - laidHeight, 0,
                         MathF.Max(0, field.Top - ScrollIntoViewMargin));
+                    // A field taller than the room shows the line being typed rather than its first.
+                    if (edited.Entry is { } entry && FieldLines.Takes(entry) && CaretInFrame() is { } caret)
+                        lift = MathF.Max(lift, caret.Bottom + ScrollIntoViewMargin - laidHeight);
+                }
             }
         }
         if (lift == _lift) return false;
@@ -999,7 +967,7 @@ public sealed partial class PhotonHost
         {
             var region = regions[i];
             depth = region.Element.Depth;
-            var (own, viewport) = InScrollSpace(regions, i, rect, toScreen);
+            var (own, viewport) = InScrollSpace(regions, i, region.Bounds, rect, toScreen);
             var horizontal = region.Axis == ScrollAxis.Horizontal;
             var current = Math.Clamp(ScrollOffsetOf(region.Element), 0, region.MaxOffset);
             var since = region.Drawn - current;
@@ -1050,8 +1018,8 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// <paramref name="rect"/> and the viewport of the <paramref name="index"/>th scroll region, both
-    /// in the space the region was laid out in. <paramref name="toScreen"/> takes
+    /// <paramref name="rect"/> and the viewport of the <paramref name="index"/>th region of what scrolls, a view's or a
+    /// table's, on screen at <paramref name="bounds"/>, both in the space the region was laid out in. <paramref name="toScreen"/> takes
     /// <paramref name="rect"/> to the screen when a transform drew what it measures, and null says it
     /// is on screen already. A scroll offset is a distance in the scroll view's own space: measured on
     /// screen, a scroll view drawn twice as large scrolled a focused control or a caret twice as far as
@@ -1059,14 +1027,14 @@ public sealed partial class PhotonHost
     /// under a turn, that box taken back through the inverse grew a control at the foot of the view
     /// into one reaching above its top, and the view scrolled the wrong way.
     /// </summary>
-    private (Rect Rect, Rect Viewport) InScrollSpace(IReadOnlyList<ScrollRegion> regions, int index, Rect rect,
+    private (Rect Rect, Rect Viewport) InScrollSpace(object regions, int index, Rect bounds, Rect rect,
         Matrix2D? toScreen)
     {
         var view = TransformedAt(regions, index);
-        if (view is null && toScreen is null) return (rect, regions[index].Bounds);
+        if (view is null && toScreen is null) return (rect, bounds);
         var carry = toScreen ?? Matrix2D.Identity;
         if (view is { } turned) carry *= turned.Inverse;
-        return (carry.TransformBounds(rect), view?.Local ?? regions[index].Bounds);
+        return (carry.TransformBounds(rect), view?.Local ?? bounds);
     }
 
     /// <summary>A focus stop's box as it was laid out, and what takes it to the screen when a
@@ -1172,12 +1140,27 @@ public sealed partial class PhotonHost
         set
         {
             _caret = value;
+            _caretUpstream = false;
+            _caretMoved = true;
+            _caretAcross = null;
             _caretPhaseMs = _lastTimeMs;
             // A caret the host moved (a key, a press, an edit the keyboard did not make) has left the
             // word a phone keyboard was composing; the keyboard's own edit sets it again after this.
             _composing = null;
         }
     }
+
+    /// <summary>Whether the caret stands at the end of a wrapped line of a field of several: the start of the next is the
+    /// same index, and where it stands unless End or a press past the line's end took it there.</summary>
+    private bool _caretUpstream;
+
+    /// <summary>Whether the caret, or the composition it stands after, moved since the last frame drawn, which a field of
+    /// several lines scrolls to.</summary>
+    private bool _caretMoved;
+
+    /// <summary>How far across the arrows that walk a field's lines aim, kept while they walk: a short line in between does
+    /// not move the column. Null once the caret moved any other way.</summary>
+    private float? _caretAcross;
 
     /// <summary>When the current blink cycle started — the last time the caret moved.</summary>
     private double _caretPhaseMs;
@@ -1188,9 +1171,6 @@ public sealed partial class PhotonHost
     /// on itself without the range flipping inside out.
     /// </summary>
     private int? _anchor;
-
-    /// <summary>A press that began inside a field: the pointer is drawing a selection until it lifts.</summary>
-    private bool _dragSelecting;
 
     /// <summary>The selected range, low end first. Empty when nothing is selected.</summary>
     public (int Start, int End) Selection
@@ -1208,40 +1188,24 @@ public sealed partial class PhotonHost
     public bool HasSelection => Selection.Start != Selection.End;
 
     /// <summary>
-    /// The caret position a click at <paramref name="localX"/> dp into the field lands on — the
-    /// character boundary NEAREST the point, so clicking the right half of a letter puts the caret
-    /// after it, which is what every text field does and what makes clicking feel aimed rather
-    /// than approximate.
+    /// The place in the text a press at <paramref name="at"/>, from the field's own corner, lands on: the character
+    /// boundary NEAREST the point, on the line under it in a field of several, and whether it belongs to the end of that
+    /// line where a wrap ends it.
     /// </summary>
-    private int IndexAt(TextRegion field, float localX)
+    private (int Index, bool Upstream) IndexAt(TextRegion field, Point at)
     {
         var entry = field.Entry;
         var value = TextOf(field);
-        if (value.Length == 0 || localX <= 0) return 0;
+        if (FieldLines.Takes(entry) && FieldLines.Drawn(field.Element, value) is { } lines)
+            return lines.IndexAt(lines.LineUnder(at.Y + ScrollOffsetOf(field.Element)), at.X);
+
         var measurer = _measurer ?? ApproximateTextMeasurer.Instance;
         // In the faces the field was measured and painted in, its nearest Theme's (#2300).
-        var style = entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme).AtWindow(this.Width, _settings.TypeScale);
-
-        float Width(int count) => count <= 0 ? 0
-            : measurer.Measure(Shown(entry, value[..count]), style, _settings.TypeScale, float.PositiveInfinity, 1)
-                .Lines is { Count: > 0 } lines ? lines[0].Width : 0;
-
-        if (localX >= Width(value.Length)) return value.Length;
-
-        // Binary search over prefix widths: proportional glyphs make "iii" and "WWW" different
-        // widths at equal length, so a ratio of the total would land in the wrong place.
-        var low = 0;
-        var high = value.Length;
-        while (low < high)
-        {
-            var mid = (low + high) / 2;
-            if (Width(mid + 1) <= localX) low = mid + 1;
-            else high = mid;
-        }
-        // Nearest boundary rather than the one before: half a glyph either way.
-        var before = Width(low);
-        var after = Width(Math.Min(low + 1, value.Length));
-        return localX - before > after - localX && low < value.Length ? low + 1 : low;
+        var style = entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme, field.Around)
+            .AtWindow(this.Width, _settings.TypeScale);
+        return (FieldLines.Nearest(Shown(entry, value), at.X,
+            text => measurer.Measure(text, style, _settings.TypeScale, float.PositiveInfinity, 1)
+                .Lines is { Count: > 0 } measured ? measured[0].Width : 0), false);
     }
 
     /// <summary>Selects the word the caret is in — both edges found by the same rule, so a click
@@ -1315,16 +1279,9 @@ public sealed partial class PhotonHost
         }
     }
 
-    /// <summary>A press that began in a code surface is drawing a selection until it lifts.</summary>
-    private bool _codeDragging;
-
     /// <summary>The code surface the pointer is passing over with nothing pressed, which hears that it
     /// left when the pointer moves off it (<see cref="HoverCode"/>).</summary>
     private Element? _hoveredCode;
-
-    /// <summary>A press is held, wherever it began: the pointer moving then is dragging, and rests over
-    /// no code (the web twin reads the same from a move's <c>buttons</c>).</summary>
-    private bool _held;
 
     /// <summary>The modifiers the pointer last moved with, or the shell last said changed (#1084).</summary>
     private KeyModifiers _pointerModifiers;
@@ -1368,11 +1325,6 @@ public sealed partial class PhotonHost
 
     private readonly LayoutNodePool _nodePool = new();
 
-    /// <summary>A press that began in a sheet belongs to it until it lifts: its moves and its release
-    /// go to that sheet's model, which knows whether the press is growing the selection or dragging
-    /// a fill, as a code surface's does.</summary>
-    private bool _sheetPressed;
-
     /// <summary>Gives a code surface the keyboard, by whatever door it came: a press, a request, an activation or what was
     /// typed as Tab reached it. Its model hears it by the node it holds (#1900), which is what lets the name box take what
     /// is typed.</summary>
@@ -1398,6 +1350,7 @@ public sealed partial class PhotonHost
     /// around both hears nothing.</summary>
     private void LeaveTextFor(Element element)
     {
+        TakeCaret();
         if (!ReferenceEquals(_textAt, element)) LeaveText();
         _textAt = element;
         _focused = null;
@@ -1440,14 +1393,23 @@ public sealed partial class PhotonHost
     /// </para>
     /// <para>None is drawn while another window has the keyboard (<see cref="HasKeyboard"/>): nothing is typed here.</para>
     /// </summary>
-    public bool CaretVisible => _hasKeyboard && (_textAt is null || _dragSelecting || _codeDragging
+    public bool CaretVisible => _hasKeyboard && (_textAt is null || Selecting
         || (int)((_lastTimeMs - _caretPhaseMs) / CaretBlinkMs) % 2 == 0);
 
     /// <summary>The normative phase — shared with the web mirror (CSS animates twice this).</summary>
     private const float CaretBlinkMs = CodeSurface.CaretBlinkMs;
 
-    private void BeginEditing(TextRegion field, float? localX = null) =>
-        BeginEditing(field.Entry, field.Element, localX is { } x ? IndexAt(field, x) : null);
+    /// <summary>Gives <paramref name="field"/> the keyboard by a press at <paramref name="at"/>, from the field's own
+    /// corner. The platform counts the clicks (its double-click interval is a system setting, not ours to guess): two take
+    /// the word under the point, and three everything.</summary>
+    private void BeginEditing(TextRegion field, Point at, int clickCount)
+    {
+        var (caret, upstream) = IndexAt(field, at);
+        BeginEditing(field.Entry, field.Element, caret);
+        if (clickCount >= 3) { _anchor = 0; Caret = TextOf(field).Length; }
+        else if (clickCount == 2) SelectWordAt(field);
+        else _caretUpstream = upstream;
+    }
 
     private void BeginEditing(TextEntry entry, Element at, int? caret = null)
     {
@@ -1591,6 +1553,8 @@ public sealed partial class PhotonHost
             _marked = text;
             return EnterTyped(reached);
         }
+        // A read-only field takes no composition, as the web's readonly input opens none (#3010).
+        if (TextTarget is { ReadOnly: true } && text.Length > 0) return false;
         // A code surface composes IN its document: the model shows the marked text where it will
         // land, underlined, and a cancellation takes it back out. The host still tracks it, because
         // the platform's input client asks the host whether anything is marked.
@@ -1617,6 +1581,7 @@ public sealed partial class PhotonHost
         }
         if (_marked == text) return true;
         _marked = text;
+        _caretMoved = true;
         RestartBlink();
         NeedsRender = true;
         return true;
@@ -1629,6 +1594,7 @@ public sealed partial class PhotonHost
         if (_marked.Length > 0)
         {
             _marked = "";
+            _caretMoved = true;
             NeedsRender = true;
         }
         return TextInput(text);
@@ -1666,20 +1632,29 @@ public sealed partial class PhotonHost
     /// The keyboard's edit, as the field's whole new state (Flutter's
     /// <c>TextInputClient.updateEditingValue</c>). A new text reaches the app through
     /// <see cref="TextEntry.OnChanged"/>, once, as typing does; the selection and the composition are
-    /// the host's to keep. A single-line field flattens a line break, as a paste does. Answers false
+    /// the host's to keep. A line break is written as a paste writes it: a space in a single line, a line feed in several. Answers false
     /// when no field holds the caret, or the one that does is disabled.
     /// </summary>
     public bool UpdateEditingValue(TextEditingValue value)
     {
         if (TextTarget is not { } entry || entry.Disabled) return false;
         value = value with { Text = value.Text ?? "" };
-        if (entry.Lines <= 1 && value.Text.AsSpan().IndexOfAny('\r', '\n') >= 0) value = Flattened(value);
+        // A phone pastes into its own text, so a break arrives here as the clipboard had it (PasteFromAsync).
+        if (entry.Lines <= 1 && value.Text.AsSpan().IndexOfAny('\r', '\n') >= 0) value = WithBreaks(value, " ");
+        else if (value.Text.Contains('\r')) value = WithBreaks(value, "\n");
+        // A read-only field's selection moves and its text does not (#3010).
+        if (entry.ReadOnly && value.Text != FieldText.Of(_textAt, entry)) return false;
         var text = value.Text;
         var extent = Math.Clamp(value.SelectionExtent, 0, text.Length);
         var anchor = Math.Clamp(value.SelectionBase, 0, text.Length);
 
+        // A keyboard repeats the state it was told, as Gboard does to end its composition once a finger lifts. The caret
+        // did not move by it, so it stays at the end of the line it was sent to, and a field scrolled away from it stays.
+        var stands = text == FieldText.Of(_textAt, entry) && extent == CaretIndex && anchor == (_anchor ?? CaretIndex);
+        var (upstream, moved, across) = (_caretUpstream, _caretMoved, _caretAcross);
         if (text != FieldText.Of(_textAt, entry)) Commit(entry, text, extent);
         Caret = extent;
+        if (stands) (_caretUpstream, _caretMoved, _caretAcross) = (upstream, moved, across);
         _anchor = anchor == extent ? null : anchor;
         // After the caret, whose every move drops it: this is the one move that keeps it.
         _composing = value.HasComposing ? (value.ComposingStart, value.ComposingEnd, text) : null;
@@ -1689,10 +1664,11 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// A keyboard's state for a single line: each line break a space, as a paste makes it. A CRLF
-    /// is two characters that become one, so an offset past one moves back with the text it is in.
+    /// A keyboard's state with each line break written as <paramref name="written"/>, as a paste makes it: a space in a
+    /// single line, and a line feed in several. A CRLF is two characters that become one, so an offset past one moves back
+    /// with the text it is in.
     /// </summary>
-    private static TextEditingValue Flattened(TextEditingValue value)
+    private static TextEditingValue WithBreaks(TextEditingValue value, string written)
     {
         var text = value.Text;
         int At(int offset)
@@ -1704,7 +1680,7 @@ public sealed partial class PhotonHost
                 shift++;
             return offset - shift;
         }
-        return new TextEditingValue(text.ReplaceLineEndings(" "), At(value.SelectionBase),
+        return new TextEditingValue(text.ReplaceLineEndings(written), At(value.SelectionBase),
             At(value.SelectionExtent), At(value.ComposingStart), At(value.ComposingEnd));
     }
 
@@ -1741,11 +1717,24 @@ public sealed partial class PhotonHost
             if (!ReferenceEquals(fields[i].Element, _textAt)) continue;
             var bounds = fields[i].Bounds;
             var entry = fields[i].Entry;
-            var style = entry.Resolve(_theme, fields[i].Element.ThemeAbove() ?? _theme).AtWindow(this.Width, _settings.TypeScale);
+            var style = entry.Resolve(_theme, fields[i].Element.ThemeAbove() ?? _theme, fields[i].Around)
+                .AtWindow(this.Width, _settings.TypeScale);
             var text = TextOf(fields[i]);
             var caretInValue = Math.Min(CaretIndex, text.Length);
             var composed = _marked.Length > 0 ? text.Insert(caretInValue, _marked) : text;
             var upTo = Math.Min(caretInValue + _marked.Length, composed.Length);
+            // The field's own box: under a transform, the one on screen is another size.
+            var own = TransformedAt(fields, i)?.Local ?? bounds;
+            if (FieldLines.Takes(entry) && FieldLines.Drawn(_textAt, composed) is { } lines)
+            {
+                var line = lines.LineAt(upTo, _caretUpstream);
+                // On the edge it left by, for a caret whose line is scrolled out of the field, until a frame shows it.
+                var top = Math.Clamp(line * lines.LineHeight - ScrollOffsetOf(_textAt), 0,
+                    MathF.Max(0, own.Height - lines.LineHeight));
+                return ToScreen(fields, i, bounds, new Rect(
+                    Math.Clamp(lines.Across(line, upTo), 0, MathF.Max(0, own.Width - EntryPaint.CaretWidth)), top,
+                    EntryPaint.CaretWidth, lines.LineHeight));
+            }
             var advance = 0f;
             if (upTo > 0 && TextRasterizer is { } rasterizer)
             {
@@ -1755,8 +1744,7 @@ public sealed partial class PhotonHost
                 if (raster is not null) advance = raster.TextWidth / RenderScale;
             }
             // The same window-follows-caret clamp the realizer applies while editing.
-            // The field's own width: under a transform, its box on screen is another size.
-            advance = MathF.Min(advance, (TransformedAt(fields, i)?.Local.Width ?? bounds.Width) - 8f);
+            advance = MathF.Min(advance, own.Width - 8f);
             return ToScreen(fields, i, bounds, new Rect(MathF.Max(advance, 0), 0, 2f, style.LineHeight));
         }
 
@@ -1782,13 +1770,13 @@ public sealed partial class PhotonHost
 
     /// <summary>
     /// Types what <paramref name="clipboard"/> holds into the focused field once it hands it over, which Photon's
-    /// shells do at once (#1028). A pasted newline would end the line rather than extend it: this is a
-    /// single-line field, and the paste is flattened to match what it can show.
+    /// shells do at once (#1028). A field of several lines keeps the breaks, each a line feed as Enter writes it and as a
+    /// textarea reads one back, and a field of one shows them as spaces.
     /// </summary>
     private async Task PasteFromAsync(ITextClipboard clipboard)
     {
         if (await clipboard.ReadAsync() is not { Length: > 0 } pasted) return;
-        TextInput(pasted.ReplaceLineEndings(" "));
+        TextInput(pasted.ReplaceLineEndings(TextTarget is { Lines: > 1 } ? "\n" : " "));
     }
 
     /// <summary>The editing keys — what Backspace and the arrows mean inside a field. Returns false
@@ -1864,6 +1852,12 @@ public sealed partial class PhotonHost
                 MoveCaret(selecting ? Math.Min(value.Length, caret + 1) : start != end ? end : Math.Min(value.Length, caret + 1), selecting);
                 return true;
 
+            // In a field of several lines these read its lines, and past the first and the last, as in one of a
+            // single line, they lead to the ends of the text.
+            case "Home" or "End" or "ArrowUp" or "ArrowDown"
+                when !command && FieldLines.Takes(entry) && FieldLines.Drawn(_textAt, value) is { } lines:
+                MoveByLine(lines, key, selecting);
+                return true;
             case "Home" or "ArrowUp":
                 MoveCaret(0, selecting);
                 return true;
@@ -1871,6 +1865,10 @@ public sealed partial class PhotonHost
                 MoveCaret(value.Length, selecting);
                 return true;
 
+            // Several lines take the Enter as a line, and the chord submits: the browser's textarea is told the same, with
+            // a Mac's Control as well as its ⌘.
+            case "Enter" when entry.Lines > 1 && (modifiers & (KeyModifiers.Command | KeyModifiers.Control)) == 0:
+                return TextInput("\n");
             case "Enter":
                 // Submit and STAY, as a browser's field does: a search field walks its results one
                 // Enter at a time (the code editor's find bar is exactly that), and where the app
@@ -1889,6 +1887,34 @@ public sealed partial class PhotonHost
         }
     }
 
+    /// <summary>
+    /// Moves the caret over a field's lines: Home and End to the ends of the line it stands on, and an arrow to the line
+    /// above or below, at the column the walk began in. Up from the first line leads to the start of the text and down from
+    /// the last to its end, as Flutter's field and a Mac's do.
+    /// </summary>
+    private void MoveByLine(FieldLines lines, string key, bool selecting)
+    {
+        var line = lines.LineAt(CaretIndex, _caretUpstream);
+        if (key is "Home" or "End")
+        {
+            MoveCaret(key == "Home" ? lines[line].Start : lines[line].End, selecting);
+            _caretUpstream = key == "End" && lines.Wraps(line);
+            return;
+        }
+
+        // A selection an arrow collapses is left by the end it is walked from, as it is along a line.
+        var from = selecting ? CaretIndex : key == "ArrowUp" ? Selection.Start : Selection.End;
+        if (from != CaretIndex) line = lines.LineAt(from, false);
+        var across = _caretAcross ?? lines.Across(line, from);
+        var to = key == "ArrowUp" ? line - 1 : line + 1;
+        var (index, upstream) = to < 0 ? (0, false)
+            : to >= lines.Count ? (lines.Text.Length, false)
+            : lines.IndexAt(to, across);
+        MoveCaret(index, selecting);
+        _caretUpstream = upstream;
+        _caretAcross = across;
+    }
+
     /// <summary>Moves the caret, keeping the anchor when the movement is EXTENDING a selection and
     /// dropping it when it is not.</summary>
     private void MoveCaret(int to, bool selecting)
@@ -1901,6 +1927,8 @@ public sealed partial class PhotonHost
 
     private void Commit(TextEntry entry, string value, int caret, bool clearAnchor = false)
     {
+        // A read-only field keeps its caret and its selection and refuses every edit (#3010).
+        if (entry.ReadOnly) return;
         Caret = caret;
         if (clearAnchor) _anchor = null;
         NeedsRender = true;
@@ -1912,6 +1940,32 @@ public sealed partial class PhotonHost
         // else: a handler that kept the value without saying so has nothing left to rebuild.
         FieldText.Typed(_textAt, entry, value);
         entry.OnChanged(value);
+    }
+
+    /// <summary>Where the field being edited is, for a keyboard that has more to say to it once the caret left.</summary>
+    internal Element? TextPosition => _textAt;
+
+    /// <summary>
+    /// Hands the field at <paramref name="at"/>, which the caret left, the text that was typed in it before it did: a
+    /// keyboard may still hold letters when another field is pressed. The caret stays where it went. Answers false, and
+    /// changes nothing, when the field is gone, takes no edit, or holds that text already.
+    /// </summary>
+    internal bool FinishEditing(Element at, string text)
+    {
+        TextEntry? entry = null;
+        if (_lastFrame is { } frame)
+        {
+            for (var i = 0; i < frame.TextRegions.Count && entry is null; i++)
+                if (ReferenceEquals(frame.TextRegions[i].Element, at)) entry = frame.TextRegions[i].Entry;
+            entry ??= frame.HolderOf(at.Id)?.Entry;
+        }
+        if (entry is not { Disabled: false, ReadOnly: false, OnChanged: { } changed }) return false;
+        text = text.ReplaceLineEndings(entry.Lines <= 1 ? " " : "\n");
+        if (text == FieldText.Of(at, entry)) return false;
+        FieldText.Typed(at, entry, text);
+        NeedsRender = true;
+        changed(text);
+        return true;
     }
 
     /// <summary>Clears keyboard focus (pointer interaction, escape).</summary>
@@ -2265,9 +2319,6 @@ public sealed partial class PhotonHost
         return false;
     }
 
-    /// <summary>The Pressable currently held down (pressed visuals render while set).</summary>
-    public Pressable? Pressed => _pressed;
-
     /// <summary>Spec S5: the node under the pointer — its Box applies its Hover diff on the next
     /// frame. Set by the platform shell's pointer tracking (the gesture slice owns the wiring).</summary>
     public VisualNode? Hovered => _hovered;
@@ -2288,54 +2339,59 @@ public sealed partial class PhotonHost
     /// it only skips the hover resolution at the tail (spec S5: hover never fires on touch).
     /// <paramref name="timeMs"/> is when the shell saw the move, in milliseconds on its monotonic clock (#1563);
     /// without it, the host's own clock.
+    /// <paramref name="stylus"/> is what the pen reads there (#1669), of a <see cref="PointerKind.Stylus"/> alone.
     /// </summary>
     public void PointerMove(float x, float y, PointerKind kind = PointerKind.Mouse, KeyModifiers modifiers = KeyModifiers.None,
-        double? timeMs = null)
+        double? timeMs = null, StylusReading stylus = default, int pointer = TheMouse)
     {
+        using var turn = Follow(pointer);
         y += _lift;
         var time = PointerTime(timeMs);
+        stylus = ReadingOf(stylus, kind, touches: _press.Held);
         // How far it went is read once, for the listeners and the recognizers alike (#1664).
         var delta = Travel(new Point(x, y), kind);
         // The listeners hear it beside everything below, which they change nothing of (#1562).
-        HearMove(new Point(x, y), delta, kind, modifiers, time);
+        HearMove(new Point(x, y), delta, kind, modifiers, time, stylus);
         // The recognizers tracking a pressed pointer hear it before the host's own gestures (#1563): one that takes
         // the pointer here has already dropped what those armed.
-        if (_held) Route(PointerPhase.Move, new Point(x, y), delta, kind, PointerButtons.Primary, modifiers, time);
+        if (_press.Held) Route(PointerPhase.Move, new Point(x, y), delta, kind, PointerButtons.Primary, modifiers, time, stylus);
         MoveContext(new Point(x, y));
+        // A finger that slid over a field's lines taps nothing there, whether anything scrolled under it or not.
+        if (_press.Taps is { } tap && PastSlop(tap.At, new Point(x, y))) _press.Taps = null;
         // What the pointer holds is what a code surface hears with its hover (#1084): ⌘ over a name links it. Where it
         // is is kept through a drag, which hovers nothing, so a modifier changed after the release is heard there.
         _pointerModifiers = modifiers;
         if (kind == PointerKind.Mouse) _pointerAt = new Point(x, y);
         // A canvas being dragged keeps the pointer even when it leaves the box; otherwise the
         // topmost canvas under the point gets the move, and the one being left gets its leave.
-        var overCanvas = _pressedCanvas ?? CanvasUnder(new Point(x, y));
-        if (!Equals(overCanvas, _hoveredCanvas))
+        var overCanvas = _press.Canvas ?? CanvasUnder(new Point(x, y));
+        if (!Equals(overCanvas, _press.OverCanvas))
         {
             // The frame is owed HERE, not only below: leaving a canvas for empty space announces
             // the leave and then falls past the `overCanvas is { }` branch, so a canvas that clears
             // a hover highlight in OnPointerLeave would have kept it on screen until something else
             // happened to need a frame. Every other pointer path here asks for one explicitly.
-            if (_hoveredCanvas is not null) NeedsRender = true;
-            _hoveredCanvas?.Node.OnPointerLeave?.Invoke();
-            _hoveredCanvas = overCanvas;
+            if (_press.OverCanvas is not null) NeedsRender = true;
+            _press.OverCanvas?.Node.OnPointerLeave?.Invoke();
+            _press.OverCanvas = overCanvas;
         }
         if (overCanvas is { } active)
         {
             active.Node.OnPointerMove?.Invoke(
-                Local(active, new Point(x, y), _pressedCanvas is not null, KeyModifiers.None));
+                Local(active, new Point(x, y), _press.Canvas is not null, KeyModifiers.None));
             NeedsRender = true;
-            if (_pressedCanvas is not null) return;   // a drag belongs to the canvas alone
+            if (_press.Canvas is not null) return;   // a drag belongs to the canvas alone
         }
 
         // A press a table's scroll took, or a finger's candidate pan of a table: past the slop the table
         // takes it and the press under it is cancelled, as a scroll view's pan does.
-        if (_tablePress is { } table)
+        if (_press.Table is { } table)
         {
             if (!table.Active
                 && MathF.Max(MathF.Abs(x - table.StartX), MathF.Abs(y - table.StartY)) > Touch.PressCancelSlop)
             {
                 table.Active = true;
-                _tablePress = table;
+                _press.Table = table;
                 // A sheet's press under the pan is told it was taken away: a finger's tap selects nothing once the
                 // grid moved under it.
                 TakePress(BuiltInGestureKind.TablePan, kind);
@@ -2351,7 +2407,7 @@ public sealed partial class PhotonHost
 
         // A press that began in a sheet: told to its model, which knows whether the press is growing
         // the selection or dragging a fill, and follows the pointer if it is.
-        if (_sheetPressed && _lastFrame is not null)
+        if (_press.InSheet && _lastFrame is not null)
         {
             var sheetRegions = _lastFrame.SheetRegions;
             for (var i = 0; i < sheetRegions.Count; i++)
@@ -2367,7 +2423,7 @@ public sealed partial class PhotonHost
 
         // The same, over a code surface — told to the model, which knows whether the press it saw
         // is drawing a selection and moves the focus with the pointer if it is.
-        if (_codeDragging && _lastFrame is not null)
+        if (_press.SelectsCode && _lastFrame is not null)
         {
             var surfaces = _lastFrame.CodeRegions;
             for (var i = 0; i < surfaces.Count; i++)
@@ -2384,15 +2440,16 @@ public sealed partial class PhotonHost
         // A press that began in a field is DRAWING a selection: the anchor stays where the press
         // landed and the caret follows the pointer, so dragging back past the start reverses the
         // range instead of collapsing it.
-        if (_dragSelecting && TextTarget is not null && _lastFrame is not null)
+        if (_press.SelectsText && TextTarget is not null && _lastFrame is not null)
         {
             var fields = _lastFrame.TextRegions;
             for (var i = 0; i < fields.Count; i++)
             {
                 if (!ReferenceEquals(fields[i].Element, _textAt)) continue;
-                var index = IndexAt(fields[i], ToLocal(fields, i, fields[i].Bounds, new Point(x, y)).X);
-                if (index == Caret) break;
+                var (index, upstream) = IndexAt(fields[i], ToLocal(fields, i, fields[i].Bounds, new Point(x, y)));
+                if (index == Caret && upstream == _caretUpstream) break;
                 Caret = index;
+                _caretUpstream = upstream;
                 NeedsRender = true;
                 break;
             }
@@ -2407,7 +2464,7 @@ public sealed partial class PhotonHost
         // Gestures v2: a pressed pointer travelling inside a drag surface becomes a DRAG once it
         // passes the slop — the pressable press cancels (spec §08's cancel rule) and the subtree
         // follows the pointer (downward only) until release.
-        if (_drag is { } drag)
+        if (_press.Drag is { } drag)
         {
             // The travel that COUNTS is the one along the gesture's own axis: a sideways swipe must
             // not arm on a vertical scroll, and a sheet must not arm on a sideways one.
@@ -2419,8 +2476,8 @@ public sealed partial class PhotonHost
 
             if (!drag.Active && armed)
             {
-                _drag = drag with { Active = true };
-                drag = _drag.Value;
+                _press.Drag = drag with { Active = true };
+                drag = _press.Drag.Value;
                 TakePress(BuiltInGestureKind.Drag, kind);
             }
             if (drag.Active)
@@ -2452,31 +2509,18 @@ public sealed partial class PhotonHost
         // is what makes a surface feel attached to the hand rather than chased by it.
         // A pan armed under a finger's candidate pan of a table is the scroller around it, which moves only
         // by what the table passes on (PassOn).
-        if (_tablePress is null && ChoosePan(x, y) is { } pan)
+        if (_press.Table is null && ChoosePan(x, y) is { } pan)
         {
             if (!pan.Active && SlopsAlong(pan, x, y) > 1)
             {
-                pan.Active = true;
-                _pan = pan;
-                _panBeside = null;
+                _press.Pan = pan = BeginPan(pan);
+                _press.PanBeside = null;
                 TakePress(BuiltInGestureKind.Pan, kind);
             }
 
             if (pan.Active)
             {
-                var along = AlongPan(pan, x, y);
-                var travelled = along - pan.Start;
-                // Velocity from the LAST step only: a flick is what the hand was doing when it let
-                // go, not the average of a long, wandering drag.
-                var elapsed = (float)(_lastTimeMs - pan.LastTimeMs);
-                if (elapsed > 0) pan.Velocity = (along - pan.LastAt) / elapsed;
-                pan.LastAt = along;
-                pan.LastTimeMs = _lastTimeMs;
-
-                // The content moves OPPOSITE the finger: dragging up reveals what is below.
-                if (_scrolls.ScrollTo(pan.Element, pan.FromOffset - travelled, pan.MaxOffset))
-                    NeedsRender = true;
-                _pan = pan;
+                _press.Pan = PanBy(pan, AlongPan(pan, x, y) - pan.Start);
                 return;
             }
         }
@@ -2485,7 +2529,7 @@ public sealed partial class PhotonHost
         // pressing or it is gone — and a pen the shells report only while it touches cannot either,
         // so their moves end HERE instead of latching whatever box they happened to cross last.
         if (kind != PointerKind.Mouse) return;
-        if (!_held) HoverCode(new Point(x, y));
+        if (!_press.Held) HoverCode(new Point(x, y));
         HoverShape(new Point(x, y));
 
         // The CHAIN of regions under the pointer, topmost first — CSS :hover matches every
@@ -2504,6 +2548,14 @@ public sealed partial class PhotonHost
                 chainAt.Add(regions[i].Element);
                 chainNodes.Add(regions[i].Node);
             }
+        }
+        // Every control of several nodes around what the pointer lands on (#2602), as :hover matches each ancestor of
+        // the frontmost element: over a gap between its parts, or over what is in front of it, a control is not hovered.
+        for (var at = LandsOn(new Point(x, y)); at is not null; at = at.Parent)
+        {
+            if (at.Configuration is not Control control) continue;
+            chainAt.Add(at);
+            chainNodes.Add(control);
         }
 
         var sameChain = chainAt.Count == _hoverAt.Count;
@@ -2551,16 +2603,20 @@ public sealed partial class PhotonHost
     /// vertical, as a mouse with one wheel expects, where <see cref="AlsoGoesDown"/> does not answer for it.
     /// Returns true (and marks the frame dirty) when something moved or began to glide.
     /// <paramref name="timeMs"/> is when the shell saw the scroll, in milliseconds on its monotonic clock (#1563);
-    /// without it, the host's own clock.
+    /// without it, the host's own clock. <paramref name="kind"/> is a mouse for a wheel, and a trackpad for two fingers:
+    /// between <see cref="PanZoomStart"/> and <see cref="PanZoomEnd"/> it is how far their gesture carried the content, and
+    /// after it what a flick left (#1662).
     /// </summary>
     public bool ScrollBy(float x, float y, float across, float down, bool stepped = true,
-        KeyModifiers modifiers = KeyModifiers.None, double? timeMs = null)
+        KeyModifiers modifiers = KeyModifiers.None, double? timeMs = null, PointerKind kind = PointerKind.Mouse)
     {
         y += _lift;
         if (_lastFrame is null) return false;
         var point = new Point(x, y);
         // The listeners under it hear the scroll, and the scroll views still take it (#1562).
-        HearScroll(point, across, down, modifiers, PointerTime(timeMs));
+        var at = PointerTime(timeMs);
+        HearScroll(point, across, down, modifiers, at, kind);
+        if (kind == PointerKind.Trackpad) Carry(point, across, down, modifiers, at);
         var leftAcross = across;
         var leftDown = down;
         var moved = false;
@@ -2588,7 +2644,9 @@ public sealed partial class PhotonHost
             var delta = takesAcross ? leftAcross : leftDown;
             if (delta == 0) continue;
             // A view that cannot move passes the movement on to the one around it.
-            if (!_scrolls.ScrollBy(region.Element, delta, region.MaxOffset)) continue;
+            // What comes in points follows the fingers, as a finger on the content does, and a notch glides.
+            if (stepped ? !_scrolls.ScrollBy(region.Element, delta, region.MaxOffset)
+                : !_scrolls.ScrollTo(region.Element, ScrollOffsetOf(region.Element) + delta, region.MaxOffset)) continue;
             moved = true;
             if (takesAcross) leftAcross = 0;
             else leftDown = 0;
@@ -2684,8 +2742,8 @@ public sealed partial class PhotonHost
         (TableViewport Viewport, Rect Bounds, Element Element, float StartX, float StartY, Point Local,
             Point PerX, Point PerY, TableOffset From, bool Active) table, float x, float y)
     {
-        PassAlong(ref _pan, table, x, y);
-        PassAlong(ref _panBeside, table, x, y);
+        _press.Pan = PassAlong(_press.Pan, table, x, y);
+        _press.PanBeside = PassAlong(_press.PanBeside, table, x, y);
     }
 
     /// <summary>Where a finger is along a pan's axis, in the space its view was laid out in.</summary>
@@ -2702,26 +2760,26 @@ public sealed partial class PhotonHost
     /// <summary>The pan a finger at a point is making: of the two candidates the one it has travelled further along, the
     /// inner one where it has gone as far along both, and once one has begun, which lets the other go, that one.</summary>
     private ScrollPan? ChoosePan(float x, float y) =>
-        _pan is { } inner && _panBeside is { } around && SlopsAlong(around, x, y) > SlopsAlong(inner, x, y)
+        _press.Pan is { } inner && _press.PanBeside is { } around && SlopsAlong(around, x, y) > SlopsAlong(inner, x, y)
             ? around
-            : _pan;
+            : _press.Pan;
 
     /// <summary>Whether a finger that has gone <paramref name="slops"/> along a drag surface's axis has gone further along
     /// the other one, which a scroll view it may pan moves along.</summary>
     private bool PansFurther(float slops, float x, float y) =>
-        _tablePress is null && ChoosePan(x, y) is { } pan && SlopsAlong(pan, x, y) > slops;
+        _press.Table is null && ChoosePan(x, y) is { } pan && SlopsAlong(pan, x, y) > slops;
 
     /// <summary>The axis a drag surface moves along: a <see cref="DragDismiss"/> goes down.</summary>
     private static ScrollAxis AxisOf(VisualNode surface) =>
         surface is Draggable { Axis: DragAxis.Horizontal } ? ScrollAxis.Horizontal : ScrollAxis.Vertical;
 
     /// <summary>What the table did not follow on one scroller's axis, given to that scroller.</summary>
-    private void PassAlong(
-        ref ScrollPan? pan,
+    private ScrollPan? PassAlong(
+        ScrollPan? pan,
         (TableViewport Viewport, Rect Bounds, Element Element, float StartX, float StartY, Point Local,
             Point PerX, Point PerY, TableOffset From, bool Active) table, float x, float y)
     {
-        if (pan is not { } around) return;
+        if (pan is not { } around) return null;
         var horizontal = around.Axis == ScrollAxis.Horizontal;
         var travelled = AlongPan(around, x, y) - around.Start;
         var now = table.Viewport.Scroll.Offset;
@@ -2730,18 +2788,10 @@ public sealed partial class PhotonHost
         if (!around.Active)
         {
             // Under half a point is the rounding of the frame's mapping, not travel the table left.
-            if (MathF.Abs(left) < 0.5f) return;
-            around.Active = true;
-            around.LastAt = 0;
-            around.LastTimeMs = _lastTimeMs;
+            if (MathF.Abs(left) < 0.5f) return pan;
+            around = BeginPan(around) with { LastTimeMs = _lastTimeMs };
         }
-        // Velocity from the last step, as a pan's: a flick of what passed on is what the hand was doing.
-        var elapsed = (float)(_lastTimeMs - around.LastTimeMs);
-        if (elapsed > 0) around.Velocity = (left - around.LastAt) / elapsed;
-        around.LastAt = left;
-        around.LastTimeMs = _lastTimeMs;
-        if (_scrolls.ScrollTo(around.Element, around.FromOffset - left, around.MaxOffset)) NeedsRender = true;
-        pan = around;
+        return PanBy(around, left);
     }
 
     /// <summary>Whether <paramref name="element"/> is <paramref name="root"/> or is built under it.</summary>
@@ -2792,23 +2842,16 @@ public sealed partial class PhotonHost
         // A disabled control says so: the pointer is the only warning before the click that does
         // nothing.
         var hit = HitAt(hits, point);
-        // What an anchored panel shows is what the pointer is over, where no control of it is, and what is in the panel
-        // takes it: the page's regions under the panel are not asked, and its own are (#989).
+        // What a panel shows, an anchored node's or a surface's list and notes, is what the pointer is over where no
+        // control of it is, and what is in the panel takes it: the page's regions under the panel are not asked, and its
+        // own are (#989).
         var covered = CoveredByPanel(hit, point, out var above);
-        if (!covered && hit >= 0)
-        {
-            // A note painted over the control is what the pointer is over.
-            if (CoveredByNote(hit, point, out _)) return CursorShape.Default;
-            return hits[hit].Node.Disabled ? CursorShape.NotAllowed : CursorShape.Pointer;
-        }
+        if (!covered && hit >= 0) return hits[hit].Node.Disabled ? CursorShape.NotAllowed : CursorShape.Pointer;
         // Over a sheet the sheet answers, as it answers a press there: a crosshair where a press would
-        // grab the fill handle. Over what it offers or explains over its grid, where no row is, the pointer is the
-        // list's and the note's, as a press there is (#989).
+        // grab the fill handle.
         var sheets = _lastFrame.SheetRegions;
         for (var i = sheets.Count - 1; i >= above.Sheets; i--)
         {
-            if (OnOffered(sheets, i, sheets[i].Offered, point) || OnNote(sheets, i, sheets[i].Notes, point))
-                return CursorShape.Default;
             if (Covers(sheets, i, sheets[i].Visible ?? sheets[i].Bounds, point))
                 return ShapeOf(sheets[i].Surface.Model.CursorAt(ToLocal(sheets, i, sheets[i].Bounds, point)));
         }
@@ -2821,9 +2864,6 @@ public sealed partial class PhotonHost
         var code = _lastFrame.CodeRegions;
         for (var i = code.Count - 1; i >= above.Codes; i--)
         {
-            // Over what a surface offers, where no row is, the pointer is the list's and not the code's,
-            // and over a note it is the note's.
-            if (OnOffered(code, i, point) || OnNote(code, i, point)) return CursorShape.Default;
             // The engine answers, as a sheet's does: the beam over the code, and the hand over the word ⌘ links
             // to its definition (#1084).
             if (Covers(code, i, code[i].Visible ?? code[i].Bounds, point))
@@ -2861,13 +2901,20 @@ public sealed partial class PhotonHost
     {
         if (modifiers == _pointerModifiers) return;
         _pointerModifiers = modifiers;
-        if (_held || _pointerAt is not { } point) return;
+        if (AnyHeld || _pointerAt is not { } point) return;
         HoverCode(point);
     }
 
-    /// <summary>The pointer left the window (or the input is touch) — hover clears.</summary>
-    public void PointerLeave()
+    /// <summary>
+    /// The pointer left the window, or is gone with its touch: the canvas it was over hears so, and hover clears. The
+    /// hover is the mouse's, so another <paramref name="pointer"/> that leaves while the mouse's button is held, a pen out
+    /// of the tablet's range or a finger that lifted, leaves it as it is.
+    /// </summary>
+    public void PointerLeave(int pointer = TheMouse)
     {
+        using var turn = Follow(pointer);
+        LeaveCanvas(_press);
+        if (_mouse.Held && !ReferenceEquals(_press, _mouse)) return;
         _pointerAt = null;
         LeaveCode(except: null);
         if (_hoveredPart != 0)
@@ -2875,12 +2922,9 @@ public sealed partial class PhotonHost
             _hoveredPart = 0;
             NeedsRender = true;
         }
-        if (_hoveredCanvas is { } leaving)
-        {
-            _hoveredCanvas = null;
-            leaving.Node.OnPointerLeave?.Invoke();
-            NeedsRender = true;
-        }
+        // A canvas under a finger that is still down keeps it.
+        for (var i = _presses.Count - 1; i >= 0; i--)
+            if (!_presses[i].Held) LeaveCanvas(_presses[i]);
 
         if (_hovered is null && _hoverNodes.Count == 0) return;
         foreach (var node in _hoverNodes)
@@ -2919,29 +2963,35 @@ public sealed partial class PhotonHost
     /// Whatever the press armed then enters the pointer's arena beside the recognizers of the detectors under it
     /// (#1563), whichever branch armed it: the gestures keep their arming, and the arena says who takes the pointer.
     /// </para>
+    /// <paramref name="stylus"/> is what the pen reads there (#1669), of a <see cref="PointerKind.Stylus"/> alone.
     /// </summary>
     public bool PressDown(float x, float y, int clickCount = 1, KeyModifiers modifiers = KeyModifiers.None,
-        PointerKind kind = PointerKind.Mouse, double? timeMs = null)
+        PointerKind kind = PointerKind.Mouse, double? timeMs = null, StylusReading stylus = default, int pointer = TheMouse)
     {
+        using var turn = Follow(pointer);
         y += _lift;
-        _held = true;
+        _press.Held = true;
+        _press.Kind = kind;
         if (_lastFrame is null) return false;
         var point = new Point(x, y);
         var time = PointerTime(timeMs);
+        stylus = ReadingOf(stylus, kind, touches: true);
         // The listeners under the press hear it and follow it, beside the press itself (#1562).
-        HearDown(point, kind, PointerButtons.Primary, modifiers, time);
+        HearDown(point, kind, PointerButtons.Primary, modifiers, time, stylus);
         // A press puts back an item the keyboard carries, wherever it lands (#1537).
         if (_sort is { ByKeyboard: true } carried) CancelSort(carried);
         if (_zone is { ByKeyboard: true } zoned) CancelZone(zoned);
         // A press still followed ends here, its up never having arrived, as its listeners' does (#2447, #2427).
         EndArmedPress(kind);
+        // A control of several nodes is pressed while the pointer is held on any part of it (#2602).
+        HoldControl(ControlPressedAt(point));
         // A canvas under the press takes it alone, before any gesture of the host's is armed (Arm).
         var canvas = CanvasUnder(point) is not null;
         var armed = Arm(x, y, clickCount, modifiers, kind);
         // No control inside the link took the press, so it is the link's. A field inside one takes the caret, and the link is
         // followed all the same, as a browser does.
-        if (_pressed is null && !_pressSwallowed && LinkUnder(point) is { } link) _pressedLink = (link.Element, link.Id);
-        var joined = OpenArena(point, kind, PointerButtons.Primary, modifiers, time, recognizersOnly: canvas);
+        if (_press.Control is null && !_press.Swallowed && LinkUnder(point) is { } link) _press.Link = (link.Element, link.Id);
+        var joined = OpenArena(point, kind, PointerButtons.Primary, modifiers, time, stylus, recognizersOnly: canvas);
         return armed || joined;
     }
 
@@ -2958,14 +3008,15 @@ public sealed partial class PhotonHost
         // the point there, and a rectangle-shaped guess would be worse than asking.
         if (CanvasUnder(point) is { } pressed)
         {
-            _pressedCanvas = pressed;
+            _press.Canvas = pressed;
             pressed.Node.OnPointerDown?.Invoke(Local(pressed, point, pressedNow: true, modifiers));
             NeedsRender = true;
             return true;
         }
 
         // A table viewport's scroll: a press on its scrollbar is the scroll's from the start; a finger
-        // on its cells is a candidate pan, and the press goes on to the cell (see _tablePress).
+        // on its cells is a candidate pan, and the press goes on to the cell (see _press.Table).
+        Element? anothersTable = null;
         var tables = _lastFrame.TableRegions;
         for (var i = tables.Count - 1; i >= 0; i--)
         {
@@ -2974,10 +3025,16 @@ public sealed partial class PhotonHost
             var local = ToLocal(tables, i, tables[i].Bounds, point);
             var onBar = OnScrollbar(viewport.Scroll, local);
             var from = viewport.Scroll.Offset;
+            // A table another finger is panning, or may pan, is that finger's: this one goes on to the cell.
+            if (AnotherPointer(press => ReferenceEquals(press.Table?.Element, tables[i].Element)))
+            {
+                anothersTable = tables[i].Element;
+                break;
+            }
             if (!viewport.Scroll.Pointer(PointerPhase.Down, local, kind, _lastTimeMs)) break;
             var perX = ToLocal(tables, i, tables[i].Bounds, new Point(point.X + 1, point.Y));
             var perY = ToLocal(tables, i, tables[i].Bounds, new Point(point.X, point.Y + 1));
-            _tablePress = (viewport, tables[i].Bounds, tables[i].Element, x, y, local,
+            _press.Table = (viewport, tables[i].Bounds, tables[i].Element, x, y, local,
                 new Point(perX.X - local.X, perX.Y - local.Y), new Point(perY.X - local.X, perY.Y - local.Y), from, onBar);
             if (!onBar) break;
             NeedsRender = true;
@@ -2986,10 +3043,14 @@ public sealed partial class PhotonHost
 
         // Gestures v2: arm the topmost drag surface under the point as a CANDIDATE — it only
         // becomes a drag once the pointer travels past the slop (taps inside keep working).
+        (Element Element, VisualNode Node)? surface = null;
         var dragRegions = _lastFrame.DragRegions;
         for (var i = dragRegions.Count - 1; i >= 0; i--)
         {
             if (!Covers(dragRegions, i, dragRegions[i].Bounds, point)) continue;
+            surface = (dragRegions[i].Element, dragRegions[i].Node);
+            // One another pointer holds is that pointer's, and would jump between the two.
+            if (AnotherPointer(press => ReferenceEquals(press.Drag?.Element, dragRegions[i].Element))) break;
             // The surface's own extent along the axis — what a NORMALIZED gesture divides by, in
             // the space it was laid out in, as everything else this gesture measures is: the box a
             // transform drew it in is another size, and turned, another axis.
@@ -2997,7 +3058,7 @@ public sealed partial class PhotonHost
             var turned = TransformedAt(dragRegions, i);
             var own = turned?.Local ?? dragRegions[i].Bounds;
             var from = InGestureSpace(turned?.Inverse, x, y);
-            _drag = (dragRegions[i].Element, dragRegions[i].Node, from.X, from.Y,
+            _press.Drag = (dragRegions[i].Element, dragRegions[i].Node, from.X, from.Y,
                 horizontalSurface ? own.Width : own.Height, false, turned?.Inverse);
             break;
         }
@@ -3006,17 +3067,17 @@ public sealed partial class PhotonHost
         // candidate pan lets go of the press (#1007). One the table stands inside is the outer gesture,
         // and the table, the more specific one, keeps it.
         Element? letGo = null;
-        if (_drag is { } armed && _tablePress is { Active: false } underDrag && Encloses(underDrag.Element, armed.Element))
+        if (_press.Drag is { } armed && _press.Table is { Active: false } underDrag && Encloses(underDrag.Element, armed.Element))
         {
-            _tablePress = null;
+            _press.Table = null;
             letGo = underDrag.Element;
             underDrag.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, kind, _lastTimeMs);
         }
         // A press over a sortable item is a candidate to carry it (#1537), which a drag surface under the
         // point outranks as it outranks a scroll.
-        if (_drag is null) PressSort(point, kind);
+        if (_press.Drag is null) PressSort(point, kind);
         // And a press over an item of a drop zone (#2117), unless a sortable's item took it.
-        if (_drag is null && _sort is null) PressZone(point, kind);
+        if (_press.Drag is null && _sort is null) PressZone(point, kind);
 
         // A finger pressing what a person may ask the menu of is a candidate long press (#1531).
         PressContext(point, kind);
@@ -3028,52 +3089,48 @@ public sealed partial class PhotonHost
         // Under a finger's candidate
         // pan of a table it is the scroller AROUND the table, which takes what the table cannot follow
         // (#1007). Around either, one scroller on each axis: the nearest, and the nearest around it on the
-        // other axis (#2809), which the page behind the dialog a strip is in is not.
-        if (_tablePress is not { Active: true } && (_drag is null || kind != PointerKind.Mouse))
+        // other axis (#2809), which the page behind the dialog a strip is in is not. A table or a drag surface that is
+        // another pointer's keeps what is around it from this one as from its own: two fingers that swipe over one table
+        // would move it and its page at once (#3223).
+        if (_press.Table is not { Active: true } && (surface is null || kind != PointerKind.Mouse))
         {
             var scrollRegions = _lastFrame.ScrollRegions;
             for (var i = scrollRegions.Count - 1; i >= 0; i--)
             {
                 var region = scrollRegions[i];
                 if (!Covers(scrollRegions, i, region.Bounds, point) || region.MaxOffset <= 0) continue;
-                if (_tablePress is { } candidate && !Encloses(region.Element, candidate.Element)) continue;
+                if (_press.Table is { } candidate && !Encloses(region.Element, candidate.Element)) continue;
                 if (letGo is not null && Encloses(region.Element, letGo)) continue;
-                if (_drag is { } dragged && (region.Axis == AxisOf(dragged.Node)
+                if (anothersTable is not null && Encloses(region.Element, anothersTable)) continue;
+                if (surface is { } dragged && (region.Axis == AxisOf(dragged.Node)
                     || !IsUnder(dragged.Element, region.Element) && !IsUnder(region.Element, dragged.Element))) continue;
-                if (_pan is { } nearest
+                if (_press.Pan is { } nearest
                     && (region.Axis == nearest.Axis || !IsUnder(nearest.Element, region.Element))) continue;
                 var space = TransformedAt(scrollRegions, i)?.Inverse;
                 var pan = new ScrollPan(region.Element, region.Axis, region.MaxOffset, 0,
-                    ScrollOffsetOf(region.Element), 0, _lastTimeMs, 0, false, space);
-                var along = AlongPan(pan, x, y);
-                pan = pan with { Start = along, LastAt = along };
-                if (_pan is null)
+                    ScrollOffsetOf(region.Element), 0, _lastTimeMs, 0, false, space, ScrollClock.CorrectedOf(region.Element));
+                pan = pan with { Start = AlongPan(pan, x, y) };
+                if (_press.Pan is null)
                 {
-                    _pan = pan;
+                    _press.Pan = pan;
                     continue;
                 }
-                _panBeside = pan;
+                _press.PanBeside = pan;
                 break;
             }
         }
 
         var regions = _lastFrame.HitRegions;
-        _pressSwallowed = false;
+        _press.Swallowed = false;
         Element? swallowedBy = null;
         HitRegion? inert = null;
         var landed = HitAt(regions, point);
-        // A panel an anchored node shows stands over what the point lands on, and takes the press where a control of its
-        // own does not: a pressable of it is the hit region the point lands on (it is not covered, and goes on below), and
-        // a field, a code surface, a sheet or a link of it is registered after the page's (#989). What lies under the
-        // panel takes no part, a page's note among it: a note under the panel is as hidden as the control it covers.
+        // A panel, an anchored node's or a surface's list and notes, stands over what the point lands on, and takes the
+        // press where a control of its own does not: a pressable of it is the hit region the point lands on (it is not
+        // covered, and goes on below), and a field, a code surface, a sheet or a link of it is registered after the page's
+        // (#989). What lies under the panel takes no part: a press between two rows of a list, or on a card being read,
+        // moves no caret, commits no cell, and leaves the keyboard where it is.
         var covered = CoveredByPanel(landed, point, out var above);
-        // A note a code surface painted over the control under the point covers it: the press is the note's, which moves
-        // no caret, as a press on a card over a button is the card's on the web.
-        if (!covered && CoveredByNote(landed, point, out _))
-        {
-            _pressSwallowed = true;
-            return true;
-        }
         // From the region the point lands on (HitAt), down: a slop above it that lost the point to a
         // box drawn beside it takes no part, inert or not.
         for (var i = covered ? -1 : landed; i >= 0; i--)
@@ -3093,12 +3150,18 @@ public sealed partial class PhotonHost
             }
             if (swallowedBy is not null && !IsUnder(swallowedBy, region.Element))
             {
-                _pressSwallowed = true;
+                _press.Swallowed = true;
                 return true;
             }
-            _pressed = region.Node;
-            _pressedAt = region.Element;
-            _pressedId = region.Id;
+            // One control is one press: a second finger on it presses nothing more, as a view of iOS or Android hears it.
+            if (AnotherPointer(press => press.ControlId == region.Id && ReferenceEquals(press.ControlAt, region.Element)))
+            {
+                _press.Swallowed = true;
+                return true;
+            }
+            _press.Control = region.Node;
+            _press.ControlAt = region.Element;
+            _press.ControlId = region.Id;
             // Pressing a control takes focus off whatever had it — including a field being edited,
             // whose caret must not go on blinking somewhere the user is no longer looking. Unless
             // it may not take the keyboard (Pressable.CanRequestFocus): a row of the list a code
@@ -3109,6 +3172,7 @@ public sealed partial class PhotonHost
             var under = inert is { } control && StopOf(control, regions).Id == stop.Id ? control : region;
             if (BringsTheKeyboard(under, regions))
             {
+                TakeCaret();
                 LeaveText();
                 // Focused, but not RINGED: pressing Enter after clicking a button goes on working,
                 // and the click leaves no ring behind it. On the control a pressable around it lent
@@ -3125,7 +3189,7 @@ public sealed partial class PhotonHost
             // An inert control was topmost and no wrapping pressable claimed the gesture: the
             // press dies here, and so does the LINK underneath — <a><button disabled> does not
             // navigate, and neither does this.
-            _pressSwallowed = true;
+            _press.Swallowed = true;
             return true;
         }
 
@@ -3135,12 +3199,15 @@ public sealed partial class PhotonHost
         for (var i = fields.Count - 1; i >= above.Texts; i--)
         {
             if (!Covers(fields, i, fields[i].Visible ?? fields[i].Bounds, point)) continue;
-            BeginEditing(fields[i], ToLocal(fields, i, fields[i].Bounds, point).X);
-            // Double-click: the word under the point. Triple: everything. The platform counts the
-            // clicks (its double-click interval is a system setting, not ours to guess).
-            if (clickCount >= 3) { _anchor = 0; Caret = TextOf(fields[i]).Length; }
-            else if (clickCount == 2) SelectWordAt(fields[i]);
-            _dragSelecting = clickCount < 2;   // a drag right after a double-click keeps the word
+            // A finger on several lines may be there to scroll them, or the page around them: which it was is known
+            // when it lifts, and only a tap opens the keyboard.
+            if (kind == PointerKind.Touch && FieldLines.Takes(fields[i].Entry))
+            {
+                _press.Taps = (fields[i].Element, clickCount, point);
+                return true;
+            }
+            BeginEditing(fields[i], ToLocal(fields, i, fields[i].Bounds, point), clickCount);
+            _press.SelectsText = clickCount < 2;   // a drag right after a double-click keeps the word
             NeedsRender = true;
             return true;
         }
@@ -3150,14 +3217,6 @@ public sealed partial class PhotonHost
         var surfaces = _lastFrame.CodeRegions;
         for (var i = surfaces.Count - 1; i >= above.Codes; i--)
         {
-            // A press on what the surface offers, that none of its rows took (between them, on the
-            // documentation), is the list's: it moves no caret under it, and the code keeps the keyboard.
-            // So is a press on a note, a card being read.
-            if (OnOffered(surfaces, i, point) || OnNote(surfaces, i, point))
-            {
-                _pressSwallowed = true;
-                return true;
-            }
             if (!Covers(surfaces, i, surfaces[i].Visible ?? surfaces[i].Bounds, point)) continue;
             BeginCodeEditing(surfaces[i].Element);
             // What the press MEANS — a caret, a word, a line, a shift-extended selection — is the
@@ -3165,7 +3224,7 @@ public sealed partial class PhotonHost
             // system setting, never ours to guess.
             surfaces[i].Surface.Model.HandlePointer(PointerPhase.Down, ToLocal(surfaces, i, surfaces[i].Bounds, point),
                 modifiers, clickCount);
-            _codeDragging = true;
+            _press.SelectsCode = true;
             RestartBlink();
             SurfaceChanged(surfaces[i].Surface.OnChanged);
             return true;
@@ -3176,14 +3235,6 @@ public sealed partial class PhotonHost
         var sheetRegions = _lastFrame.SheetRegions;
         for (var i = sheetRegions.Count - 1; i >= above.Sheets; i--)
         {
-            // A press on what the sheet offers or explains over its grid while a formula is typed, that none of the
-            // list's rows took, is theirs (#989): it reaches no cell, whose press would commit the entry.
-            if (OnOffered(sheetRegions, i, sheetRegions[i].Offered, point)
-                || OnNote(sheetRegions, i, sheetRegions[i].Notes, point))
-            {
-                _pressSwallowed = true;
-                return true;
-            }
             if (!Covers(sheetRegions, i, sheetRegions[i].Visible ?? sheetRegions[i].Bounds, point)) continue;
             // The sheet is told before the keyboard moves to it, which blurs the field that held it (the formula bar's).
             sheetRegions[i].Surface.Model.PressBegins();
@@ -3195,21 +3246,21 @@ public sealed partial class PhotonHost
             // release go to the grip, as on the web, where the sheet steps aside for `[data-eq-drag]`.
             // The table's candidate pan, which a finger's or a pen's press armed, lets go of it, or its pan
             // would take the drag past the slop before the grip.
-            if (!claimed && _drag is not null)
+            if (!claimed && _press.Drag is not null)
             {
-                if (_tablePress is { Active: false } pending)
+                if (_press.Table is { Active: false } pending)
                 {
-                    _tablePress = null;
+                    _press.Table = null;
                     pending.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, kind, _lastTimeMs);
                 }
                 return true;
             }
-            _sheetPressed = true;
+            _press.InSheet = true;
             // A pen's press on the cells is the sheet's, as a mouse's is: its drag selects, so the
             // table's candidate pan lets go of it. A finger's stays a candidate, a tap or a pan.
-            if (kind != PointerKind.Touch && _tablePress is { Active: false } candidate)
+            if (kind != PointerKind.Touch && _press.Table is { Active: false } candidate)
             {
-                _tablePress = null;
+                _press.Table = null;
                 candidate.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, kind, _lastTimeMs);
             }
             SurfaceChanged(sheetRegions[i].Surface.OnChanged);
@@ -3221,22 +3272,24 @@ public sealed partial class PhotonHost
         // own follows on the release (FollowLink), as a link of the page does.
         if (covered && LinkAt(point, above) < 0)
         {
-            _pressSwallowed = true;
+            _press.Swallowed = true;
             return true;
         }
         // A press on empty space ends editing, which is how every form on every platform behaves —
-        // and is the only way to leave a field without Tab.
+        // and is the only way to leave a field without Tab. What another pointer was selecting there ends first, while
+        // its surface can still be told.
+        TakeCaret();
         EndEditing();
         ClearFocus();
-        return _drag is not null || _pan is not null;
+        return _press.Drag is not null || _press.Pan is not null;
     }
 
     /// <summary>A press a sheet owned is taken away, by the system or by a table's pan, and its model is
     /// told: a fill pours nothing, a drag stops where it stood, and a finger's tap selects nothing.</summary>
     private void CancelSheetPress(PointerKind kind)
     {
-        if (!_sheetPressed) return;
-        _sheetPressed = false;
+        if (!_press.InSheet) return;
+        _press.InSheet = false;
         var sheetRegions = _lastFrame?.SheetRegions ?? Array.Empty<SheetRegion>();
         for (var i = 0; i < sheetRegions.Count; i++)
         {
@@ -3255,24 +3308,33 @@ public sealed partial class PhotonHost
     /// <paramref name="timeMs"/> is when the shell saw the cancel, in milliseconds on its monotonic clock (#1563);
     /// without it, the host's own clock.
     /// </summary>
-    public void PointerCancel(PointerKind kind = PointerKind.Mouse, double? timeMs = null)
+    public void PointerCancel(PointerKind kind = PointerKind.Mouse, double? timeMs = null, int pointer = TheMouse)
     {
+        using var turn = Follow(pointer);
         var time = PointerTime(timeMs);
         // A shell's cancel hands no keys: the ones the pointer last moved with.
         HearCancel(_pointerModifiers, time);
         // The recognizers tracking the pointer hear the cancel, and every member of its arena loses it (#1563).
-        Route(PointerPhase.Cancel, _routedAt, Point.Zero, kind, PointerButtons.None, _pointerModifiers, time);
-        _gestureTaken = false;
+        Route(PointerPhase.Cancel, _press.RoutedAt, Point.Zero, kind, PointerButtons.None, _pointerModifiers, time, default);
+        _press.GestureTaken = false;
         // The press is over, released or not: the pointer moving next rests on the code again.
-        _held = false;
+        _press.Held = false;
         // What the press armed ends first, its canvas's cancel among it (#2491), as the browser fires pointercancel before
         // the pointerleave of a pointer it cancels.
         EndArmedPress(kind);
         // The input sequence died with the finger still down — the finger is gone, so nothing
         // rests over anything; a pen too. A mouse keeps its position through a cancel, and its hover with it.
-        if (kind != PointerKind.Mouse) PointerLeave();
+        if (kind != PointerKind.Mouse) PointerLeave(_press.Id);
+        LetGoOfFinger(kind);
 
         NeedsRender = true;
+    }
+
+    /// <summary>A finger that lifted, or was taken away, is gone, and its shell may name the next one the same. A pen goes
+    /// on over the surface.</summary>
+    private void LetGoOfFinger(PointerKind kind)
+    {
+        if (kind == PointerKind.Touch) LetGo(_press);
     }
 
     /// <summary>
@@ -3293,25 +3355,25 @@ public sealed partial class PhotonHost
     /// </summary>
     private void EndArmedPress(PointerKind kind, BuiltInGestureKind? but = null)
     {
-        if (_pressedCanvas is { } canvas)
+        if (_press.Canvas is { } canvas)
         {
-            _pressedCanvas = null;
+            _press.Canvas = null;
             canvas.Node.OnPointerCancel?.Invoke();
             NeedsRender = true;
         }
-        if (but != BuiltInGestureKind.TablePan && _tablePress is { } table)
+        if (but != BuiltInGestureKind.TablePan && _press.Table is { } table)
         {
-            _tablePress = null;
+            _press.Table = null;
             table.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, kind, _lastTimeMs);
         }
 
         // The scrollers around a table move by what its pan passes on to them (PassOn), so they go on with it.
         if (but is not (BuiltInGestureKind.Pan or BuiltInGestureKind.TablePan))
         {
-            _pan = null;
-            _panBeside = null;
+            _press.Pan = null;
+            _press.PanBeside = null;
         }
-        _contextHold = null;
+        _press.ContextHold = null;
         if (but != BuiltInGestureKind.Sort)
         {
             CancelPointerSort();
@@ -3319,8 +3381,9 @@ public sealed partial class PhotonHost
         }
         // A control held pressed is drawn at rest from here on, and a caret a drag held still blinks again: a frame is
         // owed for either, whatever the press that ended this one lands on.
-        if (_pressed is not null || _dragSelecting || _codeDragging) NeedsRender = true;
-        _dragSelecting = false;
+        if (_press.Control is not null || _press.SelectsText || _press.SelectsCode) NeedsRender = true;
+        _press.SelectsText = false;
+        _press.Taps = null;
         CancelCodePress();
         // A menu asked for by a hold is asked of the cell under the finger, so a finger's tap on a sheet goes on to its
         // release, which selects that cell, as it does in the browser. A pen selected it as it went down, and is drawing a
@@ -3328,11 +3391,12 @@ public sealed partial class PhotonHost
         if (but != BuiltInGestureKind.ContextHold || kind != PointerKind.Touch) CancelSheetPress(kind);
         if (but != BuiltInGestureKind.Drag) ReturnDrag();
 
-        _pressed = null;
+        _press.Control = null;
         // The press's position goes with it, or the paint walk, which asks by position, kept the
         // control drawn pressed after the system took the finger.
-        _pressedAt = null;
-        _pressedLink = null;
+        _press.ControlAt = null;
+        HoldControl(null);
+        _press.Link = null;
     }
 
     /// <summary>
@@ -3344,14 +3408,16 @@ public sealed partial class PhotonHost
     private void TakePress(BuiltInGestureKind winner, PointerKind kind)
     {
         EndArmedPress(kind, winner);
+        // Its release is the gesture's now, whatever the press landed on. A hold's asked for a menu, and lands on nothing.
+        if (winner != BuiltInGestureKind.ContextHold) _press.Swallowed = false;
         AskFor(winner);
     }
 
     /// <summary>A press a code surface owned was taken away: the drag that was selecting ends where it is.</summary>
     private void CancelCodePress()
     {
-        if (!_codeDragging) return;
-        _codeDragging = false;
+        if (!_press.SelectsCode) return;
+        _press.SelectsCode = false;
         var codeRegions = _lastFrame?.CodeRegions ?? Array.Empty<CodeRegion>();
         for (var i = 0; i < codeRegions.Count; i++)
         {
@@ -3365,7 +3431,7 @@ public sealed partial class PhotonHost
     /// <summary>A drag surface whose press was taken away glides back to where its owner last put it.</summary>
     private void ReturnDrag()
     {
-        if (_drag is { Active: true } drag)
+        if (_press.Drag is { Active: true } drag)
         {
             var rest = drag.Node switch
             {
@@ -3377,7 +3443,7 @@ public sealed partial class PhotonHost
             _drags.Release(drag.Element, _lastTimeMs, rest);
             NeedsRender = true;
         }
-        _drag = null;
+        _press.Drag = null;
     }
 
     /// <summary>
@@ -3411,27 +3477,61 @@ public sealed partial class PhotonHost
     private static float Report(Draggable draggable, float travel, float extent) =>
         draggable.RestOffset + (draggable.Normalized && extent > 0 ? travel / extent : travel);
 
+    // What a pointer lands on, as the browser finds it (#2602): the frontmost node under the point that drew or answers,
+    // so a dialog, or what is stacked in front, takes the pointer from a control behind it. The frame's pointer targets
+    // hold those nodes in paint order from its first control on (EmitVisitor); a frame that holds none answers null.
+    private Element? LandsOn(Point point)
+    {
+        if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return null;
+        for (var i = targets.Count - 1; i >= 0; i--)
+            if (targets[i].Solid && Covers(targets, i, targets[i].Visible, point))
+                return targets[i].Element;
+        return null;
+    }
+
+    // The control a press is in: the nearest one around what the press lands on, so a part that is no pressable presses
+    // its own.
+    private Element? ControlPressedAt(Point point)
+    {
+        var at = LandsOn(point);
+        while (at is not null && at.Configuration is not Control) at = at.Parent;
+        return at;
+    }
+
+    // Each pointer holds its own (#3223): what another one is in stays held.
+    private void HoldControl(Element? at)
+    {
+        if (ReferenceEquals(at, _press.InControlAt)) return;
+        _press.InControlAt = at;
+        NeedsRender = true;
+    }
+
     /// <summary>
     /// Ends a press: fires <c>OnPressed</c> when the release lands inside the pressed node's region
     /// (release outside cancels), clears the pressed visual either way.
     /// <paramref name="timeMs"/> is when the shell saw the release, in milliseconds on its monotonic clock (#1563);
     /// without it, the host's own clock.
+    /// <paramref name="stylus"/> is what the pen reads there (#1669), of a <see cref="PointerKind.Stylus"/> alone.
     /// </summary>
-    public bool PressUp(float x, float y, PointerKind kind = PointerKind.Mouse, double? timeMs = null)
+    public bool PressUp(float x, float y, PointerKind kind = PointerKind.Mouse, double? timeMs = null,
+        StylusReading stylus = default, int pointer = TheMouse)
     {
+        using var turn = Follow(pointer);
         y += _lift;
         var time = PointerTime(timeMs);
-        HearUp(new Point(x, y), _pointerModifiers, time);
+        stylus = ReadingOf(stylus, kind, touches: false);
+        HearUp(new Point(x, y), _pointerModifiers, time, stylus);
         // The recognizers tracking the pointer hear the up first, and the arena is swept (#1563): with nothing
         // decided the first member, the innermost under the press, takes the pointer, which may be a recognizer's.
-        Route(PointerPhase.Up, new Point(x, y), Point.Zero, kind, PointerButtons.None, _pointerModifiers, time);
-        _held = false;
+        Route(PointerPhase.Up, new Point(x, y), Point.Zero, kind, PointerButtons.None, _pointerModifiers, time, stylus);
+        _press.Held = false;
         // Where a drag ended is where the pointer is (#1084): ⌘ pressed next, with no move, is heard there.
         if (kind == PointerKind.Mouse) _pointerAt = new Point(x, y);
         var taken = Release(x, y, kind);
         // Whatever the release went to, nothing the press armed outlives it: a pan or a drag left armed went on under the
         // mouse that moved next, with no button down.
         EndArmedPress(kind);
+        LetGoOfFinger(kind);
         return taken;
     }
 
@@ -3441,9 +3541,9 @@ public sealed partial class PhotonHost
     {
         // The canvas that took the press gets the release, wherever it happens — a drag that ends
         // outside the box still ends, which is what every gesture on every platform means by "up".
-        if (_pressedCanvas is { } canvas)
+        if (_press.Canvas is { } canvas)
         {
-            _pressedCanvas = null;
+            _press.Canvas = null;
             canvas.Node.OnPointerUp?.Invoke(Local(canvas, new Point(x, y), pressedNow: false, KeyModifiers.None));
             NeedsRender = true;
             return true;
@@ -3452,7 +3552,7 @@ public sealed partial class PhotonHost
         // A finger that lifts is GONE — no pointer rests over anything, whatever set the hover
         // during the sequence, and a pen that lifts is the same. A mouse stays where it is, so its
         // hover survives the click (clearing it would flicker on every press).
-        if (kind != PointerKind.Mouse) PointerLeave();
+        if (kind != PointerKind.Mouse) PointerLeave(_press.Id);
 
         // A carried item lands where it was offered; a candidate never picked up leaves the press to press.
         if (ReleaseSort()) return true;
@@ -3460,28 +3560,26 @@ public sealed partial class PhotonHost
 
         // A table's press ends: one the table took lands there (a finger still moving flings); a
         // candidate that never left the slop was a tap, which goes on to the cell it began on.
-        if (_tablePress is { } table)
+        if (_press.Table is { } table)
         {
-            _tablePress = null;
+            _press.Table = null;
             var local = Followed(table, x, y);
             if (table.Active)
             {
                 table.Viewport.Scroll.Pointer(PointerPhase.Up, local, kind, _lastTimeMs);
                 // What the scrollers around it took of the pan carries on, as a flick of their own does.
-                if (_pan is { Active: true } around && _scrolls.Fling(around.Element, -around.Velocity, around.MaxOffset))
-                    NeedsRender = true;
-                if (_panBeside is { Active: true } beside && _scrolls.Fling(beside.Element, -beside.Velocity, beside.MaxOffset))
-                    NeedsRender = true;
-                _pan = null;
-                _panBeside = null;
+                if (_press.Pan is { Active: true } around) Flick(around);
+                if (_press.PanBeside is { Active: true } beside) Flick(beside);
+                _press.Pan = null;
+                _press.PanBeside = null;
                 NeedsRender = true;
                 return true;
             }
             table.Viewport.Scroll.Pointer(PointerPhase.Cancel, local, kind, _lastTimeMs);
         }
 
-        _dragSelecting = false;
-        if (_codeDragging && _lastFrame is not null)
+        _press.SelectsText = false;
+        if (_press.SelectsCode && _lastFrame is not null)
         {
             var codeRegions = _lastFrame.CodeRegions;
             for (var i = 0; i < codeRegions.Count; i++)
@@ -3493,10 +3591,10 @@ public sealed partial class PhotonHost
                 break;
             }
         }
-        _codeDragging = false;
-        if (_sheetPressed)
+        _press.SelectsCode = false;
+        if (_press.InSheet)
         {
-            _sheetPressed = false;
+            _press.InSheet = false;
             var sheetRegions = _lastFrame?.SheetRegions ?? Array.Empty<SheetRegion>();
             for (var i = 0; i < sheetRegions.Count; i++)
             {
@@ -3512,20 +3610,20 @@ public sealed partial class PhotonHost
             }
         }
         // A recognizer that took the pointer took it from the press too: the release performs nothing (#1563).
-        if (_pressSwallowed || _gestureTaken)
+        if (_press.Swallowed || _press.GestureTaken)
         {
-            _gestureTaken = false;
+            _press.GestureTaken = false;
             // The release still ends what the press armed (PressUp); it just performs nothing.
-            _pressSwallowed = false;
+            _press.Swallowed = false;
             return true;
         }
 
         // Gestures v2: an ACTIVE drag resolves here — past the threshold it dismisses (state then
         // removes the subtree and the presence EXIT completes from the dragged position); short of
         // it, the offset glides back over Motion.Base. Either way the press was already cancelled.
-        if (_drag is { Active: true } drag)
+        if (_press.Drag is { Active: true } drag)
         {
-            _drag = null;
+            _press.Drag = null;
 
             // A Draggable REPORTS and lets the caller decide; the glide target is whatever RestOffset
             // the next build carries, so a row that stays open and one that springs back are the same
@@ -3558,25 +3656,36 @@ public sealed partial class PhotonHost
             NeedsRender = true;
             return true;
         }
-        _drag = null;
+        _press.Drag = null;
 
         // A flick carries on. The glide's own decay does the slowing, so the release only says how
         // much runway the speed bought.
-        if (_pan is { Active: true } flick)
+        if (_press.Pan is { Active: true } flick)
         {
-            _pan = null;
-            _panBeside = null;
-            if (_scrolls.Fling(flick.Element, -flick.Velocity, flick.MaxOffset)) NeedsRender = true;
+            _press.Pan = null;
+            _press.PanBeside = null;
+            Flick(flick);
             return true;
         }
-        _pan = null;
-        _panBeside = null;
+        _press.Pan = null;
+        _press.PanBeside = null;
 
-        var pressed = _pressed;
-        var pressedAt = _pressedAt;
+        // The finger never went past the slop, nor lifts beyond it with no move told: it was a tap on the field's lines.
+        if (_press.Taps is { } tapped && !PastSlop(tapped.At, new Point(x, y)) && _lastFrame?.TextRegions is { } fields)
+        {
+            for (var i = 0; i < fields.Count; i++)
+            {
+                if (!ReferenceEquals(fields[i].Element, tapped.Field)) continue;
+                BeginEditing(fields[i], ToLocal(fields, i, fields[i].Bounds, new Point(x, y)), tapped.Clicks);
+                return true;
+            }
+        }
+
+        var pressed = _press.Control;
+        var pressedAt = _press.ControlAt;
         if (pressed is null) return FollowLink(new Point(x, y));
-        _pressed = null;
-        _pressedAt = null;
+        _press.Control = null;
+        _press.ControlAt = null;
         NeedsRender = true;
 
         var point = new Point(x, y);
@@ -3589,7 +3698,7 @@ public sealed partial class PhotonHost
             // and failed for every press that outlived its frame — which is every real one, because
             // showing the pressed state repaints and the next Build hands back new nodes; matching
             // on its path ran whatever control had taken the place.
-            if (!IsTheSamePressable(region, pressed, pressedAt, _pressedId)) continue;
+            if (!IsTheSamePressable(region, pressed, pressedAt, _press.ControlId)) continue;
             if (!Covers(regions, i, region.Bounds, point)) return false; // canceled by releasing outside
             Press(region, regions, held: null);
             return true;
@@ -3599,7 +3708,7 @@ public sealed partial class PhotonHost
 
     /// <summary>Whether a region is the one the press began on: the same POSITION, which holds the
     /// control for as long as it stands there, as the paint walk decides it
-    /// (<see cref="PressScope.IsPressed"/>). The node alone answers only for a press the host tracks
+    /// (<see cref="ControlStates.IsPressed"/>). The node alone answers only for a press the host tracks
     /// no position for: an app can keep one node and hand it to two pages, so a page replaced by the
     /// other shows the same node at a position nobody pressed. The id tells apart the input shapes of
     /// one drawing, which share its position (#674).</summary>
@@ -3612,7 +3721,7 @@ public sealed partial class PhotonHost
     /// release is on it still (a Pressable INSIDE a link wins — checked before this).</summary>
     private bool FollowLink(Point point)
     {
-        if (_pressedLink is not { } pressed || LinkUnder(point) is not { } link || link.Id != pressed.Id) return false;
+        if (_press.Link is not { } pressed || LinkUnder(point) is not { } link || link.Id != pressed.Id) return false;
         if (OpenedBeside(link)) return true;
         if (_navigationRequested is null) return false;
         _navigationRequested(link.Destination);
@@ -3659,19 +3768,6 @@ public sealed partial class PhotonHost
             CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
         return true;
     }
-
-    /// <summary>
-    /// Dispatches a tap against the LAST rendered frame: the topmost containing hit region (paint
-    /// order — last registered wins, matching Stack semantics) receives the press; disabled regions
-    /// swallow the tap without firing (they still exist for accessibility). Returns whether any
-    /// region was hit.
-    /// </summary>
-    /// <summary>The canvas being dragged — it keeps the pointer until the release, wherever that
-    /// lands.</summary>
-    private CanvasRegion? _pressedCanvas;
-
-    /// <summary>The canvas the pointer is over, so leaving one can be announced exactly once.</summary>
-    private CanvasRegion? _hoveredCanvas;
 
     /// <summary>The TOPMOST canvas under a point — paint order, last registered wins, the same rule
     /// every other region resolution here uses.</summary>
@@ -3768,51 +3864,7 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// Whether <paramref name="point"/> lands on what the <paramref name="index"/>th code surface
-    /// offers at its caret: inside the box on screen the list is drawn in and, for a surface a
-    /// transform drew, inside the list itself once the point is taken back into the surface's space,
-    /// as <see cref="Covers"/> tests the surface: the box around a turned list holds corners no row is
-    /// drawn in, and the code drawn there lost its presses and its beam to the list.
-    /// </summary>
-    private bool OnOffered(IReadOnlyList<CodeRegion> surfaces, int index, Point point) =>
-        OnOffered(surfaces, index, surfaces[index].Offered, point);
-
-    /// <summary>Whether <paramref name="point"/> lands on what the <paramref name="index"/>th surface of
-    /// <paramref name="surfaces"/> offers, drawn in <paramref name="offered"/> on screen: a code surface's list over its
-    /// code, and a sheet's over its grid (#989).</summary>
-    private bool OnOffered(object surfaces, int index, Rect? offered, Point point)
-    {
-        if (offered is not { } drawn || !drawn.Contains(point)) return false;
-        return TransformedAt(surfaces, index) is not { LocalOffered: { } local } region
-            || local.Contains(region.Inverse.Transform(point));
-    }
-
-    /// <summary>
-    /// Whether <paramref name="point"/> lands on a note the <paramref name="index"/>th code surface
-    /// draws over its code (<see cref="CodeSurface.Notes"/>): inside the box on screen the note is drawn
-    /// in and, for a surface a transform drew, inside the note itself once the point is taken back into
-    /// the surface's space, as <see cref="OnOffered(IReadOnlyList{CodeRegion}, int, Point)"/> tests the list.
-    /// </summary>
-    private bool OnNote(IReadOnlyList<CodeRegion> surfaces, int index, Point point) =>
-        OnNote(surfaces, index, surfaces[index].Notes, point);
-
-    /// <summary>Whether <paramref name="point"/> lands on a note the <paramref name="index"/>th surface of
-    /// <paramref name="surfaces"/> draws, in <paramref name="notes"/> on screen: a code surface's over its code, and a
-    /// sheet's over its grid (#989).</summary>
-    private bool OnNote(object surfaces, int index, IReadOnlyList<Rect>? notes, Point point)
-    {
-        if (notes is null) return false;
-        for (var note = 0; note < notes.Count; note++)
-        {
-            if (!notes[note].Contains(point)) continue;
-            if (TransformedAt(surfaces, index) is not { LocalNotes: { } local } region
-                || local[note].Contains(region.Inverse.Transform(point))) return true;
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// Whether <paramref name="point"/> lands inside an anchored panel the frame shows, on no pressable of it, with the hit
+    /// Whether <paramref name="point"/> lands inside a panel the frame shows, on no pressable of it, with the hit
     /// region at <paramref name="hit"/> (an index into the frame's hit regions, or -1) painted before the panel or none:
     /// the pointer and a press there are the panel's, as the web's panel element takes them, and not the hint's, the
     /// list's or the page's under it (#989). A pressable of the panel, or one a later layer shows over it, is not covered.
@@ -3827,7 +3879,7 @@ public sealed partial class PhotonHost
         var covered = false;
         foreach (var layer in frame.PanelLayers)
         {
-            if (hit >= layer.AfterHit || !layer.Bounds.Contains(point)) continue;
+            if (hit >= layer.AfterHit || !layer.Contains(point)) continue;
             if (hit >= 0 && Encloses(layer.Panel, frame.HitRegions[hit].Element)) continue;
             // The layers are in the order they were laid, and each one's regions begin where the one before ended.
             above = layer.From;
@@ -3838,7 +3890,7 @@ public sealed partial class PhotonHost
 
     /// <summary>
     /// Whether the <paramref name="index"/>th region of <paramref name="regions"/>, one of the frame's lists, was registered
-    /// before an open anchored panel whose box holds <paramref name="point"/>: the panel stands over it, so a press, a
+    /// before a panel whose box holds <paramref name="point"/>: the panel stands over it, so a press, a
     /// gesture, a hover or the pointer there is the panel's and not that region's (#989, #2321), as
     /// <see cref="CoveredByPanel"/> decides for a hit region. Every lookup of a region under a point asks it through
     /// <see cref="Covers"/>, which is what keeps a canvas, a scroll, a drag surface, a table, a context target, a sortable
@@ -3849,7 +3901,7 @@ public sealed partial class PhotonHost
     {
         if (_lastFrame is not { PanelLayers.Count: > 0 } frame) return false;
         foreach (var layer in frame.PanelLayers)
-            if (layer.Bounds.Contains(point) && index < Before(layer.From, frame, regions)) return true;
+            if (layer.Contains(point) && index < Before(layer.From, frame, regions)) return true;
         return false;
     }
 
@@ -3880,32 +3932,20 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// Whether the hit region at <paramref name="hit"/> (an index into the frame's hit regions, or -1) is
-    /// covered at <paramref name="point"/> by a note a code surface painted after it
-    /// (<see cref="CodeNoteLayer"/>), and which surface's, <paramref name="code"/>: the pointer and a press
-    /// there are the note's. A control inside the note, or one painted after it, is not covered.
+    /// The surface whose list or note is what <paramref name="point"/> lands on, a control inside it included, or null:
+    /// the topmost panel there is asked, unless the hit region at <paramref name="hit"/> (an index into the frame's hit
+    /// regions, or -1) is a control a later layer shows over it.
     /// </summary>
-    private bool CoveredByNote(int hit, Point point, out int code)
+    private Element? SurfaceExplaining(int hit, Point point)
     {
-        code = -1;
-        if (hit < 0 || _lastFrame is not { } frame) return false;
-        foreach (var layer in frame.NoteLayers)
+        if (_lastFrame is not { PanelLayers.Count: > 0 } frame) return null;
+        for (var i = frame.PanelLayers.Count - 1; i >= 0; i--)
         {
-            if (hit >= layer.FirstHit || !OnNote(frame.CodeRegions, layer.Code, point)) continue;
-            code = layer.Code;
-            return true;
+            var layer = frame.PanelLayers[i];
+            if (!layer.Contains(point)) continue;
+            return hit >= layer.AfterHit && !Encloses(layer.Panel, frame.HitRegions[hit].Element) ? null : layer.Surface;
         }
-        return false;
-    }
-
-    /// <summary>Which surface's notes drew the hit region at <paramref name="hit"/> (a control inside a card),
-    /// as an index into the frame's code regions, or -1: the pointer there is over the note.</summary>
-    private int NoteDrawing(int hit)
-    {
-        if (hit < 0 || _lastFrame is not { } frame) return -1;
-        foreach (var layer in frame.NoteLayers)
-            if (layer.FirstHit <= hit && hit < layer.AfterHit) return layer.Code;
-        return -1;
+        return null;
     }
 
     /// <summary>
@@ -3920,14 +3960,11 @@ public sealed partial class PhotonHost
         if (_lastFrame is null) return;
         var fields = _lastFrame.TextRegions;
         var hit = HitAt(_lastFrame.HitRegions, point);
-        // On a note painted over a control, or on a control the note draws itself: still over that note's
-        // surface, whose model hears nothing.
-        var noted = CoveredByNote(hit, point, out var covering) ? covering : NoteDrawing(hit);
-        if (noted >= 0)
+        // On what a surface offers or explains, or on a control of it: still over that surface, whose model hears nothing.
+        if (SurfaceExplaining(hit, point) is { } explaining)
         {
-            var element = _lastFrame.CodeRegions[noted].Element;
-            LeaveCode(except: element);
-            _hoveredCode = element;
+            LeaveCode(except: explaining);
+            _hoveredCode = explaining;
             return;
         }
         var over = hit >= 0;
@@ -3936,13 +3973,6 @@ public sealed partial class PhotonHost
         var surfaces = _lastFrame.CodeRegions;
         for (var i = surfaces.Count - 1; i >= 0 && !over; i--)
         {
-            if (OnOffered(surfaces, i, point) || OnNote(surfaces, i, point))
-            {
-                // Still over this surface, whose model hears nothing while the pointer is on what it drew.
-                LeaveCode(except: surfaces[i].Element);
-                _hoveredCode = surfaces[i].Element;
-                return;
-            }
             if (!Covers(surfaces, i, surfaces[i].Visible ?? surfaces[i].Bounds, point)) continue;
             LeaveCode(except: surfaces[i].Element);
             _hoveredCode = surfaces[i].Element;
@@ -4359,5 +4389,9 @@ public sealed partial class PhotonHost
     /// the live one did.
     /// </para>
     /// </summary>
-    public void Unmount() => _owner.UnmountAll();
+    public void Unmount()
+    {
+        _owner.UnmountAll();
+        _heroes.Clear();
+    }
 }

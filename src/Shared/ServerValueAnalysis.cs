@@ -754,8 +754,9 @@ internal sealed class ServerValueAnalysis
             _ => null,
         };
         if (arrow is not null && model.GetOperation(arrow, _token) is { } expression) yield return expression;
+        // An event's accessor stays on the server where it is marked, or answers one that is (#3277).
         foreach (var accessor in property.AccessorList?.Accessors ?? default)
-            if (model.GetOperation(accessor, _token) is { } body)
+            if (!RunsOnTheServer(model.GetDeclaredSymbol(accessor, _token)) && model.GetOperation(accessor, _token) is { } body)
                 yield return body;
     }
 
@@ -770,9 +771,7 @@ internal sealed class ServerValueAnalysis
     /// is what eqc leaves out of the twin (<see cref="ServerContract"/>).</summary>
     private static bool RunsOnTheServer(ISymbol? symbol) =>
         symbol is not null
-        && (ServerContract.IsMarked(symbol)
-            || symbol.GetAttributes().Any(a => a.AttributeClass?.Name is "ServerActionAttribute" or "ServerAction")
-            || symbol is IMethodSymbol method && ServerContract.IsFulfilledBy(method));
+        && (ServerContract.Keeps(symbol) || ServerActionMark.IsOn(symbol));
 
     /// <summary>Whether a statement runs while its object constructs: in a constructor or an initializer, not in a function it creates.</summary>
     private static bool InConstruction(IOperation operation)

@@ -100,6 +100,15 @@ public class MaterialButtonLooksGoldenTests
                 failures.Add($"{Kinds[i].Name}: the container is {drawn}, the token files make it {wanted}");
         }
         failures.Should().BeEmpty($"{look}: Photon paints each kind's container as Material states it");
+
+        // The shape (#2569), read on the filled button: Material's pill, held to half of its 40, and PressedContainerShape,
+        // CornerSmall (8), while pressed. Three pixels in from the corner is outside a radius of 20 and inside one of 8.
+        if (look != ButtonLook.Disabled)
+        {
+            var filled = sheet.Buttons[0];
+            Near(sheet.At((int)filled.X + 3, (int)filled.Y + 3), sheet.Inside(0)).Should()
+                .Be(look == ButtonLook.Pressed, $"{look}: the corner is square enough to hold that point only while pressed");
+        }
     }
 
     private static readonly Regex Fills = new(@"background-color:[^;}]*?light-dark\(#(?<l>[0-9a-f]{6})(?<la>[0-9a-f]{2})?, #(?<d>[0-9a-f]{6})(?<da>[0-9a-f]{2})?\)", RegexOptions.CultureInvariant);
@@ -152,11 +161,20 @@ public class MaterialButtonLooksGoldenTests
             // Photon's pixels above, and level 0 has no shadow of its own to find.
             if (token.Elevation > 0)
             {
-                var shadow = TokenCss.Shadow(M.Elevation(token.Elevation));
-                if (!css.Contains(shadow, StringComparison.Ordinal)) failures.Add($"{Kinds[i].Name}: no shadow of level {token.Elevation} ({shadow})");
+                foreach (var shadow in M.Elevation(token.Elevation).Select(TokenCss.Shadow))
+                    if (!css.Contains(shadow, StringComparison.Ordinal)) failures.Add($"{Kinds[i].Name}: no shadow of level {token.Elevation} ({shadow})");
             }
         }
         failures.Should().BeEmpty($"{look}: the web draws each kind as Material states it");
+
+        // The shape (#2569): the pill held to half the button's 40, and CornerSmall in the pressed look. A disabled
+        // button has no pressed look, and keeps the pill as it is written.
+        var filled = sheet.WebCss(0);
+        if (look == ButtonLook.Disabled)
+            filled.Should().Contain("{border-radius:999px}").And.NotContain("{border-radius:8px}");
+        else
+            filled.Should().Contain("{border-radius:8px}");
+        if (look is not (ButtonLook.Pressed or ButtonLook.Disabled)) filled.Should().Contain("{border-radius:20px}");
     }
 
     /// <summary>The outlined button's 1dp outline is <c>OutlineVariant</c> in every state, disabled included.</summary>
@@ -165,7 +183,8 @@ public class MaterialButtonLooksGoldenTests
     public void TheOutlinedButton_KeepsItsOutline_InEveryState(ButtonLook look)
     {
         var css = Sheet(look).WebCss(2);
-        css.Should().Contain("border:1px solid", "ButtonSmallTokens.OutlinedOutlineWidth is 1dp");
+        // An outline, not a border: Compose draws it over the container and it takes no room (#712).
+        css.Should().Contain("outline:1px solid", "ButtonSmallTokens.OutlinedOutlineWidth is 1dp");
         css.Should().Contain(TokenCss.ValueAt(M.Border, ContrastLevel.Standard), "its colour is OutlineVariant");
     }
 }

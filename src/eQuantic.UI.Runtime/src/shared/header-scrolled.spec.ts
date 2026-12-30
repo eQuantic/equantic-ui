@@ -4,7 +4,7 @@ import { PINNED_MARKER, SCROLLED_MARKER } from './markers';
 import { resetScrolledController } from './scrolled-pinned';
 import { effectiveStyle, HEADER_SCROLLED, stateSelector, stateStyle } from './style-atomizer';
 import { Transform2D } from './value-types';
-import { Box, BoxStyle, Pinned, Simulated, StyleDiff } from './vocabulary';
+import { Box, BoxStyle, Control, Pinned, Simulated, StyleDiff } from './vocabulary';
 
 /** The lowered box that carries a header-scrolled class: under however many wrappers. */
 const findBox = (node: HtmlNode): HtmlNode => {
@@ -64,6 +64,28 @@ describe('a box follows the scrolled state of the header it is in (#1769)', () =
     const box = findBox(header);
 
     expect(stateStyle(box, HEADER_SCROLLED)).toBe('opacity: 0.75; transform: scale(0.6)');
+  });
+
+  // A disabled control shows no state, so a hover pictured inside one is laid over nothing (C# twin).
+  it('lays no hover pictured in a disabled control over the scrolled diff', () => {
+    const header = new Pinned(
+      new Control(
+        new Simulated(
+          1,
+          new Box(
+            new BoxStyle({
+              width: 80,
+              height: 32,
+              scrolled: new StyleDiff({ opacity: 0.5 }),
+              hover: new StyleDiff({ opacity: 0.75 }),
+            }),
+          ),
+        ),
+        true,
+      ),
+    ).render();
+
+    expect(stateStyle(findBox(header), HEADER_SCROLLED)).toBe('opacity: 0.5');
   });
 
   it("writes the C# twin's selector, byte for byte", () => {

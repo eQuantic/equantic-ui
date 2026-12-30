@@ -43,13 +43,7 @@ public sealed class ServerEventsBuilder
         ArgumentNullException.ThrowIfNull(rule);
         var configured = new ServerTopicRule(template);
         rule(configured);
-        if (!configured.DecidesSomething)
-            throw new ArgumentException(
-                $"The rule for the topic template '{template}' says no one may subscribe and no one may not: "
-                + "call AllowAnonymous(), RequireAuthorization(…) or Authorize(…).", nameof(rule));
-        if (configured.IsAnonymous && (configured.RequiresAuthenticatedUser || configured.Policies.Count > 0 || configured.Delegates.Count > 0))
-            throw new ArgumentException(
-                $"The rule for the topic template '{template}' allows anyone and also requires something: choose one.", nameof(rule));
+        configured.Requirement.EnsureItDecides("subscribe", nameof(rule));
         _templates.Add(new ServerTopicTemplate(configured));
         return this;
     }

@@ -59,9 +59,9 @@ public class FactoryAuthoringTests
 
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
         // The named `gap:` argument lands in slot 0, the children collection in slot 1 — and the
-        // Button named argument fills the skipped variant/size slots from their defaults. The button's
-        // words cross as the node its child is (#1607).
-        Assert.Contains("UI$button(VisualNode.fromString('Up'), 'primary', 'medium', () =>", result.TypeScript);
+        // Button named argument fills the skipped variant/size slots from their defaults, and a button that states no
+        // size passes none, so the theme's is read (#2570). The button's words cross as the node its child is (#1607).
+        Assert.Contains("UI$button(VisualNode.fromString('Up'), 'primary', null, () =>", result.TypeScript);
         Assert.DoesNotContain("new Column", result.TypeScript);
         Assert.DoesNotContain("new Text", result.TypeScript);
         Assert.DoesNotContain("new Button", result.TypeScript);
@@ -416,7 +416,8 @@ public class FactoryAuthoringTests
         """;
 
     /// <summary>
-    /// `params` is a REST parameter. Emitted as a plain one it bound only the FIRST argument —
+    /// `params` is the array it is, and a call packs its elements. Emitted as a plain parameter with nothing packed, it bound
+    /// only the FIRST argument —
     /// `Count("a", "b")` answered 1 — and was undefined when none were passed, so the first read of
     /// `.length` threw. It looked correct only when the caller passed an array whole.
     /// </summary>

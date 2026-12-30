@@ -548,7 +548,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         var size = style.ScaledSize(typeScale);
         var lineHeight = style.ScaledLineHeight(typeScale);
         if (content.Length == 0)
-            return new TextMeasurement(0, lineHeight, lineHeight, [new MeasuredLine(0, false)]);
+            return new TextMeasurement(0, lineHeight, lineHeight, [new MeasuredLine(0, false, 0, 0)]);
 
         var format = FormatFor(size, lineHeight, style.Weight, style.Mono, style.Italic, style.Family,
             style.ScaledTracking(typeScale));
@@ -559,19 +559,21 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             var shown = maxLines > 0 ? Math.Min(lines.Length, maxLines) : lines.Length;
             var measured = new List<MeasuredLine>(Math.Max(1, shown));
             var maxLineWidth = 0f;
-            for (var i = 0; i < shown; i++)
+            var start = 0;
+            for (var i = 0; i < shown; start += lines[i++].Length)
             {
                 var (width, ellipsized) = (lines[i].Width, false);
                 if (i == shown - 1 && shown < lines.Length)
                 {
-                    var cut = CutLine(content, StartOf(lines, i), format, maxWidth);
+                    var cut = CutLine(content, start, format, maxWidth);
                     Com.Release((void*)cut.Layout);
                     (width, ellipsized) = (cut.Width, cut.Trimmed);
                 }
-                measured.Add(new MeasuredLine(width, ellipsized));
+                measured.Add(new MeasuredLine(width, ellipsized, start,
+                    ellipsized ? HardBreak.Next(content, start) : HardBreak.Before(content, start, start + lines[i].Length)));
                 maxLineWidth = MathF.Max(maxLineWidth, width);
             }
-            if (measured.Count == 0) measured.Add(new MeasuredLine(0, false));
+            if (measured.Count == 0) measured.Add(new MeasuredLine(0, false, 0, 0));
             return new TextMeasurement(maxLineWidth, measured.Count * lineHeight, lineHeight, measured);
         }
         finally
@@ -668,7 +670,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             var drawn = layout;
             var drawnCut = cut;
             var cutTop = padDp + above * lineHeight;
-            var raster = CoverageCanvas.Draw(_d2d, _wic, pxWidth, pxHeight, padTopPx, (target, brush) =>
+            var raster = CoverageCanvas.DrawText(_d2d, _wic, pxWidth, pxHeight, padTopPx, content, lineHeight * scale, (target, brush) =>
             {
                 var t = (void*)target;
                 D2D.SetTextAntialiasMode(t, D2D.TextAntialiasModeGrayscale);
@@ -676,9 +678,9 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
                 var transform = D2D.Matrix3x2.Scale(scale, scale);
                 D2D.SetTransform(t, &transform);
                 if (drawn is not null)
-                    D2D.DrawTextLayout(t, new D2D.Point2F(0, padDp), drawn, (void*)brush, D2D.DrawTextOptionsNone);
+                    D2D.DrawTextLayout(t, new D2D.Point2F(0, padDp), drawn, (void*)brush, D2D.DrawTextOptionsEnableColorFont);
                 if (drawnCut is not null)
-                    D2D.DrawTextLayout(t, new D2D.Point2F(0, cutTop), drawnCut, (void*)brush, D2D.DrawTextOptionsNone);
+                    D2D.DrawTextLayout(t, new D2D.Point2F(0, cutTop), drawnCut, (void*)brush, D2D.DrawTextOptionsEnableColorFont);
             });
             return raster is null ? null : raster with { PadRight = padRightPx };
         }

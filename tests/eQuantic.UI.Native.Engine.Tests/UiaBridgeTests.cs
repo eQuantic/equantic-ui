@@ -178,6 +178,23 @@ public class UiaBridgeTests
 
     // ---- The properties --------------------------------------------------------------------------
 
+    // A placeholder is what an edit control's help text is for, while it holds nothing (#3010).
+    [Theory]
+    [InlineData("", null, "name@example.com")]
+    [InlineData("", "Where the receipt goes", "name@example.com, Where the receipt goes")]
+    [InlineData("ada@example.com", "Where the receipt goes", "Where the receipt goes")]
+    public void AnEmptyFieldsPlaceholder_IsItsHelpText_BeforeWhatDescribesIt(string value, string? description, string help)
+    {
+        var node = Facts(Node(SemanticRole.TextField, "Email") with
+        {
+            Value = value,
+            Placeholder = "name@example.com",
+            Description = description,
+        });
+
+        node.Property(UiaProperty.HelpText, false).Should().Be(UiaValue.Of(help));
+    }
+
     [Fact]
     public void EachPropertyAnswersWhatTheNodeSays()
     {

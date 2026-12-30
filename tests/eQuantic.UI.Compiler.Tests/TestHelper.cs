@@ -109,14 +109,19 @@ public static class TestHelper
                 }}
             }}
 
-            // Comparable types of the app's own: by a CompareTo it wrote, which the twin carries
-            // under that name, and by an explicit interface member, which it has no name to call by.
+            // Comparable types of the app's own: by a CompareTo it wrote, and by one written as an explicit
+            // member of the interface. The twin carries either under that name.
             public record Grade(int Value) : IComparable<Grade> {{
                 public int CompareTo(Grade other) => Value - other.Value;
             }}
 
             public class Rank : IComparable<Rank> {{
                 int IComparable<Rank>.CompareTo(Rank other) => 0;
+            }}
+
+            // One whose CompareTo stays on the server, which its twin has not.
+            public class Vaulted : IComparable<Vaulted> {{
+                [eQuantic.UI.Primitives.ServerOnly] int IComparable<Vaulted>.CompareTo(Vaulted other) => 0;
             }}");
             
         var compilation = CSharpCompilation.Create("TestAssembly", new[] { tree }, 
@@ -124,6 +129,7 @@ public static class TestHelper
                 TestReferences.Of(typeof(object).Assembly.Location),
                 TestReferences.Of(typeof(Enumerable).Assembly.Location),
                 TestReferences.Of(typeof(Console).Assembly.Location),
+                TestReferences.Of(typeof(eQuantic.UI.Primitives.ServerOnlyAttribute).Assembly.Location),
                 TestReferences.Of(typeof(List<>).Assembly.Location), // Collections
                 TestReferences.Of(Assembly.Load("System.Runtime").Location), // Core Runtime
                 // Where System.Linq's metadata says Dictionary<,> lives: without it, no ToDictionary

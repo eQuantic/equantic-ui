@@ -21,6 +21,16 @@ internal sealed class RealizedElement : HtmlElement, IPseudoStyled, IAdaptiveGat
     /// (the runtime scroll listener sets it) — converted by the atomizer like pseudo variants.</summary>
     public List<(string Prop, string Value)> ScrolledDeclarations { get; } = new();
 
+    /// <summary>The colours a section's scope declares on this element (#2310, #2311): the atomizer writes their block as one
+    /// class and reads every literal from here down through them. Nothing reads it without the atomizer: the direct form
+    /// writes each colour as its literal, and what reads a variable is drawn by a stylesheet it has none of.</summary>
+    public ThemeColors? Colors { get; set; }
+
+    /// <summary>The browser's own scrollbars from here down, as a section's scope says them again, or null where it does
+    /// not (<c>scrollbar-color</c>, which inherits as a computed pair). The atomizer's to write, as
+    /// <see cref="Colors"/> is.</summary>
+    public string? ScrollbarColor { get; set; }
+
     /// <summary>What a merge whose stop is a control read (<see cref="MergedReading"/>): it has all become that
     /// control's, so a heading merge around it takes no part from it. Never written into the markup.</summary>
     public bool MergedIntoAControl { get; set; }

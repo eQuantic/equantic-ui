@@ -223,6 +223,7 @@ public sealed class CodeSnippetSession
         var growing = Growing();
         foreach (var edit in change.Edits)
         {
+            var shift = new CodeShift(edit);
             for (var s = 0; s < _stops.Count; s++)
             {
                 var ranges = _stops[s].Ranges;
@@ -230,8 +231,8 @@ public sealed class CodeSnippetSession
                 {
                     var range = ranges[i];
                     ranges[i] = growing[s]
-                        ? new CodeRange(edit.CarryAnchor(range.Start), edit.CarryReach(range.End))
-                        : edit.Carry(range);
+                        ? new CodeRange(shift.CarryEnd(range.Start), shift.CarryReach(range.End))
+                        : shift.Carry(range);
                 }
             }
         }

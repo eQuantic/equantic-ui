@@ -1,3 +1,4 @@
+using Android.OS;
 using Android.Text;
 using Android.Views;
 using Android.Views.InputMethods;
@@ -44,7 +45,6 @@ internal sealed class PhotonInputConnection : BaseInputConnection
     private int _batch;
     private bool _edited;
     private bool _reportOwed;
-
     internal PhotonInputConnection(PhotonSurfaceView view, PhotonHost host, TextInputSession session,
         InputMethodManager keyboard)
         : base(view, session.Target == TextInputTarget.Text)
@@ -150,7 +150,7 @@ internal sealed class PhotonInputConnection : BaseInputConnection
 
     /// <summary>
     /// A key the host just took (a key sent by the keyboard, or a keyboard attached to the phone)
-    /// edited the field: the mirror takes it at once, because the keyboard's next edit reads the
+    /// edited the field, or a touch moved its caret: the mirror takes it at once, because the keyboard's next edit reads the
     /// mirror and must not start from the text before the key. A key that ended the keyboard's
     /// composition starts it over, as any change of the host's does.
     /// </summary>
@@ -159,6 +159,46 @@ internal sealed class PhotonInputConnection : BaseInputConnection
         if (!_document || !Serving || _host.EditingValue is not { } value || value == Current()) return;
         if (_trace) PhotonInputTrace.Write("refresh");
         Apply(value);
+    }
+
+    // ---- The caret left -------------------------------------------------------------------------
+
+    /// <summary>A touch took the caret out of the field this connection was made for, and the keyboard has not heard: what
+    /// it types comes here all the same, and is the field's that was pressed (<see cref="TextInputSession.Leave"/>). Never of
+    /// a connection the keyboard has moved on from.</summary>
+    internal bool Leaving => _left && ReferenceEquals(_view.Connection, this);
+    private bool _left;
+
+    /// <summary>When the keyboard last typed for that field, in the clock of the system's events.</summary>
+    internal long TypedAt { get; private set; }
+
+    /// <summary>A touch was answered: whether the caret is out of this connection's field.</summary>
+    internal bool Leaves()
+    {
+        _left = _session.Leave(Current());
+        return Leaving;
+    }
+
+    /// <summary>
+    /// Types in the field that was pressed what the keyboard typed since. Asked before anything else that types or moves
+    /// the caret, so each letter goes where the caret was when it was typed (#3374). Answers false when the keyboard
+    /// did something that cannot be followed.
+    /// </summary>
+    internal bool Carry() => !Leaving || !_document || _session.Carry(Current());
+
+    /// <summary>The keyboard's Enter, or its action key, while the caret is in the field that was pressed, whose key it is: a
+    /// line break where there are several, typed as the letters around it are, and otherwise what submits the field.</summary>
+    private bool Enter()
+    {
+        if (_host.TextTarget is { Lines: > 1 })
+        {
+            base.FinishComposingText();
+            base.CommitText(new Java.Lang.String("\n"), 1);
+            Edited();
+            return true;
+        }
+        _view.Arrive?.Invoke();
+        return _session.Submit();
     }
 
     /// <summary>Puts a state into the mirror without sending it anywhere.</summary>
@@ -207,6 +247,7 @@ internal sealed class PhotonInputConnection : BaseInputConnection
             var typed = text?.ToString() ?? "";
             return Serving && (typed == "\n" ? _host.KeyDown("Enter") : _host.CommitText(typed));
         }
+        if (Leaving && text?.ToString() == "\n") return Enter();
         var done = base.CommitText(text, newCursorPosition);
         Edited();
         return done;
@@ -272,6 +313,7 @@ internal sealed class PhotonInputConnection : BaseInputConnection
     public override bool PerformEditorAction(ImeAction actionCode)
     {
         if (_trace) PhotonInputTrace.Write($"performEditorAction {actionCode}");
+        if (Leaving && _document) return Enter();
         return Serving && (_document ? _session.Submit() : _host.KeyDown("Enter"));
     }
 
@@ -279,7 +321,7 @@ internal sealed class PhotonInputConnection : BaseInputConnection
     /// to the view, and the activity to the host.</summary>
     public override bool SendKeyEvent(KeyEvent? e)
     {
-        if (_trace) PhotonInputTrace.Write($"sendKeyEvent {PhotonInputTrace.Key(e, _session.Obscure)}");
+        if (_trace) PhotonInputTrace.Write($"sendKeyEvent {PhotonInputTrace.Key(e, Hidden)}");
         return base.SendKeyEvent(e);
     }
 
@@ -311,6 +353,13 @@ internal sealed class PhotonInputConnection : BaseInputConnection
         if (_edited)
         {
             _edited = false;
+            if (Leaving)
+            {
+                TypedAt = SystemClock.UptimeMillis();
+                var followed = Carry();
+                if (_trace) PhotonInputTrace.Write(followed ? "for the field pressed" : "not typing, starting over");
+                if (!followed) _view.Arrive?.Invoke();
+            }
             if (Serving && Current() is var value && value != _session.Value)
             {
                 var taken = _session.Update(value);
@@ -319,7 +368,8 @@ internal sealed class PhotonInputConnection : BaseInputConnection
         }
         if (!_reportOwed) return;
         _reportOwed = false;
-        if (!Serving)
+        // A keyboard whose text goes to the field that was pressed is still told where the caret is in the text it has.
+        if (!Serving && !Leaving)
         {
             if (_trace) PhotonInputTrace.Write("not serving: the edit went nowhere");
             return;
@@ -331,10 +381,14 @@ internal sealed class PhotonInputConnection : BaseInputConnection
     }
 
     /// <summary>A state as the trace writes it: a field that hides what is typed shows none of it.</summary>
-    private string Shown(TextEditingValue value) => PhotonInputTrace.Value(value, _session.Obscure);
+    private string Shown(TextEditingValue value) => PhotonInputTrace.Value(value, Hidden);
 
     /// <summary>Text the keyboard sent, as the trace writes it.</summary>
-    private string Shown(ICharSequence? text) => PhotonInputTrace.Text(text?.ToString(), _session.Obscure);
+    private string Shown(ICharSequence? text) => PhotonInputTrace.Text(text?.ToString(), Hidden);
+
+    /// <summary>Whether the trace keeps the text out: the field hides it, or the text is on its way to another field,
+    /// which may.</summary>
+    private bool Hidden => _session.Obscure || _left;
 
     /// <summary>The mirror as an editing value: Android's selection start is the end that stays and
     /// its end the end that moves, which is a value's base and extent.</summary>
@@ -343,5 +397,5 @@ internal sealed class PhotonInputConnection : BaseInputConnection
         GetComposingSpanStart(_mirror), GetComposingSpanEnd(_mirror));
 
     /// <summary>Whether this connection still serves the edit it was made for.</summary>
-    private bool Serving => ReferenceEquals(_view.Connection, this) && _host.FocusedId == _focus;
+    private bool Serving => !_left && ReferenceEquals(_view.Connection, this) && _host.FocusedId == _focus;
 }

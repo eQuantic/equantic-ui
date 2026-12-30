@@ -17,6 +17,10 @@ export class CodeShift {
     _inserted!: CodePosition;
     _beginsWithBreak!: boolean;
 
+    get end(): CodePosition {
+        return this._inserted;
+    }
+
     get lines(): number {
         return this._inserted.line - this._range.end.line | 0;
     }
@@ -42,6 +46,10 @@ export class CodeShift {
         if (CodePosition.opLessOrEqual(position, this._range.start)) return position;
         if (CodePosition.opLessOrEqual(position, this._range.end)) return this._inserted;
         return this.shifted(position);
+    }
+
+    carryReach(position: CodePosition) {
+        return $eq.equals(position, this._range.start) && this._range.isEmpty ? this._inserted : this.carryEnd(position);
     }
 
     shifted(position: CodePosition) {

@@ -352,6 +352,259 @@ public class PhoneKeyboardTests
         session.Poll().Should().Be(TextInputChange.Retargeted);
     }
 
+    /// <summary>
+    /// A shell follows a touch without waiting for the frame (#3371): the session already answers for the
+    /// field that was tapped, and what is typed until the frame is that one's.
+    /// </summary>
+    [Fact]
+    public void AFieldThatWasTapped_TakesWhatIsTypedBeforeTheNextFrame()
+    {
+        var (host, form) = Open("first");
+        var session = new TextInputSession(host);
+        session.Poll();
+        Tap(host, host.LastFrame!.TextRegions[1].Bounds.Center);
+
+        session.Poll().Should().Be(TextInputChange.Retargeted, "the touch moved the caret, and no frame was drawn");
+        session.Value.Text.Should().BeEmpty();
+        session.Update(TextEditingValue.Collapsed("n", 1)).Should().BeTrue();
+
+        host.EditingValue!.Value.Text.Should().Be("n");
+        form.Changes.Should().BeEmpty("the field the caret left holds what it held");
+    }
+
+    /// <summary>
+    /// A keyboard may still hold letters when another field is pressed: they were typed in the first one, which
+    /// takes them, and the field pressed holds what it held.
+    /// </summary>
+    [Fact]
+    public void TheFieldTheCaretLeft_TakesWhatWasTypedInItBefore()
+    {
+        var (host, form) = Open("first");
+        var session = new TextInputSession(host);
+        session.Poll();
+        session.HasLeft.Should().BeFalse();
+        session.Finish("first words").Should().BeFalse("the caret is there, and its edits go through Update");
+        Tap(host, host.LastFrame!.TextRegions[1].Bounds.Center);
+
+        session.HasLeft.Should().BeTrue();
+        session.Finish("first words").Should().BeTrue();
+        session.Finish("first words").Should().BeFalse("the app hears of it once, before a frame draws it");
+
+        form.Changes.Should().Equal(["first words"]);
+        host.EditingValue!.Value.Text.Should().BeEmpty("the field pressed holds what it held");
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        host.LastFrame!.TextRegions[0].Entry.Value.Should().Be("first words");
+        session.Poll().Should().Be(TextInputChange.Retargeted);
+        session.HasLeft.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AReadOnlyFieldTheCaretLeft_TakesNothing()
+    {
+        var (host, form) = Open("first", readOnly: true);
+        var session = new TextInputSession(host);
+        session.Poll();
+        Tap(host, host.LastFrame!.TextRegions[1].Bounds.Center);
+
+        session.Finish("first words").Should().BeFalse();
+        form.Changes.Should().BeEmpty();
+    }
+
+    // ---- what Android's keyboard still sends for the field the caret left (#3374) ----------------
+
+    /// <summary>A field edited to <paramref name="holds"/>, and the one after it pressed before the keyboard heard.</summary>
+    private static (PhotonHost Host, Form Form, TextInputSession Session) Left(TextEditingValue holds)
+    {
+        var (host, form) = Open();
+        var session = new TextInputSession(host);
+        session.Poll();
+        session.Update(holds);
+        session.Leave(holds).Should().BeFalse("the caret is there");
+        form.Changes.Clear();
+        Tap(host, host.LastFrame!.TextRegions[1].Bounds.Center);
+        session.Leave(holds).Should().BeTrue();
+        return (host, form, session);
+    }
+
+    /// <summary>
+    /// Android's keyboard hears of another field after the touch, and what it typed in between comes as edits of the text it
+    /// had. "second" was typed after the other field was pressed, so it is that one's, and the first keeps "abcdef".
+    /// </summary>
+    [Fact]
+    public void WhatIsTypedAfterAnotherFieldIsPressed_IsThatFields()
+    {
+        var (host, form, session) = Left(TextEditingValue.Collapsed("abcdef", 6));
+
+        session.Carry(TextEditingValue.Collapsed("abcdef", 6)).Should().BeTrue();
+        host.EditingValue!.Value.Text.Should().BeEmpty("nothing was typed yet");
+        session.Carry(TextEditingValue.Collapsed("abcdefsec", 9)).Should().BeTrue();
+        session.Carry(TextEditingValue.Collapsed("abcdefsecond", 12)).Should().BeTrue();
+
+        host.EditingValue!.Value.Should().Be(TextEditingValue.Collapsed("second", 6));
+        form.Changes.Should().BeEmpty("the field the caret left holds what it held");
+        session.Poll().Should().Be(TextInputChange.Retargeted);
+        session.Value.Text.Should().Be("second", "the keyboard starts over on what was typed for it");
+        session.Carry(TextEditingValue.Collapsed("abcdefseconds", 13));
+        host.EditingValue!.Value.Text.Should().Be("second", "it has heard now");
+    }
+
+    /// <summary>What went in at the caret, whatever surrounds it. A keyboard that changed the text it had, which is the first
+    /// field's, is not followed.</summary>
+    [Theory]
+    [InlineData("ab cd", 2, 2, "abx cd", "x")]
+    [InlineData("ab cd", 0, 2, "xy cd", "xy")]
+    [InlineData("", 0, 0, "x\ny", "x y")]
+    [InlineData("teh", 3, 3, "the ", null)]
+    [InlineData("abc", 3, 3, "ab", null)]
+    public void OnlyWhatWasTypedAtTheCaret_IsCarried(string text, int start, int end, string holds, string? carried)
+    {
+        var (host, form, session) = Left(new TextEditingValue(text, start, end));
+
+        session.Carry(TextEditingValue.Collapsed(holds, holds.Length)).Should().Be(carried is not null);
+
+        host.EditingValue!.Value.Text.Should().Be(carried ?? "");
+        form.Changes.Should().BeEmpty();
+    }
+
+    /// <summary>What the keyboard typed there may still change: a letter taken back, a composition converted, and the space it
+    /// puts between two words it takes for one, which nobody typed.</summary>
+    [Theory]
+    [InlineData("firstsecond", "firstsecon", "secon")]
+    [InlineData("firstsecond", "first", "")]
+    [InlineData("firstかな", "first仮名", "仮名")]
+    [InlineData("firstsecond", "first second ", "second ")]
+    public void WhatWasCarried_FollowsTheKeyboard(string typed, string then, string holds)
+    {
+        var (host, form, session) = Left(TextEditingValue.Collapsed("first", 5));
+
+        session.Carry(TextEditingValue.Collapsed(typed, typed.Length)).Should().BeTrue();
+        session.Carry(TextEditingValue.Collapsed(then, then.Length)).Should().BeTrue();
+
+        host.EditingValue!.Value.Should().Be(TextEditingValue.Collapsed(holds, holds.Length));
+        form.Changes.Should().BeEmpty();
+    }
+
+    /// <summary>A keyboard may send Backspace as a key, which edits the field and not the keyboard's own text.</summary>
+    [Fact]
+    public void AKeyThatEditedTheField_StaysDone()
+    {
+        var (host, _, session) = Left(TextEditingValue.Collapsed("first", 5));
+
+        session.Carry(TextEditingValue.Collapsed("firstab", 7));
+        host.KeyDown("Backspace");
+        session.Carry(TextEditingValue.Collapsed("firstabc", 8)).Should().BeTrue();
+
+        host.EditingValue!.Value.Should().Be(TextEditingValue.Collapsed("ac", 2));
+    }
+
+    /// <summary>
+    /// A composition goes on over the touch: "かｎ" was on the screen, and "a", then "ka", make the keyboard's text "かなか".
+    /// The "な" stands where the "ｎ" stood, so it is the first field's.
+    /// </summary>
+    [Theory]
+    [InlineData("かｎ", "かな", true, "かな", "")]
+    [InlineData("かｎ", "かなか", true, "かな", "か")]
+    [InlineData("かな", "かなかな", true, null, "かな")]
+    [InlineData("かｎ", "か", false, null, "")]
+    public void ACompositionTheTouchCut_IsSharedByTheTwoFields(
+        string left, string holds, bool followed, string? first, string second)
+    {
+        var (host, form, session) = Left(new TextEditingValue(left, left.Length, left.Length, 0, left.Length));
+
+        session.Carry(new TextEditingValue(holds, holds.Length, holds.Length, 0, holds.Length)).Should().Be(followed);
+
+        form.Changes.Should().Equal(first is null ? [] : [first]);
+        host.EditingValue!.Value.Text.Should().Be(second);
+    }
+
+    [Fact]
+    public void WithNothingBeingEdited_NothingIsCarried()
+    {
+        var (host, form, session) = Left(TextEditingValue.Collapsed("first", 5));
+        host.EndEditing();
+
+        session.Carry(TextEditingValue.Collapsed("firsts", 6));
+        host.EditingValue.Should().BeNull();
+        form.Changes.Should().BeEmpty();
+    }
+
+    /// <summary>Two touches before the keyboard hears: what was typed after the first is the second field's, and the first
+    /// field takes the rest when the caret comes back to it.</summary>
+    [Fact]
+    public void AFieldPressedAgain_TakesWhatIsTypedAfterIt()
+    {
+        var (host, form, session) = Left(TextEditingValue.Collapsed("ab", 2));
+
+        session.Carry(TextEditingValue.Collapsed("abcd", 4)).Should().BeTrue();
+        host.EditingValue!.Value.Text.Should().Be("cd");
+        Tap(host, host.LastFrame!.TextRegions[0].Bounds.Center);
+        host.UpdateEditingValue(TextEditingValue.Collapsed("ab", 2));
+        session.Leave(TextEditingValue.Collapsed("abcd", 4)).Should().BeTrue("the keyboard has not heard of either");
+        session.Carry(TextEditingValue.Collapsed("abcdef", 6)).Should().BeTrue();
+
+        form.Changes.Should().Equal(["abef"]);
+    }
+
+    // ---- what iOS asks for that would lose what was typed (#3371) --------------------------------
+
+    /// <summary>
+    /// The four edits an iPhone asked for while "One line and then some more." was typed as the keyboard
+    /// opened. The first corrects the word, and each of the others takes back the one typed after it.
+    /// </summary>
+    [Theory]
+    [InlineData("One", 0, 3, "one", false)]
+    [InlineData("one line", 0, 8, "one", true)]
+    [InlineData("one and", 0, 7, "one", true)]
+    [InlineData("one line and then", 9, 8, "and", true)]
+    [InlineData("a second", 0, 8, "a", true)]
+    public void ACorrection_ThatTakesBackTheWordsAfterIt_IsTold(string text, int start, int length, string with, bool takesBack) =>
+        TextInputSession.TakesBackWords(TextEditingValue.Collapsed(text, text.Length), start, length, with)
+            .Should().Be(takesBack);
+
+    /// <summary>Every other edit a keyboard makes up to the caret is what it was: the keyboard's to make.</summary>
+    [Theory]
+    [InlineData("teh", 0, 3, "the")]
+    [InlineData("a lot of", 0, 8, "a lot off")]
+    [InlineData("some one", 0, 8, "someone")]
+    [InlineData("one ", 0, 4, "one")]
+    [InlineData("one line", 4, 4, "")]
+    [InlineData("oneself", 0, 7, "one")]
+    [InlineData("one line", 0, 8, "One")]
+    [InlineData("omw", 0, 3, "On my way!")]
+    public void AnyOtherEdit_IsTheKeyboards(string text, int start, int length, string with) =>
+        TextInputSession.TakesBackWords(TextEditingValue.Collapsed(text, text.Length), start, length, with)
+            .Should().BeFalse();
+
+    [Fact]
+    public void WhatAPersonSelected_IsTheirsToReplace()
+    {
+        TextInputSession.TakesBackWords(new TextEditingValue("one line", 0, 8), 0, 8, "one").Should().BeFalse();
+        TextInputSession.TakesBackWords(TextEditingValue.Collapsed("one line more", 13), 0, 8, "one").Should()
+            .BeFalse("an edit away from the caret is not a correction of what is being typed");
+        TextInputSession.TakesBackWords(new TextEditingValue("one line", 8, 8, 0, 8), 0, 8, "one").Should()
+            .BeFalse("an input method rewrites what it is composing");
+    }
+
+    /// <summary>
+    /// UIKit types the letters it held while the app was busy as the shell writes a field's new state, after
+    /// its text wherever its caret is. They are typed at the caret, over what is selected.
+    /// </summary>
+    [Theory]
+    [InlineData("", 0, 0, "hen", "hen", 3)]
+    [InlineData("ABC", 3, 3, "ABCde", "ABCde", 5)]
+    [InlineData("ABC", 1, 1, "ABCde", "AdeBC", 3)]
+    [InlineData("ABC", 1, 2, "ABCde", "AdeC", 3)]
+    [InlineData("ABC", 2, 1, "ABCde", "AdeC", 3)]
+    [InlineData("ABC", 3, 3, "AB", "AB", 2)]
+    public void LettersTypedAsAStateIsShown_AreTypedAtItsCaret(
+        string shown, int anchor, int extent, string holds, string text, int caret) =>
+        TextInputSession.WithTyped(new TextEditingValue(shown, anchor, extent), holds)
+            .Should().Be(TextEditingValue.Collapsed(text, caret));
+
+    [Fact]
+    public void AStateShownWithNothingTyped_KeepsItsSelection() =>
+        TextInputSession.WithTyped(new TextEditingValue("ABC", 0, 2), "ABC").Should().Be(new TextEditingValue("ABC", 0, 2));
+
     /// <summary>A phone's Done submits the field and puts the keyboard away with the edit.</summary>
     [Fact]
     public void TheActionKey_SubmitsTheField_AndEndsTheEdit()

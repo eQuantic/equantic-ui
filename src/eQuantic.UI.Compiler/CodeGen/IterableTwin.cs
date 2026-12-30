@@ -170,6 +170,17 @@ internal static class IterableTwin
         ExplicitImplementations.Reached(member, compilation) is { } reached
         && Same(reached, ExplicitImplementations.Reached(held, compilation) ?? held);
 
+    /// <summary>Whether <paramref name="type"/>'s twin answers <paramref name="contract"/>, the non-generic
+    /// <c>IEnumerable.GetEnumerator()</c> or <c>IEnumerator.Current</c>, with what the generic one's answers
+    /// (<see cref="HeldOnce"/>), so nothing in the browser asks for it.</summary>
+    public static bool AnswersWithTheGenericOne(INamedTypeSymbol type, ISymbol contract) =>
+        contract.ContainingType.SpecialType switch
+        {
+            SpecialType.System_Collections_IEnumerable => Over(type, SpecialType.System_Collections_Generic_IEnumerable_T),
+            SpecialType.System_Collections_IEnumerator => Over(type, SpecialType.System_Collections_Generic_IEnumerator_T),
+            _ => [],
+        } is [var generic, ..] && !generic.GetMembers(contract.Name).IsEmpty;
+
     /// <summary>The member <paramref name="type"/> implements <paramref name="face"/>'s member of
     /// <paramref name="name"/> with, or null.</summary>
     private static ISymbol? Implementation(INamedTypeSymbol type, INamedTypeSymbol? face, string name) =>

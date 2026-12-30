@@ -53,7 +53,7 @@ defects, all absent on Photon, which had been driven from its first key. See
 [docs/SHARED-COMPONENTS-PLAN.md](SHARED-COMPONENTS-PLAN.md).
 
 A node no realizer has heard of does not compile, since `IVisualNodeVisitor` has a method per node. A
-style member had nothing like it: `BoxStyle.InsetHighlight` was drawn by the web and never by Photon
+style member had nothing like it: a box's inner top highlight was drawn by the web and never by Photon
 until someone noticed (#1036). `StyleCoverageTests` holds the rule for style (#2527): it enumerates
 the style vocabulary from the assembly, draws every member twice on one stage, as the stage has it and
 at a sample, and fails when a realizer (the web's server lowering and its twin, Photon's Reference

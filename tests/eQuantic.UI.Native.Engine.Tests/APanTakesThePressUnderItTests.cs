@@ -110,7 +110,12 @@ public class APanTakesThePressUnderItTests
     [Fact]
     public void CodeInATablesCell_SelectsNothingMore_OnceThePanHasThePress()
     {
-        var editor = new CodeEditor("one two three", "csharp") { ShowLineNumbers = false, Height = SizeValue.Fixed(80) };
+        // The other places of the name at the caret are asked 50 ms of the process's own clock later. An answer that lands
+        // in the last frame drawn asks for one more, and no caret is due in a host that has a frame to draw.
+        var editor = new CodeEditor("one two three", "csharp")
+        {
+            ShowLineNumbers = false, Height = SizeValue.Fixed(80), HighlightOccurrences = false,
+        };
         var host = PannedFrom(editor, out var where);
         host.IsFrameDue(20000).Should().BeTrue("the caret blinks, as nothing drags it");
         var selected = editor.Editor.Selection;

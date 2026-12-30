@@ -22,6 +22,9 @@ export class Listener extends VisualNode {
   onPointerCancel: ((event: PointerEvent) => void) | null;
   onPointerHover: ((event: PointerEvent) => void) | null;
   onPointerScroll: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomStart: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomUpdate: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomEnd: ((event: PointerEvent) => void) | null;
   behavior: HitTestBehaviorValue;
   holdsPointer: boolean;
 
@@ -33,6 +36,9 @@ export class Listener extends VisualNode {
     onPointerCancel: ((event: PointerEvent) => void) | null = null,
     onPointerHover: ((event: PointerEvent) => void) | null = null,
     onPointerScroll: ((event: PointerEvent) => void) | null = null,
+    onPointerPanZoomStart: ((event: PointerEvent) => void) | null = null,
+    onPointerPanZoomUpdate: ((event: PointerEvent) => void) | null = null,
+    onPointerPanZoomEnd: ((event: PointerEvent) => void) | null = null,
     behavior: HitTestBehaviorValue = 'deferToChild',
     holdsPointer = false,
     config?: SingleChildNodeConfig,
@@ -45,8 +51,16 @@ export class Listener extends VisualNode {
     this.onPointerCancel = onPointerCancel;
     this.onPointerHover = onPointerHover;
     this.onPointerScroll = onPointerScroll;
+    this.onPointerPanZoomStart = onPointerPanZoomStart;
+    this.onPointerPanZoomUpdate = onPointerPanZoomUpdate;
+    this.onPointerPanZoomEnd = onPointerPanZoomEnd;
     this.behavior = behavior;
     this.holdsPointer = holdsPointer;
     if (config) Object.assign(this, config);
+  }
+
+  /** Whether it hears a trackpad's gesture as one, so its movement is not told as a scroll too. */
+  get hearsPanZoom(): boolean {
+    return !!(this.onPointerPanZoomStart || this.onPointerPanZoomUpdate || this.onPointerPanZoomEnd);
   }
 }

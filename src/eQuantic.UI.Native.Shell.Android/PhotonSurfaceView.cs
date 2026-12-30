@@ -44,12 +44,25 @@ internal sealed class PhotonSurfaceView : SurfaceView
     /// Only this one edits: one the keyboard has moved on from goes nowhere.</summary>
     internal PhotonInputConnection? Connection { get; private set; }
 
+    /// <summary>Starts the keyboard over on the field the caret is in, once what it typed for it is there. The connection
+    /// asks for it when the keyboard cannot go on typing through the one it is on.</summary>
+    internal System.Action? Arrive { get; set; }
+
     /// <summary>Called when the system's insets change: the keyboard rising or falling, a bar
     /// shown or hidden. Nothing about the host has to change for that, so nothing else would draw
     /// the frame that lays out around them.</summary>
     internal System.Action? InsetsChanged { get; set; }
 
+    /// <summary>Called with every touch of the view, and answers whether the app took it. The view
+    /// hears them rather than the activity: an event Android hands a view is measured from that view's
+    /// corner, which is the corner the host draws from, and one it hands the activity from the window's
+    /// (#3304).</summary>
+    internal Func<MotionEvent, bool>? Touched { get; set; }
+
     public override AccessibilityNodeProvider? AccessibilityNodeProvider => Semantics;
+
+    public override bool OnTouchEvent(MotionEvent? e) =>
+        (e is not null && Touched?.Invoke(e) == true) || base.OnTouchEvent(e);
 
     /// <summary>A finger exploring the screen asks what is under it; the bridge answers by naming a
     /// virtual child. Unhandled hovers fall through, so nothing changes when TalkBack is off.</summary>

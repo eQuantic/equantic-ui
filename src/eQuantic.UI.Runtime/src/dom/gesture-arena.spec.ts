@@ -206,6 +206,38 @@ describe('the gesture arena, in the browser', () => {
     expect(clicks).toEqual([]);
   });
 
+  it('hands a recognizer what the pen reads at each event, and nothing at its cancel (#1669)', () => {
+    const heard: HeardPointer[] = [];
+    class Brush extends Probe {
+      addAllowedPointer(down: HeardPointer): void {
+        heard.push(down);
+      }
+
+      handleEvent(ev: HeardPointer): void {
+        heard.push(ev);
+      }
+    }
+    const ink = document.createElement('div');
+    const page = detector([factoryOf(() => new Brush(log))], ink, 'opaque');
+    document.body.appendChild(page);
+    placeAt(page, 0, 0);
+    under(ink, page);
+    const pen = (on: EventTarget, type: string, pressure: number, tiltX: number) => {
+      const buttons = type === 'pointercancel' ? 0 : 1;
+      on.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'pen', pointerId: 1, buttons, pressure, tiltX, clientX: 10, clientY: 10 }));
+    };
+
+    pen(ink, 'pointerdown', 0.25, 0);
+    pen(document, 'pointermove', 0.75, 45);
+    pen(document, 'pointercancel', 0.75, 45);
+
+    expect(heard.map((ev) => [ev.phase, ev.stylus.pressure, ev.stylus.tilt])).toEqual([
+      ['down', 0.25, 0],
+      ['move', 0.75, Math.fround(Math.PI / 4)],
+      ['cancel', null, null],
+    ]);
+  });
+
   // #1889: the guard on the click of a press that lost is the arena's, and goes with that click or with the arena's
   // reset. Its 50 ms timer started at the arena's end, after the arena had left the map a reset walks, so it fired
   // after a spec's page was torn down.

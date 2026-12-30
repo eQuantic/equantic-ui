@@ -317,6 +317,10 @@ internal static class PhotonAccessibility
         // what it said before.
         SendVoid(element, Sel("setAccessibilityHelp:"),
             node.Description is { Length: > 0 } described ? NSString(described) : IntPtr.Zero);
+        // A field's placeholder, beside its label (#3010), which VoiceOver reads while the field holds nothing; a node with
+        // none takes away what it said before.
+        SendVoid(element, Sel("setAccessibilityPlaceholderValue:"),
+            node.Placeholder is { Length: > 0 } placeholder ? NSString(placeholder) : IntPtr.Zero);
         if (node.Range is null && said?.Range is not null)
         {
             SendVoid(element, Sel("setAccessibilityMinValue:"), IntPtr.Zero);

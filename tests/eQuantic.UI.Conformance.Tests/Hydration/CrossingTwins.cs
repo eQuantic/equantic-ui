@@ -115,26 +115,42 @@ public sealed class CrossingTwins : IDisposable
     /// <summary><see cref="DrawAfter"/>, and the arguments the page's first request carries, as the browser writes them.</summary>
     public (string Arguments, string Drawn) Asked(string page, string handler, string answer)
     {
+        var (arguments, drawn) = AskedInTurn(page, (handler, answer));
+        return (arguments[0], drawn);
+    }
+
+    /// <summary>The same for a page asked for one handler after another, each with the answer its request is given: the
+    /// arguments of each one's first request, and what the page draws at the end.</summary>
+    public (string[] Arguments, string Drawn) AskedInTurn(string page, params (string Handler, string Answer)[] turns)
+    {
         var program = $$"""
             import { {{page}} } from '{{new Uri(Path.Combine(_folder, page + ".ts")).AbsoluteUri}}';
             globalThis.window = globalThis;
             globalThis.location = new URL('https://app.test/');
+            let turn;
             globalThis.fetch = async (_, request) => {
-              console.log('>' + request.body);
-              return new Response({{JsonSerializer.Serialize(answer)}}, { headers: { 'content-type': 'application/json' } });
+              console.log('>' + JSON.stringify([turn.handler, request.body]));
+              return new Response(turn.answer, { headers: { 'content-type': 'application/json' } });
             };
             {{TextsAndLinks}}
             const made = new {{page}}();
-            await made.{{handler}}();
+            for (turn of {{JsonSerializer.Serialize(turns.Select(one => new { handler = one.Handler, answer = one.Answer }))}}) await made[turn.handler]();
             console.log('=' + draw(made.render(), []).join(' | '));
             """;
         var output = JsExecutor.Run(program, timeoutMs: 120_000).Split('\n');
         var drawn = output.SingleOrDefault(line => line.StartsWith('='))?.TrimEnd('\r')[1..]
             ?? throw new InvalidOperationException($"The twin drew nothing:\n{string.Join('\n', output)}");
-        var asked = output.FirstOrDefault(line => line.StartsWith('>'))?.TrimEnd('\r')[1..]
-            ?? throw new InvalidOperationException($"The twin asked nothing:\n{string.Join('\n', output)}");
-        using var request = JsonDocument.Parse(asked);
-        return (request.RootElement.GetProperty("arguments").GetRawText(), drawn);
+        var requests = output.Where(line => line.StartsWith('>'))
+            .Select(line => JsonSerializer.Deserialize<string[]>(line.TrimEnd('\r')[1..])!)
+            .ToLookup(asked => asked[0], asked => asked[1]);
+        return ([.. turns.Select(one => ArgumentsOf(requests[one.Handler].FirstOrDefault()
+            ?? throw new InvalidOperationException($"The twin's {one.Handler} asked nothing:\n{string.Join('\n', output)}")))], drawn);
+    }
+
+    private static string ArgumentsOf(string body)
+    {
+        using var request = JsonDocument.Parse(body);
+        return request.RootElement.GetProperty("arguments").GetRawText();
     }
 
     /// <summary>

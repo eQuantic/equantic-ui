@@ -133,8 +133,9 @@ internal sealed class ShellResources
     /// culture, whose format the runtime boots in.
     /// <para>
     /// The file is .NET's own culture of that name, the same for every page and visitor in it, so it is linked rather than
-    /// written into every document. A request's culture whose data is not that culture's (one the app changed, a user
-    /// override, a culture .NET does not ship) has no file, and the document carries its data, as every document did
+    /// written into every document. A request's culture whose data is not that culture's (one the app changed, the server
+    /// account's where the app asks for it (<see cref="UIOptions.ServerAccountFormats"/>), a culture .NET does not ship)
+    /// has no file, and the document carries its data, as every document did
     /// before. The data is serialized once for the request, for the comparison and for the document alike.
     /// </para>
     /// </summary>

@@ -36,6 +36,6 @@ public sealed class TintedTheme : IAppTheme
         : Photon.Colors(variant);
 
     public TypeStyle Type(TypeRole role) => Photon.Type(role);
-    public ShadowSpec Elevation(int level) => Photon.Elevation(level);
+    public IReadOnlyList<ShadowSpec> Elevation(int level) => Photon.Elevation(level);
     public float Shape(ShapeScale scale) => Photon.Shape(scale);
 }

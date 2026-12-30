@@ -16,12 +16,15 @@ namespace eQuantic.UI.Compiler.Tests;
 /// </summary>
 internal static class GeneratedProject
 {
-    /// <summary>The compilation of one source file with the vocabulary referenced, generated.</summary>
-    public static Compilation Of(string source, string path)
+    /// <summary>The compilation of one source file with the vocabulary referenced, generated. <paramref name="overTheReferencePack"/>
+    /// names .NET's types by the assemblies an app's build references (<see cref="ReferencePack"/>).</summary>
+    public static Compilation Of(string source, string path, bool overTheReferencePack = false)
     {
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
             .Where(p => p.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            .Where(p => !overTheReferencePack || Path.GetDirectoryName(p) != ReferencePack.Runtime)
+            .Concat(overTheReferencePack ? ReferencePack.Assemblies : [])
             .Select(p => (MetadataReference)TestReferences.Of(p))
             .Append(TestReferences.Of(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location));
         return Generated(CSharpCompilation.Create(

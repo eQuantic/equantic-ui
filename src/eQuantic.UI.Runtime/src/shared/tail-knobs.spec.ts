@@ -335,7 +335,10 @@ describe('the knobs that were factory tails', () => {
   });
 
   it('a listener and a gesture detector take their knobs in the C# order', () => {
-    const [down, move, up, cancel, hover, scroll] = [
+    const [down, move, up, cancel, hover, scroll, began, went, ended] = [
+      hears(),
+      hears(),
+      hears(),
       hears(),
       hears(),
       hears(),
@@ -351,6 +354,9 @@ describe('the knobs that were factory tails', () => {
       cancel,
       hover,
       scroll,
+      began,
+      went,
+      ended,
       'opaque',
       true,
       'heard',
@@ -361,6 +367,9 @@ describe('the knobs that were factory tails', () => {
     expect(listener.onPointerCancel).toBe(cancel);
     expect(listener.onPointerHover).toBe(hover);
     expect(listener.onPointerScroll).toBe(scroll);
+    expect(listener.onPointerPanZoomStart).toBe(began);
+    expect(listener.onPointerPanZoomUpdate).toBe(went);
+    expect(listener.onPointerPanZoomEnd).toBe(ended);
     expect([listener.behavior, listener.holdsPointer, listener.key]).toEqual([
       'opaque',
       true,
@@ -453,6 +462,7 @@ describe('the knobs that were factory tails', () => {
       false,
       null,
       formatter,
+      1,
       true,
       'code',
     );
