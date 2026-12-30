@@ -96,6 +96,13 @@ public class AMemberCSharpCallsForYouConformanceTests
             public IEnumerator<double> GetEnumerator() { yield return 1; }
             IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
         }
+        public static class ListAdds { public static void Add(this List<int> xs, string s) => xs.Add(s.Length); }
+        public class Halves : IEnumerable<long> {
+            public string Said = "";
+            public void Add(long x) => Said += (x / 2) + ";";
+            public IEnumerator<long> GetEnumerator() { yield return 1; }
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        }
         """;
 
     [SkippableTheory]
@@ -141,6 +148,8 @@ public class AMemberCSharpCallsForYouConformanceTests
             ("the text of what each is given", "int[] a = [3, 4]; Worded w = [1 + 1, .. a, ..a.Where(x => x > 3)]; return w.ToString();"),
             ("the caller's line", "Lined l = [\n1,\n\n2]; return l.All[1];"),
             ("an element the Add converts", "int[] a = [3]; Wide w = [1, .. a, 2.5]; return w.Said;"),
+            ("an extension over a list of .NET's", "return string.Join(',', new List<int> { \"abc\", 4 });"),
+            ("an element of a spread the Add converts", "int[] a = [3, 9]; Halves h = [.. a, 5]; return h.Said;"),
             ("one inside another", "Pouch p = [.. (Bag)([1, 2]), 3]; return p.Sum().ToString();"),
             ("of anonymous values", "var a = new[] { new { N = 1 } }; Mixed m = [.. a]; return m.Said.Length > 0 ? \"in\" : \"out\";"),
             ("one a field is given", "return new Fielded().Its.Sum().ToString();"),
@@ -293,6 +302,19 @@ public class AMemberCSharpCallsForYouConformanceTests
         public class One : IG<int> { public int It => 6; }
         public interface IRaises { sealed event Action Raised { add => Kept.Add(value); remove => Kept.Remove(value); } List<Action> Kept { get; } }
         public class Raises : IRaises { public List<Action> Kept { get; } = new(); }
+        public interface ICounts { sealed int Count => 3; sealed int Length => 4; sealed int Both() => Count + Length; }
+        public class Counts : ICounts { }
+        public class Counting : ICounts { public int Count => 9; public int Length => 90; }
+        public interface IAsked { sealed int Count() => 7; sealed int Length() => 8; }
+        public class Asked : IAsked { public int Count() => 70; }
+        public interface ITwice { sealed Func<int, int> Twice => x => x * 2; sealed int Do() => Twice(3) + this.Twice(1); }
+        public class Twice : ITwice { }
+        public class Holding { public IT Face { get; } = new T(); }
+        public class North { public interface ISide { sealed string Say() => "north"; } }
+        public class South { public interface ISide { sealed string Say() => "south"; } }
+        public interface ISized { sealed string Size() => "one"; }
+        public interface ISized<TOf> { sealed string Size() => "of one"; }
+        public class Each : North.ISide, South.ISide, ISized, ISized<int> { }
         """;
 
     [SkippableTheory]
@@ -312,5 +334,11 @@ public class AMemberCSharpCallsForYouConformanceTests
             ("a generic interface", "IG<int> g = new One(); return g.Say();"),
             ("asked of a null, in a pattern and as a group", "IT? n = null; IT t = new T(); Func<string> f = t.Help; return (n?.Help() ?? \"none\") + (t is { Seven: 8 } ? \"8\" : \"no\") + f() + (n?.Seven ?? -1) + (t?.Seven ?? -1);"),
             ("through a type parameter", "static string Of<X>(X x) where X : IT => x.Help() + x.Seven; return Of(new Has());"),
-            ("an event", "var n = 0; var r = new Raises(); IRaises i = r; Action a = () => n++; i.Raised += a; i.Raised += a; i.Raised -= a; foreach (var k in r.Kept) k(); return n.ToString();"));
+            ("an event", "var n = 0; var r = new Raises(); IRaises i = r; Action a = () => n++; i.Raised += a; i.Raised += a; i.Raised -= a; foreach (var k in r.Kept) k(); return n.ToString();"),
+            ("a count and a length", "ICounts c = new Counts(); ICounts d = new Counting(); return c.Count + \"|\" + c.Length + \"|\" + d.Count + \"|\" + d.Length + \"|\" + new Counting().Count + new Counting().Length + \"|\" + d.Both();"),
+            ("a count in a pattern and of what may be null", "ICounts c = new Counts(); ICounts? n = null; return (c is { Count: 3, Length: 4 } ? \"yes\" : \"no\") + (c?.Count ?? -1) + (n?.Length ?? -1);"),
+            ("a method of either name", "IAsked a = new Asked(); Func<int> f = a.Count; return a.Count() + \"|\" + a.Length() + \"|\" + new Asked().Count() + \"|\" + f();"),
+            ("one that holds a delegate", "ITwice t = new Twice(); return t.Do() + \"|\" + t.Twice(5);"),
+            ("one an initializer writes through a member", "return new Holding { Face = { Level = 3 } }.Face.Level.ToString();"),
+            ("two interfaces of one name", "var e = new Each(); return ((North.ISide)e).Say() + ((South.ISide)e).Say() + ((ISized)e).Size() + ((ISized<int>)e).Size();"));
 }

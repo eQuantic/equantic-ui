@@ -200,6 +200,24 @@ public sealed class AMemberCSharpCallsForYouTests
             .Which.Should().Contain("error EQ2004").And.Contain("'Odds.Odd' has no JavaScript translation").And.Contain("'await odd'");
     }
 
+    /// <summary>So is a type of the app's that answers with an awaiter the browser has no form of.</summary>
+    [Fact]
+    public void AnAwaiterOfAPackages_IsRefused()
+    {
+        using var solution = new Solution()
+            .Package("Odds", ("Odd.cs", "using System;\nusing System.Runtime.CompilerServices;\n\nnamespace Odds;\n\npublic sealed class Odd : INotifyCompletion\n{\n    public bool IsCompleted => true;\n    public int GetResult() => 5;\n    public void OnCompleted(Action then) => then();\n}\n"))
+            .App("App", references: ["Odds"], globalUsings: SharedLibrary.Factories, files:
+            [
+                ("Model/Wait.cs", "namespace App.Model;\n\npublic sealed class Wait { public Odds.Odd Its = null!; public Odds.Odd GetAwaiter() => Its; }\n"),
+                ("Screens/Home.cs", "using System.Threading.Tasks;\nusing eQuantic.UI.Primitives;\nusing App.Model;\n\nnamespace App.Screens;\n\npublic sealed class Home : StatelessComponent\n{\n    public override VisualNode Build(ComponentContext context) => Text(\"\", TypeRole.BodyM, context.Theme.TextPrimary, maxLines: 1);\n\n    public static async Task<int> Of(Wait wait) => await wait;\n}\n"),
+            ]);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue("nothing on this side answers for an Odd");
+        built.Errors.Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().Contain(line => line.Contains("Home.cs") && line.Contains("error EQ2004")
+            && line.Contains("'Odds.Odd' has no JavaScript translation") && line.Contains("'await wait'"), built.Errors);
+    }
+
     private const string Works = """
         [AsyncMethodBuilder(typeof(WorkBuilder))]
         public sealed class Work { public Task Its = Task.CompletedTask; public TaskAwaiter GetAwaiter() => Its.GetAwaiter(); }
@@ -287,6 +305,49 @@ public sealed class AMemberCSharpCallsForYouTests
 
         built.Failed.Should().BeFalse(built.Errors);
         built.Module("Home").Should().Contain("new Column(").And.Contain(".add(UI$text(say");
+    }
+
+    /// <summary>A component that takes a service is made as <c>new</c> makes it: C# hands it no service where the code gives none, and what
+    /// the code gives goes where the component's constructor takes it, each evaluated where it is written.</summary>
+    [Theory]
+    [InlineData("Deck deck = [Text(\"a\")]; return deck;", "new Deck(null)")]
+    [InlineData("return new Deck { Text(\"a\") };", "new Deck(null)")]
+    [InlineData("Deck deck = [with(gap: 3), Text(\"a\")]; return deck;", "new Deck(null, 3)")]
+    [InlineData("return new Deck(gap: 3) { Text(\"a\") };", "new Deck(null, 3)")]
+    [InlineData("Deck deck = [with(new Hour(), 3), Text(\"a\")]; return deck;", "new Deck(new Hour(), 3)")]
+    [InlineData("IHour? clock = null; Deck deck = [with(clock, wide: true), Text(\"a\")]; return deck;", "new Deck(clock ?? null, 1, true)")]
+    [InlineData("Deck deck = [with(gap: Of(3), clock: Now()), Text(\"a\")]; return deck;", "(($a0, $a1) => new Deck($a1, $a0))(this.of(3), this.now() ?? null)")]
+    [InlineData("Shelf shelf = [with(2), Text(\"a\")]; return shelf;", "new Shelf(null, 2)")]
+    [InlineData("return new Shelf(2) { Text(\"a\") };", "new Shelf(null, 2)")]
+    public void AComponentMadeOfItsElements_IsHandedItsServicesAsAnyIs(string build, string written)
+    {
+        const string held = "{ private readonly List<VisualNode> _its = new(); public void Add(VisualNode one) => _its.Add(one); public override VisualNode Build(ComponentContext context) => _its[0]; "
+            + "public IEnumerator<VisualNode> GetEnumerator() { foreach (var it in _its) yield return it; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); ";
+        using var solution = Of(false, "    private int Of(int n) => n;\n    private IHour Now() => new Hour();\n    public VisualNode Two() { " + build + " }",
+            more: "public interface IHour { int Now { get; } }\npublic sealed class Hour : IHour { public int Now => 1; }\n"
+            + "public static class Registered { public static void In(Microsoft.Extensions.DependencyInjection.IServiceCollection services) => Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<IHour, Hour>(services); }\n"
+            + "public sealed class Deck(IHour? clock = null, int gap = 1, bool wide = false) : StatelessComponent, IEnumerable<VisualNode> " + held + "public int Of => (clock?.Now ?? 0) + gap + (wide ? 1 : 0); }\n"
+            + "public sealed class Shelf : StatelessComponent, IEnumerable<VisualNode> " + held + "private readonly int _gap; public Shelf(int gap) { _gap = gap; } public Shelf(IHour clock, int gap) { _gap = gap + clock.Now; } public int Of => _gap; }");
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("Home").Should().Contain(written);
+    }
+
+    /// <summary>A module imports a name once: a class C# calls here with no name in the code, and one of the SDK's the code names, cannot
+    /// both be it.</summary>
+    [Theory]
+    [InlineData("var sack = new Sack(); App.Model.EdgeInsets.Add(sack, 1);")]
+    [InlineData("var sack = new Sack { 1 };")]
+    [InlineData("Sack sack = [1];")]
+    public void AClassCSharpCalls_NamedAsOneOfTheSdks_IsRefused(string filled)
+    {
+        using var solution = Of(false, "    public int Two() { " + filled + " _ = eQuantic.UI.Primitives.EdgeInsets.All(1f); return sack.Its.Count; }",
+            more: "public sealed class Sack : IEnumerable<int> { public List<int> Its = new(); public IEnumerator<int> GetEnumerator() { foreach (var it in Its) yield return it; } "
+            + "IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }\npublic static class EdgeInsets { public static void Add(this Sack sack, int x) => sack.Its.Add(x); }");
+        var built = solution.Build();
+
+        built.Errors.Should().Contain("error EQ1005").And.Contain("App.Model.EdgeInsets");
     }
 
     /// <summary>Two classes of one name: the module is of the one C# calls, and the other project's, whose code is the server's,

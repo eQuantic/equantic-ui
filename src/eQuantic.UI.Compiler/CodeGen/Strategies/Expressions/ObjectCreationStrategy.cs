@@ -596,7 +596,8 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
 
     /// <summary>
     /// What a collection expression fills (<see cref="CollectionOfAType"/>): <paramref name="type"/> built by the constructor C#
-    /// picked for it, with the arguments its <c>with(…)</c> gives, as a <c>new</c> builds it.
+    /// picked for it, with the arguments its <c>with(…)</c> gives, as a <c>new</c> builds it, a component's services in their places
+    /// (<see cref="ServicePlaces"/>).
     /// </summary>
     internal static JsExpr ForACollection(INamedTypeSymbol type, IMethodSymbol constructor, IReadOnlyList<IArgumentOperation> arguments,
         SyntaxNode at, ConversionContext context)
@@ -604,9 +605,16 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         if (type.ReportIfKeptOut(at, context) || type.ReportIfHostOnlyType(at, context) || ReportIfTwinless(type, at, context)) return Undefined;
         if (type.IsValueType && constructor is { IsImplicitlyDeclared: true, Parameters.Length: 0 } && TwinIsWritten(type))
             return Marked(JsExpr.Opaque(DefaultValue.Of(type, context)), type, context);
-        return BoundArguments.Of(constructor, arguments, argument => VariableReference.Argument(argument, context)) is { } bound
-            ? Marked(bound.New(TwinOf(type, context)), type, context)
-            : JsExpr.Opaque(context.Unhandled(at, "collection expression"));
+        var services = ServicePlaces.Of(constructor);
+        if (BoundArguments.Of(constructor, arguments, Converted) is not { } bound) return JsExpr.Opaque(context.Unhandled(at, "collection expression"));
+        var twin = TwinOf(type, context);
+        return Marked(services is null ? bound.New(twin) : bound.New(twin, services, parameter => DefaultOf(parameter, context)), type, context);
+
+        JsExpr Converted(ExpressionSyntax argument)
+        {
+            JsExpr Written() => VariableReference.Argument(argument, context);
+            return services?.Handed(arguments, argument, Written) ?? Written();
+        }
     }
 
     /// <summary>

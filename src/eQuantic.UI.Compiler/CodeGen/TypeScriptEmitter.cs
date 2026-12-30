@@ -2764,12 +2764,7 @@ public class TypeScriptEmitter
         JsExpr Convert(ExpressionSyntax argument)
         {
             JsExpr Written() => _converter.InConstructor(ConstructorPhase.BeforeTheBase, () => _converter.ConvertConstructorArgument(argument));
-            // Found among what the call binds: the model answers nothing of `mark!` by itself.
-            return services is not null
-                && invoked!.Arguments.FirstOrDefault(bound => bound.ArgumentKind == Microsoft.CodeAnalysis.Operations.ArgumentKind.Explicit
-                    && bound.Value.Syntax == argument) is { Parameter: { } parameter } handed
-                    ? services.Handed(handed.Value, parameter, Written)
-                    : Written();
+            return services?.Handed(invoked!.Arguments, argument, Written) ?? Written();
         }
         var bound = BoundArguments.Of(called, Convert);
         if (bound is null)

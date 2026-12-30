@@ -666,8 +666,25 @@ internal sealed class BoundArguments
             : JsExpr.Call(JsExpr.Identifier(Eq.ExceptionConstruct), [JsExpr.Identifier(type), types, .. arguments]),
         types is null ? $"new {type}(" : $"{Eq.ExceptionConstruct}({type}, {JsExprWriter.Write(types)}, ");
 
+    /// <summary><c>new <paramref name="component"/>(…)</c> with these arguments where the twin of a component that takes a
+    /// service has them (<see cref="ServicePlaces"/>), each evaluated in the order it is written.</summary>
+    public JsExpr New(string component, ServicePlaces services, Func<IParameterSymbol, JsExpr> defaultOf)
+    {
+        var laid = services.Laid(ByParameter);
+        return laid.SelectMany(place => place ?? []).Select(slot => slot.Written).SequenceEqual(Enumerable.Range(0, Written.Count))
+            ? Built(written => Written[written])
+            : InTheirOrder(Built);
+
+        JsExpr Built(Func<int, JsExpr> read) => JsExpr.New(JsExpr.Identifier(component), services.Passed(laid, read, defaultOf));
+    }
+
+    /// <summary>What <paramref name="built"/> writes, in a function that takes the arguments as <c>$a0</c>, <c>$a1</c>… in the order
+    /// they are written, so each is evaluated there.</summary>
+    private JsExpr InTheirOrder(Func<Func<int, JsExpr>, JsExpr> built) =>
+        JsExpr.Call(JsExpr.Arrow(string.Join(", ", Written.Select((_, index) => $"$a{index}")), built(index => JsExpr.Identifier($"$a{index}"))), Written);
+
     /// <summary><paramref name="function"/>(…) with these arguments, a runtime helper that takes them in
-    /// its parameters' order, evaluated as <see cref="New"/> evaluates them.</summary>
+    /// its parameters' order, evaluated as <see cref="New(string, JsExpr)"/> evaluates them.</summary>
     public JsExpr Call(string function) =>
         Pass(arguments => JsExpr.Call(JsExpr.Identifier(function), arguments), $"{function}(");
 
@@ -679,12 +696,7 @@ internal sealed class BoundArguments
         // Literals and names alone can be read in any order: nothing among them runs.
         if (InWrittenOrder || Written.All(part => part is JsLiteral or JsIdentifier))
             return built(InParameterOrder());
-        if (Written.Count > 10)
-        {
-            var parameters = string.Join(", ", Written.Select((_, index) => $"$a{index}"));
-            var construction = built(InParameterOrder(index => JsExpr.Identifier($"$a{index}")));
-            return JsExpr.Call(JsExpr.Arrow(parameters, construction), Written);
-        }
+        if (Written.Count > 10) return InTheirOrder(read => built(InParameterOrder(read)));
         var holes = Laid(written => $"{{{written}}}", elements => $"[{string.Join(", ", elements)}]", hole => "..." + hole, "undefined");
         return JsExpr.Template($"({head}{string.Join(", ", holes)}))", Written);
     }

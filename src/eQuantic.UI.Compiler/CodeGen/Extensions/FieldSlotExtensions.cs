@@ -94,11 +94,15 @@ internal static class FieldSlotExtensions
             : TwinName.Of(variable.Identifier.ValueText);
 
     /// <summary>The name a member access writes for <paramref name="name"/>: a field's slot when the
-    /// model binds it to one, its twin name otherwise.</summary>
+    /// model binds it to one, its twin name otherwise, after its interface's where the interface keeps the member for itself
+    /// (<see cref="InterfacesOwnMemberExtensions"/>).</summary>
     internal static string MemberSlot(this SimpleNameSyntax name, ConversionContext context) =>
-        context.SemanticHelper.GetSymbol(name) is IFieldSymbol field
-            ? field.TwinSlot()
-            : name.Identifier.ValueText.ToCamelCase();
+        context.SemanticHelper.GetSymbol(name) switch
+        {
+            IFieldSymbol field => field.TwinSlot(),
+            { } member => member.OnATwin(name.Identifier.ValueText.ToCamelCase()),
+            null => name.Identifier.ValueText.ToCamelCase(),
+        };
 
     /// <summary>A field of a type the source declares, whose twin eqc writes by this same rule (a
     /// framework type's twin is the runtime's, and names its members as they are): an instance field of

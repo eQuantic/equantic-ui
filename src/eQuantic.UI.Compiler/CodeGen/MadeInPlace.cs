@@ -66,11 +66,15 @@ internal sealed class MadeInPlace(Compilation compilation)
                 return choice.Arms.All(arm => Is(arm.Expression, owner));
             case BinaryExpressionSyntax { RawKind: (int)SyntaxKind.CoalesceExpression } or:
                 return Is(or.Left, owner) && Is(or.Right, owner);
-            // A class of the app's is constructed and filled, as `new` does both, unless a method of the app's makes it.
-            case CollectionExpressionSyntax list when Constructed(list, model) is { } filled:
-                return !MayHold(filled, owner) || AreItems(list) && IsLeftAsMade(filled, owner);
+            // A class of the app's is constructed and filled, as `new` does both, unless a method of the app's makes it, which may
+            // put in it what it likes.
             case CollectionExpressionSyntax list:
-                return CollectionOfAType.Called(list, model).Any() ? !MayHold(model.GetTypeInfo(list).ConvertedType!, owner) : AreItems(list);
+                return CollectionOfAType.Called(list, model).FirstOrDefault() switch
+                {
+                    IMethodSymbol { MethodKind: MethodKind.Constructor, ContainingType: var filled } => !MayHold(filled, owner) || AreItems(list) && IsLeftAsMade(filled, owner),
+                    IMethodSymbol builder => !MayHold(builder.ReturnType, owner),
+                    _ => AreItems(list),
+                };
             case ArrayCreationExpressionSyntax { Initializer: { } items }:
                 return Is(items, owner);
             case ImplicitArrayCreationExpressionSyntax { Initializer: var items }:
@@ -113,10 +117,6 @@ internal sealed class MadeInPlace(Compilation compilation)
         return made.Initializer is null || made.Initializer.Expressions.OfType<AssignmentExpressionSyntax>()
                 .All(set => model.GetSymbolInfo(set.Left).Symbol is { } member && WireMember.IsWritten(member) && member.TypeHeld()?.TypeKind != TypeKind.Delegate);
     }
-
-    /// <summary>The class of the app's whose constructor a collection expression calls, or null.</summary>
-    private static INamedTypeSymbol? Constructed(CollectionExpressionSyntax list, SemanticModel model) =>
-        CollectionOfAType.Called(list, model).FirstOrDefault() is IMethodSymbol { MethodKind: MethodKind.Constructor, ContainingType: var type } ? type : null;
 
     /// <summary>Whether what was constructed as a <paramref name="type"/> holds what it was given, and nothing its construction got elsewhere.</summary>
     private bool IsLeftAsMade(INamedTypeSymbol type, INamedTypeSymbol owner) => SymbolEqualityComparer.Default.Equals(type, owner)
