@@ -1,0 +1,7 @@
+{
+  "route": "/view-heights",
+  "bytes": 113742,
+  "holds": [
+    "fix-a-scroll-view-with-no-height-is-as-tall-on-both-targets"
+  ]
+}
