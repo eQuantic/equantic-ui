@@ -26,7 +26,8 @@ public class NullCoalescingStrategy : IExpressionIrStrategy
         var (left, right) = (context.Converter.ConvertIr(binary.Left), context.Converter.ConvertIr(binary.Right));
         // `email ?? "none"`: the value alone is converted, and what a type's own conversion answers is the answer, a null
         // included. The bound tree holds the conversion on the operation, where no expression of the source stands for it
-        // (#2665): a list on its way into an object was told nothing there (#2883).
+        // (#2665): a list on its way into an object was told nothing there (#2883), and a char into no box and a wider number not made
+        // one, `letter ?? (object)"none"` and `count ?? 5L` (#3169).
         if (context.SemanticHelper.GetOperation(binary) is ICoalesceOperation { Value: { Type: { } from } value, Type: { } to }
             && context.SemanticModel?.Compilation is CSharpCompilation compilation)
         {
@@ -35,17 +36,6 @@ public class NullCoalescingStrategy : IExpressionIrStrategy
             var converted = ValueFlow.Apply(compilation.ClassifyConversion(held, to), held, to, null, null, whole, context, at: value);
             if (!ReferenceEquals(converted, whole))
                 return JsExpr.Template($"({{0}} != null ? {JsExprWriter.WriteIn(converted, JsPrecedence.Assignment)} : {{1}})", left, right);
-        }
-        // `letter ?? (object)"none"`, `count ?? 5L`: so does C#'s own conversion of it, a boxing, a list's mark or a wider number, which
-        // the bound tree holds there too (#3169).
-        if (context.SemanticHelper.GetOperation(binary) is ICoalesceOperation { Value.Type: { } held, Type: { } result }
-            && held.UnwrapNullable() is { } from && !SymbolEqualityComparer.Default.Equals(from, result.UnwrapNullable())
-            && context.SemanticModel?.Compilation is CSharpCompilation compilation)
-        {
-            var there = JsExpr.Callish("{0}");
-            var applied = ValueFlow.Apply(compilation.ClassifyConversion(from, result), from, result, null, null, there, context);
-            if (!ReferenceEquals(applied, there))
-                return JsExpr.Template($"({{0}} != null ? {JsExprWriter.WriteIn(applied, JsPrecedence.Assignment)} : {{1}})", left, right);
         }
         return JsExpr.Binary(left, "??", right);
     }
