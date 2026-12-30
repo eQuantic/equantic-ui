@@ -264,7 +264,7 @@ public static class ProjectCompilationHelper
     /// skip <c>obj/</c> and <c>bin/</c>, unless the path contains <c>/generated/</c>. That
     /// exemption was meant to let the <c>--generated</c> files through and instead let EVERY
     /// configuration's through, so a Release build transpiled <c>obj/Debug/…/AppUI.g.cs</c> as
-    /// well: EQ2006 against a component the app had deleted, or EQ1006 saying the factory surface
+    /// well: EQ2006 against a component the app had deleted, or a warning that the factory surface
     /// is declared in more than one place.
     /// </para>
     ///

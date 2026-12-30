@@ -62,13 +62,10 @@ public class RecordTypeEmitter
     /// record that declares only methods, only computed properties, only an indexer, or nothing at all
     /// is still constructed, compared and extended, and the rule that asked for a value member, a static
     /// surface or a base list left `new Animal()` naming a class nothing wrote, and every record over it
-    /// unextended. A PARTIAL declaration that declares nothing beside another declaration of its type
-    /// is one exception, as it is for a class (PlainClassModule): the other carries the type's members,
-    /// and the empty one written first would leave the twin without them. Alone, it is the whole type
-    /// (`partial` asks for no second declaration), and it was refused all the same, so a lone
-    /// `partial struct Nothing { }` had no twin and no zero (found by Copilot's review of #608).
+    /// unextended. A lone `partial struct Nothing { }` is a whole type too (`partial` asks for no second
+    /// declaration), and one in several is written from all of them (#3287).
     /// <para>
-    /// A type marked <c>[ServerOnly]</c> is the other, as a class is: it never crosses, so it has no
+    /// A type marked <c>[ServerOnly]</c> is the exception, as a class is: it never crosses, so it has no
     /// twin, and the code in it may use the whole server surface. Every record and struct got a twin
     /// whatever it was marked, so `[ServerOnly] struct TokenHasher` over HMACSHA256 failed the build
     /// with EQ2004, whose own message says to mark the type [ServerOnly]. Asked of the declaration,
@@ -90,8 +87,7 @@ public class RecordTypeEmitter
     /// Whether this emitter writes a twin for <paramref name="type"/>: declared in source, by a
     /// declaration <see cref="CanEmit"/> accepts. The rule every path that NAMES the twin asks — a
     /// type test (<c>instanceof</c>) and a default (<c>new T()</c>) may only name a class that exists,
-    /// and a type declared only by an empty partial declaration has none, nor one marked
-    /// <c>[ServerOnly]</c>.
+    /// and one marked <c>[ServerOnly]</c> has none.
     /// </summary>
     public static bool EmitsTwin(INamedTypeSymbol type) =>
         type.ReadDeclarations().Any(reference =>

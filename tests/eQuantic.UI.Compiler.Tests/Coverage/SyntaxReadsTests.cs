@@ -92,7 +92,7 @@ public class SyntaxReadsTests
     public void EveryReadOfADeclarationsSyntax_IsNoted()
     {
         var offenders = new List<string>();
-        foreach (var (file, tree) in CompilerTrees())
+        foreach (var (file, tree) in CompilerSources.Trees())
         {
             if (Path.GetFileName(file) == "SymbolSources.cs") continue;
             offenders.AddRange(tree.GetCompilationUnitRoot().DescendantNodes().OfType<SimpleNameSyntax>()
@@ -127,7 +127,7 @@ public class SyntaxReadsTests
     public void EveryCacheKeyedByASymbolOrACompilation_IsListedWithItsReason()
     {
         var found = new List<string>();
-        foreach (var (file, tree) in CompilerTrees())
+        foreach (var (file, tree) in CompilerSources.Trees())
         {
             foreach (var field in tree.GetCompilationUnitRoot().DescendantNodes().OfType<FieldDeclarationSyntax>())
             {
@@ -143,7 +143,7 @@ public class SyntaxReadsTests
                     || !KeyedBy.Contains(LastName(key)))
                     continue;
                 foreach (var variable in field.Declaration.Variables)
-                    found.Add($"{Relative(file)}:{variable.Identifier.ValueText}");
+                    found.Add($"{file}:{variable.Identifier.ValueText}");
             }
         }
 
@@ -163,34 +163,6 @@ public class SyntaxReadsTests
         _ => type.ToString(),
     };
 
-    private static IEnumerable<(string File, SyntaxTree Tree)> CompilerTrees()
-    {
-        var root = Path.Combine(RepoRoot(), "src", "eQuantic.UI.Compiler");
-        var options = new CSharpParseOptions(LanguageVersion.Preview);
-        // …and the files its project links from beside it (`src/Shared`), which compile into it as well.
-        var linked = System.Xml.Linq.XDocument.Load(Path.Combine(root, "eQuantic.UI.Compiler.csproj"))
-            .Descendants("Compile")
-            .Select(item => (string?)item.Attribute("Include"))
-            .OfType<string>()
-            .Select(include => Path.GetFullPath(Path.Combine(root, include)));
-        return Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
-            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
-                           && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
-            .Concat(linked)
-            .Select(file => (file, CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file)));
-    }
-
-    private static string Relative(string file) =>
-        Path.GetRelativePath(RepoRoot(), file).Replace(Path.DirectorySeparatorChar, '/');
-
     private static string Where(string file, SyntaxTree tree, SyntaxNode node) =>
-        $"{Relative(file)}:{tree.GetLineSpan(node.Span).StartLinePosition.Line + 1}";
-
-    private static string RepoRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "eQuantic.UI.sln")))
-            directory = directory.Parent;
-        return directory?.FullName ?? throw new InvalidOperationException("The repository root was not found.");
-    }
+        $"{file}:{tree.GetLineSpan(node.Span).StartLinePosition.Line + 1}";
 }

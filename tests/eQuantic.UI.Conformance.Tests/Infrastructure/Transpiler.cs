@@ -205,7 +205,7 @@ public static class Transpiler
     /// What a build refuses among the prelude's declarations, asked of the build: the prelude compiled
     /// as an app's file is compiled, one module per type, by the compiler eqc runs. So every check a
     /// build runs beside the converter on a declaration is read as the build reads it, and written
-    /// nowhere here: two methods of one name (EQ1007), one name declared twice (EQ2009), a union's
+    /// nowhere here: two methods of one name (EQ1007), two types of one name (EQ1005), a union's
     /// body (EQ2008), a component's own checks. The converter's refusals in each module come with it.
     /// </summary>
     private static IReadOnlyList<Refusal> PreludeRefusals(string prelude) =>

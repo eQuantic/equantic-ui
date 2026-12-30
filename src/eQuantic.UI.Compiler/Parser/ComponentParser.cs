@@ -499,9 +499,7 @@ public class ComponentParser
     /// Asked of the SYMBOL, which unifies partial declarations, and not of the declaration in hand.
     /// The syntactic form answered per file, so a partial class spread across six files was
     /// impossible to silence: C# rejects the attribute on more than one declaration (CS0579, "Duplicate
-    /// 'ServerOnly' attribute"), and one declaration silenced only its own — a consumer measured
-    /// four of five EQ1006 warnings surviving, with no way at all to silence them short of merging
-    /// the files. A type is server-only or it is not; which file says so is not the transpiler's
+    /// 'ServerOnly' attribute"), and one declaration silenced only its own. A type is server-only or it is not; which file says so is not the transpiler's
     /// business.
     /// </para>
     /// <para>

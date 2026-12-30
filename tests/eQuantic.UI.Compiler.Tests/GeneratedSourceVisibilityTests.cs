@@ -200,7 +200,7 @@ public class GeneratedSourceVisibilityTests : IDisposable
     /// That exemption existed to let the <c>--generated</c> files through and let every
     /// configuration's through instead. A Release build transpiled <c>obj/Debug</c>'s factory
     /// surface as well, which the site hit twice: EQ2006 against a component it had deleted, and
-    /// EQ1006 saying <c>AppUI</c> is declared in more than one place while a Debug dev server and a
+    /// a warning that <c>AppUI</c> is declared in more than one place while a Debug dev server and a
     /// Release build shared the project (#244).
     /// </para>
     ///

@@ -23,9 +23,8 @@ namespace eQuantic.UI.Compiler.Services;
 /// <item>a NESTED class is its owner's scope, and a STATIC one is a static helper's module;</item>
 /// <item><c>[RuntimeProvided]</c> says the runtime exports it, and <c>[ServerOnly]</c> that it never
 /// crosses;</item>
-/// <item>a PARTIAL declaration that declares nothing is not a module of its own: another declaration of
-/// the type carries its members, and one module per declaration is what <see cref="EmittedTwins"/>
-/// reports as divided;</item>
+/// <item>a PARTIAL type is one module, whichever of its declarations is asked
+/// (<see cref="CodeGen.Extensions.DividedTypeExtensions"/>);</item>
 /// <item>and a class over a base that keeps it out has none: an ATTRIBUTE is metadata the browser never
 /// reads, and a class whose base stays on the server could not extend it. Each is a fact of the whole
 /// CHAIN of base CLASSES, not of the name the class's first base has: <c>class Underline : Mark</c> over

@@ -1,0 +1,12 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Compiler.CodeGen.ConversionDiagnostic.ConversionDiagnostic(eQuantic.UI.Compiler.CodeGen.ConversionSeverity Severity, string! Code, string! Message, int Line, int Column) -> void
+*REMOVED*eQuantic.UI.Compiler.CodeGen.ConversionDiagnostic.Deconstruct(out eQuantic.UI.Compiler.CodeGen.ConversionSeverity Severity, out string! Code, out string! Message, out int Line, out int Column) -> void
+*REMOVED*eQuantic.UI.Compiler.Services.EmittedTwins.Claim(string! name, string! identity, string! source, string! typeScript, System.Func<string!, string!>! describeSource, out string? message) -> eQuantic.UI.Compiler.Services.TwinClaim
+*REMOVED*eQuantic.UI.Compiler.Services.TwinClaim.Collision = 3 -> eQuantic.UI.Compiler.Services.TwinClaim
+*REMOVED*eQuantic.UI.Compiler.Services.TwinClaim.Divided = 2 -> eQuantic.UI.Compiler.Services.TwinClaim
+eQuantic.UI.Compiler.CodeGen.ConversionDiagnostic.ConversionDiagnostic(eQuantic.UI.Compiler.CodeGen.ConversionSeverity Severity, string! Code, string! Message, string? Path, int Line, int Column) -> void
+eQuantic.UI.Compiler.CodeGen.ConversionDiagnostic.Deconstruct(out eQuantic.UI.Compiler.CodeGen.ConversionSeverity Severity, out string! Code, out string! Message, out string? Path, out int Line, out int Column) -> void
+eQuantic.UI.Compiler.CodeGen.ConversionDiagnostic.Path.get -> string?
+eQuantic.UI.Compiler.CodeGen.ConversionDiagnostic.Path.init -> void
+eQuantic.UI.Compiler.Services.EmittedTwins.Claim(string! name, string! identity, string! source, System.Func<string!, string!>! describeSource, out string? message) -> eQuantic.UI.Compiler.Services.TwinClaim
+eQuantic.UI.Compiler.Services.TwinClaim.Collision = 2 -> eQuantic.UI.Compiler.Services.TwinClaim

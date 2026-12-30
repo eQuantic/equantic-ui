@@ -8,7 +8,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// #584), run through the module graph an app's build writes, both sides executed. A nested class had
 /// no module, so constructing it named nothing, and where a top-level class had its name it resolved
 /// to that one; a nested record wrote the module a top-level record of its name writes, and the build
-/// refused the two (EQ2009); a component's nested static class was its module's alone.
+/// refused the two; a component's nested static class was its module's alone.
 /// </summary>
 public class NestedTypeConformanceTests
 {

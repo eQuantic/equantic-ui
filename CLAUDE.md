@@ -814,7 +814,7 @@ translation change must execute identically on both sides.
   initializers as computed keys (`[^i] =` in initializers is fenced, EQ2008)
 - C# 14: null-conditional assignment (`a?.B = v`, guarded single-eval lowering), `field`-backed
   properties, extension members (blocks lower to statics; call sites follow), lambdas with `ref` and `out`
-  parameters, `nameof(List<>)`; same-file partial declarations are fenced (EQ2009)
+  parameters, `nameof(List<>)`; a `partial` type is one module, written from every declaration of it (#3287)
 - C# 15 (preview; eqc parses with `LanguageVersion.Preview` — see `Services/ParseDefaults`):
   labeled `break`/`continue` (1:1 JS labels), collection-expression `with(...)` (capacity drops,
   comparers are EQ2007), `union` declarations (TS union alias module), `closed` hierarchies,
