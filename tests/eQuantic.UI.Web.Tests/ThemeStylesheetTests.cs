@@ -244,10 +244,28 @@ public class ThemeStylesheetTests
     [MemberData(nameof(EveryTypeRole))]
     public void EveryTypeRole_BreaksAWordWiderThanItsBox(TypeRole role)
     {
-        Css.Should().Contain("[class*=eq-type-] { max-width: 100%; overflow-wrap: break-word; }");
+        Css.Should().Contain("[class*=eq-type-]:where(:not(.eq-box)) { max-width: 100%; overflow-wrap: break-word; }");
 
         WebRealizer.Lower(new Text("word", role), PhotonTheme.Instance).Render().Attributes["class"]
             .Should().Contain("eq-type-", "the rule finds the text by it");
+    }
+
+    /// <summary>A box whose states change the type it hands down carries its role's class too (#3010), and is no text: held to
+    /// the width of what holds it, it was cut where it is wider, and a state that widens it did not (#2912).</summary>
+    [Fact]
+    public void ABoxThatHandsItsTypeDown_IsNotHeldToWhatHoldsIt()
+    {
+        var box = new Box(new BoxStyle
+        {
+            Width = SizeValue.Fixed(300),
+            Hover = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.TitleSmall) },
+        }, new Text("word"));
+
+        WebRealizer.Lower(box, PhotonTheme.Instance).Render().Attributes["class"]!.Split(' ')
+            .Should().Contain("eq-box").And.Contain(name => name.StartsWith("eq-type-"), "both classes are on it");
+        Regex.Matches(Css, @"^\[class\*=eq-type-\](?<but>\S*) \{[^}]*max-width", RegexOptions.Multiline)
+            .Should().ContainSingle("one rule holds a text to its room")
+            .Which.Groups["but"].Value.Should().Be(":where(:not(.eq-box))", "and a box is no text");
     }
 
     [Fact]

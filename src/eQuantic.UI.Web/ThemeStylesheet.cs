@@ -192,8 +192,9 @@ public static class ThemeStylesheet
         // a long sentence in a row was squeezed to a letter a line. A text is no wider than what holds it for the same reason:
         // in a line, or at the start of a column, it is as wide as its longest word, and there is then nothing to break.
         // A field's entry breaks a long word as its own box does in every browser already, and a text of one line, which does
-        // not wrap, ends in its ellipsis at that bound. One rule for every role's class, in the file every page shares.
-        css.Line("[class*=eq-type-] { max-width: 100%; overflow-wrap: break-word; }");
+        // not wrap, ends in its ellipsis at that bound. One rule for every role's class, in the file every page shares. A box
+        // whose states change the type it hands down carries that class too (#3010), and is no text: it keeps the width it states.
+        css.Line("[class*=eq-type-]:where(:not(.eq-box)) { max-width: 100%; overflow-wrap: break-word; }");
         css.Line(APictureInASidewaysRoom);
 
         // Type roles (§02) — one class per role; components reference the class, never raw sizes.

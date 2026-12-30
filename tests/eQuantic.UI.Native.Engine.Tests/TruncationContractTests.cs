@@ -185,6 +185,24 @@ public class TruncationContractTests
         rich.Lines.Should().OnlyContain(line => line.Width <= room);
     }
 
+    /// <summary>A text measured again in its own width, less one bit of a sum, stands on the one line it took: the spaces it
+    /// opens with, and those between its words, are where a line breaks only when the next word does not fit.</summary>
+    [Theory]
+    [InlineData("  ab")]
+    [InlineData("ab cd")]
+    public void ATextInItsOwnWidthLessARounding_StaysOnItsLine(string content)
+    {
+        var measurer = ApproximateTextMeasurer.Instance;
+        var room = MathF.BitDecrement(measurer.Measure(content, Style, TypeScale.None, float.PositiveInfinity, maxLines: 0).Width);
+
+        var plain = measurer.Measure(content, Style, TypeScale.None, room, maxLines: 0);
+        var rich = LayoutEngine.Layout(new Text("", TypeRole.BodyM, spans: [new TextRun(content)]), room, 1000,
+            new LayoutContext(PhotonTheme.Instance, measurer)).Text!;
+
+        plain.Lines.Should().ContainSingle().Which.Width.Should().BeLessThanOrEqualTo(room);
+        rich.Lines.Should().ContainSingle();
+    }
+
     /// <summary>A line that was cut says so. The neutral fact, which is all a caller should need.</summary>
     [Theory]
     [MemberData(nameof(Available))]

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { hydration, mounted, nextFrames, open } from '../support/pages';
+import { hydration, mounted, nextFrames, open, settled } from '../support/pages';
 
 /**
  * A word wider than its text breaks inside it, as it does on Photon and in Flutter (#2912). It ran out of the box, over what
@@ -70,11 +70,12 @@ test('a word wider than its text breaks inside it, as the server wrote it (#2912
   }
 });
 
-type Scene = 'stretched' | 'start' | 'heading' | 'linked' | 'clamped' | 'line' | 'row' | 'beside' | 'fits' | 'words' | 'cell';
+type Scene =
+  | 'stretched' | 'start' | 'heading' | 'linked' | 'clamped' | 'line' | 'row' | 'beside' | 'fits' | 'words' | 'cell' | 'typed' | 'grows';
 
 async function mount(page: Page, scene: Scene): Promise<void> {
   await mounted(page, async ([scene, word]) => {
-    const { StatelessComponent, Text, TextRun, SizeValue, Column, Row, Box, BoxStyle, Flexible, GridTrack } =
+    const { StatelessComponent, Text, TextRun, SizeValue, Column, Row, Box, BoxStyle, StyleDiff, TypeStyle, Flexible, GridTrack } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const [{ DataTable }, { DataColumn }, { DataRow }] = await Promise.all(['DataTable', 'DataColumn', 'DataRow'].map(
       async (name) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>));
@@ -85,6 +86,10 @@ async function mount(page: Page, scene: Scene): Promise<void> {
     };
     const column = (cross: string, ...children: any[]) => into(new Column(0, 'start', cross, false, null, null, { width: SizeValue.fill }), ...children);
     const block = (width: number) => new Box(new BoxStyle({ width: SizeValue.fixed(width), height: SizeValue.fixed(20) }));
+    const state = (room: number, width: number, hovered?: number) => new Box(new BoxStyle({ width: SizeValue.fixed(room) }), new Box(new BoxStyle({
+      width: SizeValue.fixed(width), height: SizeValue.fixed(40),
+      hover: new StyleDiff({ type: new TypeStyle(15, 20, 'semiBold'), width: hovered }),
+    }), text('word')));
     const scenes: Record<string, () => any> = {
       stretched: () => column('stretch', text(word), block(20)),
       start: () => column('start', text(word), block(20)),
@@ -99,6 +104,9 @@ async function mount(page: Page, scene: Scene): Promise<void> {
       words: () => into(new Row(), text('Total'), text('the words of a sentence that is longer than the line it stands in')),
       cell: () => new DataTable([new DataColumn('Name', GridTrack.flex()), new DataColumn('Total', GridTrack.fixed(72), 'end')],
         [new DataRow('one', [new Text('Ana', 'bodyM'), new Text('$12,480.00', 'bodyM')])]),
+      // A box whose hover changes its type, wider than its room, and one whose hover widens it.
+      typed: () => state(200, 300),
+      grows: () => state(200, 120, 160),
     };
     class Probe extends StatelessComponent {
       build() {
@@ -168,4 +176,19 @@ test('a word that fits is whole, and a text that keeps one line ends at its box 
 
   await mount(page, 'words');
   expect((await drawn(page, TEXT)).lines, 'a short word beside a long sentence is whole').toBe(1);
+});
+
+test('a box whose state changes its type is no text, and keeps the width it states (#2912)', async ({ page }) => {
+  await open(page, '/');
+  await settled(page);
+  const box = page.locator('#scene .eq-box[class*="eq-type-"]');
+  const width = () => box.evaluate((element) => element.getBoundingClientRect().width);
+  for (const [scene, rest, hovered] of [['typed', 300, 300], ['grows', 120, 160]] as const) {
+    await mount(page, scene);
+    await page.mouse.move(0, 0);
+    await expect.poll(width, `${scene}, at rest`).toBe(rest);
+    await box.hover({ position: { x: 10, y: 10 } });
+    await expect(box, `${scene}: the pointer is over it`).toHaveCSS('font-size', '15px');
+    await expect.poll(width, `${scene}, hovered`).toBe(hovered);
+  }
 });

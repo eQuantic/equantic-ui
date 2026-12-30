@@ -205,7 +205,7 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
                 var candidate = lineWidth + spaces + wordWidth;
                 // The spaces a line opens with are something to break after too, but for the last line allowed.
                 var opensWithSpaces = !lineHasContent && spaces > 0 && cap > 0 && !(maxLines > 0 && lines.Count + 1 >= maxLines);
-                if (candidate <= maxWidth || (!lineHasContent && !opensWithSpaces))
+                if (candidate <= maxWidth + Rounding || (!lineHasContent && !opensWithSpaces))
                 {
                     lineWidth = candidate;
                     lineHasContent = true;

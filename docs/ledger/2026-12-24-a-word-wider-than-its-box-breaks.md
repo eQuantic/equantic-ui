@@ -12,6 +12,8 @@
   A picture that fills gives that room no width, and a control around a canvas, a frame or a grid that fills is as wide as
   its place, where it was 300 pixels around a picture and as wide as its cells around a grid: the list a wrapper read its child
   by knew a drawing and not those three.
+  The rule finds a text by its role's class, which a box whose states change its type carries since #3297 too: held to its place,
+  such a box was cut and its hover no longer widened it, so the rule passes a box by.
   On the web a container that takes its width from the word is still as wide as it
   ([#2912](https://github.com/eQuantic/equantic-ui/issues/2912),
   [#2930](https://github.com/eQuantic/equantic-ui/issues/2930)).
