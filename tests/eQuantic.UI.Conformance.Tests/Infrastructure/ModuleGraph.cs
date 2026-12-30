@@ -27,6 +27,9 @@ public static class ModuleGraph
 {
     private const string Cases = "ConformanceCases";
 
+    /// <summary>What stands between two files of a source: a type divided over them is one type in either side.</summary>
+    public const string NextFile = "\n// ---- the next file ----\n";
+
     /// <summary>The framework, the vocabulary, the spreadsheet's engine and the mask's, whose types a case builds
     /// as an app does (TranspiledVocabularyConformanceTests), read once for every compilation (#481).</summary>
     private static readonly Lazy<MetadataReference[]> References = new(() =>
@@ -89,8 +92,8 @@ public static class ModuleGraph
     /// </summary>
     private static string DotNetAnswers(string source, int count, JsonSerializerOptions? wire)
     {
-        var tree = CSharpSyntaxTree.ParseText(source, ParseDefaults.Options);
-        var compilation = CSharpCompilation.Create("ModuleGraphDotNet", [tree], References.Value,
+        var trees = source.Split(NextFile).Select(file => CSharpSyntaxTree.ParseText(file, ParseDefaults.Options));
+        var compilation = CSharpCompilation.Create("ModuleGraphDotNet", trees, References.Value,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         using var image = new MemoryStream();
         var emitted = compilation.Emit(image);
@@ -176,10 +179,11 @@ public static class ModuleGraph
     private static List<CompilationResult> Compile(string source, string dir, bool typeAnnotations)
     {
         Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, "Probe.cs");
-        File.WriteAllText(path, source);
-        var tree = CSharpSyntaxTree.ParseText(source, ParseDefaults.Options, path: path);
-        var compilation = CSharpCompilation.Create("ModuleGraph", [tree], References.Value,
+        var files = source.Split(NextFile)
+            .Select((text, i) => (Path: Path.Combine(dir, i == 0 ? "Probe.cs" : $"Probe.{i + 1}.cs"), Text: text)).ToList();
+        foreach (var file in files) File.WriteAllText(file.Path, file.Text);
+        var trees = files.Select(file => CSharpSyntaxTree.ParseText(file.Text, ParseDefaults.Options, path: file.Path));
+        var compilation = CSharpCompilation.Create("ModuleGraph", trees, References.Value,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString())
             .Should().BeEmpty("the case is C# that compiles");
@@ -192,7 +196,7 @@ public static class ModuleGraph
         compiler.SetDependencyResolver(resolver);
         // Every module is asked before any is dropped for having no text: a module the build stops at
         // before its emitter runs writes none, and its refusal went with it.
-        var results = compiler.CompileFile(path).ToList();
+        var results = files.SelectMany(file => compiler.CompileFile(file.Path)).ToList();
         Refusal.Of(results).Select(refusal => refusal.ToString())
             .Should().BeEmpty("the build accepts every module of the source");
         return results.Where(result => result.TypeScript.Length > 0).ToList();

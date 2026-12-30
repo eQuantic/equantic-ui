@@ -677,7 +677,7 @@ public sealed class AppBuild
             // GetFiles filtered by the SHAPE of the path — obj/ and bin/ skipped "unless the path
             // contains /generated/" — so a Release build transpiled obj/Debug's factory surface too.
             var compileUnits = ProjectCompilationHelper
-                .GetCompilationUnits(_primarySourceDir, _options.GeneratedDirectory, _appSources?.OwnFiles);
+                .GetCompilationUnits(_primarySourceDir, _options.GeneratedDirectory, _appSources?.OwnFiles).ToList();
 
             // What the written modules import of the projects the app references, still to be
             // compiled: each type's name with a file that declares it.
@@ -764,7 +764,11 @@ public sealed class AppBuild
             // The app's own modules, written once the walk from the roots says which the browser reaches
             // (AppModules, #1779): what no page reaches is server code, whatever it is marked.
             var appModules = new AppModules();
-            foreach (var (file, isGenerated) in compileUnits)
+            // The files whose types the build makes an entry point by where they sit.
+            var entryFiles = compileUnits.Where(unit => !unit.IsGenerated && Path.GetRelativePath(_primarySourceDir, unit.File) is var placed
+                    && (placed.StartsWith("Pages") || !placed.Contains(Path.DirectorySeparatorChar)))
+                .Select(unit => unit.File).ToHashSet(StringComparer.Ordinal);
+            foreach (var (file, _) in compileUnits)
             {
                 // Try to compile - parser will return empty if not a component
                 // This removes restrictions on naming, inheritance patterns, aliases, etc.
@@ -783,17 +787,13 @@ public sealed class AppBuild
                 }
                 _fileCompiles[path] = fileCompile;
 
-                var relativePath = Path.GetRelativePath(_primarySourceDir, file);
-                var isEntryCandidate = !isGenerated
-                    && (relativePath.StartsWith("Pages")
-                        || !relativePath.Contains(Path.DirectorySeparatorChar));
-
                 foreach (var result in fileCompile.Results)
                 {
                     var identity = string.IsNullOrEmpty(result.Namespace)
                         ? result.ComponentName
                         : $"{result.Namespace}.{result.ComponentName}";
-                    appModules.Add(result, file, isEntryCandidate, identity, path => Path.GetRelativePath(_primarySourceDir, path));
+                    // A partial type stands in each of its files, so one half among them is enough.
+                    appModules.Add(result, file, entryFiles.Contains(file) || result.DeclaredIn.Any(entryFiles.Contains), identity, path => Path.GetRelativePath(_primarySourceDir, path));
                 }
             }
 

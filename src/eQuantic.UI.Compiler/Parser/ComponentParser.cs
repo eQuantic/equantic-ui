@@ -604,7 +604,8 @@ public class ComponentParser
     /// <summary>
     /// Whether <paramref name="node"/> is code no twin is written from: a method, an operator, a
     /// conversion or an event's accessor marked <c>[ServerOnly]</c>, which no twin holds whatever type
-    /// declares it (<see cref="IsServerOnlyAccessor"/>), and the body of a component's <c>[ServerAction]</c>,
+    /// declares it (<see cref="IsServerOnlyAccessor"/>), a partial member .NET's own generator writes
+    /// (<see cref="GeneratedImplementations"/>), and the body of a component's <c>[ServerAction]</c>,
     /// whose twin is a stub written from its SIGNATURE.
     /// <para>
     /// The one rule for what crosses, asked by everything that reads a declaration for the browser:
@@ -625,7 +626,9 @@ public class ComponentParser
     internal static bool StaysOnTheServer(SyntaxNode node, bool inAComponent, SemanticModel? model) => node switch
     {
         MethodDeclarationSyntax or OperatorDeclarationSyntax or ConversionOperatorDeclarationSyntax =>
-            IsServerOnlyMethod((BaseMethodDeclarationSyntax)node, model),
+            IsServerOnlyMethod((BaseMethodDeclarationSyntax)node, model)
+            || node is MethodDeclarationSyntax written && written.IsWrittenByDotNet(model),
+        PropertyDeclarationSyntax property => property.IsWrittenByDotNet(model),
         BlockSyntax or ArrowExpressionClauseSyntax => inAComponent
             && node.Parent is MethodDeclarationSyntax action && IsServerAction(action, model),
         AccessorDeclarationSyntax { Parent.Parent: EventDeclarationSyntax } accessor => IsServerOnlyAccessor(accessor, model),

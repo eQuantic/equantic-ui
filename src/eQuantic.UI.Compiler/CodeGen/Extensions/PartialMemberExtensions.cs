@@ -57,8 +57,8 @@ internal static class PartialMemberExtensions
             : null;
 
     /// <summary>The members <paramref name="type"/>'s twin is written from: every member it declares, in whichever of its
-    /// halves, but a defining half its implementation is written for (<see cref="IsLeftToItsImplementation"/>), and of an
-    /// interface whose statics are written, those statics alone (<see cref="InterfaceStatics"/>). They come in the order C#
+    /// halves, but a defining half its implementation is written for (<see cref="IsLeftToItsImplementation"/>), but
+    /// one .NET's own generator writes (<see cref="GeneratedImplementations"/>), and of an interface whose statics are written, those statics alone (<see cref="InterfaceStatics"/>). They come in the order C#
     /// starts them, which is the order of its halves, then of the file, and puts a partial property where its initializer
     /// stands.</summary>
     internal static IEnumerable<MemberDeclarationSyntax> TwinMembers(this TypeDeclarationSyntax type, SemanticModel? model)
@@ -66,7 +66,7 @@ internal static class PartialMemberExtensions
         var halves = type.Halves(model);
         var staticsAlone = halves.OfType<InterfaceDeclarationSyntax>().Any(InterfaceStatics.AreWritten);
         return halves.SelectMany(half => half.Members)
-            .Where(member => !member.IsLeftToItsImplementation(model) && (!staticsAlone || InterfaceStatics.Holds(member)))
+            .Where(member => !member.IsLeftToItsImplementation(model) && !member.IsWrittenByDotNet(model) && (!staticsAlone || InterfaceStatics.Holds(member)))
             .Select(member => (Member: member, Starts: (member as PropertyDeclarationSyntax)?.StartValue(model) ?? (SyntaxNode)member))
             .OrderBy(each => halves.PlaceOf(each.Starts)).ThenBy(each => each.Starts.SpanStart)
             .Select(each => each.Member);

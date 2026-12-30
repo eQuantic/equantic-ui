@@ -373,6 +373,9 @@ public class ComponentCompiler
             var result = Compile(component);
             result.IsComponent = !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction && !component.IsUnionType
                 && !component.IsInterfaceTwin;
+            result.DeclaredIn = DeclarationOf(component) is { } declaration
+                ? [.. declaration.Halves(_semanticModelProvider.GetSemanticModel(declaration.SyntaxTree)).Select(half => half.SyntaxTree.FilePath).Distinct(StringComparer.Ordinal)]
+                : [component.SourcePath];
             // Two functions of one name are two overloads, which the class's own checks refuse (EQ1007).
             if (!component.IsStaticFunction && duplicated.TryGetValue(TwinNameOf(component), out var namesakes))
             {
@@ -1097,6 +1100,9 @@ public class CompilationResult
     /// <summary>A component's module, rather than a record's, a plain class's, a static class's or a union's:
     /// a component is a root of what the browser reaches (AppModules).</summary>
     internal bool IsComponent { get; set; }
+
+    /// <summary>The files the module's type is declared in: one, or each that holds a half of a <c>partial</c> type (#3287).</summary>
+    internal IReadOnlyList<string> DeclaredIn { get; set; } = [];
 
     /// <summary>A method or a constant of a static class that crosses as functions (<see cref="CodeGen.StaticFunctions"/>,
     /// #2196): its module is <c>Class$member</c>, and the class has none.</summary>

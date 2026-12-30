@@ -112,6 +112,7 @@ internal static class HostOnlySymbolExtensions
         var declaring = symbol.ContainingType;
         if (declaring is null) return false;
         node = WhereWritten(node, context);
+        if (symbol.ReportIfWrittenByDotNet(node, context)) return true;
         // The MEMBER first, whoever declares it. A member marked [ServerOnly] is refused where
         // client code names it, this compilation's own included: a twin leaves such a method out,
         // so a call to it from the component's own Build was written as a call to a member the twin
