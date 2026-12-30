@@ -170,7 +170,7 @@ public class FieldLinesHostTests
 
         (field.Text.Y - field.Box.Y).Should().BeApproximately(1 + 20, 0.01f, "the border's room and the padding");
         field.Box.Height.Should().BeApproximately(2 * (1 + 20) + 3 * line, 0.01f);
-        foreach (var node in Walk(field.Node).Where(n => n.Source is Icon or Text { Content: "To:" }))
+        foreach (var node in Walk(field.Node).Where(n => n.Source is Icon { } or Text { Content: "To:" }))
             Middle(field.Box, node.Bounds).Should().BeApproximately(1 + 20 + line / 2, 0.51f, "{0} is on the first line", node.Source.GetType().Name);
     }
 
