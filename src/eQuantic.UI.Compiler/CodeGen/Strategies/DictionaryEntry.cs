@@ -24,10 +24,11 @@ internal static class DictionaryEntry
     // Over {r}, the dictionary, {k}, the key, and {v}, the value written.
     private static readonly Regex Token = new(@"\{([rkv])\}", RegexOptions.Compiled);
 
-    /// <summary>The entry <paramref name="target"/> names, or null when it is not a dictionary's entry.</summary>
+    /// <summary>The entry <paramref name="target"/> names, or null when it is not a dictionary's entry: an interface of the app's that
+    /// extends one may add an indexer of its own.</summary>
     public static ElementAccessExpressionSyntax? Of(ExpressionSyntax target, ConversionContext context) =>
         target is ElementAccessExpressionSyntax { ArgumentList.Arguments.Count: 1 } access
-        && context.SemanticHelper.GetType(access.Expression).IsDictionary()
+        && context.SemanticHelper.GetType(access.Expression) is var type && (type.IsDictionary() || DictionaryFace.Is(type) && DictionaryFace.Answers(context.SemanticHelper.GetSymbol(access)))
             ? access
             : null;
 

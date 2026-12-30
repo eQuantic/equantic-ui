@@ -39,6 +39,9 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// <c>static $equatable</c> maps to the method, and each holds a name of its own (<see cref="TypedEqualsName"/>).
 /// </para>
 /// <para>
+/// And so do the <c>Add</c> and the <c>Remove</c> a dictionary of the app's takes a PAIR by (<see cref="OfAPair"/>), which .NET has
+/// beside the ones that take a key: the build refused a dictionary that writes both (EQ1007), and one that writes the pairs'
+/// explicitly answered the interface's <c>Add(key, value)</c> with them (#3288).
 /// And so do the two members of an <c>IEqualityComparer&lt;T&gt;</c> (<see cref="OfAComparer"/>), which share their names with
 /// what the runtime asks a value for its own equality and hash, and answer for two others. The build refused a comparer
 /// for it (EQ1007, #3282).
@@ -51,6 +54,7 @@ internal static class TwinMethodName
     {
         var slot = Slot(method);
         if (TypedEquals(slot)) return TypedEqualsName(slot);
+        if (OfAPair(slot) is { } pair) return pair;
         if (OfAComparer(slot) is { } compares) return compares;
         // What a record's text is written by is found by its shape, and an app's method of its name is another (#3176).
         if (OwnPrintMembers.Is(slot)) return OwnPrintMembers.TwinName;
@@ -58,6 +62,19 @@ internal static class TwinMethodName
         var own = SimpleName(slot).ToCamelCase();
         return ExplicitBeside(slot) is not null ? Next(own) : own;
     }
+
+    /// <summary>
+    /// The name of a dictionary's <c>ICollection&lt;KeyValuePair&lt;K, V&gt;&gt;.Add</c> or <c>Remove</c>, written explicitly or not, or
+    /// null for any other method: what the runtime calls it by where it holds a collection (<c>utils/collections.ts</c>).
+    /// </summary>
+    internal static string? OfAPair(IMethodSymbol slot) =>
+        !slot.IsStatic && SimpleName(slot) is var name and ("Add" or "Remove") && slot.Parameters is [{ Type: var pair }] && BoundaryShape.IsPair(pair)
+        && slot.ContainingType is { TypeKind: TypeKind.Class or TypeKind.Struct } type && type.AllInterfaces.Any(each => each.IsDictionary())
+        && type.AllInterfaces.Where(each => each.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_ICollection_T)
+            .SelectMany(each => each.GetMembers(name))
+            .Any(member => SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(member), slot))
+            ? $"{name.ToCamelCase()}$pair"
+            : null;
 
     /// <summary>
     /// The name a member of an <c>IEqualityComparer&lt;T&gt;</c> holds, the interface's own and every method that answers it, or
@@ -127,12 +144,13 @@ internal static class TwinMethodName
 
     /// <summary>Whether <paramref name="method"/> holds a name of its own on its twin, because it hides a
     /// member, stands beside an explicit implementation of its name (<see cref="ExplicitBeside"/>), is a comparer's
-    /// (<see cref="OfAComparer"/>), or fills the slot of one that does: a call bound to it is the app's own method, whatever the name it is
-    /// written with means to the runtime (<c>ToString</c>, <c>GetHashCode</c>).</summary>
+    /// (<see cref="OfAComparer"/>) or a dictionary's over a pair (<see cref="OfAPair"/>), or fills the slot of one that does: a call
+    /// bound to it is the app's own method, whatever the name it is written with means to the runtime (<c>ToString</c>,
+    /// <c>GetHashCode</c>).</summary>
     public static bool HoldsANameOfItsOwn(IMethodSymbol method)
     {
         var slot = Slot(method);
-        return Hidden(slot) is not null || ExplicitBeside(slot) is not null || TypedEquals(slot) || OfAComparer(slot) is not null;
+        return Hidden(slot) is not null || ExplicitBeside(slot) is not null || TypedEquals(slot) || OfAComparer(slot) is not null || OfAPair(slot) is not null;
     }
 
     /// <summary>

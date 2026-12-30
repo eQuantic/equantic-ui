@@ -72,7 +72,7 @@ public class DictionaryStrategyTests
         TestHelper.ConvertCodeBlock("var s = new SortedDictionary<string, int>(); s.TryAdd(\"a\", 1);")
             .Should().Contain("s.tryAdd('a', 1)");
         TestHelper.ConvertCodeBlock("IDictionary<string, string> d = new Dictionary<string, string>(); CollectionExtensions.TryAdd(d, \"a\", \"b\");")
-            .Should().Contain("d.tryAdd('a', 'b')");
+            .Should().Contain("$eq.collections.dictionaryOf(d).tryAdd('a', 'b')");
     }
 
     /// <summary>An extension of the app's own under a lookup's name stays the app's call: a lookup is the
@@ -228,5 +228,44 @@ public class DictionaryStrategyTests
             .Should().BeEmpty();
         TestHelper.ConvertExpression("new SortedDictionary<string, int>(StringComparer.Ordinal)")
             .Should().EndWith("(null, 'value')");
+    }
+
+    private const string PricesOnTheServer = """
+        using System.Collections; using System.Collections.Generic; using eQuantic.UI.Primitives; using static eQuantic.UI.Components.UI;
+        namespace Probe;
+        public interface IPrices : IReadOnlyDictionary<string, int> { }
+        public class Prices : IPrices
+        {
+            public int this[string key] => 7;
+            public int Count => 1;
+            public IEnumerable<string> Keys => ["a"];
+            public IEnumerable<int> Values => [7];
+            MARKED public bool ContainsKey(string key) => true;
+            MARKED public bool TryGetValue(string key, out int value) { value = 7; return true; }
+            public IEnumerator<KeyValuePair<string, int>> GetEnumerator() { yield return new("a", 7); }
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        }
+        public static class Read
+        {
+            public static object? From(READ) => BODY;
+        }
+        """;
+
+    /// <summary>A member the class behind the interface leaves on the server is refused at the call, .NET's extensions over
+    /// it included: the browser threw that it is no function (#3288).</summary>
+    [Theory]
+    [InlineData("IPrices prices", "prices.ContainsKey(\"a\")", "Prices.ContainsKey")]
+    [InlineData("IReadOnlyDictionary<string, int> prices", "prices.ContainsKey(\"a\")", "Prices.ContainsKey")]
+    [InlineData("IReadOnlyDictionary<string, int> prices", "prices.TryGetValue(\"a\", out var n) ? n : 0", "Prices.TryGetValue")]
+    [InlineData("Prices prices", "prices.GetValueOrDefault(\"a\")", "Prices.TryGetValue")]
+    [InlineData("IReadOnlyDictionary<string, int> prices", "CollectionExtensions.GetValueOrDefault(prices, \"a\")", "Prices.TryGetValue")]
+    public void AMemberThatStaysOnTheServer_IsRefusedBehindTheInterface(string parameter, string body, string named)
+    {
+        List<CompilationError> Errors(string mark, string read) =>
+            [.. ProjectProbe.Compile(PricesOnTheServer.Replace("MARKED", mark).Replace("READ", parameter).Replace("BODY", read)).SelectMany(module => module.Errors)];
+
+        Errors("[ServerOnly]", body).Should().ContainSingle(error => error.Code == "EQ2010").Which.Message.Should().Contain(named);
+        Errors("", body).Should().BeEmpty();
+        Errors("[ServerOnly]", "prices.Count + prices[\"a\"]").Should().BeEmpty("it asks neither");
     }
 }
