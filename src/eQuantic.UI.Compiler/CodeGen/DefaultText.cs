@@ -1,6 +1,8 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.CodeGen.Strategies;
 using eQuantic.UI.Compiler.Services;
 
@@ -22,19 +24,103 @@ internal static class DefaultText
     /// <c>ToString</c> or derives it from a base that does; an exception, whose text is its message's;
     /// a class over a base the app does not declare, whose twin the browser does not build, unless that base
     /// gives it nothing, its text included, as <c>EventArgs</c> does (<see cref="TwinBase.GivesNothing"/>); and
-    /// a generic type, whose name carries type arguments the browser does not hold.
+    /// a generic type, whose name carries type arguments its twin does not hold (<see cref="IsNamedByItsArguments"/>).
     /// </summary>
-    public static string? Of(INamedTypeSymbol type)
+    public static string? Of(INamedTypeSymbol type) => IsNameable(type) && WritesItsName(type) ? FullName(type) : null;
+
+    /// <summary>
+    /// Whether an object of <paramref name="type"/> writes a name that carries type arguments, <c>Box`1[System.Int32]</c>: a generic
+    /// type, or one inside a generic one, that says no text of its own. One twin stands for every closing of it, so the name is
+    /// written where the arguments are known, where the object is printed and where it goes into a type that says less of it, and
+    /// the twin answers the name it was given (#3313). An abstract one is never what an object is.
+    /// </summary>
+    internal static bool IsNamedByItsArguments(ITypeSymbol? type) =>
+        type is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct, IsAbstract: false, IsTupleType: false, IsAnonymousType: false } named
+        && !IsNameable(named) && WritesItsName(named);
+
+    /// <summary>What the twin of <paramref name="type"/> answers its <c>toString</c> with: its full name, or the name the object was
+    /// given where that carries type arguments. Null where the type writes another text.</summary>
+    internal static JsExpr? Answered(INamedTypeSymbol type, ISet<string> usedHelpers)
     {
-        if (type.IsRecord || ExceptionTypes.Is(type)) return null;
-        if (!IsNameable(type)) return null;
+        if (Of(type) is { } name) return JsExpr.Literal(JsStringLiteral.Quote(name));
+        if (!IsNamedByItsArguments(type)) return null;
+        usedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(Eq.NameOf), JsExpr.This);
+    }
+
+    private static bool WritesItsName(INamedTypeSymbol type)
+    {
+        if (type.IsRecord || ExceptionTypes.Is(type)) return false;
         for (var at = type; at is not null && !SaysItsName(at); at = at.BaseType)
         {
             if (TwinBase.GivesNothing(at)) break;
-            if (!at.Locations.Any(location => location.IsInSource)) return null;
-            if (DeclaresToString(at)) return null;
+            if (!at.Locations.Any(location => location.IsInSource)) return false;
+            if (DeclaresToString(at)) return false;
         }
-        return FullName(type);
+        return true;
+    }
+
+    /// <summary>
+    /// The name an object of <paramref name="type"/> writes, one of <see cref="IsNamedByItsArguments"/>, or null where an argument is
+    /// itself unknown here: a type parameter of the code around it, whose argument the browser does not carry, or an anonymous type,
+    /// whose name C# makes up.
+    /// </summary>
+    internal static string? NameWithItsArguments(ITypeSymbol type) => ReflectionName.IsKnown(type) ? ReflectionName.Of(type) : null;
+
+    /// <summary>
+    /// The name an object keeps as it goes from <paramref name="from"/> into <paramref name="to"/>, a base, an interface or
+    /// <c>object</c>, which no longer says the arguments: what prints it there asks the object (#3313). Null for any other conversion,
+    /// and where the arguments are not known here either.
+    /// </summary>
+    internal static string? NameKept(ITypeSymbol? from, ITypeSymbol? to) =>
+        IsNamedByItsArguments(from) && !SymbolEqualityComparer.Default.Equals(from, to)
+        && to is { SpecialType: SpecialType.System_Object or SpecialType.System_ValueType } or { TypeKind: TypeKind.Interface or TypeKind.Dynamic } or INamedTypeSymbol { TypeKind: TypeKind.Class }
+        && (to.TypeKind != TypeKind.Class || to.SpecialType != SpecialType.None || IsABase(to, from!))
+            ? NameWithItsArguments(from!)
+            : null;
+
+    /// <summary>
+    /// The text of an object held as <paramref name="type"/>, one of <see cref="IsNamedByItsArguments"/>: <c>$eq.text.named(value, name)</c>.
+    /// Refused where the C# asks it with arguments it does not know, as inside the generic code itself. The text C# writes for a
+    /// record asks nothing: null there, and the member says the name it was given.
+    /// </summary>
+    internal static JsExpr? Written(ITypeSymbol type, JsExpr value, ConversionContext context)
+    {
+        if (NameWithItsArguments(type) is { } name)
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            return JsExpr.Call(JsExpr.Identifier(Eq.NamedText), value, JsExpr.Literal(JsStringLiteral.Quote(name)));
+        }
+        if (context.Converting is { } at)
+            context.Report(at, ConversionSeverity.Error, "EQ1004",
+                $"'{type.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat)}' says no text of its own, so .NET writes the name of its type, "
+                + $"whose arguments the browser does not carry here. Write a ToString in '{type.Name}' that says its text.");
+        return null;
+    }
+
+    /// <summary><c>$eq.named(value, name)</c>: an object on its way into a type that no longer says its arguments, which keeps its name.
+    /// A struct is given it on the copy C# makes of one it boxes.</summary>
+    internal static JsExpr Keeping(string name, ITypeSymbol type, JsExpr value, ConversionContext context)
+    {
+        context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(Eq.Named), type.IsValueType && ValueCopies.IsMutableValue(type) ? ValueCopies.Copy(type, value) : value,
+            JsExpr.Literal(JsStringLiteral.Quote(name)));
+    }
+
+    /// <summary>Whether a conversion hands a sequence of the app's own to a method of .NET's that walks it, as <c>new List&lt;int&gt;(page)</c>
+    /// does: nothing there prints the sequence itself, so it is given no name.</summary>
+    internal static bool IsOnlyWalked(IOperation? conversion) =>
+        conversion is IConversionOperation { IsImplicit: true, Parent: IArgumentOperation { Parameter: { } parameter } }
+        && !parameter.Locations.Any(location => location.IsInSource)
+        && parameter.OriginalDefinition.Type is INamedTypeSymbol { TypeKind: TypeKind.Interface } face
+        && (face.SpecialType == SpecialType.System_Collections_IEnumerable
+            || face.AllInterfaces.Any(each => each.SpecialType == SpecialType.System_Collections_IEnumerable));
+
+    private static bool IsABase(ITypeSymbol of, ITypeSymbol type)
+    {
+        for (var at = type.BaseType; at is not null; at = at.BaseType)
+            if (SymbolEqualityComparer.Default.Equals(at, of)) return true;
+        return false;
     }
 
     /// <summary>The member a twin answers its own type's name by, for a <c>base.ToString()</c> that reaches
