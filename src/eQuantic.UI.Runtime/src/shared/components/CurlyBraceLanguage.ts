@@ -307,7 +307,7 @@ export abstract class CurlyBraceLanguage {
         let end = CurlyBraceLanguage.wordCharsEnd(line, index + 1 | 0);
         let word = line.slice(index + 1 | 0, end);
         if (word.length === 0 || (/^\p{Nd}$/u.test(word[0]))) return index;
-        return this.reservedWords.has(word) && CurlyBraceLanguage.nextNonSpace(line, end) !== ':' ? index : this.bracketsEnd(line, index);
+        return $eq.collections.contains(this.reservedWords, word) && CurlyBraceLanguage.nextNonSpace(line, end) !== ':' ? index : this.bracketsEnd(line, index);
     }
 
     bracketsEnd(line: string, index: number) {
@@ -332,10 +332,10 @@ export abstract class CurlyBraceLanguage {
         let next = CurlyBraceLanguage.nextNonSpace(line, afterIndex);
         let dot = (afterIndex - word.length | 0) - 1 | 0;
         if (next === '(' && dot >= 0 && line[dot] === '.' && (dot === 0 || line[dot - 1 | 0] !== '.')) return 'function';
-        if (this.reservedWords.has(word)) return 'keyword';
-        if (this.constantWords.has(word)) return 'constant';
-        if (this.typeWords.has(word)) return 'type';
-        if (this.softWords.has(word) && CurlyBraceLanguage.introducesAName(line, afterIndex)) return 'keyword';
+        if ($eq.collections.contains(this.reservedWords, word)) return 'keyword';
+        if ($eq.collections.contains(this.constantWords, word)) return 'constant';
+        if ($eq.collections.contains(this.typeWords, word)) return 'type';
+        if ($eq.collections.contains(this.softWords, word) && CurlyBraceLanguage.introducesAName(line, afterIndex)) return 'keyword';
         if (next === '(') return 'function';
         if (word.length > 0 && (/^\p{Lu}$/u.test(word[0]))) return 'type';
         return 'plain';
