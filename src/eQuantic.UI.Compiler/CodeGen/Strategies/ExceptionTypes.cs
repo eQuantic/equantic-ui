@@ -152,7 +152,7 @@ internal static class ExceptionTypes
 
     /// <summary>A type's namespace, its containing types joined by <c>+</c>, and its metadata name, which
     /// carries its arity after a backtick.</summary>
-    private static string DefinedName(INamedTypeSymbol type) =>
+    internal static string DefinedName(INamedTypeSymbol type) =>
         type.ContainingType is { } outer ? DefinedName(outer) + "+" + type.MetadataName
         : type.ContainingNamespace is { IsGlobalNamespace: false } space ? space.ToDisplayString() + "." + type.MetadataName
         : type.MetadataName;
