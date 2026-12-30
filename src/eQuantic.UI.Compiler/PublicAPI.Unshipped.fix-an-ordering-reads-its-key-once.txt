@@ -1,3 +1,0 @@
-#nullable enable
-const eQuantic.UI.Compiler.CodeGen.Eq.LinqMaxBy = "$eq.linq.maxBy" -> string!
-const eQuantic.UI.Compiler.CodeGen.Eq.LinqMinBy = "$eq.linq.minBy" -> string!

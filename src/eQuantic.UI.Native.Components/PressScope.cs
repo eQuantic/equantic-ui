@@ -21,6 +21,8 @@ internal sealed class PressScope(FrameInput frame) : ControlStates(frame)
     public int HoveredPart => Frame.HoveredPart;
     public Element? TextAt => Frame.TextAt;
     public int CaretIndex => Frame.CaretIndex;
+    public bool CaretUpstream => Frame.CaretUpstream;
+    public bool CaretMoved => Frame.CaretMoved;
     public bool CaretVisible => Frame.CaretVisible;
     public int SelectionStart => Frame.SelectionStart;
     public int SelectionEnd => Frame.SelectionEnd;

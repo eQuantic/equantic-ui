@@ -10,7 +10,7 @@
  * of hues (`ReferenceTonesTwinTests`).
  */
 
-import { round as dotnetRound } from '../utils/dotnet-math';
+import { round as dotnetRound } from '../utils/rounding';
 import type { ColorValue } from './nodes';
 import { ColorToken } from './value-types';
 

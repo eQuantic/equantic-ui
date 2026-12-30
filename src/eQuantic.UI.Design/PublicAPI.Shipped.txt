@@ -35,6 +35,8 @@ eQuantic.UI.Design.DesignEngineOptions
 eQuantic.UI.Design.DesignEngineOptions.AllowAnyPath.get -> bool
 eQuantic.UI.Design.DesignEngineOptions.AllowAnyPath.set -> void
 eQuantic.UI.Design.DesignEngineOptions.DesignEngineOptions() -> void
+eQuantic.UI.Design.DesignEngineOptions.FrameDeadline.get -> System.TimeSpan
+eQuantic.UI.Design.DesignEngineOptions.FrameDeadline.set -> void
 eQuantic.UI.Design.DesignEngineOptions.PhotonRenderer.get -> string?
 eQuantic.UI.Design.DesignEngineOptions.PhotonRenderer.set -> void
 eQuantic.UI.Design.DesignEngineOptions.Roots.get -> System.Collections.Generic.IList<string!>!
