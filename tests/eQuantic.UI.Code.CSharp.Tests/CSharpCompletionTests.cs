@@ -245,6 +245,26 @@ public class CSharpCompletionTests
         imported.WrittenOnceResolved.Should().BeFalse();
     }
 
+    /// <summary>Roslyn keeps one entry for a type no file imported, for every list of the process, and the last list's place is on
+    /// it. An entry is written where its own list was asked, whatever another person's editor asked since.</summary>
+    [Theory]
+    [InlineData("class LongerThanTheFirst { void M() { } } class AndPastItsEnd { void M() { Json| } }")]
+    [InlineData("Json|")]
+    public async Task AnEntryOfAnEarlierList_IsWrittenWhereItWasAsked(string since)
+    {
+        const string word = "class P { void M() { Json| } }";
+        var project = new CSharpProject();
+        var file = project.File("Program.cs");
+        var item = (await file.InvokedAsync(word)).The("JsonSerializer");
+        (await project.Fork().File("Program.cs").InvokedAsync(since)).Labels().Should().Contain("JsonSerializer");
+
+        var resolved = await file.ResolveAsync(item, default);
+
+        resolved.Replacing.Should().Be(new CodeRange(new CodePosition(0, 21), new CodePosition(0, 25)));
+        resolved.AdditionalEdits.Should().ContainSingle().Which.Text.Should().StartWith("using System.Text.Json;\n");
+        (await file.InvokedAsync(word)).Labels().Should().Contain("JsonSerializer", "what throws inside Roslyn offers nothing more");
+    }
+
     /// <summary>One name in two namespaces is two entries.</summary>
     [Fact]
     public async Task ANameOfTwoNamespaces_IsOfferedForEach()

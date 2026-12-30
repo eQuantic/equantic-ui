@@ -116,6 +116,20 @@ file's start for a provider of its own that failed, and accepting that entry rai
 - **The namespace stays beside the name** once it is resolved, where another entry shows its signature. It is what tells one `Timer`
   from the other, and what will be written. The signature goes first in the documentation.
 
+### C#: an entry is asked for where its own list was
+
+Roslyn keeps the types nobody imported in one index for the process, and `CompletionContext.AddItem` writes a list's place on the very
+entry of the index. The next list, of another file or of another person's editor, writes its own over it. What the first entry
+writes is then worked out at the second list's place: the wrong stretch of the file, or past its end, which throws. Roslyn turns off
+a provider that throws, so no type that is not imported was offered again until the process ended.
+
+So what an entry writes is asked with a copy of it, placed where its own list was. The copy is made for the one selected, never for the
+three thousand listed.
+
+*Instead of* asking for the list again and copying at once, with public members alone: another list can come in between, and more often
+the busier a server is. *Instead of* one list at a time: every editor of a server would wait for the others'. The setter of an entry's
+place is internal, so the copy is placed with .NET's `UnsafeAccessor`, and a Roslyn that renames it fails the test that accepts an entry.
+
 ## Risks
 
 - A longer list costs more on a key. What it costs is measured in the session and over the wire, and held by a test that counts.

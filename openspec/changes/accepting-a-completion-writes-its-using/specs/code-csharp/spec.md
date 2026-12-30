@@ -11,6 +11,9 @@ offered.
 An entry whose change does not reach the caret SHALL NOT be offered, and one found to be so once it is resolved SHALL raise the
 session's failure and write nothing.
 
+What an entry writes SHALL be worked out where its own list was asked, whatever was asked since, in its file, in another or by another
+person's editor.
+
 A type or an extension method of a namespace the file does not import SHALL be offered with its namespace beside it, after the
 entries the file can see that match the word as well, and accepting it SHALL write its `using` where the file keeps them. No character
 typed SHALL take it. Its namespace SHALL stay beside it once it is resolved.
@@ -65,6 +68,11 @@ end as the editor's do, on every system.
 
 - **WHEN** `JsonSer` is typed in a file with no `using System.Text.Json;` and `JsonSerializer` is accepted with Enter
 - **THEN** the word reads `JsonSerializer`, the `using` stands among the file's in its order, and one undo takes both back
+
+#### Scenario: Two people's editors on one server
+
+- **WHEN** one editor lists `JsonSerializer`, another lists it further down a longer file, and the first accepts it
+- **THEN** the name and its `using` are written in the first one's file where it was typed, and both go on being offered it
 
 #### Scenario: A type that is not imported, typed whole
 

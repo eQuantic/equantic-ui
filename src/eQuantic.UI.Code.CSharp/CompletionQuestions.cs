@@ -84,7 +84,7 @@ internal sealed class CompletionQuestions(CSharpFile file)
                 item = Written(item, document, position, change!) with { FilterText = change!.TextChange.NewText };
                 if (item.Snippet is not null) item = item with { CommitCharacters = null };
             }
-            _entries.Add(item, new CompletionEntry(read, document, position, entry));
+            _entries.Add(item, new CompletionEntry(read, document, position, entry, list.Span));
             items.Add(item);
         }
         return new CodeCompletionList(items);
@@ -104,7 +104,7 @@ internal sealed class CompletionQuestions(CSharpFile file)
             : item with { Detail = signature ?? item.Detail, Documentation = words };
         if (!item.WrittenOnceResolved) return resolved;
 
-        var change = await service.GetChangeAsync(entry.Read, entry.Item, cancellationToken: cancellation).ConfigureAwait(false);
+        var change = await service.GetChangeAsync(entry.Read, entry.Placed(), cancellationToken: cancellation).ConfigureAwait(false);
         return Written(resolved, entry.Document, entry.Position, change);
     }
 
