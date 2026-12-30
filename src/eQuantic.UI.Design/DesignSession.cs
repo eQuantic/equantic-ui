@@ -92,8 +92,9 @@ public sealed class DesignSession
     /// </summary>
     private readonly Dictionary<string, string> _open = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Which file declares a given TYPE — including the ones a source generator wrote, which
-    /// no filename search would find. Built once, from the compilation itself.</summary>
+    /// <summary>Which file declares a given TYPE, by the name of its module (<see cref="ModuleNames"/>) —
+    /// including the ones a source generator wrote, which no filename search would find. Built once,
+    /// from the compilation itself.</summary>
     private readonly Dictionary<string, string> _declaringFile = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -230,7 +231,7 @@ public sealed class DesignSession
             {
                 // First declaration wins: a partial type spread over several files is compiled from
                 // whichever one holds it, and eqc emits one module per type either way.
-                _declaringFile.TryAdd(declaration.Identifier.ValueText, tree.FilePath);
+                _declaringFile.TryAdd(ModuleNames.Of(declaration), tree.FilePath);
             }
         }
 
@@ -2271,8 +2272,10 @@ public sealed class DesignSession
         // a file may declare a type called something else, and a source generator's output is called
         // `SignUpForm.g.cs` and lives under obj/ — which the old search excluded on purpose, to avoid
         // build artifacts. Generated types are part of the program csc compiled, so a page that calls
-        // one has to find it here or fail at runtime with "X is not defined".
-        if (!_declaringFile.TryGetValue(moduleName, out var file)) return [];
+        // one has to find it here or fail at runtime with "X is not defined". By the name of the module, which is
+        // the type's own only for a type of no other, in upper case (ModuleNames).
+        if (ModuleNames.TypesOf(moduleName).FirstOrDefault(_declaringFile.ContainsKey) is not { } declared) return [];
+        var file = _declaringFile[declared];
 
         // An OPEN file is never cached by write time: its text changes without the file being touched,
         // which is exactly the case the cache would answer wrongly and never notice.

@@ -51,6 +51,7 @@ public sealed partial class PhotonHost
         // added a handler each time).
         _owner.BuildRequested += RequestFrame;
         _focus.RequestAsked += AskedForFocus;
+        _owner.RevealAsked += RequestFrame;
         _surfaceChanged = SurfaceChanged;
 
         // Hot reload reaches a running app through a static seam — every live host signs up, so an
@@ -433,7 +434,8 @@ public sealed partial class PhotonHost
             hoveredAt: _hoverAt, hoveredPart: _hoveredPart,
             nodePool: RecycleFrames ? _nodePool : null,
             windowControlsInsets: WindowControlsInsets, sizedLike: previousFrame, discarded: TakeDiscarded(),
-            rebuildAll: rebuildAll, log: Log, surfaceChanged: _surfaceChanged, lift: _lift, heroes: _heroes);
+            rebuildAll: rebuildAll, log: Log, surfaceChanged: _surfaceChanged, lift: _lift, heroes: _heroes,
+            caretUpstream: _caretUpstream, caretMoved: _caretMoved);
         // Every detector this build drew keeps its recognizers, handed what the build wrote (#1563).
         KeepDetectors();
         // The carried item's copy goes over everything the frame drew, as the web's lies over the page.
@@ -494,12 +496,18 @@ public sealed partial class PhotonHost
         if (RevealCodeCarets()) NeedsRender = true;
         // And so is the row of an open list the keyboard moved to (#2696).
         if (RevealPanelRows()) NeedsRender = true;
+        // And the node a component asked for, which this frame drew where the ask found it (#676).
+        if (BringIntoView()) NeedsRender = true;
 
         // The space shrank under the edit, and this frame laid out in what is left: the field being
         // edited is brought into it, or the person types into a field they cannot see. A keyboard
         // rising does that, as an inset or, where the system resizes the window for it, as a
         // shorter window; so does a phone turned on its side.
         if (shorter && RevealEditing()) NeedsRender = true;
+        // And the line the caret moved to, in a field taller than what is left of the page. A field that was covered
+        // shows its lines on the frame this one asks for, and the caret is looked for again there.
+        if (RevealCaretLine()) NeedsRender = true;
+        _caretMoved = shorter;
         // Where nothing scrolls the field into view, the screen is lifted until it shows.
         if (Lift(height)) NeedsRender = true;
 
@@ -803,15 +811,7 @@ public sealed partial class PhotonHost
         for (var i = tables.Count - 1; i >= 0; i--)
         {
             var table = tables[i];
-            TableViewCell? cell = null;
-            var at = stop.Element;
-            for (var parent = at.Parent; parent is not null; at = parent, parent = parent.Parent)
-            {
-                if (!ReferenceEquals(parent, table.Element)) continue;
-                cell = at.Configuration as TableViewCell;
-                break;
-            }
-            if (cell is null || cell.Mark) continue;
+            if (CellAround(stop.Element, table.Element) is not { Mark: false } cell) continue;
             var viewport = table.Viewport;
             var area = new Rect(stop.Bounds.X - table.Bounds.X, stop.Bounds.Y - table.Bounds.Y,
                 stop.Bounds.Width, stop.Bounds.Height);
@@ -821,6 +821,15 @@ public sealed partial class PhotonHost
             return true;
         }
         return false;
+    }
+
+    /// <summary>The cell of <paramref name="table"/> that <paramref name="at"/> stands in, itself included: the element right
+    /// under the viewport's own on the way up. Null where it stands in none.</summary>
+    private static TableViewCell? CellAround(Element at, Element table)
+    {
+        for (var parent = at.Parent; parent is not null; at = parent, parent = parent.Parent)
+            if (ReferenceEquals(parent, table)) return at.Configuration as TableViewCell;
+        return null;
     }
 
     /// <summary>
@@ -877,6 +886,15 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
+    /// Brings the line a caret moved to into view, in a field of several lines, by every view that scrolls around it: a
+    /// field taller than what the keyboard leaves of the page is in view, and the line being typed may not be. The field
+    /// itself scrolled to it as it was drawn. Answers whether anything scrolled.
+    /// </summary>
+    private bool RevealCaretLine() =>
+        _caretMoved && _textAt is { } at && TextTarget is { } entry && FieldLines.Takes(entry)
+            && CaretInFrame() is { } caret && RevealRect(at, caret, null);
+
+    /// <summary>
     /// Brings what is being edited into view, by its focus stop, which a frame keeps where its
     /// viewport no longer reaches (a field the keyboard just covered has no region left to find it
     /// by). Answers whether anything scrolled.
@@ -905,8 +923,13 @@ public sealed partial class PhotonHost
             {
                 var field = edited.Bounds;
                 if (field.Bottom > laidHeight)
+                {
                     lift = Math.Clamp(field.Bottom + ScrollIntoViewMargin - laidHeight, 0,
                         MathF.Max(0, field.Top - ScrollIntoViewMargin));
+                    // A field taller than the room shows the line being typed rather than its first.
+                    if (edited.Entry is { } entry && FieldLines.Takes(entry) && CaretInFrame() is { } caret)
+                        lift = MathF.Max(lift, caret.Bottom + ScrollIntoViewMargin - laidHeight);
+                }
             }
         }
         if (lift == _lift) return false;
@@ -944,7 +967,7 @@ public sealed partial class PhotonHost
         {
             var region = regions[i];
             depth = region.Element.Depth;
-            var (own, viewport) = InScrollSpace(regions, i, rect, toScreen);
+            var (own, viewport) = InScrollSpace(regions, i, region.Bounds, rect, toScreen);
             var horizontal = region.Axis == ScrollAxis.Horizontal;
             var current = Math.Clamp(ScrollOffsetOf(region.Element), 0, region.MaxOffset);
             var since = region.Drawn - current;
@@ -995,8 +1018,8 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// <paramref name="rect"/> and the viewport of the <paramref name="index"/>th scroll region, both
-    /// in the space the region was laid out in. <paramref name="toScreen"/> takes
+    /// <paramref name="rect"/> and the viewport of the <paramref name="index"/>th region of what scrolls, a view's or a
+    /// table's, on screen at <paramref name="bounds"/>, both in the space the region was laid out in. <paramref name="toScreen"/> takes
     /// <paramref name="rect"/> to the screen when a transform drew what it measures, and null says it
     /// is on screen already. A scroll offset is a distance in the scroll view's own space: measured on
     /// screen, a scroll view drawn twice as large scrolled a focused control or a caret twice as far as
@@ -1004,14 +1027,14 @@ public sealed partial class PhotonHost
     /// under a turn, that box taken back through the inverse grew a control at the foot of the view
     /// into one reaching above its top, and the view scrolled the wrong way.
     /// </summary>
-    private (Rect Rect, Rect Viewport) InScrollSpace(IReadOnlyList<ScrollRegion> regions, int index, Rect rect,
+    private (Rect Rect, Rect Viewport) InScrollSpace(object regions, int index, Rect bounds, Rect rect,
         Matrix2D? toScreen)
     {
         var view = TransformedAt(regions, index);
-        if (view is null && toScreen is null) return (rect, regions[index].Bounds);
+        if (view is null && toScreen is null) return (rect, bounds);
         var carry = toScreen ?? Matrix2D.Identity;
         if (view is { } turned) carry *= turned.Inverse;
-        return (carry.TransformBounds(rect), view?.Local ?? regions[index].Bounds);
+        return (carry.TransformBounds(rect), view?.Local ?? bounds);
     }
 
     /// <summary>A focus stop's box as it was laid out, and what takes it to the screen when a
@@ -1117,12 +1140,27 @@ public sealed partial class PhotonHost
         set
         {
             _caret = value;
+            _caretUpstream = false;
+            _caretMoved = true;
+            _caretAcross = null;
             _caretPhaseMs = _lastTimeMs;
             // A caret the host moved (a key, a press, an edit the keyboard did not make) has left the
             // word a phone keyboard was composing; the keyboard's own edit sets it again after this.
             _composing = null;
         }
     }
+
+    /// <summary>Whether the caret stands at the end of a wrapped line of a field of several: the start of the next is the
+    /// same index, and where it stands unless End or a press past the line's end took it there.</summary>
+    private bool _caretUpstream;
+
+    /// <summary>Whether the caret, or the composition it stands after, moved since the last frame drawn, which a field of
+    /// several lines scrolls to.</summary>
+    private bool _caretMoved;
+
+    /// <summary>How far across the arrows that walk a field's lines aim, kept while they walk: a short line in between does
+    /// not move the column. Null once the caret moved any other way.</summary>
+    private float? _caretAcross;
 
     /// <summary>When the current blink cycle started — the last time the caret moved.</summary>
     private double _caretPhaseMs;
@@ -1150,41 +1188,24 @@ public sealed partial class PhotonHost
     public bool HasSelection => Selection.Start != Selection.End;
 
     /// <summary>
-    /// The caret position a click at <paramref name="localX"/> dp into the field lands on — the
-    /// character boundary NEAREST the point, so clicking the right half of a letter puts the caret
-    /// after it, which is what every text field does and what makes clicking feel aimed rather
-    /// than approximate.
+    /// The place in the text a press at <paramref name="at"/>, from the field's own corner, lands on: the character
+    /// boundary NEAREST the point, on the line under it in a field of several, and whether it belongs to the end of that
+    /// line where a wrap ends it.
     /// </summary>
-    private int IndexAt(TextRegion field, float localX)
+    private (int Index, bool Upstream) IndexAt(TextRegion field, Point at)
     {
         var entry = field.Entry;
         var value = TextOf(field);
-        if (value.Length == 0 || localX <= 0) return 0;
+        if (FieldLines.Takes(entry) && FieldLines.Drawn(field.Element, value) is { } lines)
+            return lines.IndexAt(lines.LineUnder(at.Y + ScrollOffsetOf(field.Element)), at.X);
+
         var measurer = _measurer ?? ApproximateTextMeasurer.Instance;
         // In the faces the field was measured and painted in, its nearest Theme's (#2300).
         var style = entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme, field.Around)
             .AtWindow(this.Width, _settings.TypeScale);
-
-        float Width(int count) => count <= 0 ? 0
-            : measurer.Measure(Shown(entry, value[..count]), style, _settings.TypeScale, float.PositiveInfinity, 1)
-                .Lines is { Count: > 0 } lines ? lines[0].Width : 0;
-
-        if (localX >= Width(value.Length)) return value.Length;
-
-        // Binary search over prefix widths: proportional glyphs make "iii" and "WWW" different
-        // widths at equal length, so a ratio of the total would land in the wrong place.
-        var low = 0;
-        var high = value.Length;
-        while (low < high)
-        {
-            var mid = (low + high) / 2;
-            if (Width(mid + 1) <= localX) low = mid + 1;
-            else high = mid;
-        }
-        // Nearest boundary rather than the one before: half a glyph either way.
-        var before = Width(low);
-        var after = Width(Math.Min(low + 1, value.Length));
-        return localX - before > after - localX && low < value.Length ? low + 1 : low;
+        return (FieldLines.Nearest(Shown(entry, value), at.X,
+            text => measurer.Measure(text, style, _settings.TypeScale, float.PositiveInfinity, 1)
+                .Lines is { Count: > 0 } measured ? measured[0].Width : 0), false);
     }
 
     /// <summary>Selects the word the caret is in — both edges found by the same rule, so a click
@@ -1378,8 +1399,17 @@ public sealed partial class PhotonHost
     /// <summary>The normative phase — shared with the web mirror (CSS animates twice this).</summary>
     private const float CaretBlinkMs = CodeSurface.CaretBlinkMs;
 
-    private void BeginEditing(TextRegion field, float? localX = null) =>
-        BeginEditing(field.Entry, field.Element, localX is { } x ? IndexAt(field, x) : null);
+    /// <summary>Gives <paramref name="field"/> the keyboard by a press at <paramref name="at"/>, from the field's own
+    /// corner. The platform counts the clicks (its double-click interval is a system setting, not ours to guess): two take
+    /// the word under the point, and three everything.</summary>
+    private void BeginEditing(TextRegion field, Point at, int clickCount)
+    {
+        var (caret, upstream) = IndexAt(field, at);
+        BeginEditing(field.Entry, field.Element, caret);
+        if (clickCount >= 3) { _anchor = 0; Caret = TextOf(field).Length; }
+        else if (clickCount == 2) SelectWordAt(field);
+        else _caretUpstream = upstream;
+    }
 
     private void BeginEditing(TextEntry entry, Element at, int? caret = null)
     {
@@ -1551,6 +1581,7 @@ public sealed partial class PhotonHost
         }
         if (_marked == text) return true;
         _marked = text;
+        _caretMoved = true;
         RestartBlink();
         NeedsRender = true;
         return true;
@@ -1563,6 +1594,7 @@ public sealed partial class PhotonHost
         if (_marked.Length > 0)
         {
             _marked = "";
+            _caretMoved = true;
             NeedsRender = true;
         }
         return TextInput(text);
@@ -1600,22 +1632,29 @@ public sealed partial class PhotonHost
     /// The keyboard's edit, as the field's whole new state (Flutter's
     /// <c>TextInputClient.updateEditingValue</c>). A new text reaches the app through
     /// <see cref="TextEntry.OnChanged"/>, once, as typing does; the selection and the composition are
-    /// the host's to keep. A single-line field flattens a line break, as a paste does. Answers false
+    /// the host's to keep. A line break is written as a paste writes it: a space in a single line, a line feed in several. Answers false
     /// when no field holds the caret, or the one that does is disabled.
     /// </summary>
     public bool UpdateEditingValue(TextEditingValue value)
     {
         if (TextTarget is not { } entry || entry.Disabled) return false;
         value = value with { Text = value.Text ?? "" };
-        if (entry.Lines <= 1 && value.Text.AsSpan().IndexOfAny('\r', '\n') >= 0) value = Flattened(value);
+        // A phone pastes into its own text, so a break arrives here as the clipboard had it (PasteFromAsync).
+        if (entry.Lines <= 1 && value.Text.AsSpan().IndexOfAny('\r', '\n') >= 0) value = WithBreaks(value, " ");
+        else if (value.Text.Contains('\r')) value = WithBreaks(value, "\n");
         // A read-only field's selection moves and its text does not (#3010).
         if (entry.ReadOnly && value.Text != FieldText.Of(_textAt, entry)) return false;
         var text = value.Text;
         var extent = Math.Clamp(value.SelectionExtent, 0, text.Length);
         var anchor = Math.Clamp(value.SelectionBase, 0, text.Length);
 
+        // A keyboard repeats the state it was told, as Gboard does to end its composition once a finger lifts. The caret
+        // did not move by it, so it stays at the end of the line it was sent to, and a field scrolled away from it stays.
+        var stands = text == FieldText.Of(_textAt, entry) && extent == CaretIndex && anchor == (_anchor ?? CaretIndex);
+        var (upstream, moved, across) = (_caretUpstream, _caretMoved, _caretAcross);
         if (text != FieldText.Of(_textAt, entry)) Commit(entry, text, extent);
         Caret = extent;
+        if (stands) (_caretUpstream, _caretMoved, _caretAcross) = (upstream, moved, across);
         _anchor = anchor == extent ? null : anchor;
         // After the caret, whose every move drops it: this is the one move that keeps it.
         _composing = value.HasComposing ? (value.ComposingStart, value.ComposingEnd, text) : null;
@@ -1625,10 +1664,11 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// A keyboard's state for a single line: each line break a space, as a paste makes it. A CRLF
-    /// is two characters that become one, so an offset past one moves back with the text it is in.
+    /// A keyboard's state with each line break written as <paramref name="written"/>, as a paste makes it: a space in a
+    /// single line, and a line feed in several. A CRLF is two characters that become one, so an offset past one moves back
+    /// with the text it is in.
     /// </summary>
-    private static TextEditingValue Flattened(TextEditingValue value)
+    private static TextEditingValue WithBreaks(TextEditingValue value, string written)
     {
         var text = value.Text;
         int At(int offset)
@@ -1640,7 +1680,7 @@ public sealed partial class PhotonHost
                 shift++;
             return offset - shift;
         }
-        return new TextEditingValue(text.ReplaceLineEndings(" "), At(value.SelectionBase),
+        return new TextEditingValue(text.ReplaceLineEndings(written), At(value.SelectionBase),
             At(value.SelectionExtent), At(value.ComposingStart), At(value.ComposingEnd));
     }
 
@@ -1683,6 +1723,18 @@ public sealed partial class PhotonHost
             var caretInValue = Math.Min(CaretIndex, text.Length);
             var composed = _marked.Length > 0 ? text.Insert(caretInValue, _marked) : text;
             var upTo = Math.Min(caretInValue + _marked.Length, composed.Length);
+            // The field's own box: under a transform, the one on screen is another size.
+            var own = TransformedAt(fields, i)?.Local ?? bounds;
+            if (FieldLines.Takes(entry) && FieldLines.Drawn(_textAt, composed) is { } lines)
+            {
+                var line = lines.LineAt(upTo, _caretUpstream);
+                // On the edge it left by, for a caret whose line is scrolled out of the field, until a frame shows it.
+                var top = Math.Clamp(line * lines.LineHeight - ScrollOffsetOf(_textAt), 0,
+                    MathF.Max(0, own.Height - lines.LineHeight));
+                return ToScreen(fields, i, bounds, new Rect(
+                    Math.Clamp(lines.Across(line, upTo), 0, MathF.Max(0, own.Width - EntryPaint.CaretWidth)), top,
+                    EntryPaint.CaretWidth, lines.LineHeight));
+            }
             var advance = 0f;
             if (upTo > 0 && TextRasterizer is { } rasterizer)
             {
@@ -1692,8 +1744,7 @@ public sealed partial class PhotonHost
                 if (raster is not null) advance = raster.TextWidth / RenderScale;
             }
             // The same window-follows-caret clamp the realizer applies while editing.
-            // The field's own width: under a transform, its box on screen is another size.
-            advance = MathF.Min(advance, (TransformedAt(fields, i)?.Local.Width ?? bounds.Width) - 8f);
+            advance = MathF.Min(advance, own.Width - 8f);
             return ToScreen(fields, i, bounds, new Rect(MathF.Max(advance, 0), 0, 2f, style.LineHeight));
         }
 
@@ -1719,13 +1770,13 @@ public sealed partial class PhotonHost
 
     /// <summary>
     /// Types what <paramref name="clipboard"/> holds into the focused field once it hands it over, which Photon's
-    /// shells do at once (#1028). A pasted newline would end the line rather than extend it: this is a
-    /// single-line field, and the paste is flattened to match what it can show.
+    /// shells do at once (#1028). A field of several lines keeps the breaks, each a line feed as Enter writes it and as a
+    /// textarea reads one back, and a field of one shows them as spaces.
     /// </summary>
     private async Task PasteFromAsync(ITextClipboard clipboard)
     {
         if (await clipboard.ReadAsync() is not { Length: > 0 } pasted) return;
-        TextInput(pasted.ReplaceLineEndings(" "));
+        TextInput(pasted.ReplaceLineEndings(TextTarget is { Lines: > 1 } ? "\n" : " "));
     }
 
     /// <summary>The editing keys — what Backspace and the arrows mean inside a field. Returns false
@@ -1801,6 +1852,12 @@ public sealed partial class PhotonHost
                 MoveCaret(selecting ? Math.Min(value.Length, caret + 1) : start != end ? end : Math.Min(value.Length, caret + 1), selecting);
                 return true;
 
+            // In a field of several lines these read its lines, and past the first and the last, as in one of a
+            // single line, they lead to the ends of the text.
+            case "Home" or "End" or "ArrowUp" or "ArrowDown"
+                when !command && FieldLines.Takes(entry) && FieldLines.Drawn(_textAt, value) is { } lines:
+                MoveByLine(lines, key, selecting);
+                return true;
             case "Home" or "ArrowUp":
                 MoveCaret(0, selecting);
                 return true;
@@ -1808,6 +1865,10 @@ public sealed partial class PhotonHost
                 MoveCaret(value.Length, selecting);
                 return true;
 
+            // Several lines take the Enter as a line, and the chord submits: the browser's textarea is told the same, with
+            // a Mac's Control as well as its ⌘.
+            case "Enter" when entry.Lines > 1 && (modifiers & (KeyModifiers.Command | KeyModifiers.Control)) == 0:
+                return TextInput("\n");
             case "Enter":
                 // Submit and STAY, as a browser's field does: a search field walks its results one
                 // Enter at a time (the code editor's find bar is exactly that), and where the app
@@ -1824,6 +1885,34 @@ public sealed partial class PhotonHost
             default:
                 return false;
         }
+    }
+
+    /// <summary>
+    /// Moves the caret over a field's lines: Home and End to the ends of the line it stands on, and an arrow to the line
+    /// above or below, at the column the walk began in. Up from the first line leads to the start of the text and down from
+    /// the last to its end, as Flutter's field and a Mac's do.
+    /// </summary>
+    private void MoveByLine(FieldLines lines, string key, bool selecting)
+    {
+        var line = lines.LineAt(CaretIndex, _caretUpstream);
+        if (key is "Home" or "End")
+        {
+            MoveCaret(key == "Home" ? lines[line].Start : lines[line].End, selecting);
+            _caretUpstream = key == "End" && lines.Wraps(line);
+            return;
+        }
+
+        // A selection an arrow collapses is left by the end it is walked from, as it is along a line.
+        var from = selecting ? CaretIndex : key == "ArrowUp" ? Selection.Start : Selection.End;
+        if (from != CaretIndex) line = lines.LineAt(from, false);
+        var across = _caretAcross ?? lines.Across(line, from);
+        var to = key == "ArrowUp" ? line - 1 : line + 1;
+        var (index, upstream) = to < 0 ? (0, false)
+            : to >= lines.Count ? (lines.Text.Length, false)
+            : lines.IndexAt(to, across);
+        MoveCaret(index, selecting);
+        _caretUpstream = upstream;
+        _caretAcross = across;
     }
 
     /// <summary>Moves the caret, keeping the anchor when the movement is EXTENDING a selection and
@@ -1851,6 +1940,32 @@ public sealed partial class PhotonHost
         // else: a handler that kept the value without saying so has nothing left to rebuild.
         FieldText.Typed(_textAt, entry, value);
         entry.OnChanged(value);
+    }
+
+    /// <summary>Where the field being edited is, for a keyboard that has more to say to it once the caret left.</summary>
+    internal Element? TextPosition => _textAt;
+
+    /// <summary>
+    /// Hands the field at <paramref name="at"/>, which the caret left, the text that was typed in it before it did: a
+    /// keyboard may still hold letters when another field is pressed. The caret stays where it went. Answers false, and
+    /// changes nothing, when the field is gone, takes no edit, or holds that text already.
+    /// </summary>
+    internal bool FinishEditing(Element at, string text)
+    {
+        TextEntry? entry = null;
+        if (_lastFrame is { } frame)
+        {
+            for (var i = 0; i < frame.TextRegions.Count && entry is null; i++)
+                if (ReferenceEquals(frame.TextRegions[i].Element, at)) entry = frame.TextRegions[i].Entry;
+            entry ??= frame.HolderOf(at.Id)?.Entry;
+        }
+        if (entry is not { Disabled: false, ReadOnly: false, OnChanged: { } changed }) return false;
+        text = text.ReplaceLineEndings(entry.Lines <= 1 ? " " : "\n");
+        if (text == FieldText.Of(at, entry)) return false;
+        FieldText.Typed(at, entry, text);
+        NeedsRender = true;
+        changed(text);
+        return true;
     }
 
     /// <summary>Clears keyboard focus (pointer interaction, escape).</summary>
@@ -2241,6 +2356,8 @@ public sealed partial class PhotonHost
         // the pointer here has already dropped what those armed.
         if (_press.Held) Route(PointerPhase.Move, new Point(x, y), delta, kind, PointerButtons.Primary, modifiers, time, stylus);
         MoveContext(new Point(x, y));
+        // A finger that slid over a field's lines taps nothing there, whether anything scrolled under it or not.
+        if (_press.Taps is { } tap && PastSlop(tap.At, new Point(x, y))) _press.Taps = null;
         // What the pointer holds is what a code surface hears with its hover (#1084): ⌘ over a name links it. Where it
         // is is kept through a drag, which hovers nothing, so a modifier changed after the release is heard there.
         _pointerModifiers = modifiers;
@@ -2329,9 +2446,10 @@ public sealed partial class PhotonHost
             for (var i = 0; i < fields.Count; i++)
             {
                 if (!ReferenceEquals(fields[i].Element, _textAt)) continue;
-                var index = IndexAt(fields[i], ToLocal(fields, i, fields[i].Bounds, new Point(x, y)).X);
-                if (index == Caret) break;
+                var (index, upstream) = IndexAt(fields[i], ToLocal(fields, i, fields[i].Bounds, new Point(x, y)));
+                if (index == Caret && upstream == _caretUpstream) break;
                 Caret = index;
+                _caretUpstream = upstream;
                 NeedsRender = true;
                 break;
             }
@@ -3081,11 +3199,14 @@ public sealed partial class PhotonHost
         for (var i = fields.Count - 1; i >= above.Texts; i--)
         {
             if (!Covers(fields, i, fields[i].Visible ?? fields[i].Bounds, point)) continue;
-            BeginEditing(fields[i], ToLocal(fields, i, fields[i].Bounds, point).X);
-            // Double-click: the word under the point. Triple: everything. The platform counts the
-            // clicks (its double-click interval is a system setting, not ours to guess).
-            if (clickCount >= 3) { _anchor = 0; Caret = TextOf(fields[i]).Length; }
-            else if (clickCount == 2) SelectWordAt(fields[i]);
+            // A finger on several lines may be there to scroll them, or the page around them: which it was is known
+            // when it lifts, and only a tap opens the keyboard.
+            if (kind == PointerKind.Touch && FieldLines.Takes(fields[i].Entry))
+            {
+                _press.Taps = (fields[i].Element, clickCount, point);
+                return true;
+            }
+            BeginEditing(fields[i], ToLocal(fields, i, fields[i].Bounds, point), clickCount);
             _press.SelectsText = clickCount < 2;   // a drag right after a double-click keeps the word
             NeedsRender = true;
             return true;
@@ -3262,6 +3383,7 @@ public sealed partial class PhotonHost
         // owed for either, whatever the press that ended this one lands on.
         if (_press.Control is not null || _press.SelectsText || _press.SelectsCode) NeedsRender = true;
         _press.SelectsText = false;
+        _press.Taps = null;
         CancelCodePress();
         // A menu asked for by a hold is asked of the cell under the finger, so a finger's tap on a sheet goes on to its
         // release, which selects that cell, as it does in the browser. A pen selected it as it went down, and is drawing a
@@ -3547,6 +3669,17 @@ public sealed partial class PhotonHost
         }
         _press.Pan = null;
         _press.PanBeside = null;
+
+        // The finger never went past the slop, nor lifts beyond it with no move told: it was a tap on the field's lines.
+        if (_press.Taps is { } tapped && !PastSlop(tapped.At, new Point(x, y)) && _lastFrame?.TextRegions is { } fields)
+        {
+            for (var i = 0; i < fields.Count; i++)
+            {
+                if (!ReferenceEquals(fields[i].Element, tapped.Field)) continue;
+                BeginEditing(fields[i], ToLocal(fields, i, fields[i].Bounds, new Point(x, y)), tapped.Clicks);
+                return true;
+            }
+        }
 
         var pressed = _press.Control;
         var pressedAt = _press.ControlAt;

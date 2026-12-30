@@ -44,6 +44,8 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         new(Icons.Plus, "Declarative", "/declarative"),
         new(Icons.Info, "Markdown", "/markdown"),
         new(Icons.Copy, "Code editor", "/code"),
+        // The same editor, answered by the compiler on the server.
+        new(Icons.Copy, "C# editor", "/csharp"),
         new(Icons.Copy, "Code diff", "/diff"),
         new(Icons.Refresh, "Time", "/clock"),
         // What a service on the server publishes, arriving over the page's one stream.
