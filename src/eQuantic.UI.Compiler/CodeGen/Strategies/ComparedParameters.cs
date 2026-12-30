@@ -8,8 +8,8 @@ using eQuantic.UI.Compiler.Services;
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 
 /// <summary>
-/// The type parameters whose values generic code compares with each other, by <c>IComparable&lt;T&gt;.CompareTo</c> (#3290), and the
-/// types that may stand for one.
+/// The type parameters whose values generic code compares with each other, by <c>IComparable&lt;T&gt;.CompareTo</c> (#3290) or in a
+/// sorted collection it makes of them (#3314), and the types that may stand for one.
 /// <para>
 /// JavaScript is handed no type argument, so the runtime orders two such values by what each shows it is (<c>comparedTo</c>,
 /// <c>utils/ordering.ts</c>): a number, a text, a date, an object by its own <c>compareTo</c>. A <c>char</c> and a <c>Guid</c> are
@@ -24,10 +24,10 @@ internal static class ComparedParameters
     internal static bool IsCompareTo(IMethodSymbol method) =>
         method is { Name: nameof(IComparable.CompareTo), ContainingType: { MetadataName: "IComparable`1", ContainingNamespace: { Name: nameof(System), ContainingNamespace.IsGlobalNamespace: true } } };
 
-    /// <summary>How generic code compares the values of a type parameter: as they are, or as items of a tuple, which .NET orders each by
-    /// its type's default comparer, an enum's member and a null among them.</summary>
+    /// <summary>How generic code compares the values of a type parameter: by the contract of the value, as items of a tuple, which .NET
+    /// orders each by its type's default comparer, an enum's member and a null among them, or by that comparer as they are.</summary>
     [Flags]
-    private enum How { Never = 0, Alone = 1, InATuple = 2 }
+    private enum How { Never = 0, Alone = 1, InATuple = 2, ByDefault = 4 }
 
     /// <summary>How <paramref name="Code"/>, a member or the whole of a type, compares the values of <paramref name="Parameter"/>.</summary>
     private readonly record struct Question(ITypeParameterSymbol Parameter, ISymbol Code)
@@ -133,21 +133,24 @@ internal static class ComparedParameters
             if (how.HasFlag(How.Alone) && !comparesItself)
                 return $"'{by}' compares two '{name}' by a cast to 'IComparable<{name}>', which a '{name}' is not: .NET throws there, and the browser, "
                     + $"which carries no type arguments at run time, would compare them. Take a 'Comparison<{parameter.Name}>' beside the values and call that.";
-            if (isOrdered || how == How.Never) continue;
+            if (isOrdered || how == How.Never || how == How.ByDefault && IsAskedWhatItIs(argument)) continue;
             return $"'{by}' compares two '{name}' through its type parameter "
                 + $"'{parameter.Name}', and the browser carries no type arguments at run time: nothing there tells {Held(argument)}. "
-                + $"Take a 'Comparison<{parameter.Name}>' beside the values and call that, or hand it a type of your own that writes its CompareTo.";
+                + (how == How.ByDefault
+                    ? $"Keep the values in a 'List<{parameter.Name}>' and sort it by a 'Comparison<{parameter.Name}>' taken beside them"
+                    : $"Take a 'Comparison<{parameter.Name}>' beside the values and call that") + ", or hand it a type of your own that writes its CompareTo.";
         }
 
         return null;
     }
 
     /// <summary>Why a value of the type is not known for what it is.</summary>
-    private static string Held(ITypeSymbol argument) => argument switch
+    private static string Held(ITypeSymbol argument) => (argument.UnwrapNullable() ?? argument) switch
     {
         { SpecialType: SpecialType.System_Char } => "a char, held as a text, from a string, which orders in the current culture",
         INamedTypeSymbol { IsTupleType: true } => "what each of its items is",
-        _ when argument.IsNamed("System.Guid") => "a Guid, held as its text, from a string, which orders in the current culture",
+        { TypeKind: TypeKind.Enum } => "an enum's member, held as its name, from a string, whose order is no order of its values",
+        var value when value.IsNamed("System.Guid") => "a Guid, held as its text, from a string, which orders in the current culture",
         _ => $"how a '{argument.ToDisplayString()}' orders",
     };
 
@@ -157,9 +160,12 @@ internal static class ComparedParameters
         var value = type.UnwrapNullable() ?? type;
         if (value is ITypeParameterSymbol) return true;
         if (value is INamedTypeSymbol { IsTupleType: true } tuple) return tuple.TupleElements.All(item => IsOrdered(item.Type));
-        return value.TypeKind != TypeKind.Enum && !IsAText(value)
+        return (value.TypeKind != TypeKind.Enum || value.IsFlagsEnum()) && !IsAText(value)
             && ValueOrdering.OfAKey(value) is "'value'" or "'real'" or "'text'" or "'comparable'";
     }
+
+    /// <summary>Whether .NET's default comparer asks each value of the type what it is, or throws for two of them, which the browser does too.</summary>
+    private static bool IsAskedWhatItIs(ITypeSymbol type) => ValueOrdering.OfACollection(type) is "'boxed'" or "'reference'" or "'uncomparable'";
 
     /// <summary>Whether the browser holds the value as a text that orders by its code units, not in the culture.</summary>
     private static bool IsAText(ITypeSymbol type) => type.SpecialType == SpecialType.System_Char || type.IsNamed("System.Guid");
@@ -236,12 +242,10 @@ internal static class ComparedParameters
                 // A type declared inside this one is asked where it is made.
                 var nodes = declaration.DescendantNodes(child => (child == declaration || child is not BaseTypeDeclarationSyntax)
                     && !Parser.ComponentParser.StaysOnTheServer(child, isAComponents, model));
-                foreach (var used in nodes.SelectMany(node => UsedBy(node, model)))
+                foreach (var node in nodes)
                 {
-                    // What compares may be a value held as the interface, which says its type where it was made so outside, and not where
-                    // this code made it so of its own `T`: nothing here tells the two, so both are asked.
-                    if (used is IMethodSymbol method && IsCompareTo(method)) how |= HeldIn(method.ContainingType.TypeArguments[0], own);
-                    else Hand(used, HandedBy(used), own);
+                    if (KeptInOrder(node, model) is { } kept) how |= HeldIn(kept, own) is How.Alone ? How.ByDefault : HeldIn(kept, own);
+                    foreach (var used in UsedBy(node, model)) Ask(used, own);
                 }
             }
 
@@ -250,6 +254,14 @@ internal static class ComparedParameters
         }
 
         return new Use(how, [.. handed]);
+
+        // What compares may be a value held as the interface, which says its type where it was made so outside, and not where this code
+        // made it so of its own `T`: nothing here tells the two, so both are asked.
+        void Ask(ISymbol used, ITypeParameterSymbol own)
+        {
+            if (used is IMethodSymbol method && IsCompareTo(method)) how |= HeldIn(method.ContainingType.TypeArguments[0], own);
+            else Hand(used, HandedBy(used), own);
+        }
 
         void Hand(ISymbol used, IEnumerable<(ITypeParameterSymbol Parameter, ITypeSymbol Argument)> closed, ITypeParameterSymbol own)
         {
@@ -264,6 +276,15 @@ internal static class ComparedParameters
     {
         if (NamesAMember(node) && model.GetSymbolInfo(node).Symbol is { } named and not INamedTypeSymbol) yield return named;
         if (node is ExpressionSyntax expression && model.GetConversion(expression) is { IsUserDefined: true, MethodSymbol: { } conversion }) yield return conversion;
+    }
+
+    /// <summary>The type of what a sorted collection made here keeps in order, by its default comparer: any other is refused where the
+    /// collection is made (EQ2007). Null for any other node.</summary>
+    private static ITypeSymbol? KeptInOrder(SyntaxNode node, SemanticModel model)
+    {
+        if (node is not (BaseObjectCreationExpressionSyntax or CollectionExpressionSyntax)) return null;
+        return model.GetOperation(node)?.Type is INamedTypeSymbol { OriginalDefinition.MetadataName: "SortedSet`1" or "SortedDictionary`2" or "SortedList`2" } made
+            && made.ContainingNamespace.ToDisplayString() == "System.Collections.Generic" ? made.TypeArguments[0] : null;
     }
 
     /// <summary>The code of the source that may answer a question, each with the type parameter that stands there for the one asked about:
