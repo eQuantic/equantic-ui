@@ -220,6 +220,10 @@ public sealed unsafe partial class CoreTextService : ITextMeasurer, ITextRasteri
     [LibraryImport(CoreTextLib)]
     private static partial void CTRunDraw(IntPtr run, IntPtr context, CFRange range);
 
+    /// <summary>The box of a run's ink from its line's origin, in dp.</summary>
+    [LibraryImport(CoreTextLib)]
+    private static partial CGRect CTRunGetImageBounds(IntPtr run, IntPtr context, CFRange range);
+
     [LibraryImport(CoreTextLib)]
     private static partial uint CTFontGetSymbolicTraits(IntPtr font);
 
@@ -719,7 +723,7 @@ public sealed unsafe partial class CoreTextService : ITextMeasurer, ITextRasteri
                     if (HasColorGlyphs(metrics[i].Line))
                     {
                         // Its letters are drawn here as any others are, so they weigh the same beside an emoji.
-                        DrawRuns(metrics[i].Line, context, x, baseline, colored: false);
+                        foreach (var run in Runs(metrics[i].Line, colored: false)) DrawRun(run, context, x, baseline);
                         (colored ??= []).Add(i);
                         continue;
                     }
@@ -733,7 +737,7 @@ public sealed unsafe partial class CoreTextService : ITextMeasurer, ITextRasteri
                 Marshal.Copy(data, alpha, 0, alpha.Length);
                 if (colored is null) return new TextRaster(pxWidth, pxHeight, alpha, padTopPx, padRightPx);
 
-                // The glyphs with colours of their own, a line at a time, in a bitmap no taller than its ink.
+                // The glyphs with colours of their own, a line at a time, in bitmaps no larger than their ink.
                 var pages = new List<ColorGlyphPage>(colored.Count);
                 foreach (var i in colored)
                 {
@@ -771,6 +775,17 @@ public sealed unsafe partial class CoreTextService : ITextMeasurer, ITextRasteri
         return false;
     }
 
+    /// <summary>A line's runs of a color font, or the others, from left to right.</summary>
+    private static List<IntPtr> Runs(IntPtr line, bool colored)
+    {
+        var runs = CTLineGetGlyphRuns(line);
+        var answer = new List<IntPtr>();
+        for (long i = 0, count = CFArrayGetCount(runs); i < count; i++)
+            if (CFArrayGetValueAtIndex(runs, i) is var run && IsColored(run) == colored)
+                answer.Add(run);
+        return answer;
+    }
+
     private static bool IsColored(IntPtr run)
     {
         const uint colorGlyphs = 1u << 13; // kCTFontTraitColorGlyphs
@@ -778,53 +793,71 @@ public sealed unsafe partial class CoreTextService : ITextMeasurer, ITextRasteri
         return font != IntPtr.Zero && (CTFontGetSymbolicTraits(font) & colorGlyphs) != 0;
     }
 
-    /// <summary>Draws a line's runs of a color font, or the others.</summary>
-    private static void DrawRuns(IntPtr line, IntPtr context, float x, float baseline, bool colored)
+    private static void DrawRun(IntPtr run, IntPtr context, float x, float baseline)
     {
-        var runs = CTLineGetGlyphRuns(line);
-        for (long i = 0, count = CFArrayGetCount(runs); i < count; i++)
-        {
-            var run = CFArrayGetValueAtIndex(runs, i);
-            if (IsColored(run) != colored) continue;
-            CGContextSetTextPosition(context, x, baseline);
-            CTRunDraw(run, context, default);
-        }
+        CGContextSetTextPosition(context, x, baseline);
+        CTRunDraw(run, context, default);
     }
 
     /// <summary>
     /// A line's glyphs of a color font: drawn in white and in black over nothing, and split into what they draw in the ink,
     /// laid over <paramref name="coverage"/>, and the pages of their colours (<see cref="ColorGlyphs"/>). The bitmaps hold
-    /// the raster's rows from <paramref name="top"/>, <paramref name="height"/> of them, so a paragraph with one emoji holds
-    /// two lines of pixels while it is made and not two paragraphs. False when the platform gave no bitmap.
+    /// the raster's rows from <paramref name="top"/>, <paramref name="height"/> of them, and the columns of the runs that
+    /// stand near one another, so a long line with an emoji at each end holds two emoji of pixels while it is made and not
+    /// two lines. False when the platform gave no bitmap.
     /// </summary>
     private static bool DrawInColors(IntPtr line, int width, int top, int height, float scale, float x, float baseline,
         byte[] coverage, List<ColorGlyphPage> pages)
     {
         if (height <= 0) return true;
-        var inWhite = ColorContext(line, width, height, scale, x, baseline, 1);
-        var inBlack = ColorContext(line, width, height, scale, x, baseline, 0);
-        try
+        var near = new List<IntPtr>();
+        var (left, right) = (0, 0);
+        foreach (var run in Runs(line, colored: true))
         {
-            if (inWhite == IntPtr.Zero || inBlack == IntPtr.Zero) return false;
-            var white = CGBitmapContextGetData(inWhite);
-            var black = CGBitmapContextGetData(inBlack);
-            if (white == IntPtr.Zero || black == IntPtr.Zero) return false;
-            var length = width * height * 4;
-            ColorGlyphs.Separate(new ReadOnlySpan<byte>((void*)white, length), new ReadOnlySpan<byte>((void*)black, length),
-                width, height, 0, top, coverage, width, pages);
-            return true;
+            var ink = CTRunGetImageBounds(run, IntPtr.Zero, default);
+            if (ink.Width <= 0) continue;
+            // A pixel past the ink on each side, for the antialiasing.
+            var from = Math.Clamp((int)MathF.Floor((x + (float)ink.X) * scale) - 1, 0, width);
+            var to = Math.Clamp((int)MathF.Ceiling((x + (float)(ink.X + ink.Width)) * scale) + 1, 0, width);
+            if (near.Count > 0 && from - right > height)
+            {
+                if (!Draw()) return false;
+                near.Clear();
+            }
+            (left, right) = near.Count == 0 ? (from, to) : (Math.Min(left, from), Math.Max(right, to));
+            near.Add(run);
         }
-        finally
+        return near.Count == 0 || Draw();
+
+        bool Draw()
         {
-            if (inWhite != IntPtr.Zero) CGContextRelease(inWhite);
-            if (inBlack != IntPtr.Zero) CGContextRelease(inBlack);
+            var columns = right - left;
+            if (columns <= 0) return true;
+            var inWhite = ColorContext(near, columns, height, scale, x - left / scale, baseline, 1);
+            var inBlack = ColorContext(near, columns, height, scale, x - left / scale, baseline, 0);
+            try
+            {
+                if (inWhite == IntPtr.Zero || inBlack == IntPtr.Zero) return false;
+                var white = CGBitmapContextGetData(inWhite);
+                var black = CGBitmapContextGetData(inBlack);
+                if (white == IntPtr.Zero || black == IntPtr.Zero) return false;
+                var length = columns * height * 4;
+                ColorGlyphs.Separate(new ReadOnlySpan<byte>((void*)white, length), new ReadOnlySpan<byte>((void*)black, length),
+                    columns, height, left, top, coverage, width, pages);
+                return true;
+            }
+            finally
+            {
+                if (inWhite != IntPtr.Zero) CGContextRelease(inWhite);
+                if (inBlack != IntPtr.Zero) CGContextRelease(inBlack);
+            }
         }
     }
 
-    /// <summary>A premultiplied RGBA bitmap with the line's glyphs of a color font drawn in an ink of
-    /// <paramref name="shade"/>, 1 white and 0 black (caller releases), its baseline <paramref name="baseline"/> dp from the
-    /// bottom.</summary>
-    private static IntPtr ColorContext(IntPtr line, int width, int height, float scale, float x, float baseline, double shade)
+    /// <summary>A premultiplied RGBA bitmap with <paramref name="runs"/> drawn in an ink of <paramref name="shade"/>, 1 white
+    /// and 0 black (caller releases), their line <paramref name="x"/> dp from the left and its baseline
+    /// <paramref name="baseline"/> dp from the bottom.</summary>
+    private static IntPtr ColorContext(List<IntPtr> runs, int width, int height, float scale, float x, float baseline, double shade)
     {
         var context = CGBitmapContextCreate(IntPtr.Zero, (nuint)width, (nuint)height, 8, (nuint)width * 4, Srgb,
             1 /* kCGImageAlphaPremultipliedLast */);
@@ -833,7 +866,7 @@ public sealed unsafe partial class CoreTextService : ITextMeasurer, ITextRasteri
         CGContextSetShouldSmoothFonts(context, false);
         CGContextSetRGBFillColor(context, shade, shade, shade, 1);
         CGContextScaleCTM(context, scale, scale);
-        DrawRuns(line, context, x, baseline, colored: true);
+        foreach (var run in runs) DrawRun(run, context, x, baseline);
         return context;
     }
 }

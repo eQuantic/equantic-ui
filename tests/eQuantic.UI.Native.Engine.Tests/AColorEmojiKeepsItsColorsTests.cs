@@ -103,6 +103,26 @@ public class AColorEmojiKeepsItsColorsTests
         raster.ColorPages![1].Y.Should().BeGreaterThan(raster.ColorPages[0].Y + (int)(Body.LineHeight * Scale));
     }
 
+    /// <summary>A field being typed in has no width to wrap at, so its raster is as wide as its text. An emoji at each end of a
+    /// long one costs two small pages beside its coverage, each the picture it has alone.</summary>
+    [MacFact]
+    public void ALongLine_HoldsItsEmojiAndNotTheRoomBetweenThem()
+    {
+        var alone = Raster("😀").ColorPages!.Single();
+        var content = "😀" + new string('n', 5_000) + "😀";
+        var service = new CoreTextService();
+        service.Rasterize(content, Body, TypeScale.None, float.PositiveInfinity, 1, Scale, TextAlignment.Start);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var raster = service.Rasterize(content, Body, TypeScale.None, float.PositiveInfinity, 1, Scale, TextAlignment.Start)!;
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        raster.ColorPages.Should().HaveCount(2).And.OnlyContain(page => page.Width <= alone.Width + 1 && page.Height == alone.Height);
+        raster.ColorPages![0].Rgba.Should().Equal(alone.Rgba, "the first stands where it stands alone");
+        raster.ColorPages[1].X.Should().BeGreaterThan(raster.Width - 80);
+        allocated.Should().BeLessThan(raster.Alpha.Length + 200_000, "beside its coverage it holds two small pages");
+    }
+
     [MacFact]
     public void ACutText_KeepsTheEmojiItShows_AndItsEllipsisInTheInk()
     {

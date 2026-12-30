@@ -140,6 +140,8 @@ public class ColorGlyphsTests
 
     [Theory]
     [InlineData("⬜", true)]
+    [InlineData("◻️", true)]
+    [InlineData("◽", true)]
     [InlineData("a ☀️ day", true)]
     [InlineData("😀", true)]
     [InlineData("plain text, 1 + 1 → 2", false)]

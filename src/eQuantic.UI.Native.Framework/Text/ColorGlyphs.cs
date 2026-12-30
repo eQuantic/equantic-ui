@@ -109,7 +109,8 @@ public static class ColorGlyphs
     public static bool HasSymbol(string content)
     {
         foreach (var rune in content.EnumerateRunes())
-            if (Rune.GetUnicodeCategory(rune) == UnicodeCategory.OtherSymbol) return true;
+            // The four medium squares are emoji too, and Unicode files them under mathematics.
+            if (Rune.GetUnicodeCategory(rune) == UnicodeCategory.OtherSymbol || rune.Value is >= 0x25FB and <= 0x25FE) return true;
         return false;
     }
 

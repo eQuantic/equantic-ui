@@ -35,7 +35,8 @@ that holds a symbol is drawn twice too (`ColorGlyphs.HasSymbol`).
 
 Core Text drew a letter 15% lighter in a colour bitmap than in the alpha-only one, measured on the sum of a word's coverage. A
 word would change weight as an emoji is typed after it. So the runs of a line are drawn apart: the letters into the coverage, as
-ever, and only the runs of a color font into the two colour bitmaps, which are as tall as the line and not as the paragraph.
+ever, and only the runs of a color font into the two colour bitmaps, which are as tall as the line and as wide as the runs that
+stand near one another. A field being typed in has no width to wrap at, so a bitmap as wide as its line would grow with the text.
 
 Android and Windows draw a text's letters into a colour bitmap already, in white, and the coverage of the white drawing is the
 one kept, so their letters are what they were.
