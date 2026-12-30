@@ -43,7 +43,7 @@ Nothing draws or reads differently: the component parity fixture and the variant
 
 ## Prior art
 
-A Flutter widget's configuration is its constructor's named parameters, held in final fields, and there is no other way
+In Flutter a component's configuration is its constructor's named parameters, held in final fields, and there is no other way
 to set one. MAUI and Blazor set properties after construction, since XAML and Razor write them so. These types follow
 Flutter's shape, as every slice of #2122 did.
 
