@@ -26,4 +26,11 @@ public class ModuleGraphTests
 
         asked.Trim().Should().Be("""[5,"a promise","a promise",null,5,"threw","threw"]""");
     }
+
+    /// <summary>A task with nothing to answer is one of a type of .NET's own, which the reflected <c>Result</c> hands back.</summary>
+    [SkippableFact]
+    public void ATaskOfNothing_AnswersNothingOnBothSides() =>
+        ModuleGraph.AssertSameAsDotNet("using System.Threading.Tasks;", typeAnnotations: true,
+            ("an async function's", "async Task Go() { await Task.Yield(); } return Go();"),
+            ("a completed one", "return Task.CompletedTask;"));
 }

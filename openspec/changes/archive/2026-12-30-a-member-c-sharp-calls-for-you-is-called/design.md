@@ -19,7 +19,7 @@
   component runs in the browser.
 - **An awaiter of the app's is made a promise by the runtime** (`$eq.task.awaited`), which asks `IsCompleted`, hands the rest to `UnsafeOnCompleted` or
   `OnCompleted`, and answers `GetResult()`, in C#'s order. An awaiter of a task's is the promise itself, so a type that answers one costs nothing.
-- **A member an interface keeps for itself has a name of its own** on the twins that carry it, the interface's and the member's (`IShown$help`), which no C#
+- **A member an interface keeps for itself has a name of its own** on the twins that carry it, the interface's whole name and the member's (`App$IShown$help`), which no C#
   name can be. Written on the interface's module instead, a call would need the module of an interface that has none today, and a component would not reach
   its own private helpers through `this`. Under the member's name alone it would replace the type's own, which C# keeps apart.
 - **An array is never walked by a cursor of the app's.** The bound loop says `IEnumerator`, which every cursor implements. A sequence held as an interface

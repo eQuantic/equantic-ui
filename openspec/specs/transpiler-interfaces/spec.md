@@ -443,7 +443,7 @@ included.
 
 A `sealed` method, property, indexer or event of an interface, which no type implements, SHALL run the interface's own body wherever it is reached through the interface, on
 a class, a record, a struct and a type below one that takes the interface, the interface the app's or a referenced project's. A type's own member of that name SHALL
-answer where C# binds the type's, and an interface's that hides another's SHALL be apart from it. What the body calls, the interface's private members among it, SHALL answer as in .NET.
+answer where C# binds the type's, and an interface's SHALL be apart from another's that it hides, and from that of an interface of the same name in another namespace, class or arity. What the body calls, the interface's private members among it, SHALL answer as in .NET.
 
 #### Scenario: A method and a property
 

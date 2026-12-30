@@ -193,7 +193,8 @@ the type walk, and one `Current`. eqc SHALL refuse with EQ1007 a type that imple
 or `IEnumerator<T>`, over two types, and a non-generic `IEnumerable.GetEnumerator()` or a `Current` the
 twin holds as one with the member it keeps, where that member does not hand back what the kept one
 answers. One that returns what the kept member returns, through it, a cast to the interface included,
-SHALL be held as one and SHALL NOT be refused, declared by the type or by an interface it takes. A type
+SHALL be held as one and SHALL NOT be refused, declared by the type or by an interface it takes, and
+through a member that interface gives a body to, whose answer is the type's own. A type
 whose generic `GetEnumerator()` is an interface's SHALL be walked as that says, and the first class that takes both members from interfaces SHALL be refused
 where they disagree, and no class below it again.
 

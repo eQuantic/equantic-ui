@@ -4,4 +4,4 @@
   collection's builder, a `GetAwaiter` by their names and calls them where the code names none. The browser called some and not the others: `Bag b = [1, 2]`
   stayed an array, and `await new Wait()` answered the object. Each is now asked of the compiler. The bound tree says all but one, the `Add` a collection expression calls
   for each element, so eqc writes the calls C# makes, binds them where the expression stands and reads which one it was. A `sealed` member of an interface, in no
-  module until now, goes on each twin that takes the interface under a name of its own, `IShown$help`, since the type may have a `Help` that is not it.
+  module until now, goes on each twin that takes the interface under a name of its own, `App$IShown$help`, since the type may have a `Help` that is not it.

@@ -168,14 +168,22 @@ internal static class IterableTwin
     /// <c>object IEnumerator.Current =&gt; Current;</c>, a cast to the interface included). Anything else
     /// may answer otherwise, which C# allows: an iterator of its own walked the generic one's sequence in
     /// the browser, and a <c>Current</c> of its own read the public one's. One an interface declares for the types that
-    /// take it hands on what the interface's member answers, which is <paramref name="type"/>'s own answer to it (#3291).
+    /// take it hands on what the interface's member answers, which is <paramref name="type"/>'s own answer to it, whether the
+    /// interface gives that member a body or not (#3291).
     /// </summary>
     public static bool AnswersAs(INamedTypeSymbol type, ISymbol member, ISymbol held, Compilation compilation)
     {
-        if (ExplicitImplementations.Reached(member, compilation) is not { } reached) return false;
-        if (reached is { IsAbstract: true, ContainingType.TypeKind: TypeKind.Interface } && type.FindImplementationForInterfaceMember(reached) is { } answer)
-            reached = ExplicitImplementations.Reached(answer, compilation) ?? answer;
-        return Same(reached, ExplicitImplementations.Reached(held, compilation) ?? held);
+        return ExplicitImplementations.Reached(member, compilation) is { } reached
+            && Same(Answered(reached), Answered(ExplicitImplementations.Reached(held, compilation) ?? held));
+
+        // An interface's member is the type's answer to it, whose own hand-offs are followed in turn.
+        ISymbol Answered(ISymbol at)
+        {
+            var seen = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+            while (seen.Add(at) && at.ContainingType?.TypeKind == TypeKind.Interface && type.FindImplementationForInterfaceMember(at) is { } answer)
+                at = ExplicitImplementations.Reached(answer, compilation) ?? answer;
+            return at;
+        }
     }
 
     /// <summary>Whether <paramref name="type"/>'s twin answers <paramref name="contract"/>, the non-generic

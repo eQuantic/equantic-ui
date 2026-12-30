@@ -124,7 +124,8 @@ public sealed class AMemberCSharpCallsForYouTests
             data.Add(Listed, "BagAdds$add", "BagAdds$add(", inALibrary);
             data.Add(Built, "Trays$make", "Trays$make([1, 2])", inALibrary);
             data.Add(Awaited, "Waits$getAwaiter", "await $eq.task.awaited(Waits$getAwaiter(new Wait()))", inALibrary);
-            data.Add(Kept, "Shown", "shown.IShown$help() + $eq.text.format(shown.IShown$seven,", inALibrary);
+            var space = inALibrary ? "Common" : "App$Model";
+            data.Add(Kept, "Shown", $"shown.{space}$IShown$help() + $eq.text.format(shown.{space}$IShown$seven,", inALibrary);
         }
         return data;
     }
@@ -317,6 +318,12 @@ public sealed class AMemberCSharpCallsForYouTests
     [InlineData("Deck deck = [with(new Hour(), 3), Text(\"a\")]; return deck;", "new Deck(new Hour(), 3)")]
     [InlineData("IHour? clock = null; Deck deck = [with(clock, wide: true), Text(\"a\")]; return deck;", "new Deck(clock ?? null, 1, true)")]
     [InlineData("Deck deck = [with(gap: Of(3), clock: Now()), Text(\"a\")]; return deck;", "(($a0, $a1) => new Deck($a1, $a0))(this.of(3), this.now() ?? null)")]
+    [InlineData("IHour clock = Now(); Deck deck = [with(clock!), Text(\"a\")]; return deck;", "new Deck(clock ?? null)")]
+    [InlineData("IHour clock = Now(); return new Deck((clock)) { Text(\"a\") };", "new Deck(clock ?? null)")]
+    [InlineData("IHour? clock = Now(); return new Deck((clock)) { Text(\"a\") };", "new Deck(clock ?? null)")]
+    [InlineData("IHour? clock = Now(); Deck deck = [with(clock!), Text(\"a\")]; return deck;", "new Deck(clock ?? null)")]
+    [InlineData("IHour clock = Now(); Shelf shelf = [with(clock!, 1), Text(\"a\")]; return shelf;", "new Shelf(clock ?? null, 1)")]
+    [InlineData("IHour clock = Now(); Shelf shelf = [with((clock), 1), Text(\"a\")]; return shelf;", "new Shelf(clock ?? null, 1)")]
     [InlineData("Shelf shelf = [with(2), Text(\"a\")]; return shelf;", "new Shelf(null, 2)")]
     [InlineData("return new Shelf(2) { Text(\"a\") };", "new Shelf(null, 2)")]
     public void AComponentMadeOfItsElements_IsHandedItsServicesAsAnyIs(string build, string written)

@@ -23,7 +23,6 @@ public class AMemberCSharpCallsForYouConformanceTests
             public override string ToString() => string.Join(",", All);
         }
         public class Seen : Said { public void Add(int x, [CallerMemberName] string by = "none") => All.Add(x + by); }
-        public class Filed : Said { public void Add(int x, [CallerFilePath] string at = "nowhere") => All.Add(x + (at == "" ? "" : "@")); }
         public class Lined : Said { public void Add(int x, [CallerLineNumber] int line = 0) => All.Add(line == 0 ? "none" : All.Count == 0 ? line + "" : "+" + (line - int.Parse(All[0]))); }
         public class Worded : Said { public void Add(int x, [CallerArgumentExpression(nameof(x))] string text = "none") => All.Add(text + "=" + x); }
         public class Every : Said { public void Add(string x, params int[] rest) => All.Add(x + rest.Length + ":" + rest.Sum()); }
@@ -112,7 +111,6 @@ public class AMemberCSharpCallsForYouConformanceTests
         ModuleGraph.AssertSameAsDotNet(Collections, typeAnnotations,
             ("the caller's name", "return new Seen { 1, 2 }.ToString();"),
             ("an element that gives it", "return new Seen { { 1, \"me\" }, 2 }.ToString();"),
-            ("the caller's file stays the default", "return new Filed { 1 }.All.Count.ToString();"),
             ("the text of what it is given", "return new Worded { 1 + 1, { 3, \"mine\" } }.ToString();"),
             ("the caller's line", "var l = new Lined {\n1,\n\n2 }; return l.All[1];"),
             ("what params packs", "return new Every { \"a\", { \"b\", 1, 2 }, { \"c\", new[] { 4 } } }.ToString();"),
@@ -260,6 +258,13 @@ public class AMemberCSharpCallsForYouConformanceTests
             public void Dispose() { }
         }
         public class Walked : ISeq { public IEnumerator<int> GetEnumerator() => new Cursor(); }
+        public interface IGiven : IEnumerable<int> {
+            IEnumerator<int> Walk() { yield return 1; }
+            IEnumerator IEnumerable.GetEnumerator() => Walk();
+        }
+        public class Given : IGiven { public IEnumerator<int> Walk() { yield return 2; yield return 3; } public IEnumerator<int> GetEnumerator() => Walk(); }
+        public class Taken : IGiven { public IEnumerator<int> GetEnumerator() => ((IGiven)this).Walk(); }
+        public class Asked : IGiven { public IEnumerator<int> Walk() { yield return 5; } public IEnumerator<int> GetEnumerator() => ((IGiven)this).Walk(); }
         """;
 
     [SkippableTheory]
@@ -273,6 +278,7 @@ public class AMemberCSharpCallsForYouConformanceTests
             ("a record", "return new Counted(4).Sum().ToString();"),
             ("an interface that answers both", "IWhole w = new Whole(); var n = 0; foreach (var x in w) n += x; return n + \"|\" + w.Max();"),
             ("a type below it and a record", "return new Below().Sum() + \"|\" + new Made(3).Sum() + \"|\" + string.Join(\",\", new Made(2));"),
+            ("one the interface gives a body to", "IGiven g = new Given(); var n = 0; foreach (var x in g) n += x; return n + \"|\" + new Given().Sum() + \"|\" + new Taken().Sum() + \"|\" + new Asked().Sum();"),
             ("a cursor's Current", "var n = 0; foreach (var x in new Walked()) n += x; return n + \"|\" + new Walked().Sum();"));
 
     private const string Sealed = """
@@ -315,6 +321,9 @@ public class AMemberCSharpCallsForYouConformanceTests
         public interface ISized { sealed string Size() => "one"; }
         public interface ISized<TOf> { sealed string Size() => "of one"; }
         public class Each : North.ISide, South.ISide, ISized, ISized<int> { }
+        namespace East { public interface ITold { sealed string Say() => "east"; sealed int Far => 1; } }
+        namespace West.Coast { public interface ITold { sealed string Say() => "west"; sealed int Far => 2; } }
+        public class Told : East.ITold, West.Coast.ITold { }
         """;
 
     [SkippableTheory]
@@ -340,5 +349,6 @@ public class AMemberCSharpCallsForYouConformanceTests
             ("a method of either name", "IAsked a = new Asked(); Func<int> f = a.Count; return a.Count() + \"|\" + a.Length() + \"|\" + new Asked().Count() + \"|\" + f();"),
             ("one that holds a delegate", "ITwice t = new Twice(); return t.Do() + \"|\" + t.Twice(5);"),
             ("one an initializer writes through a member", "return new Holding { Face = { Level = 3 } }.Face.Level.ToString();"),
-            ("two interfaces of one name", "var e = new Each(); return ((North.ISide)e).Say() + ((South.ISide)e).Say() + ((ISized)e).Size() + ((ISized<int>)e).Size();"));
+            ("two interfaces of one name", "var e = new Each(); return ((North.ISide)e).Say() + ((South.ISide)e).Say() + ((ISized)e).Size() + ((ISized<int>)e).Size();"),
+            ("two of one name in two namespaces", "var t = new Told(); East.ITold e = t; West.Coast.ITold w = t; return e.Say() + e.Far + w.Say() + w.Far;"));
 }

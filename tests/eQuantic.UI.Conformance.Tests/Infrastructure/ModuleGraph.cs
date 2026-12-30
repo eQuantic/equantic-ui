@@ -126,7 +126,8 @@ public static class ModuleGraph
         if (answer is not System.Threading.Tasks.Task task) return (answer, false);
         try { task.GetAwaiter().GetResult(); }
         catch (Exception) { return ("threw", true); }
-        return (answer.GetType().GetProperty("Result")?.GetValue(answer), true);
+        // A task of nothing is .NET's `Task<VoidTaskResult>`, whose result is a value nobody asks for.
+        return (answer.GetType().GetProperty("Result") is { PropertyType.Name: not "VoidTaskResult" } result ? result.GetValue(answer) : null, true);
     }
 
     /// <summary>

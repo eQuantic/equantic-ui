@@ -6,7 +6,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 /// The members an interface keeps for itself: a <c>sealed</c> method, property, indexer or event, which no type implements, so
 /// every call of it runs the interface's own body, whatever the type has under that name (#3292). The twin of each type that
 /// takes the interface carries it, as it carries a default (<see cref="DefaultInterfaceMembers"/>), and under a name of its own,
-/// the interface's and the member's (<c>IT$help</c>, which no C# name can be): under the member's alone it would meet the type's own
+/// the interface's whole name and the member's (<c>App$IT$help</c>, which no C# name can be): under the member's alone it would meet the type's own
 /// member of that name, which C# keeps apart. Nothing wrote it, so <c>t.Help()</c> threw and <c>t.Seven</c> was undefined.
 /// </summary>
 internal static class InterfacesOwnMemberExtensions
@@ -27,7 +27,12 @@ internal static class InterfacesOwnMemberExtensions
     internal static string OnATwin(this ISymbol member, string written) =>
         member.IsAnInterfacesOwn() ? $"{NameOf(member.ContainingType)}${written}" : written;
 
-    /// <summary>The interface's name with its owners' and the arity of each generic one, so <c>IT</c> and <c>IT&lt;T&gt;</c> are two.</summary>
-    private static string NameOf(INamedTypeSymbol face) =>
-        (face.ContainingType is { } owner ? NameOf(owner) + "$" : "") + face.MetadataName.Replace('`', '$');
+    /// <summary>The interface's name with its namespace's, its owners' and the arity of each generic one, so <c>IT</c> and
+    /// <c>IT&lt;T&gt;</c> are two, and so are two of one name in two namespaces, which one class may take.</summary>
+    private static string NameOf(INamedTypeSymbol face) => face switch
+    {
+        { ContainingType: { } owner } => NameOf(owner) + "$",
+        { ContainingNamespace: { IsGlobalNamespace: false } space } => space.ToDisplayString().Replace('.', '$') + "$",
+        _ => "",
+    } + face.MetadataName.Replace('`', '$');
 }
