@@ -22,7 +22,7 @@ public class ASourceLibraryIsHandedToEqcTests
 
     /// <summary>The probe: the inputs the shipped targets read, the targets they depend on standing in empty, and the
     /// two targets as <c>Sdk.targets</c> ships them.</summary>
-    private static string Project(bool devMode, string sdkRoot, IEnumerable<XElement> references) => new XDocument(new XElement("Project",
+    private static string Project(bool devMode, string sdkRoot, IEnumerable<XElement> references, string? nullable = null) => new XDocument(new XElement("Project",
         new XElement("PropertyGroup",
             new XElement("EqEnableCompilation", "true"),
             new XElement("IntermediateOutputPath", "obj/"),
@@ -32,6 +32,7 @@ public class ASourceLibraryIsHandedToEqcTests
             new XElement("PkgeQuantic_UI_Components", "$(MSBuildProjectDirectory)/components"),
             // And the runtime's set, which the target hands eqc the manifest of (#2196).
             new XElement("PkgeQuantic_UI_Server", "$(MSBuildProjectDirectory)/server"),
+            nullable is null ? null : new XElement("Nullable", nullable),
             devMode ? new XElement("_EqSourceTree", "true") : null,
             devMode ? new XElement("_DevRootDir", sdkRoot) : null),
         new XElement("ItemGroup", references),
@@ -89,6 +90,37 @@ public class ASourceLibraryIsHandedToEqcTests
                 "a package that carries its sources is two lines, its assembly and its marker, as a project is");
             File.ReadAllLines(Path.Combine(directory, "obj", "equantic.eqc.rsp")).Should().Contain("--projects").And.Contain("--project-assets",
                 "the restore graph names the package too, and eqc stops on projects handed with none");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>The app's own <c>Nullable</c> is a line of the sources eqc is handed, as its <c>DefineConstants</c> is, and an empty one
+    /// where its project sets none (#3321): eqc reads that as C# does, annotations off, and refuses a list with no such line.</summary>
+    [Theory]
+    [InlineData(null, "nullable:")]
+    [InlineData("disable", "nullable: disable")]
+    [InlineData("enable", "nullable: enable")]
+    public void TheAppsNullable_IsHandedBesideItsSymbols(string? nullable, string line)
+    {
+        var directory = Directory.CreateTempSubdirectory("eq-app-nullable-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(directory, "components", "tools", "strings"));
+            Directory.CreateDirectory(Path.Combine(directory, "server", "tools", "runtime"));
+            File.WriteAllText(Path.Combine(directory, "server", "tools", "runtime", "runtime.modules.json"), "{}");
+            var probe = Path.Combine(directory, "probe.proj");
+            File.WriteAllText(probe, Project(devMode: false, sdkRoot: "", [], nullable));
+            Dotnet(null, null, "msbuild", probe, "-t:_EqCompilerArguments", "-nologo", "-v:m");
+
+            var lines = File.ReadAllLines(Path.Combine(directory, "obj", "equantic.sources.txt"));
+            lines.Should().HaveCount(3, "it compiles no file");
+            lines[0].Should().StartWith("app: ");
+            lines[1].Should().StartWith("symbols: ");
+            // MSBuild drops the space an item ends with.
+            lines[2].TrimEnd().Should().Be(line);
         }
         finally
         {

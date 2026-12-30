@@ -73,35 +73,34 @@ public static class ProjectCompilationHelper
     }
 
     /// <summary><see cref="CreateCompilationFromSources"/>, with the way an assembly is read handed
-    /// over (null reads each file anew) and what the files are parsed with (null is
-    /// <see cref="ParseDefaults.Options"/>, with no symbol defined).</summary>
+    /// over (null reads each file anew) and what the C# compiler compiled the project with (null parses with
+    /// <see cref="ParseDefaults.Options"/>, no symbol defined, and reads nullable annotations as on).</summary>
     internal static Compilation CompilationOf(
         IEnumerable<string> sourceFiles,
         IEnumerable<string> assemblyPaths,
         string assemblyName,
         bool addStandardReferences,
         Func<string, MetadataReference>? read,
-        CSharpParseOptions? parseOptions = null)
+        ProjectSources? project = null)
     {
-        var syntaxTrees = ParseSources(sourceFiles, parseOptions);
+        var syntaxTrees = ParseSources(sourceFiles, project?.ParseOptions);
         var references = LoadReferences(assemblyPaths, addStandardReferences, read: read);
 
-        // Create compilation. Nullable annotations MUST be enabled: without them `Action?`/`string?`
-        // in referenced signatures parse as Nullable<T> (invalid for reference types), overload
-        // resolution fails, and the transpiler silently loses its semantic bindings.
         var compilation = CSharpCompilation.Create(
             assemblyName,
             syntaxTrees,
             references,
-            Options);
+            OptionsOf(project));
 
         return compilation;
     }
 
-    /// <summary>The options every compilation of a build is created with, the app's and each
-    /// referenced project's alike.</summary>
-    internal static CSharpCompilationOptions Options { get; } =
-        new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable);
+    /// <summary>The options a compilation of a build is created with, the app's and each referenced project's
+    /// alike: a library, with the nullable context its project has (#3321). A host that hands no list of what the
+    /// project compiled has said nothing of it, and annotations are then read as on, as every project a template
+    /// makes has them.</summary>
+    internal static CSharpCompilationOptions OptionsOf(ProjectSources? project) =>
+        new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: project?.Nullable ?? NullableContextOptions.Enable);
 
     /// <summary>The files that exist, parsed in the order given, with <paramref name="options"/> (null is
     /// <see cref="ParseDefaults.Options"/>).</summary>

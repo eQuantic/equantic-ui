@@ -24,7 +24,7 @@ public class BoxedThroughAnInterfaceTests
     [Theory]
     [InlineData("object o = 'a'; Console.WriteLine(o);", "console.log($eq.text.format(o, null))")]
     [InlineData("var c = 'a'; Console.WriteLine(c);", "console.log(String(c))")]
-    [InlineData("var s = \"a\"; Console.WriteLine(s);", "console.log(s ?? '')")]
+    [InlineData("var s = \"a\"; Console.WriteLine(s);", "console.log(s)")]
     [InlineData("var b = true; Console.WriteLine(b);", "console.log($eq.text.format(b, null))")]
     [InlineData("var u = 5u; Console.WriteLine(u);", "console.log(String(u))")]
     [InlineData("Console.WriteLine();", "console.log('')")]
@@ -45,7 +45,7 @@ public class BoxedThroughAnInterfaceTests
     public void TheConsole_IsHandedAnExceptionAsItIs()
     {
         var js = TestHelper.ConvertCodeBlock("try { } catch (InvalidOperationException e) { Console.WriteLine(e); Console.WriteLine($\"{e}\"); }");
-        js.Should().Contain("console.log($eq.exceptions.shown(e))").And.Contain("console.log(`${$eq.text.format(e, null)}`)");
+        js.Should().Contain("console.log($eq.exceptions.shown(e))").And.Contain("console.log(`${e}`)");
     }
 
     /// <summary>A format reads its values by the types they had, so an enum's member is boxed for it, as it is for <c>string.Format</c>.</summary>

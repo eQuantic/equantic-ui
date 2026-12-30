@@ -64,7 +64,7 @@ public class StringBuilderStrategyTests
     [Theory]
     [InlineData("new System.Text.StringBuilder().Append($\"a{Id}b\")", "$eq.text.stringBuilder().append('a').append($eq.text.format(this.id, null, undefined, undefined, 'int32')).append('b')")]
     [InlineData("new System.Text.StringBuilder().AppendLine($\"{Name,5}|{Amount:F2}\")", "$eq.text.stringBuilder().appendAligned($eq.text.format(this.name, null), 5).append('|').append($eq.text.format(this.amount, 'F2', undefined, undefined, 'double')).appendLine()")]
-    [InlineData("new System.Text.StringBuilder().Append($\"a{Id}\" + $\"b{Name}\")", "$eq.text.stringBuilder().append('a').append($eq.text.format(this.id, null, undefined, undefined, 'int32')).append('b').append(this.name ?? '')")]
+    [InlineData("new System.Text.StringBuilder().Append($\"a{Id}\" + $\"b{Name}\")", "$eq.text.stringBuilder().append('a').append($eq.text.format(this.id, null, undefined, undefined, 'int32')).append('b').append(this.name)")]
     [InlineData("new System.Text.StringBuilder().Append($\"{Size.Small}{Active}\")", "$eq.text.stringBuilder().append('Small').append($eq.text.format(this.active, null))")]
     [InlineData("new System.Text.StringBuilder().Append(System.Globalization.CultureInfo.CurrentCulture, $\"x{Id}\")", "$eq.text.stringBuilder().append('x').append($eq.text.format(this.id, null, undefined, undefined, 'int32'))")]
     [InlineData("new System.Text.StringBuilder().Append(\"a\" + Id)", "$eq.text.stringBuilder().append('a' + $eq.text.format(this.id, null, undefined, undefined, 'int32'))")]
