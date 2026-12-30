@@ -136,13 +136,21 @@ public class ResourceTemplateValidationTests
     {
         // The M2 widening: these are the specifiers the cross-pinned fixture proves the browser
         // reproduces character for character.
-        foreach (var template in new[] { "Total: {0:C}", "{0:N2} itens", "{0:P1}", "Em {0:d}", "{0:yyyy-MM-dd}" })
+        foreach (var template in new[] { "Total: {0:C}", "{0:N2} itens", "{0 } itens", "{0 :N2}", "{0:#,##0.00}", "{0:P1}", "Em {0:d}", "{0:yyyy-MM-dd}" })
         {
             var result = CompileWithResx(template, "Amount", "public double Amount { get; init; }");
             Assert.True(result.Success,
                 template + " → " + string.Join("\n", result.Errors.Select(e => e.Message)));
         }
     }
+
+    /// <summary>.NET takes digits and the spaces after them, and nothing before them.</summary>
+    [Theory]
+    [InlineData("Total: { 0}")]
+    [InlineData("Total: {+0}")]
+    [InlineData("Total: {-0}")]
+    public void AnIndexDotNetDoesNotRead_IsRefusedAtBuild(string template) =>
+        AssertEq2100(CompileWithResx(template, "UserName"), "is not a positional placeholder");
 
     [Fact]
     public void AlignmentIsStillRefused()
