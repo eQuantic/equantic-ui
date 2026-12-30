@@ -1073,7 +1073,7 @@ internal static class OverloadedMethods
         foreach (var (member, held) in IterableTwin.HeldOnce(declared))
         {
             if (!DeclaredIn(member, declared) && !DeclaredIn(held, declared)) continue;
-            if (IterableTwin.AnswersAs(member, held, model.Compilation)) continue;
+            if (IterableTwin.AnswersAs(declared, member, held, model.Compilation)) continue;
             var (one, does, walk) = member is IMethodSymbol
                 ? ($"walks one sequence in the browser, the one its twin's iteration gets from '{Answering(held)}'",
                     "return it", "walk")

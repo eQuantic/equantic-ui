@@ -913,7 +913,7 @@ public class RecordTypeEmitter
         if (getter is null && !IsSetterOnly(property) && !readsItsStore && compilers.Count == 0) return "";
         _converter.SetCurrentClass(className);
         var prefix = isStatic ? "static " : "";
-        var propertyName = property.Identifier.ValueText.ToCamelCase();
+        var propertyName = property.MemberTwinName(ModelFor(property));
         // Both accessors are lowered as a method's body is (#432), so a variable an expression body's
         // pattern binds is declared in front of its use, as it is in a class.
         var text = getter switch

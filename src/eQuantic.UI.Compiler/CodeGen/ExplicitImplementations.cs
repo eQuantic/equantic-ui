@@ -357,9 +357,10 @@ internal static class ExplicitImplementations
         member is IMethodSymbol method ? method.Parameters : [];
 
     /// <summary>The member <paramref name="member"/>'s type answers <paramref name="target"/> with: the
-    /// implementation of an interface's member, and any other member itself.</summary>
+    /// implementation of an interface's member, and any other member itself, an interface's reached from a default of an
+    /// interface among them, which each type that takes the default answers.</summary>
     private static ISymbol? Implementation(ISymbol member, ISymbol target) =>
-        target.ContainingType.TypeKind == TypeKind.Interface
+        target.ContainingType.TypeKind == TypeKind.Interface && member.ContainingType.TypeKind != TypeKind.Interface
             ? member.ContainingType.FindImplementationForInterfaceMember(target)
             : target;
 

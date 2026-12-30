@@ -322,6 +322,10 @@ public static class Eq
     /// token that was, refused as .NET refuses one that was not.</summary>
     public const string TaskFromCanceled = "$eq.task.fromCanceled";
 
+    /// <summary>What an <c>await</c> of a type of the app's awaits, given the awaiter its <c>GetAwaiter</c> answered (#3294). One
+    /// arg, and then the names the awaiter holds its members under, up to the last that is not C#'s.</summary>
+    public const string TaskAwaited = "$eq.task.awaited";
+
     /// <summary>The delegate of a method over a target (<c>utils/delegates.ts</c>): one function for a target
     /// and a method, so two delegates made over the same ones are equal, as .NET compares them.</summary>
     public const string DelegateBound = "$eq.delegates.bound";

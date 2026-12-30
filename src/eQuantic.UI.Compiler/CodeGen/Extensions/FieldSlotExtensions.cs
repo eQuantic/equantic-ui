@@ -117,7 +117,7 @@ internal static class FieldSlotExtensions
 
     /// <summary>Whether a member of the field's own type holds its twin name: a property, an event or a
     /// method, an explicit implementation's included under the name of the member it implements
-    /// (<see cref="MemberTwinNameExtensions.MemberTwinName"/>), or another field, of which the one whose
+    /// (<see cref="MemberTwinNameExtensions.MemberTwinName(ISymbol)"/>), or another field, of which the one whose
     /// name the casing changed moves.</summary>
     private static bool MovesInItsType(IFieldSymbol field, string name) =>
         field.ContainingType.GetMembers().Any(member =>

@@ -2429,7 +2429,7 @@ public class TypeScriptEmitter
     /// </summary>
     private bool EmitGetter(PropertyDeclarationSyntax p, TypeScriptCodeBuilder.ClassBuilder c, string qualifier)
     {
-        var pn = p.Identifier.ValueText.ToCamelCase();
+        var pn = p.MemberTwinName(ModelFor(p));
         // Recorded where a getter is written, and only there (#2040): an auto-property has none, and its type
         // recorded here as well was a write the module never made.
         var annotation = Annotation(DeclaredTypeOf(p.Type));
@@ -2461,7 +2461,7 @@ public class TypeScriptEmitter
     /// </summary>
     private void EmitSetter(PropertyDeclarationSyntax p, TypeScriptCodeBuilder.ClassBuilder c, string qualifier)
     {
-        var pn = p.Identifier.ValueText.ToCamelCase();
+        var pn = p.MemberTwinName(ModelFor(p));
         var setter = p.AccessorList?.Accessors.FirstOrDefault(a => a.Keyword.Text is "set" or "init");
         if (setter?.ExpressionBody != null)
             c.Member(JsClassMember.Setter(qualifier, pn, $"value{Annotation(DeclaredType(p.Type))}",

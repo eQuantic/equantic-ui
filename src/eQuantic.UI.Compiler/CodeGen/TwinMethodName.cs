@@ -45,6 +45,7 @@ internal static class TwinMethodName
     public static string Of(IMethodSymbol method)
     {
         var slot = Slot(method);
+        if (slot.IsAnInterfacesOwn()) return slot.MemberTwinName();
         if (TypedEquals(slot)) return TypedEqualsName(slot);
         if (Hidden(slot) is { } hidden) return Next(NameOf(hidden));
         var own = SimpleName(slot).ToCamelCase();
@@ -94,13 +95,13 @@ internal static class TwinMethodName
             : written.ToCamelCase();
 
     /// <summary>Whether <paramref name="method"/> holds a name of its own on its twin, because it hides a
-    /// member, stands beside an explicit implementation of its name (<see cref="ExplicitBeside"/>), or fills
-    /// the slot of one that does: a call bound to it is the app's own method, whatever the name it is
+    /// member, stands beside an explicit implementation of its name (<see cref="ExplicitBeside"/>), is an
+    /// interface's own (<see cref="InterfacesOwnMemberExtensions"/>), or fills the slot of one that does: a call bound to it is the app's own method, whatever the name it is
     /// written with means to the runtime (<c>ToString</c>, <c>GetHashCode</c>).</summary>
     public static bool HoldsANameOfItsOwn(IMethodSymbol method)
     {
         var slot = Slot(method);
-        return Hidden(slot) is not null || ExplicitBeside(slot) is not null || TypedEquals(slot);
+        return Hidden(slot) is not null || ExplicitBeside(slot) is not null || TypedEquals(slot) || slot.IsAnInterfacesOwn();
     }
 
     /// <summary>

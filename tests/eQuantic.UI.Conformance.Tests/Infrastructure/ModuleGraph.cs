@@ -105,7 +105,7 @@ public static class ModuleGraph
             var type = loaded.LoadFromStream(image).GetType(Cases)!;
             var answers = Enumerable.Range(0, count).Select(i =>
             {
-                try { return type.GetMethod($"Case{i}")!.Invoke(null, null); }
+                try { return Finished(type.GetMethod($"Case{i}")!.Invoke(null, null)); }
                 catch (System.Reflection.TargetInvocationException) { return "threw"; }
             }).ToArray();
             return wire is null ? DotNetEvaluator.ToJson(answers) : JsonSerializer.Serialize(answers, wire);
@@ -115,6 +115,16 @@ public static class ModuleGraph
             System.Globalization.CultureInfo.CurrentCulture = culture;
             loaded.Unload();
         }
+    }
+
+    /// <summary>What a case answers: what its task answers where it hands one back, as the driver awaits it on the
+    /// other side, so a case can await what it asks (#3294).</summary>
+    private static object? Finished(object? answer)
+    {
+        if (answer is not System.Threading.Tasks.Task task) return answer;
+        try { task.GetAwaiter().GetResult(); }
+        catch (Exception) { return "threw"; }
+        return answer.GetType().GetProperty("Result")?.GetValue(answer);
     }
 
     private static (string Json, List<CompilationResult> Modules) Run(string bun, string source, int count, bool typeAnnotations)
@@ -158,8 +168,10 @@ public static class ModuleGraph
                 $"import {{ {Cases}$case{i} }} from '{importDir}/{Cases}$case{i}.js';\n"));
             File.WriteAllText(driver,
                 imports
-                + "const answer = (read) => { try { const value = read(); return value === undefined ? null : value; } catch (e) { return 'threw'; } };\n"
-                + $"console.log(JSON.stringify([{string.Join(", ", Enumerable.Range(0, count).Select(i => $"answer(() => {Cases}$case{i}())"))}]));\n");
+                + "const answer = async (read) => { try { const value = await read(); return value === undefined ? null : value; } catch (e) { return 'threw'; } };\n"
+                + "const answers = [];\n"
+                + string.Concat(Enumerable.Range(0, count).Select(i => $"answers.push(await answer(() => {Cases}$case{i}()));\n"))
+                + "console.log(JSON.stringify(answers));\n");
             var (code, stdout, stderr) = JsExecutor.RunProcess(bun, ["run", driver], 30000);
             code.Should().Be(0, $"the emitted modules load and run:\n{stderr}\n{stdout}\n"
                 + string.Join("\n", modules.Select(module => $"// {module.ComponentName}\n{module.TypeScript}")));

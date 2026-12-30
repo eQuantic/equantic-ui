@@ -279,11 +279,6 @@ public class InvocationStrategy : IExpressionIrStrategy
             && symbol.MethodKind != MethodKind.LocalFunction
             && symbol.ContainingType != null)
         {
-            // The declaring class never appears in the SOURCE (the call is unqualified), so the
-            // syntax-walking import collector cannot see it — register the name we introduce, in
-            // the bucket its NAMESPACE decides. The declarative factory surface lives in the
-            // shared library, so `UI.column(…)` must import UI from the runtime.
-            var declaring = symbol.ContainingType;
             // `using static …FaceName;` then a bare `Usable(...)` names the same symbol a qualified
             // call does, and this branch returns before the fence below ever runs. Refused, the call
             // is written as nothing more: `Exists(p)` under `using static System.IO.File` was told
@@ -295,23 +290,7 @@ public class InvocationStrategy : IExpressionIrStrategy
             if (symbol.AsQualified(invocation, context) is { } qualified) return qualified;
             if (symbol.ReportIfPlatformReachedBare(invocation, context))
                 return JsExpr.Literal("undefined");
-            // A nested type whose owner never crosses has no twin to call (EQ2010).
-            if (declaring.ReportIfKeptOut(invocation, context)) return JsExpr.Literal("undefined");
-            // A method of a static class that crosses as functions is its function (#2196).
-            if (symbol.Function(context) is { } function) return JsExpr.Call(function, argIrs);
-            // One name for the import and the call (#584): a nested type's twin, or the name a top-level
-            // type and a hand-written runtime twin keep. From the runtime where the SYMBOL says so, its
-            // owners included: read from the namespace alone, a nested type of a [RuntimeProvided] owner
-            // in an app's namespace was imported as a module of the app's, which nothing writes (found
-            // by Copilot's third review of #708).
-            if (declaring.IsRuntimeProvided())
-                context.UsedRuntimeTypes.Add(declaring.TwinReference());
-            else
-                context.UsedAppTypes.Add(declaring.TwinReference());
-            // By the name the bound method holds on its twin (#563), on its closed type's statics where the
-            // class keeps them per closure (#1855).
-            var home = ClosedStatics.Home(declaring, symbol, invocation, context) ?? StaticHome(declaring, context);
-            return JsExpr.Call(JsExpr.Member(home, TwinMethodName.Of(symbol, methodName)), argIrs);
+            return OfATwin(symbol, argIrs, invocation, context);
         }
 
         // STANDALONE factory calls (no semantic model — the playground's mode): nothing can RESOLVE
@@ -376,6 +355,35 @@ public class InvocationStrategy : IExpressionIrStrategy
         if (symbol is { MethodKind: MethodKind.LocalFunction })
             return JsExpr.Call(JsExpr.Identifier(LocalFunctionName.Of(symbol)), argIrs);
         return JsExpr.Call(JsExpr.Identifier(methodName.ToCamelCase()), argIrs);
+    }
+
+    /// <summary>
+    /// A call of <paramref name="method"/>, a static method of a type that has a twin, which the code does not write its type
+    /// in: one reached bare, and a collection's builder, which C# calls by itself (<see cref="CollectionOfAType"/>). The
+    /// declaring class never appears in the SOURCE, so the syntax-walking import collector cannot see it: the name this
+    /// introduces is registered, in the bucket its NAMESPACE decides. The declarative factory surface lives in the
+    /// shared library, so <c>UI.column(…)</c> must import UI from the runtime.
+    /// </summary>
+    internal static JsExpr OfATwin(IMethodSymbol method, IReadOnlyList<JsExpr> arguments, SyntaxNode at, ConversionContext context)
+    {
+        var declaring = method.ContainingType;
+        // A nested type whose owner never crosses has no twin to call (EQ2010).
+        if (declaring.ReportIfKeptOut(at, context)) return JsExpr.Literal("undefined");
+        // A method of a static class that crosses as functions is its function (#2196).
+        if (method.Function(context) is { } function) return JsExpr.Call(function, arguments);
+        // One name for the import and the call (#584): a nested type's twin, or the name a top-level
+        // type and a hand-written runtime twin keep. From the runtime where the SYMBOL says so, its
+        // owners included: read from the namespace alone, a nested type of a [RuntimeProvided] owner
+        // in an app's namespace was imported as a module of the app's, which nothing writes (found
+        // by Copilot's third review of #708).
+        if (declaring.IsRuntimeProvided())
+            context.UsedRuntimeTypes.Add(declaring.TwinReference());
+        else
+            context.UsedAppTypes.Add(declaring.TwinReference());
+        // By the name the bound method holds on its twin (#563), on its closed type's statics where the
+        // class keeps them per closure (#1855).
+        var home = ClosedStatics.Home(declaring, method, at, context) ?? StaticHome(declaring, context);
+        return JsExpr.Call(JsExpr.Member(home, TwinMethodName.Of(method)), arguments);
     }
 
     /// <summary>

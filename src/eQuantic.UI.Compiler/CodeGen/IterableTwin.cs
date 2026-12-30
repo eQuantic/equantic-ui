@@ -117,8 +117,11 @@ internal static class IterableTwin
             if (contract.ContainingType.OriginalDefinition.SpecialType == generic) continue;
             if (member.ContainingType.AllInterfaces.FirstOrDefault(face => face.OriginalDefinition.SpecialType == generic)
                     ?.GetMembers(contract.Name).FirstOrDefault() is { } counterpart
-                && member.ContainingType.FindImplementationForInterfaceMember(counterpart) is { } answer
-                && !SymbolEqualityComparer.Default.Equals(answer.OriginalDefinition, member.OriginalDefinition))
+                // Every type that takes an interface answers the generic one, so an interface's own explicit member has it
+                // beside it wherever it goes (#3291).
+                && (member.ContainingType.TypeKind == TypeKind.Interface
+                    || member.ContainingType.FindImplementationForInterfaceMember(counterpart) is { } answer
+                    && !SymbolEqualityComparer.Default.Equals(answer.OriginalDefinition, member.OriginalDefinition)))
                 return true;
         }
         return false;
@@ -164,11 +167,16 @@ internal static class IterableTwin
     /// (<c>IEnumerator IEnumerable.GetEnumerator() =&gt; GetEnumerator();</c>,
     /// <c>object IEnumerator.Current =&gt; Current;</c>, a cast to the interface included). Anything else
     /// may answer otherwise, which C# allows: an iterator of its own walked the generic one's sequence in
-    /// the browser, and a <c>Current</c> of its own read the public one's.
+    /// the browser, and a <c>Current</c> of its own read the public one's. One an interface declares for the types that
+    /// take it hands on what the interface's member answers, which is <paramref name="type"/>'s own answer to it (#3291).
     /// </summary>
-    public static bool AnswersAs(ISymbol member, ISymbol held, Compilation compilation) =>
-        ExplicitImplementations.Reached(member, compilation) is { } reached
-        && Same(reached, ExplicitImplementations.Reached(held, compilation) ?? held);
+    public static bool AnswersAs(INamedTypeSymbol type, ISymbol member, ISymbol held, Compilation compilation)
+    {
+        if (ExplicitImplementations.Reached(member, compilation) is not { } reached) return false;
+        if (reached is { IsAbstract: true, ContainingType.TypeKind: TypeKind.Interface } && type.FindImplementationForInterfaceMember(reached) is { } answer)
+            reached = ExplicitImplementations.Reached(answer, compilation) ?? answer;
+        return Same(reached, ExplicitImplementations.Reached(held, compilation) ?? held);
+    }
 
     /// <summary>Whether <paramref name="type"/>'s twin answers <paramref name="contract"/>, the non-generic
     /// <c>IEnumerable.GetEnumerator()</c> or <c>IEnumerator.Current</c>, with what the generic one's answers
@@ -206,21 +214,25 @@ internal static class IterableTwin
 
     /// <summary>
     /// <c>[Symbol.iterator]() { return $eq.linq.iterate(this.getEnumerator()); }</c> for the twin of the type
-    /// that declares the method its iteration goes through, and null for any other: a type that is no
-    /// sequence, one whose <c>GetEnumerator()</c> stays on the server, or one that inherits its iteration
-    /// from a base's twin.
+    /// that declares the method its iteration goes through, or takes it from an interface, whose defaults its twin
+    /// carries (#3291), and null for any other: a type that is no sequence, one whose <c>GetEnumerator()</c> stays on
+    /// the server, or one that inherits its iteration from a base's twin.
     /// </summary>
     public static JsClassMember? IteratorOf(INamedTypeSymbol type, HashSet<string> usedHelpers)
     {
         if (EnumeratorOf(type) is not { } through
             || through.IsHostOnly()
-            || !SymbolEqualityComparer.Default.Equals(through.ContainingType.OriginalDefinition, type.OriginalDefinition))
+            || !(Same(through.ContainingType, type) || through.ContainingType.TypeKind == TypeKind.Interface && !InheritsIt(type, through)))
             return null;
         usedHelpers.Add(Eq.Import);
         return JsClassMember.Method("", Iterator, "", "", "",
             JsStatement.Block([JsStatement.Return(JsExpr.Call(JsExpr.Identifier(Eq.LinqIterate),
                 JsExpr.Call(JsExpr.ThisMember(TwinMethodName.Of(through)))))]));
     }
+
+    /// <summary>Whether the base of <paramref name="type"/> already iterates through <paramref name="method"/>, a default both take.</summary>
+    private static bool InheritsIt(INamedTypeSymbol type, IMethodSymbol method) =>
+        type.BaseType is { } parent && EnumeratorOf(parent) is { } inherited && Same(inherited, method);
 
     /// <summary>
     /// Refuses a <c>foreach</c> or <c>await foreach</c> whose bound enumeration protocol reaches a

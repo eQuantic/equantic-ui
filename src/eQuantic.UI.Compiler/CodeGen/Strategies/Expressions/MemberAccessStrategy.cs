@@ -124,6 +124,7 @@ public class MemberAccessStrategy : IExpressionIrStrategy
             "Count" => "length", // Arrays/Lists (fallback when type is unknown)
             // A method by the name it holds on its twin, which a method that hides one has of its own (#563).
             _ when symbol is IMethodSymbol bound => TwinMethodName.Of(bound, name),
+            _ when symbol is IPropertySymbol read => read.OnATwin(name.ToCamelCase()),
             _ => name.ToCamelCase()
         };
 
