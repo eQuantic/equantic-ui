@@ -29,7 +29,6 @@ import type { Hero, HeroPicture } from './hero-node';
 import type { LayoutBuilder } from './layout-builder-node';
 import type { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';
 import type { Listener } from './listener-node';
-import type { Curve, Motion } from './motion.generated';
 import type { Measured } from './measured-node';
 import type { Curve, Motion } from './motion.generated';
 import type { Overlay } from './overlay-nodes';

@@ -37,7 +37,7 @@ export class Checkbox extends StatelessComponent {
         let layers = SelectionParts$layers(theme, this.style, (slot: SelectionControlsTheme) => slot.checkbox);
         let mixed = this.indeterminate;
         let selected = this.checked && !mixed;
-        let parts = SelectionParts$lay(layers, context.density === 'compact', (set: CheckboxTheme) => set.rest, (set: CheckboxTheme) => set.compact, $eq.delegates.bound(CheckboxParts, CheckboxParts.merge), selected ? (set: CheckboxTheme) => set.selected : null, mixed ? (set: CheckboxTheme) => set.mixed : null, this.error ? (set: CheckboxTheme) => set.error : null, this.error && (selected || mixed) ? (set: CheckboxTheme) => set.selectedError : null);
+        let parts = SelectionParts$lay(layers, context.density === 'compact', (set: CheckboxTheme) => set.rest, (set: CheckboxTheme) => set.compact, $eq.delegates.bound(CheckboxParts, CheckboxParts.merge), [selected ? (set: CheckboxTheme) => set.selected : null, mixed ? (set: CheckboxTheme) => set.mixed : null, this.error ? (set: CheckboxTheme) => set.error : null, this.error && (selected || mixed) ? (set: CheckboxTheme) => set.selectedError : null]);
         let gap = this.style?.checkbox?.gap ?? (theme.selectionControls?.checkbox?.gap ?? (SelectionControlsTheme.default.checkbox?.gap ?? 0));
         let look = (parts?.box ?? new PartStyle()).applyTo(new BoxStyle(), theme, 'primary', this.disabled);
         let boxContent: VisualNode | null = null;
