@@ -7,12 +7,13 @@
  * The answer is what the value itself shows. An int is a number with no fraction, inside the int's range, and a
  * narrower integer inside its own; a long and a ulong are BigInts inside theirs; a double and a float are numbers; a
  * char is a string of one code unit; a bool is a boolean. What the browser holds alike is not told apart, as the
- * wiki states: an int and a double of one value are one number, so `(double)o` over a boxed int is not refused. A float
- * and a char are boxed with their type (`utils/box.ts`), and one boxed through a type parameter is the plain number or text
- * underneath, which a float and a char take. A tuple and a pair are arrays, which no primitive takes.
+ * wiki states: an int and a double of one value are one number, so `(double)o` over a boxed int is not refused. A float,
+ * a char and a Guid are boxed with their type (`utils/box.ts`), and one boxed through a type parameter is the plain number or text
+ * underneath, which each of them takes: a Guid, a text written as .NET writes one. A tuple and a pair are arrays, which no primitive takes.
  */
 
 import { exception } from './exceptions';
+import { isGuidText } from './guid';
 import { BOXED, heldIn } from './marks';
 import { typeOf } from './protocols';
 import { isPair, isTuple } from './tuples';
@@ -55,6 +56,8 @@ export function holds(value: unknown, type: string): boolean {
       return typeof value === 'boolean';
     case 'System.Decimal':
       return typeOf(value) === type;
+    case 'System.Guid':
+      return isGuidText(value);
     default:
       return true;
   }
