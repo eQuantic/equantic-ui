@@ -15,7 +15,7 @@ import { exception } from './exceptions';
 import { refusedCapacity, refusedInt32, throwIfNegativeCount } from './guards';
 import { HashSet } from './hash-set';
 import { sameBy, sameItem, type KeyEquality } from './key-equality';
-import { ADD, answers } from './protocols';
+import { ADD, answers, TYPE } from './protocols';
 import { BARE_COLLECTION, COLLECTION, collectionCount } from './slots';
 import { changed } from './list-version';
 import { refuseAChangeOf, refuseAResize } from './view';
@@ -178,6 +178,10 @@ abstract class Buffered<T> {
 }
 
 export class Queue<T> extends Buffered<T> {
+  get [TYPE](): string {
+    return 'System.Collections.Generic.Queue`1';
+  }
+
   enqueue(item: T): void {
     this.add(item);
   }
@@ -238,6 +242,10 @@ export class Queue<T> extends Buffered<T> {
 }
 
 export class Stack<T> extends Buffered<T> {
+  get [TYPE](): string {
+    return 'System.Collections.Generic.Stack`1';
+  }
+
   push(item: T): void {
     this.add(item);
   }
@@ -335,6 +343,10 @@ export class LinkedListNode<T> {
     this.value = value;
   }
 
+  get [TYPE](): string {
+    return 'System.Collections.Generic.LinkedListNode`1';
+  }
+
   get list(): LinkedList<T> | null {
     return this._list;
   }
@@ -376,6 +388,10 @@ export class LinkedList<T> implements Iterable<T> {
     if (initial) {
       for (const v of initial) this.addLast(v);
     }
+  }
+
+  get [TYPE](): string {
+    return 'System.Collections.Generic.LinkedList`1';
   }
 
   get count(): number {

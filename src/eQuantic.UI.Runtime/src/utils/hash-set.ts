@@ -21,6 +21,7 @@ import { collectionModified } from './dictionary';
 import { exception } from './exceptions';
 import { refusedCapacity, throwIfNegativeCount } from './guards';
 import { sameEquality, type KeyEquality } from './key-equality';
+import { TYPE } from './protocols';
 import { COLLECTION, collectionCount, expandPrime, getPrime, SlotTable } from './slots';
 
 type Element<T> = { key: T };
@@ -73,6 +74,10 @@ export class HashSet<T> implements Set<T> {
 
   get [Symbol.toStringTag](): string {
     return 'HashSet';
+  }
+
+  get [TYPE](): string {
+    return 'System.Collections.Generic.HashSet`1';
   }
 
   /** `Contains`. */
