@@ -19,6 +19,7 @@
 
 import { inAFrameOrAfter } from '../dom/next-frame';
 import { bookmarkRoom, bookmarkTarget } from './bookmark-target';
+import { ScrollReveal$standsOver } from './components/ScrollReveal$standsOver';
 import { COLLAPSE_MARKER, PINNED_MARKER } from './markers';
 
 const VARIABLE = '--eq-anchor-offset';
@@ -65,8 +66,7 @@ function standsBeside(chrome: HTMLElement, box: DOMRect, bookmarks: HTMLElement[
       // at the start of the window ends there too, and is in it.
       const past = at.left >= (document.documentElement.clientWidth || window.innerWidth);
       if (past || (at.left < 0 && at.right <= 0)) return false;
-      // Two neighbours share an edge to within the fraction a layout leaves, and a bookmark may have no width at all.
-      if (at.left < box.right - 1 && (at.right > box.left + 1 || at.left >= box.left)) return false;
+      if (ScrollReveal$standsOver(box.left, box.right, at.left, at.right)) return false;
     }
     beside = true;
   }

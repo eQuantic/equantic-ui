@@ -14,6 +14,7 @@
  */
 
 import { afterWrite } from '../shared/after-write';
+import type { GlidingView } from './glide';
 
 /** The elements of the page that were scrolled, by the reader, by the app or by the runtime. */
 const scrolled = new Set<Element>();
@@ -58,15 +59,18 @@ export function noteMoved(): void {
 /** Once the page is written: puts each scroller the browser forgot back where it was, and at once, since one the app's own CSS
  * scrolls smoothly would glide there from its start. A browser that forgets leaves a scroller at its start: one that stands
  * anywhere else was cut to what it holds now, or was kept on the lines a reader looks at as others came above them, and is
- * where it belongs. A page nothing moved in is asked nothing. */
+ * where it belongs. A glide of the runtime's own ended where the browser forgot it, and goes on from there. A page nothing
+ * moved in is asked nothing. */
 export function giveScrollsBack(): void {
   const before = moved ? kept : null;
   kept = null;
   moved = false;
   forgetGone();
   for (const [scroller, left, top] of before ?? [])
-    if (scroller.isConnected && scroller.scrollLeft === 0 && scroller.scrollTop === 0)
+    if (scroller.isConnected && scroller.scrollLeft === 0 && scroller.scrollTop === 0) {
       scroller.scrollTo({ left, top, behavior: 'instant' });
+      (scroller as GlidingView).__eqGlide?.goOn(0, false);
+    }
 }
 
 let installed = false;
