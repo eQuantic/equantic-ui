@@ -4,4 +4,7 @@ eQuantic.UI.Compiler.CodeGen.Strategies.Expressions.AliasQualifiedNameStrategy.A
 eQuantic.UI.Compiler.CodeGen.Strategies.Expressions.AliasQualifiedNameStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
 eQuantic.UI.Compiler.CodeGen.Strategies.Expressions.AliasQualifiedNameStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
 eQuantic.UI.Compiler.CodeGen.Strategies.Expressions.AliasQualifiedNameStrategy.Priority.get -> int
+eQuantic.UI.Compiler.Services.ModuleNames
+static eQuantic.UI.Compiler.Services.ModuleNames.Of(Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax! declaration) -> string!
+static eQuantic.UI.Compiler.Services.ModuleNames.TypesOf(string! module) -> System.Collections.Generic.IEnumerable<string!>!
 *REMOVED*static eQuantic.UI.Compiler.CodeGen.Strategies.Statements.UsingLowering.Dispose(string! resource, bool isAsync) -> eQuantic.UI.Compiler.CodeGen.Ir.JsStatement!
