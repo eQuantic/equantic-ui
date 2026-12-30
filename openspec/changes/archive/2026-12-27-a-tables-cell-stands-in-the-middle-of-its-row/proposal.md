@@ -12,7 +12,8 @@ one, `Cross`.
 
 - `Grid` takes a `Cross`, as a `Row` and a `Column` do: an item shorter than its row stands at the row's top, in its middle or at
   its foot, on the web and on Photon. The default is a stretch, what a grid does today, and writes nothing.
-- A `Table`'s header and rows ask for the middle.
+- A `Table`'s header and rows ask for the middle. A control in a cell stands there too, where it stood at the row's top, and
+  every text a builder returns is the grid's item, the two that kept a box since #2293 included.
 - An item whose content fills its height keeps its row's height on the web, whatever the grid's `Cross`.
 - On Photon a grid taller than its rows shares the rest among them, as a browser does, so each `Cross` answers the same there.
 

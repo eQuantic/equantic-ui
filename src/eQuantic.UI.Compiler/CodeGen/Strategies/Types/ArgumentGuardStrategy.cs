@@ -94,6 +94,7 @@ internal sealed class ArgumentGuardStrategy : IExpressionIrStrategy
         if (check != Check.Argument)
         {
             var type = method.TypeArguments[0];
+            if (check == Check.Order && ValueOrdering.RefusesKept(type, invocation, context)) return JsExpr.Opaque("undefined");
             if (Unheld(type, check) is { } reason) return Refused(invocation, method, reason, context);
             if (check == Check.Equality) handed.Add(JsExpr.Opaque(ElementEquality.Comparer(type)));
             if (check == Check.Order) handed.Add(JsExpr.Opaque(ValueOrdering.Of(type)!));

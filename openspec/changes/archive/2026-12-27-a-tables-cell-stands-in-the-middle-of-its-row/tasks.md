@@ -11,6 +11,7 @@
 
 - [x] 2.1 The header's grid and each row's ask for the middle
 - [x] 2.2 A shorter cell in the middle of its row in a browser and on Photon, failing without the change
+- [ ] 2.3 Every text a builder returns is the grid's item, as tall as its own lines in a browser
 
 ## 3. Records and documentation
 

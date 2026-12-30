@@ -49,7 +49,7 @@ export function MarkdownParser$parse(source: string) {
                 let n = 1;
                 while (usedIds.has(unique)) {
                     n = n + 1 | 0;
-                    unique = id + '-' + $eq.text.format(n, null, undefined, undefined, 'int32');
+                    unique = id + '-' + $eq.text.plain(n, 'int32');
                 }
                 $eq.collections.setAdd(usedIds, unique);
                 let $n1: MarkdownBlock; 

@@ -1,4 +1,4 @@
-import type { MidpointRounding } from './dotnet-math';
+import type { MidpointRounding } from './rounding';
 import { numberOf, type EnumShape } from './enums';
 import { exception } from './exceptions';
 import { heldIn } from './marks';

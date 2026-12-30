@@ -4,4 +4,5 @@
   for the middle. On the web it is the grid's own `align-items`, and on Photon the pass that places the items offsets each one by
   the room its row leaves, so no cell got a node and none is measured twice. A cell whose content
   fills it is still as tall as its row on the web, and a grid taller than its rows shares the rest among them on Photon, as a
-  browser does. Proposed and archived through OpenSpec
+  browser does. A text cut to several lines or filled with a gradient is the grid's item too, since nothing stretches it down its
+  row any more. Proposed and archived through OpenSpec
