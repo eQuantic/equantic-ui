@@ -25,9 +25,10 @@ import { dateText, type DateToWrite } from './date-text';
 import { exception, is } from './exceptions';
 import { round } from './dotnet-math';
 import { symbols } from './format-culture';
-import { RESTORE, TEXT, TYPE, typeOf } from './protocols';
+import { RESTORE, TEXT, TYPE } from './protocols';
 import { timeSpanText } from './timespan-text';
 import { readTimeSpan } from './timespan-reading';
+import { noConversion } from './unboxing';
 
 /** A null text handed to `Parse`, as .NET words it: `DateTime`, `DateOnly` and `TimeOnly` name it `s`,
  * `TimeSpan` and `DateTimeOffset` name it `input`. Read through null, it was a NullReferenceException. */
@@ -903,23 +904,7 @@ export const dateTime: DateTimeFactory = {
     if (value === null || value === undefined) return dateTime.minValue();
     if (typeof value === 'string') return parseDateTime(value, invariant);
     if (value instanceof DateTime) return value;
-    const type = typeOf(value);
-    if (type !== undefined && type !== 'System.Decimal') {
-      throw exception('System.InvalidCastException', `Unable to cast object of type '${type}' to type 'System.IConvertible'.`);
-    }
-    const held =
-      typeof value === 'boolean'
-        ? 'Boolean'
-        : typeof value === 'bigint'
-          ? 'Int64'
-          : type === 'System.Decimal'
-            ? 'Decimal'
-            : typeof value === 'number' && Number.isInteger(value)
-              ? 'Int32'
-              : typeof value === 'number'
-                ? 'Double'
-                : 'Object';
-    throw exception('System.InvalidCastException', `Invalid cast from '${held}' to 'DateTime'.`);
+    throw noConversion(value, 'DateTime');
   },
   fromJson: (text) => dateTimeFromJson(text),
 };

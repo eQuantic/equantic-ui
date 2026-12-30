@@ -14,6 +14,7 @@ import {
 } from './number-grammar';
 import { hash } from './hash';
 import { RESTORE, SIGN, TEXT, TYPE } from './protocols';
+import { noConversion } from './unboxing';
 
 /** The largest mantissa a decimal holds: 96 bits. */
 const MAX_MANTISSA = (1n << 96n) - 1n;
@@ -578,8 +579,8 @@ export function decFromSingle(value: number): Decimal {
  * nullable: null is 0, where `decimal.Parse` throws; a string parses as `decimal.Parse` reads it, in
  * the culture the call names; a Decimal is itself; a boolean is 1 or 0; a BigInt (a long) is exact;
  * and a number is the double, or the single, that the call site says it holds. A box (`utils/box.ts`,
- * which reads this module) says which it holds: a float, or a member, whose number is converted. Anything
- * else has no conversion to a decimal.
+ * which reads this module) says which it holds: a float, a member, whose number is converted, or a char, which
+ * has no conversion to a decimal, as anything else has none.
  */
 export function decConvert(
   value: unknown,
@@ -597,11 +598,8 @@ export function decConvert(
   const held = heldIn(value);
   if (held !== value) {
     const { shape } = value as { shape?: EnumShape };
-    return shape === undefined ? decConvert(held, 'single') : decConvert(numberOf(held, shape));
+    if (shape !== undefined) return decConvert(numberOf(held, shape));
+    if (typeof held === 'number') return decConvert(held, 'single');
   }
-  const name = (value as { constructor?: { name?: string } }).constructor?.name ?? 'Object';
-  throw exception(
-    'System.InvalidCastException',
-    `Unable to cast object of type '${name}' to type 'System.IConvertible'.`,
-  );
+  throw noConversion(value, 'Decimal');
 }

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { sortedDictionary, sortedList, sortedSet } from './sorted';
-import { dictionary, pair } from './dictionary';
+import { dictionary } from './dictionary';
+import { pair } from './tuples';
 import { hashSet, hashSetOf } from './hash-set';
 import { COLLECTION } from './slots';
 import {
