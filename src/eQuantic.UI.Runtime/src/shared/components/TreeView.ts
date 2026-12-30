@@ -178,7 +178,7 @@ export class TreeView extends StatefulComponent {
         let tree: VisualNode = new Navigable($eq.delegates.bound(this, this.move), items, this.label, 'tree', false, active >= 0 ? [active, 0] : null, $eq.delegates.bound(this, this.search));
         let editing = !(this._editKey == null);
         if (!(this.onMoved == null)) {
-            tree = new Sortable(tree, 'tree', $eq.delegates.bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'vertical', nests: true, indent: this._indent, label: this.label, accepts: $eq.delegates.bound(this, this.accepts).bind(this), onHovered: $eq.delegates.bound(this, this.hovered).bind(this), enabled: !editing });
+            tree = new Sortable(tree, 'tree', $eq.delegates.bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'vertical', nests: true, indent: this._indent, label: this.label, accepts: $eq.delegates.bound(this, this.accepts), onHovered: $eq.delegates.bound(this, this.hovered), enabled: !editing });
         }
         tree = new Focus(tree, this._focus);
         let menuOpen = !(this._menuKey == null);

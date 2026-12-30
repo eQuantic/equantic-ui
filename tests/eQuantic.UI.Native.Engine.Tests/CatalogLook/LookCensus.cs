@@ -283,7 +283,24 @@ internal sealed class LookCensus
     }
 
     /// <summary>A cell of a form, and the print of what the probe theme draws in it.</summary>
-    private sealed record DrawnCell(ControlForm Form, Cell Cell, string Print);
+    private sealed record DrawnCell(ControlForm Form, Cell Cell, string Print)
+    {
+        public string Print { get; set; } = Print;
+    }
+
+    /// <summary>
+    /// Whether the member that made <paramref name="moved"/> draw <paramref name="print"/> is what changed the cell. A form that
+    /// draws the day (a calendar rings today's) is drawn otherwise once midnight passes, whatever the theme says, so the probe
+    /// theme draws it again first, and the cell keeps that print from then on.
+    /// </summary>
+    private bool Moves(DrawnCell at, MovedTheme moved, string print)
+    {
+        if (print == at.Print) return false;
+        var again = Fingerprint(at.Form, at.Cell, _probe, out _) ?? "";
+        if (again == at.Print) return true;
+        at.Print = again;
+        return Fingerprint(at.Form, at.Cell, moved, out _) != again;
+    }
 
     /// <summary>
     /// The leaves of a slot no second value of which changes any of <paramref name="cells"/>, one every value of which was refused
@@ -310,11 +327,12 @@ internal sealed class LookCensus
             foreach (var half in new[] { group.Take(group.Count / 2).ToList(), group.Skip(group.Count / 2).ToList() })
             {
                 if (half.Count == 0) continue;
-                var print = Fingerprint(at.Form, at.Cell, With(half, index), out _);
+                var moved = With(half, index);
+                var print = Fingerprint(at.Form, at.Cell, moved, out _);
                 if (print == at.Print) continue;
                 if (half.Count > 1) Halve(half, index, at);
                 else if (print is null) refused.Add((half[0], index));
-                else open.Remove(half[0]);
+                else if (Moves(at, moved, print)) open.Remove(half[0]);
             }
         }
 
@@ -344,7 +362,7 @@ internal sealed class LookCensus
         foreach (var (leaf, index) in refused.ToList())
         {
             var moved = With([leaf], index);
-            if (open.Contains(leaf) && cells.Any(at => Fingerprint(at.Form, at.Cell, moved, out _) is { } print && print != at.Print)) open.Remove(leaf);
+            if (open.Contains(leaf) && cells.Any(at => Fingerprint(at.Form, at.Cell, moved, out _) is { } print && Moves(at, moved, print))) open.Remove(leaf);
         }
 
         var dead = new List<SlotLeaf>();

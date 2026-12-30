@@ -166,6 +166,15 @@ public sealed class FormController
     /// its messages land on the fields their paths name (<see cref="ApplyServerErrors"/>), and the
     /// submit answers false.
     /// </para>
+    /// <para>
+    /// A submit that was cancelled answers false and says nothing: nobody has anything to correct or to
+    /// try again. One that gave up waiting is a failure like any other, and .NET says which it was by the
+    /// <see cref="TimeoutException"/> inside, as <c>HttpClient</c> does when its <c>Timeout</c> runs out.
+    /// </para>
+    /// <para>
+    /// A token that cancels after a time (<c>new CancellationTokenSource(TimeSpan)</c>) is a cancellation,
+    /// and its exception says no more. The page that set the time says it ran out: it holds the source.
+    /// </para>
     /// </summary>
     public async Task<bool> SubmitAsync(Func<Task> submit)
     {
@@ -184,6 +193,10 @@ public sealed class FormController
         {
             // A refusal that names no error at all still says why: its own message is the form's.
             ApplyServerErrors(refusal.Errors, refusal.Errors.Count == 0 ? refusal.Message : null);
+            return false;
+        }
+        catch (OperationCanceledException cancelled) when (cancelled.InnerException is not TimeoutException)
+        {
             return false;
         }
         catch (Exception error)

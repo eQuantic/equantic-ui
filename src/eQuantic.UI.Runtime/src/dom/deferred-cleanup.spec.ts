@@ -8,20 +8,9 @@
  * was fixed, and drag-dismiss.ts, which had the same shape, failed CI again weeks later. So this
  * reads the runtime's own source and refuses the shape wherever it is written.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-
-/** Every TypeScript source under `dir`, specs and declarations left out. */
-function sources(dir: string): string[] {
-  const found: string[] = [];
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) found.push(...sources(path));
-    else if (name.endsWith('.ts') && !name.endsWith('.spec.ts') && !name.endsWith('.d.ts')) found.push(path);
-  }
-  return found;
-}
+import { sources } from '../utils/test-sources';
 
 describe('deferred cleanup', () => {
   it('never reads document or window when a timer fires', () => {

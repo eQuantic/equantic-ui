@@ -20,6 +20,9 @@ internal sealed class CodeShift
         _beginsWithBreak = edit.BeginsWithBreak;
     }
 
+    /// <summary>Where the text the edit inserted ends.</summary>
+    internal CodePosition End => _inserted;
+
     /// <summary>How many lines a line after the edit moves down, or up when it is negative. An edit inside one line
     /// that writes no line break moves none.</summary>
     internal int Lines => _inserted.Line - _range.End.Line;
@@ -54,6 +57,10 @@ internal sealed class CodeShift
         if (position <= _range.End) return _inserted;
         return Shifted(position);
     }
+
+    /// <summary>As <see cref="CodeEdit.CarryReach"/>.</summary>
+    internal CodePosition CarryReach(CodePosition position) =>
+        position == _range.Start && _range.IsEmpty ? _inserted : CarryEnd(position);
 
     /// <summary>A position at or after the replaced text's end, moved by what the edit did there: on the
     /// line the replaced text ended on, after the inserted text's end; on a later line, by the lines the

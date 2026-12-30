@@ -76,6 +76,7 @@ export class CodeDiagnostics {
     }
 
     carry(edit: CodeEdit) {
+        if (this._reported.length === 0 && this._answered.length === 0 && this._items.length === 0) return;
         let shift = new CodeShift(edit);
         this._reported = CodeDiagnostics.carried(this._reported, shift);
         for (let i = 0; i < this._answered.length; i = i + 1 | 0) {

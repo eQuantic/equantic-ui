@@ -144,7 +144,7 @@ public class CastExpressionStrategy : IExpressionIrStrategy
         // checks nothing.
         if (operation.Type is ITypeParameterSymbol parameter && !conversion.IsImplicit)
             return InScope(parameter, operation)
-                ? JsExpr.Template("({0} as " + parameter.Name.ToJsIdentifier() + ")", value)
+                ? JsExpr.Template("({0} as " + parameter.Name.ToJsTypeParameter() + ")", value)
                 : value;
         if (!conversion.IsReference || conversion.IsImplicit) return value;
         if (operation.Type is not INamedTypeSymbol { TypeKind: TypeKind.Class, IsGenericType: false } target

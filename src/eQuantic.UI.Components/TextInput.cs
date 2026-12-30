@@ -180,8 +180,8 @@ public sealed class TextInput : StatefulComponent
     /// stands where the text of a field of one line does, and <see cref="Leading"/>, <see cref="Prefix"/>,
     /// <see cref="Suffix"/> and <see cref="Trailing"/> stand beside it, each centred on it.
     /// <para>
-    /// Enter writes a line in it, where in a field of one line it writes nothing. Photon draws the box and one line of the
-    /// text, and writes no line, until #2925. Flutter's <c>TextField.maxLines</c> and <c>minLines</c>, given the same number.
+    /// Enter writes a line in it, where in a field of one line it writes nothing. Flutter's <c>TextField.maxLines</c> and
+    /// <c>minLines</c>, given the same number.
     /// </para>
     /// </summary>
     public int Lines { get; private set; }
