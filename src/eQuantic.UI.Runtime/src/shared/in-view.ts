@@ -71,6 +71,7 @@ export class InViewState implements NodeState {
     this.observe(view, this.neededOf(view));
     // Any sliver counts with no threshold, whatever the sizes are.
     if (single > 0) this.followSizes(view);
+    else this.unfollowSizes();
   }
 
   /** Looks at the view again: something it is measured by may have another size. */
@@ -131,12 +132,16 @@ export class InViewState implements NodeState {
     for (const box of [view, ...scrollersOf(view)]) this.sizes.observe(box, { box: 'border-box' });
   }
 
+  private unfollowSizes(): void {
+    this.sizes?.disconnect();
+    this.sizes = undefined;
+  }
+
   /** Stops watching the element. */
   letGo(): void {
     this.observer?.disconnect();
     this.observer = undefined;
-    this.sizes?.disconnect();
-    this.sizes = undefined;
+    this.unfollowSizes();
     this.visible = undefined;
     this.view = null;
   }

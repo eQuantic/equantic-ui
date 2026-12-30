@@ -175,6 +175,12 @@ describe('an InView larger than what it scrolls in', () => {
 
     view().shows(0.2);
     expect(seen).toEqual([true, false]);
+
+    // And as it shrinks: it fits again, and is asked for half of itself.
+    resize(child, 600, 500);
+    expect(view().needed).toBe(0.5);
+    view().shows(0.4);
+    expect(seen).toEqual([true, false]);
   });
 
   it('is asked again when the window has another size, and when the box that scrolls it does', () => {
@@ -227,6 +233,12 @@ describe('an InView larger than what it scrolls in', () => {
     pass(0);
     expect(view().needed).toBe(0);
     expect(sizes).toEqual([]);
+
+    // Nor any longer, where a pass asks for a part no more.
+    pass(0.5);
+    expect(sizes[0].boxes.size).toBeGreaterThan(0);
+    pass(0);
+    expect(sizes[0].boxes.size).toBe(0);
   });
 
   it('follows nothing once it is let go', () => {

@@ -141,8 +141,13 @@ test('a child that grows on the screen is asked again at its new size, and again
   expect(await seen(page), '200 pixels are a third of the window').toEqual([true, false]);
   await scroll(page, 150);
   expect(await seen(page), 'and 350 more than half of it').toEqual([true, false, true]);
-  await change(page, { height: 300 });
-  expect(await seen(page), 'the whole of it shows').toEqual([true, false, true]);
+  await scroll(page, 0);
+  expect(await seen(page)).toEqual([true, false, true, false]);
+  // It fits now, and 200 of its 500 pixels are less than half of it. They are more than a child of 1800 was asked for.
+  await change(page, { height: 500 });
+  expect(await seen(page), '200 of its 500 pixels').toEqual([true, false, true, false]);
+  await scroll(page, 60);
+  expect(await seen(page), 'and 260 of them').toEqual([true, false, true, false, true]);
 });
 
 test('a child that mounts inside an entrance is measured at the size it is laid out at (#3351)', async ({ page }) => {
