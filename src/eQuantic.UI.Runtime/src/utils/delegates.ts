@@ -25,36 +25,60 @@ const lists = new WeakMap<Function, Function[]>();
 const listOf = (delegate: Function | null | undefined): Function[] =>
   delegate ? (lists.get(delegate) ?? [delegate]) : [];
 
-/** A delegate of several handlers, reached through them in order. */
-interface Combined {
-  after?: WeakMap<Function, Combined>;
-  made?: Function;
+/** Delegates found again by a key, each held weakly: the table keeps none alive, and an entry goes with its delegate. */
+class Found<K> {
+  private readonly made = new Map<K, WeakRef<Function>[]>();
+  private readonly gone = new FinalizationRegistry<K>((key) => {
+    const left = this.made.get(key)?.filter((one) => one.deref() !== undefined);
+    if (left?.length) this.made.set(key, left);
+    else this.made.delete(key);
+  });
+
+  /** The delegate under `key` that `is` the one asked for, or else the one `make` answers. */
+  find<T extends Function>(key: K, is: (made: Function) => boolean, make: () => T): T {
+    const under = this.made.get(key) ?? [];
+    for (const one of under) {
+      const found = one.deref();
+      if (found !== undefined && is(found)) return found as T;
+    }
+    const made = make();
+    this.made.set(key, [...under, new WeakRef<Function>(made)]);
+    this.gone.register(made, key);
+    return made;
+  }
 }
 
-/** Every delegate of several handlers. An entry is reached through all of its handlers, and holds nothing
- * that they do not, so it goes with the first of them that does. */
-const combined: Combined = {};
+/** Every delegate of several handlers, by a number made of its handlers'. An event makes one at each handler it
+ * gains and loses and keeps the last, so what nothing holds has to go though its handlers live on. */
+const combined = new Found<number>();
+
+/** Each handler's own number, given when it is first combined. */
+const numbers = new WeakMap<Function, number>();
+let numbered = 0;
 
 const compose = (handlers: Function[]): Function | null => {
   if (handlers.length < 2) return handlers[0] ?? null;
-  let at = combined;
+  let sum = 0;
   for (const handler of handlers) {
-    const after = (at.after ??= new WeakMap());
-    let next = after.get(handler);
-    if (next === undefined) after.set(handler, (next = {}));
-    at = next;
+    let number = numbers.get(handler);
+    if (number === undefined) numbers.set(handler, (number = ++numbered));
+    sum = (Math.imul(sum, 31) + number) | 0;
   }
-  if (at.made === undefined) {
-    at.made = (...args: unknown[]) => {
+  const same = (made: Function) => {
+    const list = listOf(made);
+    return list.length === handlers.length && list.every((one, i) => one === handlers[i]);
+  };
+  return combined.find(sum, same, () => {
+    const made = (...args: unknown[]) => {
       let result: unknown;
       // Every handler runs, and the LAST one's value is the delegate's — C#'s own rule for a
       // multicast delegate with a return type.
       for (const handler of handlers) result = handler(...args);
       return result;
     };
-    lists.set(at.made, handlers);
-  }
-  return at.made;
+    lists.set(made, handlers);
+    return made;
+  });
 };
 
 /** The delegates made over an object, each by its method: a twin's own function, or the signature of a method
@@ -63,12 +87,8 @@ const madeOver = new WeakMap<object, Map<Function | string, Function>>();
 const madeOfStatics = new Map<string, Function>();
 const overs = new WeakMap<Function, Function>();
 
-/** The delegates made over a text, by the signature and the text. A text is no key a `WeakMap` takes, so each is
- * held weakly itself, and its entry goes when it does. */
-const madeOverTexts = new Map<string, WeakRef<Function>>();
-const collected = new FinalizationRegistry<string>((key) => {
-  if (madeOverTexts.get(key)?.deref() === undefined) madeOverTexts.delete(key);
-});
+/** The delegates made over a text, by the signature and the text: a text is no key a `WeakMap` takes. */
+const madeOverTexts = new Found<string>();
 
 function madeOnce<T extends Function>(target: object, method: Function | string, make: () => T): T {
   let methods = madeOver.get(target);
@@ -99,16 +119,12 @@ export function delegateOf<T, D extends Function>(
   method: string,
   make: (target: T) => D,
 ): D {
-  if (typeof target === 'string') {
-    const key = method + target;
-    let made = madeOverTexts.get(key)?.deref();
-    if (made === undefined) {
-      made = make(target);
-      madeOverTexts.set(key, new WeakRef(made));
-      collected.register(made, key);
-    }
-    return made as D;
-  }
+  if (typeof target === 'string')
+    return madeOverTexts.find(
+      method + target,
+      () => true,
+      () => make(target),
+    );
   return (typeof target === 'object' && target !== null) || typeof target === 'function'
     ? madeOnce(target, method, () => make(target))
     : make(target);

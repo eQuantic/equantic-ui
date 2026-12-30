@@ -131,6 +131,17 @@ describe('a multicast delegate', () => {
     expect(new Set([of(a, b, c), of(a, b, c)]).size).toBe(1);
     expect(of(a, b, c)?.()).toBe(3);
   });
+
+  it('is told by its handlers, and not by the number they add up to', () => {
+    // Forty made one after the other: the first and the thirty-second add up to what the second and the first do.
+    const row = Array.from({ length: 40 }, (_, i) => () => i);
+    const made = () => row.flatMap((one) => row.map((other) => of(one, other)));
+    const pairs = made();
+    expect(new Set(pairs).size).toBe(1600);
+    expect(made().filter((pair, i) => pair !== pairs[i])).toEqual([]);
+    expect(pairs[31]?.()).toBe(31);
+    expect(pairs[40]?.()).toBe(0);
+  });
 });
 
 describe('a delegate of a method no twin carries (#3329)', () => {
@@ -174,5 +185,44 @@ describe('a delegate of a method no twin carries (#3329)', () => {
     expect(delegateOfStatic('int int.Parse(string)', first)).toBe(first);
     expect(delegateOfStatic('int int.Parse(string)', (text: string) => Number(text))).toBe(first);
     expect(delegateOfStatic('long long.Parse(string)', clear)).toBe(clear);
+  });
+});
+
+describe('what the tables of delegates hold', () => {
+  const { gc } = (globalThis as unknown as { Bun: { gc(force: boolean): void } }).Bun;
+  /** How many of `count` delegates are left once nothing holds what `make` answered. */
+  const left = async (count: number, make: (i: number) => object) => {
+    const held = Array.from({ length: count }, (_, i) => new WeakRef(make(i)));
+    // A turn of its own: a weak reference keeps what it was made over until the turn that made it ends.
+    for (let turn = 0; turn < 3; turn++) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      gc(true);
+    }
+    return held.filter((one) => one.deref() !== undefined).length;
+  };
+
+  it('lets a combined delegate go while its handlers live (#3323)', async () => {
+    const handlers = Array.from({ length: 100 }, (_, i) => () => i);
+    expect(await left(99, (i) => combineDelegate(handlers[i], handlers[i + 1])!)).toBeLessThan(10);
+    expect(handlers[7]()).toBe(7);
+  });
+
+  it('keeps the delegate still held when another its handlers add up to is let go', async () => {
+    const row = Array.from({ length: 40 }, (_, i) => () => i);
+    const pair = (i: number) => combineDelegate(row[Math.floor(i / 40)], row[i % 40])!;
+    const held = Array.from({ length: 800 }, (_, i) => pair(i * 2));
+    expect(await left(800, (i) => pair(i * 2 + 1))).toBeLessThan(80);
+    expect(held.filter((one, i) => one !== pair(i * 2))).toEqual([]);
+  });
+
+  it('lets a target go, and a delegate over a text (#3329)', async () => {
+    const count = (list: unknown) => () => String(list);
+    const overLists = await left(100, (i) => {
+      const list = [i];
+      delegateOf(list, 'int Count()', count);
+      return list;
+    });
+    expect(overLists).toBeLessThan(10);
+    expect(await left(100, (i) => delegateOf(`${i}`, 'string Trim()', count))).toBeLessThan(10);
   });
 });

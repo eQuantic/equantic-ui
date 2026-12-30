@@ -23,9 +23,11 @@ nothing can override. #959 settled it by making equal delegates ONE function, an
 a comparison the compiler writes at `==` would answer there alone, and a `HashSet<Action>`, a memoized node and a `Dictionary` would each
 need another. What it gives away stays `object.ReferenceEquals`, true here for two equal delegates and false in .NET.
 
-- **Handlers combined.** The function made of a list is kept where the list leads: a map from the first handler to a map from the second,
-  and so on, each weak in its key. An entry is reached through every handler of its list, and what it holds is those handlers, so it goes
-  with the first of them that nothing else holds.
+- **Handlers combined.** Every handler has a number, a list of them has the number theirs make, and a table by that number holds each
+  delegate of several handlers weakly. A list is told by its handlers, one by one, and its number only says where to look. The table
+  could not hold them itself, even weak in their handlers: an event that gains and loses a thousand handlers makes a list at each step,
+  and a map from one handler to the next kept 82 MB of them for as long as the handlers lived, where this keeps none. It costs the walk
+  of a list at each `+` and `-`: a thousand handlers added one by one and taken away again are 13 ms, where they were 3.
 - **A method no twin carries.** There is no function that stands for `List<T>.Clear`, only the code its call is written as, a new arrow
   wherever the group is. The method's own .NET signature tells it: its answer, its name, its type arguments and its parameters. Two
   overloads are two signatures, and `ICollection<T>.Clear` over a list is `List<T>.Clear`, which .NET looks up on the instance. A static
