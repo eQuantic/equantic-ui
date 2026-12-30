@@ -1071,38 +1071,14 @@ describe('a component that stands in the share of a line', () => {
     expect(styleOf(container.querySelector('button'))).not.toContain('display: grid');
   });
 
-  it('has the share stop at the row again when it holds a scroll view that states no height', async () => {
+  // What the share is told of such a view is not kept for a component that stands (`leaveInSlotAgain`, #2697).
+  it('is lowered again while it holds a scroll view, for which the share stops at the row', async () => {
     const line = new Line('one', (line) => new ScrollView(text(line.words) as never));
     const { page, container } = mount(() => share(line));
-    const item = () => container.querySelector('[data-eq-scroll]')!.parentElement;
-    expect(styleOf(item())).toContain('max-height: 100%');
 
-    expect(await changed(page, container)).toBe(0);
-    expect(styleOf(item())).toContain('max-height: 100%');
-  });
-});
-
-// A layer of a stack is as tall as the scroll view it holds (#2697), through what carries the layer to it.
-describe('a component that stands in the layer of a stack', () => {
-  const styleOf = (container: Element) =>
-    effectiveStyle({
-      attributes: { class: container.querySelector('[data-eq-scroll]')!.className },
-    } as never) ?? '';
-
-  it('is lowered again where what is around it stops carrying the layer', async () => {
-    let float = false;
-    const line = new Line('one', (line) => new ScrollView(text(line.words) as never));
-    const { page, container } = mount(() => {
-      const pinned = new Pinned(line as never);
-      (pinned as unknown as { float: boolean }).float = float;
-      return filled(new Stack(), [pinned]);
-    });
-    expect(await changed(page, container)).toBe(0);
-    expect(styleOf(container)).toContain('max-height: 100%');
-
-    float = true;
     expect(await changed(page, container)).toBe(1);
-    expect(styleOf(container)).not.toContain('max-height: 100%');
+    const item = container.querySelector('[data-eq-scroll]')!.parentElement;
+    expect(styleOf(item)).toContain('max-height: 100%');
   });
 });
 

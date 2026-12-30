@@ -107,8 +107,6 @@ export interface LeftInSlot {
   readonly byItsRoot: boolean;
   readonly keepsWidth: boolean;
   readonly keepsHeight: boolean;
-  /** It holds a scroll view that states no height, which the item of a row stops for. */
-  readonly hugsAScroller: boolean;
   /** The components those sizes were read from. */
   readonly within: readonly (LoweredRecord | null)[];
 }

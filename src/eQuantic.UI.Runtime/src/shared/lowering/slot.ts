@@ -134,12 +134,11 @@ function markRead(leaves: readonly Leaf[]): void {
 /** What the component `record` is of just left in the slot it stands in, for a render it stands in to leave again. */
 export function leftInSlot(record: LoweredRecord): LeftInSlot | null {
   if (standing.value !== 'slot') return null;
-  const { element, keepsWidth, keepsHeight, hugsAScroller, leaves } = slotted.value;
+  const { element, keepsWidth, keepsHeight, leaves } = slotted.value;
   return {
     byItsRoot: element !== null && element === record.root,
     keepsWidth,
     keepsHeight,
-    hugsAScroller,
     within: leaves.map((leaf) => leaf.within),
   };
 }
@@ -148,13 +147,14 @@ export function leftInSlot(record: LoweredRecord): LeftInSlot | null {
  * leaves of its own, as a lowering would make them, so no reading of the render before counts in this one. */
 export function leaveInSlotAgain({ slot, root }: LoweredRecord): void {
   if (!slot) return;
-  const { byItsRoot, keepsWidth, keepsHeight, hugsAScroller, within } = slot;
+  const { byItsRoot, keepsWidth, keepsHeight, within } = slot;
   const leaves = within.map((record) => ({ within: record, reads: 0 }));
   slotted.value = {
     element: byItsRoot ? root : null,
     keepsWidth,
     keepsHeight,
-    hugsAScroller,
+    // What holds a scroll view does not stand: it is lowered again in every render that reaches it.
+    hugsAScroller: false,
     leaves,
   };
 }
