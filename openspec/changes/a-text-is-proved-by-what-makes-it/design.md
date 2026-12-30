@@ -32,7 +32,8 @@ case it misses costs `?? ''`, and never an answer.
 ### What of .NET's is believed
 
 A member of .NET's declared to answer a `string` answers one, as its own code does, and the app's code never runs there. Two kinds are not .NET's word: a
-member a type of the app's may override, `Exception.Message`, and one that hands on a `T`, `list[0]`, `items.First()` or a delegate's result.
+member a type of the app's may override, `Exception.Message`, and one that hands on a `T`, `list[0]`, `items.First()`, a delegate's result or a tuple's
+item, which is a field of .NET's type and holds what the app put there.
 
 ### A field of the app's is never a proof
 
@@ -45,9 +46,12 @@ A variable declared `string?` and tested is a text, and only flow says it was te
 variable took is a proved text, or one flow itself says may be null, so a test is what changed the answer. A variable a nested function shares and writes
 again is outside it, since flow follows the text of the code and not who runs when.
 
+A `!` changes flow's answer too, and tests nothing. So a read written with one (`s!`) takes no word of flow's, and a variable that takes its own
+value (`s = s!`, `s = (any ? s : "x")!`) is a text only where flow says so of that very read.
+
 ### Bodies are read once
 
 A method's `return`s are bound once for each compilation and kept by the symbol. The file is noted as read every time it is asked, so a served eqc compiles
-again the modules whose text depended on a body that changed (#1281). What is asked while it is being proved adds nothing to prove: a text that calls itself is
-one where its other values are, and the whole proof is a conjunction, so one value that is no text settles it whoever asks first. The same source writes
-the same module on every build.
+again the modules whose text depended on a body that changed (#1281). A method asked while it is being proved adds nothing to prove: one that calls itself
+answers a text where its other values are, and the whole proof is a conjunction, so one value that is no text settles it whoever asks first. The same source
+writes the same module on every build.

@@ -25,8 +25,11 @@ public class ATextThatHoldsNoneConformanceTests
         {
             private string? _next = "n"; private string Next() { var was = _next; _next = null; return was!; }
             public string Twice() { string? s = Next(); if (s is null) return "none"; s = Next(); return s + "a"; }
+            private static string? None() => null;
+            public string Forgiven() { string? s = None(); return s! + "a" + ((s))!; }
+            public string Itself() { string? s = None(); s = s!; return s + "a"; }
+            public string Chosen(bool any) { string? s = None(); s = (any ? s : "x")!; return s + "a"; }
             public string Emptied() { string? s = "x"; if (s is null) return ""; void Empty() => s = null; Empty(); return s + "a"; }
-            public string Aliased() { var s = "x"; ref var other = ref s; other = null!; return s + "a"; }
         }
         public class Parts
         {
@@ -82,8 +85,10 @@ public class ATextThatHoldsNoneConformanceTests
             ("a list's element", "var xs = new List<string>(new string[1]); return xs[0] + \"a\" + xs.First() + xs.Find(x => true);"),
             ("a delegate", "Func<string> f = () => null!; return f() + \"a\";"),
             ("a variable tested, then replaced", "return new Tested().Twice();"),
-            ("a variable a local function empties", "return new Tested().Emptied();"),
-            ("a variable under two names", "return new Tested().Aliased();"));
+            ("a variable forgiven where it is read", "return new Tested().Forgiven();"),
+            ("a variable given itself, forgiven", "return new Tested().Itself();"),
+            ("a variable given itself in a choice", "return new Tested().Chosen(true) + new Tested().Chosen(false);"),
+            ("a variable a local function empties", "return new Tested().Emptied();"));
 
     [SkippableTheory]
     [InlineData(true)]

@@ -63,7 +63,8 @@ public class CSharpVersionCoverageTests
 
         Assert.True(probe.Success, string.Join("\n", probe.Errors.Select(e => e.Message)));
         Assert.Contains("$t == null ? null : ($t.label = 'hi')", probe.TypeScript);
-        Assert.Contains("$t == null ? null : ($t.label += '!')", probe.TypeScript);
+        // The label may hold none, which C# adds nothing for (#2894).
+        Assert.Contains("$t == null ? null : ($t.label = ($t.label ?? '') + '!')", probe.TypeScript);
         // JS rejects `?.` on an assignment target — the raw shape must never survive.
         Assert.DoesNotContain("?.label =", probe.TypeScript);
     }

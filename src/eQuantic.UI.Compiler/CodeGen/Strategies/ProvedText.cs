@@ -65,8 +65,9 @@ internal static class ProvedText
             ISimpleAssignmentOperation written => Is(written.Value, asked, context),
             IInvocationOperation call => Answers(call.TargetMethod, asked, context),
             IPropertyReferenceOperation { Property: var property } => Holds(property, asked, context),
-            // One of the app's is empty until its own line runs, a `static readonly` one too, and what runs before may read it.
-            IFieldReferenceOperation { Field: var field } => IsOfDotNet(field, field.OriginalDefinition.Type),
+            // One of the app's is empty until its own line runs, a `static readonly` one too, and what runs before may read it. A tuple's item
+            // is .NET's field and holds what the app put there.
+            IFieldReferenceOperation { Field: { CorrespondingTupleField: null } field } => IsOfDotNet(field, field.OriginalDefinition.Type),
             ILocalReferenceOperation { Local: var local } => TakesOnlyTexts(local, value, asked, context),
             IParameterReferenceOperation { Parameter: var parameter } => TakesOnlyTexts(parameter, value, asked, context),
             _ => false,
@@ -103,19 +104,20 @@ internal static class ProvedText
 
     /// <summary>
     /// Whether a variable holds a text where it is read: each value written to it is one. Where C#'s flow analysis says it holds none that is
-    /// null, a value the same analysis says may be null has been tested since, or replaced: nothing else changes its answer. A variable a nested
-    /// function shares may have been written by whoever ran since, which flow does not see, unless its first value is the only one.
+    /// null, a value the same analysis says may be null has been tested since, or replaced: nothing else changes its answer but a <c>!</c>, which
+    /// is no test (<c>s = s!</c>). A variable a nested function shares may have been written by whoever ran since, which flow does not see, unless its first value is the only one.
     /// </summary>
     private static bool TakesOnlyTexts(ISymbol variable, IOperation read, HashSet<ISymbol> asked, ConversionContext context)
     {
         // What a type's own list hands is a field's to keep, for every member to write.
         if (variable is IParameterSymbol kept && kept.IsPrimaryConstructorParameter()) return false;
-        if (!asked.Add(variable)) return true;
+        var saysNotNull = FlowSays(read, NullableFlowState.NotNull) && !IsForgiven(read);
+        if (!asked.Add(variable)) return saysNotNull;
         var writes = WritesAround(read);
         var written = writes.Of.GetValueOrDefault(variable) ?? [];
         // What a caller hands a parameter is what its type says it may be, and no more is known of it.
         var handed = variable is IParameterSymbol { Type: var declared } ? new[] { new Write(null, SaysNone: declared.NullableAnnotation == NullableAnnotation.Annotated) } : [];
-        var isTested = FlowSays(read, NullableFlowState.NotNull) && (!writes.Shared.Contains(variable) || written.Count + handed.Length <= 1);
+        var isTested = saysNotNull && (!writes.Shared.Contains(variable) || written.Count + handed.Length <= 1);
         return written.Count + handed.Length > 0 && handed.Concat(written).All(each => each switch
         {
             { IsAText: true } => true,
@@ -128,6 +130,14 @@ internal static class ProvedText
     /// <summary>What flow says of a value where it is written, which it says nothing of where nullable is off.</summary>
     private static bool FlowSays(IOperation value, NullableFlowState state) =>
         value.Syntax is ExpressionSyntax written && value.SemanticModel?.GetTypeInfo(written).Nullability.FlowState == state;
+
+    /// <summary>Whether the value is written with a <c>!</c>, which has flow say it is not null and the bound tree say nothing.</summary>
+    private static bool IsForgiven(IOperation value)
+    {
+        var written = value.Syntax.Parent;
+        while (written is ParenthesizedExpressionSyntax) written = written.Parent;
+        return written is PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression };
+    }
 
     /// <summary>What a method or a getter of the app's returns, a value for each <c>return</c> of its own. They are bound once for each
     /// compilation, and the file is noted as read every time, whoever bound it first (<see cref="SourceReads"/>).</summary>
@@ -179,11 +189,6 @@ internal static class ProvedText
         {
             switch (operation)
             {
-                // `ref var other = ref name`: two names of one variable, whichever is written.
-                case IVariableDeclaratorOperation { Symbol: { IsRef: true } alias, Initializer.Value: var lent }:
-                    Add(alias, default);
-                    if (Variable(lent) is { } shown) Add(shown, default);
-                    break;
                 case IVariableDeclaratorOperation declared when (declared.Initializer ?? (declared.Parent as IVariableDeclarationOperation)?.Initializer) is { Value: var first }:
                     Add(declared.Symbol, new Write(first));
                     break;

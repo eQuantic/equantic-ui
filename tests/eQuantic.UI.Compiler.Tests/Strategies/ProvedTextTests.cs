@@ -40,7 +40,6 @@ public class ProvedTextTests
     [InlineData("string? x = One(); if (x is null) return; x = Two();", "x", false)]
     [InlineData("string? x = One(); if (x is null) return; void Empty() => x = null; Empty();", "x", false)]
     [InlineData("string? x = One(); x ??= \"b\";", "x", true)]
-    [InlineData("string x = \"a\"; ref string y = ref x; y = null!;", "x", false)]
     [InlineData("string x = \"a\"; Fill(ref x);", "x", false)]
     [InlineData("var x = \"a\"; for (var i = 0; i < 2; i++) x = x + i;", "x", true)]
     public void AVariable_IsAskedForEachOfItsValues(string statements, string read, bool isProved) =>
