@@ -934,9 +934,11 @@ public static class UIExtensions
     /// link would cost more than the round trip it saves.
     /// </para>
     /// </summary>
-    /// <summary>The modules a page is drawn from: its own, and the app's layout's (#1782).</summary>
+    /// <summary>The modules a page is drawn from: its own, and the app's layout's (#1782), each by the name eqc writes it
+    /// under. By its class's own name, the index knew no page inside another class and none that takes a <c>$</c>, and its
+    /// document carried the whole catalog.</summary>
     private static IReadOnlyCollection<string>? ModulesOf(Type? page, UIOptions options) =>
-        page is null ? null : options.Layout is { } layout ? [page.Name, layout.Name] : [page.Name];
+        page is null ? null : options.Layout is { } layout ? [TwinName.OfType(page), TwinName.OfType(layout)] : [TwinName.OfType(page)];
 
     private static async Task ServePageState(HttpContext context, Type? page, DeclaredPage? declared)
     {
@@ -975,7 +977,7 @@ public static class UIExtensions
         // The strings the page reads, which the document navigated from was not handed (#1782). The
         // layout's are already in the browser.
         if (page is not null
-            && CultureBridge.PageStrings(context, System.Globalization.CultureInfo.CurrentUICulture, [page.Name]) is { } strings)
+            && CultureBridge.PageStrings(context, System.Globalization.CultureInfo.CurrentUICulture, [TwinName.OfType(page)]) is { } strings)
             payload.Append(",\"strings\":").Append(strings);
         payload.Append('}');
         await context.Response.WriteAsync(payload.ToString());

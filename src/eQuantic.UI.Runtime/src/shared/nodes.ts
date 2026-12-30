@@ -804,7 +804,7 @@ export interface InViewNode extends VisualNodeValue {
   nodeKind: 'inView';
   child: VisualNodeValue;
   onChanged?: (visible: boolean) => void;
-  /** How much has to show before it counts, 0–1. */
+  /** How much has to show before it counts, 0–1: of the child, or of what it can take of a surface it is larger than. */
   threshold?: number;
 }
 
@@ -1042,6 +1042,7 @@ export interface TableRectValue {
  */
 export interface TableScrollModelLike {
   readonly offset: { across: number; down: number };
+  readonly reach: { across: number; down: number };
   readonly viewport: { width: number; height: number };
   arrange(
     window: Size,
@@ -1058,6 +1059,7 @@ export interface TableScrollModelLike {
   thumbOf(axis: string): TableRectValue | null;
   apply(request: unknown, rows: TableSpansLike, columns: TableSpansLike, pinnedRows: number, pinnedColumns: number): boolean;
   reveal(area: Rect, across: boolean, down: boolean): boolean;
+  goTo(offset: { across: number; down: number }, animated: boolean): void;
   key(key: string, modifiers: number): boolean;
   autoScroll(pointer: Point | null): void;
 }

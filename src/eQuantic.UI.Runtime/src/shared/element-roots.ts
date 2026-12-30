@@ -22,6 +22,7 @@ import type { BuildOwner } from './components/BuildOwner';
 import type { Element as Position } from './components/Element';
 import type { HtmlNode } from '../core/types';
 import type { VisualNodeValue } from './nodes';
+import { askReveals } from '../dom/reveal-commit';
 import { commitShortcuts, type ShortcutDeclarer } from '../dom/shortcuts';
 import { aboutToWrite } from './before-write';
 import { setPassInvalidator } from './pass-invalidator';
@@ -203,6 +204,7 @@ export class ElementRoots {
   private made(create: () => BuildOwner): BuildOwner {
     const owner = create();
     owner.buildRequested = () => this.requestBuild();
+    owner.revealAsked = () => askReveals(owner);
     return owner;
   }
 }

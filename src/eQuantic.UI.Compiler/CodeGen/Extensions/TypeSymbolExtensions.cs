@@ -117,7 +117,7 @@ public static class TypeSymbolExtensions
     internal static string? RenamedTwin(this INamedTypeSymbol type) =>
         type is { TypeKind: TypeKind.Class or TypeKind.Struct }
         // The name first, which answers for nearly every top-level type without reading its symbol.
-        && (type.ContainingType is not null || eQuantic.UI.JsNames.Untaken(type.Name) != type.Name)
+        && (type.ContainingType is not null || eQuantic.UI.JsNames.OfType(type.Name) != type.Name)
         && (type.Locations.Any(location => location.IsInSource)
             || type.IsTranspiledRuntime())
             ? type.TwinTypeName()
