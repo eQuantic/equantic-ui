@@ -26,6 +26,7 @@ public class ALocalFunctionCalledFirstConformanceTests
         ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
             ("before a using and after it", "var early = Go(false); using Lease a = new Lease(1); const int K = 3; return early + Go(true); int Go(bool deep) => deep ? K : 0;"),
             ("read before a using", "var early = Go(); using Lease a = new Lease(1); const int K = 3; return early + a.N; int Go() => K;"),
+            ("the name of a resource declared after it", "var early = Go(); using Lease a = new Lease(1), b = new Lease(2); return early + a.N + b.N; string Go() => nameof(b);"),
             ("with no using", "var early = Go(); const int K = 3; return early + K; int Go() => K;"),
             ("made of others", "const int J = 2; var early = Go(); const int K = J + 1, L = K * 2; return early * 10 + J; int Go() => L;"),
             ("through another function", "var early = Go(); using var a = new Lease(1); const string K = \"k\"; return early + a.N; string Go() => Deep() + 1; string Deep() => K;"),
