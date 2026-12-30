@@ -198,11 +198,13 @@ internal static class ElementEquality
     }
 
     /// <summary>What two types share where their values are held alike and only their type arguments or elements differ, which the
-    /// browser does not hold: an array and a list, or two forms of one generic type. Null for a type whose test is its own.</summary>
+    /// browser does not hold: an array and a list, two forms of one generic type, or two tuples of one count, whose items generic code
+    /// hands over in no box and whose contracts have one key. Null for a type whose test is its own.</summary>
     private static string? HeldAlike(ITypeSymbol type, string? test) => type switch
     {
         IArrayTypeSymbol => "array",
         INamedTypeSymbol { IsGenericType: true } named when named.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>" => "array",
+        INamedTypeSymbol items when Boxing.ItemsOf(items) is not null => KeyOf(items.UnwrapNullable()!),
         INamedTypeSymbol { IsGenericType: true } named when named.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T => test,
         _ => null,
     };
@@ -261,13 +263,14 @@ internal static class ElementEquality
     /// tuple's whose elements all compare by value. An anonymous type's is always the comparison generated
     /// from its members, which takes only an anonymous object of the same members, in the same order, for
     /// one of its type, as .NET checks the type before it reads a member: <c>$eq.equals</c> matches two
-    /// plain objects by their keys in any order, and a record by its members (#743).
+    /// plain objects by their keys in any order, and a record by its members (#743). <paramref name="boxed"/> says that the
+    /// two values are held as <c>object</c>, where a tuple's items are in their boxes (<see cref="Boxing"/>, #3169).
     /// </summary>
-    internal static string? OwnEquals(INamedTypeSymbol type)
+    internal static string? OwnEquals(INamedTypeSymbol type, bool boxed = false)
     {
         if (type.IsAnonymousType)
             return MemberEquality(type, MembersOf(type).Select(member => Describe(member.Type).Equality ?? "false").ToList());
-        var (equality, valueSafe) = Describe(type);
+        var (equality, valueSafe) = Describe(type, boxed: boxed);
         return valueSafe ? null : equality;
     }
 
@@ -392,10 +395,12 @@ internal static class ElementEquality
 
     /// <summary>The equality, and whether <c>$eq.equals</c> answers what it answers for a value of the
     /// type: what lets a tuple of such members be compared by <c>$eq.equals</c> whole. <paramref name="equatable"/>
-    /// false leaves <c>IEquatable&lt;T&gt;</c> out (<see cref="Comparer"/>).</summary>
-    private static (string? Equality, bool ValueSafe) Describe(ITypeSymbol? type, bool equatable = true)
+    /// false leaves <c>IEquatable&lt;T&gt;</c> out (<see cref="Comparer"/>), and <paramref name="boxed"/> reads a member, a
+    /// float and a char out of the box a tuple held as <c>object</c> keeps each in, which answers for itself.</summary>
+    private static (string? Equality, bool ValueSafe) Describe(ITypeSymbol? type, bool equatable = true, bool boxed = false)
     {
         var value = type.UnwrapNullable() ?? type;
+        if (boxed && Boxing.Carries(value)) return ("'item'", true);
         switch (value)
         {
             case null:
@@ -405,11 +410,11 @@ internal static class ElementEquality
                 return (null, false);
             case INamedTypeSymbol { IsTupleType: true } tuple:
                 return Composite(tuple.TupleElements.Select(element => element.Type),
-                    parts => $"{Eq.TupleEquality}({string.Join(", ", parts)})");
+                    parts => $"{Eq.TupleEquality}({string.Join(", ", parts)})", boxed);
             case INamedTypeSymbol { IsAnonymousType: true } anonymous:
                 return Composite(MembersOf(anonymous).Select(member => member.Type), parts => MemberEquality(anonymous, parts));
             case INamedTypeSymbol pair when BoundaryShape.IsPair(pair):
-                return Composite(pair.TypeArguments, parts => $"{Eq.PairComparer}({string.Join(", ", parts)})");
+                return Composite(pair.TypeArguments, parts => $"{Eq.PairComparer}({string.Join(", ", parts)})", boxed);
         }
 
         // IEquatable<T> of the app's own, which EqualityComparer<T>.Default asks before Equals(object): a typed
@@ -441,9 +446,9 @@ internal static class ElementEquality
     /// <summary>A tuple's, an anonymous type's or a pair's equality from its members': <c>$eq.equals</c>
     /// whole when every member compares as it compares them, and the generated comparison otherwise.</summary>
     private static (string? Equality, bool ValueSafe) Composite(IEnumerable<ITypeSymbol> members,
-        Func<IReadOnlyList<string>, string> generated)
+        Func<IReadOnlyList<string>, string> generated, bool boxed = false)
     {
-        var parts = members.Select(member => Describe(member)).ToList();
+        var parts = members.Select(member => Describe(member, boxed: boxed)).ToList();
         if (parts.All(part => part.ValueSafe)) return ("true", true);
         return (generated(parts.Select(part => part.Equality ?? "false").ToList()), false);
     }

@@ -13,6 +13,10 @@
 
 const references = new WeakSet<object>();
 const anonymous = new WeakSet<object>();
+const boxes = new WeakMap<object, ItemBox>();
+
+/** The box C# puts an element of a sequence in where it hands it over as an `object`. */
+export type ItemBox = (item: unknown) => unknown;
 
 /**
  * A list or an array on its way into `object` or an interface: compared and hashed by its identity from now on.
@@ -28,6 +32,21 @@ export function asReference<T>(value: T): T {
 /** Whether `value` is a list or an array that went into `object`, which .NET compares by reference. */
 export function isReference(value: unknown): boolean {
   return typeof value === 'object' && value !== null && references.has(value);
+}
+
+/**
+ * A sequence of members, floats, chars or tuples of them on its way into a face that says nothing of what it holds (`IEnumerable`,
+ * `Array`, `object`). Its elements are held as they are, and a loop over that face is handed each as an `object`, so the sequence
+ * keeps the box C# puts them in (#3169).
+ */
+export function boxingItems<T>(value: T, box: ItemBox): T {
+  if (typeof value === 'object' && value !== null) boxes.set(value, box);
+  return value;
+}
+
+/** The box the elements of `value` go into where they are handed over as objects; undefined where they are objects already. */
+export function itemBoxOf(value: unknown): ItemBox | undefined {
+  return typeof value === 'object' && value !== null ? boxes.get(value) : undefined;
 }
 
 /** An anonymous object where eqc makes or copies one. */
