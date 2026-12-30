@@ -172,6 +172,12 @@ public class StringBuilderConformanceTests
     [InlineData("var a = new char[1]; try { new StringBuilder(\"12\").CopyTo(0, a, 0, 2); return \"no\"; } catch (ArgumentException e) { return e.Message; }")] // "Either offset did not refer to a position in the string, …"
     [InlineData("var a = new char[4]; try { new StringBuilder(\"12\").CopyTo(3, a, 0, 0); return \"no\"; } catch (ArgumentException e) { return e.Message; }")] // "Index was out of range. … (Parameter 'sourceIndex')"
     [InlineData("try { new StringBuilder(\"12\").AppendFormat(\"{1}\", 1); return \"no\"; } catch (FormatException e) { return e.Message; }")]            // "Index (zero based) must be …"
+    // What a format appended before the hole that throws stays, its named and its reordered arguments evaluated as written.
+    [InlineData("var b = new StringBuilder(\"x\"); try { b.AppendFormat(\"a{0}b{\", 1); } catch (FormatException) { } return b.ToString();")]
+    [InlineData("var b = new StringBuilder(\"x\"); try { b.AppendFormat(\"a{0}b{2}c\", 1, 2); } catch (FormatException) { } return b.ToString();")]
+    [InlineData("var b = new StringBuilder(\"x\"); try { b.AppendFormat(System.Globalization.CultureInfo.InvariantCulture, \"{0:N1}{\", 1.5); } catch (FormatException) { } return b.ToString();")]
+    [InlineData("var b = new StringBuilder(); var log = \"\"; int Of(int n) { log += n; return n; } b.AppendFormat(\"{0, 3}|{1, -3}|\", arg1: Of(1), arg0: Of(2)); return b + log;")]
+    [InlineData("var b = new StringBuilder(4); b.AppendFormat(\"{0}{{{1}}}\", \"ab\", \"cd\").AppendFormat(\"\"); return b + \"|\" + b.Capacity;")]
     [InlineData("try { new StringBuilder(4, 8).Append(\"1234\").Insert(0, \"56789\"); return \"no\"; } catch (ArgumentOutOfRangeException e) { return e.Message; }")] // "capacity was less than the current size. (Parameter 'requiredLength')"
     [InlineData("try { new StringBuilder(4, 8).Append(\"1234\").Insert(0, \"56789\", 2); return \"no\"; } catch (OutOfMemoryException e) { return e.Message; }")] // "Insufficient memory to continue the execution of the program."
     [InlineData("try { var b = new StringBuilder(5, 0); return \"no\"; } catch (ArgumentOutOfRangeException e) { return e.Message; }")]                     // "Capacity exceeds maximum capacity. (Parameter 'capacity')"
