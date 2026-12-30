@@ -20,6 +20,9 @@ public sealed class TextInputSession
     /// <summary>The id of what the keyboard was opened on, as of the last <see cref="Poll"/>.</summary>
     private int? _focus;
 
+    /// <summary>Where that field is, or null when the keyboard was not opened on one.</summary>
+    private Element? _at;
+
     /// <summary>Whether that field had several lines, whose Enter key writes one where a single line's submits.</summary>
     private bool _several;
 
@@ -87,6 +90,7 @@ public sealed class TextInputSession
         var samePlace = target == was && focus == _focus && obscure == Obscure && kind == Kind && several == _several;
         Target = target;
         _focus = focus;
+        _at = field is null ? null : _host.TextPosition;
         Obscure = obscure;
         Kind = kind;
         _several = several;
@@ -121,6 +125,59 @@ public sealed class TextInputSession
         if (!OnItsField) return false;
         Value = value;
         return _host.UpdateEditingValue(value);
+    }
+
+    /// <summary>
+    /// Whether the caret left the field the keyboard was opened on and the keyboard has not heard, which is until the
+    /// next <see cref="Poll"/>.
+    /// </summary>
+    public bool HasLeft => _at is not null && _host.FocusedId != _focus;
+
+    /// <summary>
+    /// What the field the caret left holds in the end: a keyboard may still have letters that were typed before the
+    /// other field was pressed, and they are the first one's (#3371). Answers false, and changes nothing, while the
+    /// caret is still there, and when the field is gone or takes no edit.
+    /// </summary>
+    public bool Finish(string text) => HasLeft && _host.FinishEditing(_at!, text);
+
+    /// <summary>
+    /// Whether the edit a keyboard asks for only takes back words typed after the one it corrected: it would put
+    /// <paramref name="replacement"/> over the <paramref name="length"/> characters from <paramref name="start"/> to the
+    /// caret, and they already are that word, a space and more words. iOS asks for it at every space when a person typed
+    /// as the keyboard opened: having corrected "One" to "one", it wants "one" over "one line", then over "one and", and
+    /// each word goes as it is finished (#3371). A shell that is asked before an edit refuses this one, and the space
+    /// that follows it is typed after the words. What a person selected is theirs to replace, with anything.
+    /// </summary>
+    /// <param name="held">What the keyboard's text holds before the edit.</param>
+    /// <param name="start">Where the text to replace starts.</param>
+    /// <param name="length">How many characters it has.</param>
+    /// <param name="replacement">What the keyboard would put there.</param>
+    public static bool TakesBackWords(TextEditingValue held, int start, int length, string replacement)
+    {
+        if (held.HasComposing || held.SelectionStart != held.SelectionEnd || start < 0
+            || length <= replacement.Length || replacement.Length == 0
+            || start + length != held.SelectionEnd || held.SelectionEnd > held.Text.Length) return false;
+        var replaced = held.Text.AsSpan(start, length);
+        return replaced.StartsWith(replacement, StringComparison.Ordinal)
+            && char.IsWhiteSpace(replaced[replacement.Length])
+            && !replaced[replacement.Length..].IsWhiteSpace();
+    }
+
+    /// <summary>
+    /// The field's state once a keyboard was shown <paramref name="shown"/> and its text came to hold
+    /// <paramref name="holds"/>: what a person typed while the app was busy goes in as the new text does, after it. The
+    /// letters are the field's, typed at its caret, so a shell hands this state to <see cref="Update"/> and shows it.
+    /// </summary>
+    /// <param name="shown">The state the shell put into the keyboard's text.</param>
+    /// <param name="holds">What that text holds after it.</param>
+    public static TextEditingValue WithTyped(TextEditingValue shown, string holds)
+    {
+        if (!holds.StartsWith(shown.Text, StringComparison.Ordinal))
+            return TextEditingValue.Collapsed(holds, holds.Length);
+        var typed = holds[shown.Text.Length..];
+        return TextEditingValue.Collapsed(
+            string.Concat(shown.Text.AsSpan(0, shown.SelectionStart), typed, shown.Text.AsSpan(shown.SelectionEnd)),
+            shown.SelectionStart + typed.Length);
     }
 
     /// <summary>
