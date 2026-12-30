@@ -140,6 +140,13 @@ public class AHandlerIsOneDelegateConformanceTests
         public record struct Tally(int Count);
         public record Person(string Name) { public string Says() => Name; }
         public delegate int Same(int x);
+        public record Lead(int First);
+        public record Trail(int Last) : Lead(1);
+        public delegate void Part(out int part);
+
+        public class Door : IDisposable { public int Closed; public void Dispose() => Closed++; }
+        public readonly struct Gate(int n) : IDisposable { public int Number { get; } = n; public void Dispose() { } }
+        public struct Hatch : IDisposable { public int Closed; public void Dispose() => Closed++; }
 
         public class Node
         {
@@ -167,6 +174,10 @@ public class AHandlerIsOneDelegateConformanceTests
             public static bool Clears<T>(List<T> list) { Action a = list.Clear, b = list.Clear; return a == b; }
             public static Func<IEnumerable<T>> Empty<T>() => Enumerable.Empty<T>;
             public static Func<T, bool> Asks<T>(IEquatable<T> face) => face.Equals;
+            public static bool Closes<T>(T item) where T : IDisposable { Action a = item.Dispose, b = item.Dispose; return a == b; }
+            public static bool ClosesObject<T>(T item) where T : class, IDisposable { Action a = item.Dispose, b = item.Dispose; return a == b; }
+            public static int Named<T>(this T item) => 1;
+            public static bool Reaches<T>(T item) where T : class { Func<int> a = item.Named, b = item.Named; return a == b; }
             public static bool Finds<T>(List<T> list) { Func<T, bool> a = list.Contains, b = list.Contains; return a == b; }
         }
 
@@ -289,6 +300,8 @@ public class AHandlerIsOneDelegateConformanceTests
             ("an extension's", "var numbers = new List<int> { 1, 2 }; Func<int> x = numbers.Sum, y = numbers.Sum; return $\"{x == y}|{x()}\";"),
             ("a generic one's", "Func<IEnumerable<int>> x = Enumerable.Empty<int>, y = Enumerable.Empty<int>; Func<IEnumerable<string>> z = Enumerable.Empty<string>; return $\"{x == y}|{object.Equals(x, z)}\";"),
             ("in generic code", "return $\"{Generic.Clears(new List<int>())}|{Generic.Finds(new List<int>())}|{object.Equals(Generic.Empty<int>(), Generic.Empty<string>())}\";"),
+            ("a thing's of a type parameter, a class's and a struct's", "return $\"{Generic.Closes(new Door())}|{Generic.ClosesObject(new Door())}|{Generic.Closes(new Gate(1))}|{Generic.Closes(new Hatch())}\";"),
+            ("a record's own parts, beside its base's", "var one = new Trail(2); Lead face = one; Part x = face.Deconstruct, y = one.Deconstruct, again = one.Deconstruct; x(out var first); y(out var last); return $\"{object.Equals(x, y)}|{y == again}|{first}|{last}\";"),
             ("a value's, each over a box of its own", "var span = TimeSpan.FromHours(1); Func<string> x = span.ToString, y = span.ToString; return $\"{x == y}|{x()}\";"),
             ("a queue's", "var queue = new Queue<int>(); queue.Enqueue(4); Func<int> x = queue.Dequeue, y = queue.Dequeue; return $\"{x == y}|{x()}\";"),
             ("a builder's", "var builder = new StringBuilder(); Func<string, StringBuilder> x = builder.Append, y = builder.Append; x(\"a\"); y(\"b\"); return $\"{x == y}|{builder}\";"),

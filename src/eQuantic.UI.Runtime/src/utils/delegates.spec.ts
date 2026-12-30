@@ -174,12 +174,32 @@ describe('a delegate of a method no twin carries (#3329)', () => {
     expect(delegateOf(3, 'string ToString()', write)()).toBe('3');
   });
 
+  it('is a delegate of its own over a struct generic code knows by a type parameter', () => {
+    class Door {}
+    class Gate {
+      static $zero = () => new Gate();
+    }
+    const [door, gate] = [new Door(), new Gate()];
+    const close = () => () => undefined;
+    expect(delegateOf(door, 'void Dispose()', close, true)).toBe(
+      delegateOf(door, 'void Dispose()', close),
+    );
+    expect(delegateOf(gate, 'void Dispose()', close, true)).not.toBe(
+      delegateOf(gate, 'void Dispose()', close, true),
+    );
+    // Known by an interface it is the one box C# made of it.
+    expect(delegateOf(gate, 'void Dispose()', close)).toBe(
+      delegateOf(gate, 'void Dispose()', close),
+    );
+  });
+
   it('leaves the refusal of a null target to what makes it', () => {
     const refused = () => {
       throw new Error('refused');
     };
     expect(() => delegateOf(null, 'void Clear()', refused)).toThrow('refused');
     expect(delegateOf(null, 'int Ext.Count(string)', () => () => 0)()).toBe(0);
+    expect(() => delegateOf(null, 'void Dispose()', refused, true)).toThrow('refused');
   });
 
   it('is the first one made of a static method', () => {

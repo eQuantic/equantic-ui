@@ -2,7 +2,7 @@
 
 ### Requirement: Two delegates compare by target and method
 
-Two delegates SHALL be equal when they have the same target and the same method, however they were made and whichever way C# names the method: `==`, `!=`, `Equals`, `object.Equals`, a collection's search and a dictionary's key SHALL find them equal, and `-=` SHALL remove a handler made from the same method group again. That holds for a method a twin carries, for one of .NET's own, an extension's and `base.M`, for a static method named bare or by its class, and for a handler written in an object initializer, which SHALL be the value its expression is, null included. Two overloads SHALL be two methods, and so SHALL one method of a generic interface an object implements for two types. A delegate over a value SHALL be one of its own each time it is made, as .NET boxes the value each time. In generic code, a group of a method whose type argument is a type parameter, or of a generic interface's method that names one, MAY be a delegate of its own each time, and a group of a member `object` declares MAY be a delegate of its own for each type its receiver is known by.
+Two delegates SHALL be equal when they have the same target and the same method, however they were made and whichever way C# names the method: `==`, `!=`, `Equals`, `object.Equals`, a collection's search and a dictionary's key SHALL find them equal, and `-=` SHALL remove a handler made from the same method group again. That holds for a method a twin carries, for one of .NET's own, an extension's and `base.M`, for a static method named bare or by its class, and for a handler written in an object initializer, which SHALL be the value its expression is, null included. Two overloads SHALL be two methods, and so SHALL one method of a generic interface an object implements for two types, and the `Deconstruct` of a record and of the record it derives from. A delegate over a value SHALL be one of its own each time it is made, as .NET boxes the value each time, a struct generic code knows by a type parameter included. In generic code, a group of a method whose type argument is a type parameter, or of a generic interface's method that names one, MAY be a delegate of its own each time, and a group of a member `object` declares MAY be a delegate of its own for each type its receiver is known by.
 
 Two delegates of several handlers SHALL be equal when their handlers are, one by one and in order. `+` and `+=` of a delegate SHALL combine invocation lists as `Delegate.Combine` does, and `-` and `-=` SHALL take away the last run of handlers that is the whole list on the right, and nothing where that run is not there, as `Delegate.Remove` does. A delegate of several handlers that nothing holds SHALL be let go though its handlers live, and a target SHALL be let go though delegates were made over it.
 
@@ -40,6 +40,16 @@ Two delegates of several handlers SHALL be equal when their handlers are, one by
 
 - **WHEN** a program makes `n.Equals` and `s.Equals` of one object held as `IEquatable<int> n` and as `IEquatable<string> s`
 - **THEN** each calls the method of its own type, and the two are not equal, as in .NET
+
+#### Scenario: The parts of a record and of its base
+
+- **WHEN** a program makes `b.Deconstruct` and `d.Deconstruct` of one object, held as the record `B(int X)` and as the record `D(int Y)` that derives from it
+- **THEN** each hands out the member of its own record, as in .NET
+
+#### Scenario: A struct in generic code
+
+- **WHEN** `static bool Closes<T>(T item) where T : IDisposable` compares two delegates of `item.Dispose`, for a class and for a struct
+- **THEN** the answers are True and False, as in .NET
 
 #### Scenario: A static method by its class's name
 

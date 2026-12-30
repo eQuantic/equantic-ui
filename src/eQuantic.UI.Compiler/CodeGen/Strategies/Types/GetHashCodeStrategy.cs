@@ -144,7 +144,7 @@ public class GetHashCodeStrategy : IExpressionIrStrategy
             // Told apart from the group of the virtual one over this object, reached through a name of the base's type. A
             // struct's base is ValueType, and a struct is boxed each time.
             return receiverType is not { SpecialType: SpecialType.System_ValueType } && DelegateIdentity.Signature(method, receiverType) is { } signature
-                ? DelegateIdentity.Over(JsExpr.This, "base " + signature, "", called, context)
+                ? DelegateIdentity.Over(receiverType, JsExpr.This, "base " + signature, "", called, context)
                 : called;
         }
         var receiver = context.Converter.ConvertIr(group.Expression);

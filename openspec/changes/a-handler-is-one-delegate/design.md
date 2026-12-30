@@ -35,15 +35,20 @@ need another. What it gives away stays `object.ReferenceEquals`, true here for t
   method's and an extension's hold their class. A member of `object`'s holds the type the receiver is known by, because the browser writes
   its code by that type: `ToString` over a list known as `object` is written otherwise than over a `List<int>`, and one delegate for both
   would write the text of whichever was made first.
+  A record's own `Deconstruct` holds the record it is declared in: it is not virtual, so a base's and a derived one's are two methods
+  over one object.
 - **A static method** has no receiver, and no static of a twin reads `this` but a generic class's, whose `this` is its closed type (#1855).
   So the group is the class's function, as the bare name wrote it, and nothing is bound.
-- **A value** is boxed each time, so each delegate over one is made anew.
+- **A value** is boxed each time, so each delegate over one is made anew. Generic code knows a receiver by its type parameter, which may
+  stand for a struct, so there the runtime asks the struct's twin, which carries its zero (`$zero`).
 
 ## What is not reached
 
 - In generic code, `Enumerable.Empty<T>` names a type argument the browser does not carry. A name for it would make `Empty<int>` and
   `Empty<string>` one delegate, so its group stays a delegate of its own each time. An instance's method over a `List<T>` is reached: the
   list says its own type. An interface's method that names the type parameter, `IEquatable<T>.Equals`, is not, for the same reason.
+- A struct generic code was handed as an interface (`Closes<IDisposable>(gate)`) is one box, whose delegates .NET finds equal. The browser
+  cannot tell it from the struct itself, and makes each delegate anew.
 - A text is compared by what it says, as everywhere in the browser, so two equal texts made apart have one delegate where .NET may have two.
 - A local function, and a lambda that captures nothing, are written where they stand, one function each time their method runs. C#
   compiles the first to a method of its class, so .NET finds its delegates equal from one run to the next. That is another writer than a

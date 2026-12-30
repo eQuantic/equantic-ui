@@ -112,7 +112,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         if (receiver is not null)
             return context.SemanticHelper.GetType(receiver) is { IsValueType: false } held
                 && DelegateIdentity.Signature(method, held) is { } over
-                    ? DelegateIdentity.Over(captured!, over, Holder(method), arrow, context)
+                    ? DelegateIdentity.Over(held, captured!, over, Holder(method), arrow, context)
                     : JsExpr.Call(JsExpr.Group(JsExpr.Arrow(Holder(method), arrow)), captured!);
         // `this`, which the arrow keeps, is the target of a group written bare or on it.
         var self = method.IsStatic ? null : (group as MemberAccessExpressionSyntax)?.Expression is ThisExpressionSyntax written
@@ -122,7 +122,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
                 : null;
         if (self is not null)
             return !self.IsValueType && DelegateIdentity.Signature(method, self) is { } mine
-                ? DelegateIdentity.Over(JsExpr.This, mine, "", arrow, context)
+                ? DelegateIdentity.Over(self, JsExpr.This, mine, "", arrow, context)
                 : arrow;
         // A static method, or one of the shared random source, which is one for the page.
         return (method.IsStatic || SharedRandom(group, context)) && DelegateIdentity.Signature(method, named: true) is { } alone

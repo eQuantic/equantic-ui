@@ -112,13 +112,17 @@ export function boundDelegate<T extends Function>(target: object, method: T): T 
  * The delegate `make` writes over `target` of a method no function of a twin stands for, which `method`, its .NET
  * signature, names: `list.Clear`, an extension's group. One for a target and a signature, as {@link boundDelegate}
  * makes one for a target and a function (#3329). A number or a bool is a value, which .NET boxes each time the
- * delegate is made, so each of those is a delegate of its own.
+ * delegate is made, so each of those is a delegate of its own. So is a struct, which `open` says the target may be, where
+ * generic code knows it by a type parameter: its twin carries a zero (`$zero`).
  */
 export function delegateOf<T, D extends Function>(
   target: T,
   method: string,
   make: (target: T) => D,
+  open = false,
 ): D {
+  const type = (target as { constructor?: { $zero?: unknown } } | null | undefined)?.constructor;
+  if (open && type?.$zero !== undefined) return make(target);
   if (typeof target === 'string')
     return madeOverTexts.find(
       method + target,

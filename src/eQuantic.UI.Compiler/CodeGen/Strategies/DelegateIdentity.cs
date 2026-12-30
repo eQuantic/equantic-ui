@@ -46,16 +46,19 @@ internal static class DelegateIdentity
         ConversionContext context)
     {
         if (type is null or { IsValueType: true } || Signature(method, type) is not { } signature) return make(receiver);
-        return make(JsExpr.Identifier(Target)) is { } made ? Over(receiver, signature, Target, made, context) : null;
+        return make(JsExpr.Identifier(Target)) is { } made ? Over(type, receiver, signature, Target, made, context) : null;
     }
 
     /// <summary>The delegate <paramref name="made"/> is, over <paramref name="receiver"/>, which it names
-    /// <paramref name="holder"/>: one for the receiver and <paramref name="signature"/>.</summary>
-    internal static JsExpr Over(JsExpr receiver, string signature, string holder, JsExpr made, ConversionContext context)
+    /// <paramref name="holder"/>: one for the receiver and <paramref name="signature"/>. A receiver known by a type
+    /// parameter no constraint makes a reference (<c>T item</c> where <c>T : IDisposable</c>) may be a struct, which the
+    /// runtime asks its twin.</summary>
+    internal static JsExpr Over(ITypeSymbol? type, JsExpr receiver, string signature, string holder, JsExpr made, ConversionContext context)
     {
         context.UsedHelpers.Add(Eq.Import);
-        return JsExpr.Call(JsExpr.Identifier(Eq.DelegateOf), receiver, JsExpr.Literal(JsStringLiteral.Quote(signature)),
-            JsExpr.Arrow(holder, made));
+        var arguments = new List<JsExpr> { receiver, JsExpr.Literal(JsStringLiteral.Quote(signature)), JsExpr.Arrow(holder, made) };
+        if (type is ITypeParameterSymbol { IsReferenceType: false }) arguments.Add(JsExpr.Literal("true"));
+        return JsExpr.Call(JsExpr.Identifier(Eq.DelegateOf), arguments);
     }
 
     /// <summary>The delegate <paramref name="made"/> is of a method with no target: one for <paramref name="signature"/>,
@@ -76,8 +79,8 @@ internal static class DelegateIdentity
     /// <c>List&lt;int&gt;.Contains</c> and <c>ICollection&lt;int&gt;.Contains</c> over one list are one method in .NET, which
     /// looks the interface's up on the instance, so the type that declares an instance method is no part of it, and
     /// <c>IEquatable&lt;int&gt;.Equals</c> and <c>IEquatable&lt;string&gt;.Equals</c> over one object are two. It is part of a static method's and an
-    /// extension's, which nothing else tells apart, and of a member of <c>object</c>'s, whose code the browser writes by
-    /// the type the receiver is known by.
+    /// extension's, which nothing else tells apart, of a record's own <c>Deconstruct</c>, which no other overrides, and of a
+    /// member of <c>object</c>'s, whose code the browser writes by the type the receiver is known by.
     /// </para>
     /// </summary>
     /// <param name="method">The method the group names.</param>
@@ -96,6 +99,9 @@ internal static class DelegateIdentity
         if (written is { IsStatic: false, ContainingType: { TypeKind: TypeKind.Interface } face } && face.MentionsTypeParameter()
             && declared.Parameters.Select(parameter => parameter.Type).Append(declared.ReturnType).Any(type => type.MentionsTypeParameter()))
             return null;
+        // A record's own Deconstruct is not virtual, and a derived record's hides its base's: two methods over one object, which
+        // the record each is declared in tells apart. One object is one closed type of it, so its arguments say nothing more.
+        if (DeconstructionPattern.IsTheCompilers(written)) owner = written.ContainingType.OriginalDefinition;
         var arguments = method.TypeArguments.Length == 0 ? "" : $"<{string.Join(", ", method.TypeArguments.Select(Name))}>";
         return $"{Name(declared.ReturnType)} {(owner is null ? "" : Name(owner) + ".")}{method.Name}{arguments}"
             + $"({string.Join(", ", declared.Parameters.Select(Passed))})";
