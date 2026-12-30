@@ -119,7 +119,7 @@ public class CultureCrossingTests
 
         Assert.True(result.Success, string.Join("; ", result.Errors.Select(e => e.Message)));
         Assert.DoesNotContain(result.Warnings, w => w.Code is "EQ2109" or "EQ2110");
-        Assert.Contains("$eq.text.format(this._value, null, undefined, undefined, 'single')", result.TypeScript);
+        Assert.Contains("$eq.text.plain(this._value, 'single')", result.TypeScript);
     }
 
     /// <summary>
@@ -187,26 +187,26 @@ public class CultureCrossingTests
     /// text. It wrote the twin's invariant text (found in review, #472), and the other three types
     /// never reached the formatter (#469).</summary>
     [Theory]
-    [InlineData("new DateTime(2026, 9, 24).ToString()", ", null)")]
-    [InlineData("new DateTime(2026, 9, 24).ToString(CultureInfo.CurrentCulture)", ", null)")]
-    [InlineData("new DateTime(2026, 9, 24).ToString((IFormatProvider)null)", ", null)")]
-    [InlineData("new DateTime(2026, 9, 24).ToString(CultureInfo.InvariantCulture)", ", null, undefined, true)")]
+    [InlineData("new DateTime(2026, 9, 24).ToString()", ")", "plain")]
+    [InlineData("new DateTime(2026, 9, 24).ToString(CultureInfo.CurrentCulture)", ")", "plain")]
+    [InlineData("new DateTime(2026, 9, 24).ToString((IFormatProvider)null)", ")", "plain")]
+    [InlineData("new DateTime(2026, 9, 24).ToString(CultureInfo.InvariantCulture)", ", undefined, true)", "plain")]
     [InlineData("new DateTime(2026, 9, 24).ToString((string)null)", ", null)")]
     [InlineData("new DateTime(2026, 9, 24).ToString(\"\")", ", '')")]
     [InlineData("new DateTime(2026, 9, 24).ToString((string)null, CultureInfo.InvariantCulture)", ", null, undefined, true)")]
     [InlineData("new DateTime(2026, 9, 24).ToString(\"\", CultureInfo.CurrentCulture)", ", '')")]
     [InlineData("new DateTime(2026, 9, 24).ToString(_pattern)", ", this._pattern)")]
-    [InlineData("new DateOnly(2026, 9, 24).ToString()", ", null)")]
+    [InlineData("new DateOnly(2026, 9, 24).ToString()", ")", "plain")]
     [InlineData("new DateOnly(2026, 9, 24).ToString(\"D\", CultureInfo.InvariantCulture)", ", 'D', undefined, true)")]
     [InlineData("new TimeOnly(10, 30).ToString(\"t\")", ", 't')")]
     [InlineData("new DateTimeOffset(2026, 9, 24, 10, 30, 0, TimeSpan.Zero).ToString(\"o\")", ", 'o')")]
-    public void ADatesToString_WithNoSpecifier_IsItsTypesOwnText(string body, string emitted)
+    public void ADatesToString_WithNoSpecifier_IsItsTypesOwnText(string body, string emitted, string asked = "format")
     {
         var result = Compile(body);
         Assert.True(result.Success, string.Join("; ", result.Errors.Select(e => e.Message)));
-        // The formatter's call, closing on what it is handed after the value, which a DateTime's and a
-        // DateTimeOffset's constructor builds through its factory (`$eq.time.dateTime.of(…)`, #606).
-        Assert.Matches(@"\$eq\.text\.format\(\$eq\.time\.\w+(?:\.\w+)?\([^;]*?\)" + System.Text.RegularExpressions.Regex.Escape(emitted),
+        // The formatter's call, or the plain text's where C# gives no format, closing on what it is handed after the
+        // value, which a DateTime's and a DateTimeOffset's constructor builds through its factory (`$eq.time.dateTime.of(…)`, #606).
+        Assert.Matches(@"\$eq\.text\." + asked + @"\(\$eq\.time\.\w+(?:\.\w+)?\([^;]*?\)" + System.Text.RegularExpressions.Regex.Escape(emitted),
             result.TypeScript);
     }
 

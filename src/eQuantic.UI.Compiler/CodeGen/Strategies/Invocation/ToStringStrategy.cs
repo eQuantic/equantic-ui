@@ -132,7 +132,7 @@ public class ToStringStrategy : IConversionStrategy
             }
         }
 
-        // A DATE goes through the formatter whatever it is given, as .NET formats it: a standard
+        // A DATE is asked for its text whatever it is given, as .NET formats it: a standard
         // specifier from the culture's patterns, a custom picture drawn token by token, and with
         // none, or a null or an empty one, its type's own text, which the formatter knows (`G` of a
         // DateTime, `d` of a DateOnly, `t` of a TimeOnly, and a DateTimeOffset's `G` with its offset),
@@ -142,8 +142,9 @@ public class ToStringStrategy : IConversionStrategy
         // formatter at all (#469). A null date writes nothing (#388).
         if (receiverType.IsDate())
         {
+            if (formatArg is null) return StringConversion.Plain(caller, receiverType, invariant, context);
             context.UsedHelpers.Add(Eq.Import);
-            var specifier = formatArg is null ? "null" : context.Converter.ConvertExpression(formatArg.Expression);
+            var specifier = context.Converter.ConvertExpression(formatArg.Expression);
             return invariant
                 ? $"{Eq.Format}({caller}, {specifier}, undefined, true)"
                 : $"{Eq.Format}({caller}, {specifier})";
