@@ -99,15 +99,13 @@ export class InViewState implements NodeState {
   }
 
   /** Looks for the element again where a write took it out: a component inside the InView drew itself alone, and the pass that
-   * would declare the InView never ran (#3353). One another position watches is its own: two pages mounted apart may count
-   * their positions alike. */
+   * would declare the InView never ran (#3353). */
   replaced(): void {
     if (this.view?.isConnected && this.box?.isConnected) return;
     const view = this.view?.isConnected
       ? this.view
       : document.querySelector<ObservedElement>(`[data-eq-inview="${this.id}"]`);
-    if (view && (view === this.view || view.__eqInView?.view !== view))
-      this.watch(view, this.threshold);
+    if (view) this.watch(view, this.threshold);
   }
 
   /** Observes `box` at `needed` of itself. A new observer reports at once, so nothing between the two is missed. */

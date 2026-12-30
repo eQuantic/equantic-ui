@@ -124,6 +124,19 @@ describe('the element an InView watches', () => {
     expect(seen).toEqual([true, false]);
   });
 
+  it("is its own page's, where another page is mounted apart", async () => {
+    const [above, below] = [new Section(), new Section()];
+    await mount(() => new InView(above as never, () => {}) as never);
+    host = document.body.appendChild(document.createElement('div'));
+    await mount(() => new InView(below as never, (visible) => seen.push(visible)) as never);
+    below.redraw({ level: 2 });
+    await frame();
+    expect(watched()).toEqual([document.querySelector('span'), host.querySelector('h2')]);
+    above.redraw({ level: 3 });
+    await frame();
+    expect(watched()).toEqual([host.querySelector('h2'), document.querySelector('h3')]);
+  });
+
   it('is the one that is there inside another InView too', async () => {
     const section = new Section();
     await mount(

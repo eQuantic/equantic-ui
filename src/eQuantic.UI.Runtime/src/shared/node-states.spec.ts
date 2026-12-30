@@ -19,7 +19,7 @@ import { CodeLanguages } from './components/CodeLanguages';
 import { CodePosition } from './components/CodePosition';
 import { CodeRange } from './components/CodeRange';
 import { photonTheme } from './design-system.generated';
-import { commitInViewObservers, declareInView, InViewState } from './in-view';
+import { commitInViewObservers, declareInView, InViewState, resetInViewForTests } from './in-view';
 import { commitCanvasSurfaces, declareCanvas } from './canvas-surface';
 import { ElementRoots, enterPass, exitPass } from './element-roots';
 import { lowerVisualNode, type LoweringContext } from './lowering';
@@ -328,7 +328,11 @@ describe('an InView and a filling canvas keep their observers on their position'
     vi.stubGlobal('ResizeObserver', FakeObserver);
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    // The trees of two tests count their ids apart, as two of one document never do.
+    resetInViewForTests();
+    vi.unstubAllGlobals();
+  });
 
   it('tells an InView that takes another\'s element that it is on screen, and lets the other go', () => {
     const [before, after] = positionsOf(new Text('before', 'bodyM'), new Text('after', 'bodyM'));
