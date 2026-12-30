@@ -904,14 +904,15 @@ public class CSharpToJsConverter
         // So the declarations LEAD the block, in source order. Their bodies only dereference at CALL
         // time, which is why one that captures a local declared further down still reads it (and C#
         // already refuses a call before that local is assigned).
-        // They lead the `try` a `using` opens instead where they read what only it holds (LocalFunctionScopes).
-        var functions = Strategies.Statements.LocalFunctionScopes.Of(block, _context);
+        // They lead the `try` a `using` opens instead where they read what only it holds, and the constants they read lead
+        // them (LocalFunctionScopes).
+        var scopes = Strategies.Statements.LocalFunctionScopes.Of(block, _context);
         _context.Depth++;
         try
         {
             return JsStatement.Block([
                 .. Leading(0),
-                .. WithUsingDeclarations(block.Statements.Where(statement => statement is not LocalFunctionStatementSyntax).ToList(), 0, 0, Leading),
+                .. WithUsingDeclarations(scopes.Others, 0, 0, Leading),
             ]);
         }
         finally
@@ -919,7 +920,7 @@ public class CSharpToJsConverter
             _context.Depth--;
         }
 
-        IReadOnlyList<JsStatement> Leading(int held) => [.. functions.In(held).Select(ConvertStatementIr)];
+        IReadOnlyList<JsStatement> Leading(int held) => [.. scopes.In(held).Select(ConvertStatementIr)];
     }
 
     /// <summary>
@@ -930,7 +931,7 @@ public class CSharpToJsConverter
     /// The try is the declaration's own lowering, so its lines map to it (#293): the dispose that
     /// throws names the <c>using</c>, not the last statement of the scope above it.
     /// </summary>
-    /// <param name="statements">The block's statements, but its local functions.</param>
+    /// <param name="statements">The block's statements, but those that lead a scope of it.</param>
     /// <param name="from">The first of them to write.</param>
     /// <param name="held">How many resources of the block are held where it is written.</param>
     /// <param name="leading">What is written first where that many are.</param>
@@ -941,14 +942,14 @@ public class CSharpToJsConverter
         for (var i = from; i < statements.Count; i++)
         {
             var stmt = statements[i];
-            if (stmt is not LocalDeclarationStatementSyntax usingDecl || !Strategies.Statements.LocalFunctionScopes.IsUsing(stmt))
+            if (Strategies.Statements.LocalFunctionScopes.UsingOf(stmt) is not { } usingDecl)
             {
                 result.Add(ConvertStatementIr(stmt));
                 continue;
             }
             var next = i + 1;
             var (written, bound) = _context.Temporaries.In(() => Strategies.Statements.UsingLowering.Declared(
-                usingDecl.Declaration, usingDecl.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword), _context.SemanticHelper.Original(usingDecl).Parent,
+                usingDecl.Declaration, usingDecl.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword), _context.SemanticHelper.Original(stmt).Parent,
                 () => WithUsingDeclarations(statements, next, held + usingDecl.Declaration.Variables.Count, leading), _context,
                 named => leading(held + named)));
             if (bound.Count > 0) result.Add(JsStatement.Raw(_context.Temporaries.Declarations(bound, _context.TypeAnnotations)) with { Origin = usingDecl });

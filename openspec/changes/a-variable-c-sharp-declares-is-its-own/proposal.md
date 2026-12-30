@@ -24,6 +24,10 @@ type, failed the build with EQ1001, and a member typed `global::Kid` wrote the a
   record, a type with a `Deconstruct` and an `object` that holds a tuple, nested and with discards, in an `is`, a `switch` and a `when`.
 - A variable whose name starts with a capital is written with a `$` after it, and so is a type whose name does not. The two never meet.
 - `global::Type` and `alias::Type` are the type they name, wherever an expression or a declaration names it.
+- A constant a local function reads is written ahead of the function where a statement could call it first, and a label no `break` and no
+  `continue` can name is left out, so a declaration behind one is its block's.
+- The visual editor's preview finds the file of a type by the name of its module. It asked by the type's own name, and found neither a nested
+  type of another file nor a member of a static class.
 
 ## Capabilities
 
@@ -37,10 +41,11 @@ None.
 - `transpiler-expressions`: `var (a, b)` in a pattern, and a type named past an alias.
 - `transpiler-names`: a variable and a type of one name.
 - `transpiler-classes`: an event a type overrides starts before its base's constructor runs.
+- `design-engine`: what another file declares is in the preview, whatever its module is called.
 
 ## Impact
 
-eqc alone, and the spelling the Server and eqc share for a type's module (`src/Shared/TwinName.cs`). Nothing an app writes changes. The
+eqc, the visual editor's preview, and the spelling the Server and eqc share for a type's module (`src/Shared/TwinName.cs`). Nothing an app writes changes. The
 module of a page or a component whose class starts in lower case is `item$.js`, which the server names by the same rule, in the shell and
 in the index of a page's strings. The
-compiler's public surface loses `UsingLowering.Dispose`, a `tool` surface.
+compiler's public surface, a `tool` one, loses `UsingLowering.Dispose` and gains `ModuleNames`, which the preview asks.

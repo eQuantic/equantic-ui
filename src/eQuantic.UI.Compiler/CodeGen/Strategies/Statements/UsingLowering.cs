@@ -21,7 +21,8 @@ public static class UsingLowering
     /// </summary>
     /// <param name="declaration">The resources.</param>
     /// <param name="isAsync">Whether each is awaited where it is disposed.</param>
-    /// <param name="scope">The code that reads them.</param>
+    /// <param name="scope">All the code that may write one: what they are held for, and the resources themselves, since a
+    /// later one is made after those before it.</param>
     /// <param name="rest">What they are held for.</param>
     /// <param name="context">The conversion.</param>
     /// <param name="leading">What the <c>try</c> of the resource of that number, from one, starts with, if anything.</param>

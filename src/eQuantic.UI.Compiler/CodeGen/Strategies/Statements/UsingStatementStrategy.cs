@@ -25,7 +25,7 @@ public class UsingStatementStrategy : IStatementStrategy
         // shadows it, and `$` cannot begin a C# identifier. A name drawn from a fresh Guid wrote another module on every
         // compile, which no pin could hold (found by #1865's emission shape).
         return JsStatement.Block(usingStmt.Declaration is { } declaration
-            ? UsingLowering.Declared(declaration, isAsync, usingStmt.Statement, Body, context)
+            ? UsingLowering.Declared(declaration, isAsync, usingStmt, Body, context)
             : UsingLowering.Held("$disposable", context.SemanticHelper.GetType(usingStmt.Expression!), usingStmt.Expression, usingStmt.Expression!, isAsync,
                 isWritten: false, Body, context));
 

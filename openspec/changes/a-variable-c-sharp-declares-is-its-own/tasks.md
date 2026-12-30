@@ -9,6 +9,9 @@
 - [x] 1.5 Each of them on both sides in the conformance suite, in TypeScript and in plain JavaScript, with the same cases over `main`'s sources failing
 - [x] 1.6 `LocalFunctionScopes`: a local function in the `try` that declares what it reads
 - [x] 1.7 The strings of a page asked for by its module's name
+- [x] 1.8 `LocalFunctionScopes`: the constants a function reads ahead of it, a block rebuilt after a `?.`, and a declaration behind a label
+- [x] 1.9 A name eqc makes for a function or an unread parameter kept off the types in lower case
+- [x] 1.10 `ModuleNames`, and the preview's index of files by it
 
 ## 2. What was already right
 

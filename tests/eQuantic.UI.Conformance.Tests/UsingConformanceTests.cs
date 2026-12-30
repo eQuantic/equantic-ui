@@ -16,6 +16,7 @@ public class UsingConformanceTests
         using System.Collections.Generic;
         public struct Guard : IDisposable { public int N; public void Dispose() { N = 9; } }
         public struct Explicit : IDisposable { public int N; void IDisposable.Dispose() { N = 9; } }
+        public struct Turn : IDisposable { public static string Said = ""; public int N; public Turn Next() { N++; return new Turn { N = N * 10 }; } public readonly void Dispose() { Said += "t" + N; } }
         public ref struct ByName { public int N; public void Dispose() { N = 9; } }
         public struct Own : IDisposable
         {
@@ -62,7 +63,9 @@ public class UsingConformanceTests
             ("one that may be null", "Guard? kept = new Guard { N = 1 }; Guard? none = null; using (kept) { } using (Guard? g = kept) { } using (none) { } return kept.Value.N;"),
             ("one the struct is", "var o = new Own { N = 1 }; return o.Go() * 100 + o.N * 10 + o.D;"),
             ("an explicit Dispose", "var e = new Explicit { N = 1 }; using (e) { } return e.N;"),
-            ("a Dispose found by its name", "var p = new ByName { N = 1 }; using (p) { } return p.N;"));
+            ("a Dispose found by its name", "var p = new ByName { N = 1 }; using (p) { } return p.N;"),
+            ("one a later resource is made by writing", "Turn.Said = \"\"; using (Turn a = new Turn { N = 1 }, b = a.Next()) { Turn.Said += a.N + \"-\" + b.N; } return Turn.Said;"),
+            ("one a later resource of a declaration is made by writing", "Turn.Said = \"\"; { using Turn a = new Turn { N = 1 }, b = a.Next(); Turn.Said += a.N + \"-\" + b.N; } return Turn.Said;"));
 
     [SkippableTheory]
     [InlineData(true)]
@@ -76,6 +79,7 @@ public class UsingConformanceTests
 
     private const string Resources = """
         using System;
+        using System.Linq;
         public static class Log { public static string Said = ""; }
         public class Lease : IDisposable
         {
@@ -131,5 +135,35 @@ public class UsingConformanceTests
             ("a method group of one", "using Lease a = new Lease(1), b = new Lease(3); Func<int> read = Go; return read(); int Go() => b.N;"),
             ("in a lambda of its own", "using Lease a = new Lease(1), b = new Lease(3); return Go()(); Func<int> Go() => () => b.N;"),
             ("one named alone, called before it", "var said = Go(); using var a = new Lease(1); return said; string Go() => nameof(a);"),
-            ("a block inside the one that holds it", "using Lease a = new Lease(1), b = new Lease(3); { using var c = new Lease(4); return Go(); int Go() => b.N * 10 + c.N; }"));
+            ("a block inside the one that holds it", "using Lease a = new Lease(1), b = new Lease(3); { using var c = new Lease(4); return Go(); int Go() => b.N * 10 + c.N; }"),
+            ("in a lambda after a ?.", "var items = new[] { 3, 4 }; return items?.Select(x => { using Lease a = new Lease(x), b = new Lease(x + 1); return Go(); int Go() => a.N * 10 + b.N; }).Sum();"),
+            ("in a lambda of a query's", "return (from x in new[] { 3, 4 } select new Func<int>(() => { using Lease a = new Lease(x), b = new Lease(x + 1); return Go(); int Go() => a.N * 10 + b.N; })()).Sum();"));
+
+    /// <summary>C# assigns a constant before anything runs, so a function that reads one is called ahead of its declaration.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALocalFunction_ReadsAConstantDeclaredAfterItsCall(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Resources, typeAnnotations,
+            ("called before a using and after it", "var early = Go(false); using Lease a = new Lease(1); const int K = 3; return early + Go(true); int Go(bool deep) => deep ? K : 0;"),
+            ("read before a using", "var early = Go(); using Lease a = new Lease(1); const int K = 3; return early + a.N; int Go() => K;"),
+            ("with no using", "var early = Go(); const int K = 3; return early + K; int Go() => K;"),
+            ("made of another", "const int J = 2; var early = Go(); const int K = J + 1, L = K * 2; return early * 10 + J; int Go() => L;"),
+            ("through another function", "var early = Go(); using var a = new Lease(1); const string K = \"k\"; return early + a.N; string Go() => Deep() + 1; string Deep() => K;"),
+            ("beside a variable after it", "using var a = new Lease(1); const int K = 3; var n = 5; return Go(); int Go() => K * 10 + n;"),
+            ("in a lambda after a ?.", "var items = new[] { 3, 4 }; return items?.Select(x => { var early = Go(); using var a = new Lease(x); const int K = 3; return early + a.N; int Go() => K; }).Sum();"));
+
+    /// <summary>A label stands in front of a declaration too, and names nothing the browser can go to.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ADeclarationBehindALabel_IsTheBlocks(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Resources, typeAnnotations,
+            ("a using", "Log.Said = \"\"; { open: using var a = new Lease(1); Log.Said += a.N; } return Log.Said;"),
+            ("a using of two, behind two", "Log.Said = \"\"; { open: again: using Lease a = new Lease(1), b = new Lease(3); Log.Said += Go(); int Go() => a.N * 10 + b.N; } return Log.Said;"),
+            ("a variable", "start: var n = 5; n++; return n;"),
+            ("a variable a call declares", "start: int n = Lease.Of(1, out var next).N; return n + next;"),
+            ("a variable a statement's call declares", "start: Lease.Of(1, out var next); return next;"),
+            ("a constant", "start: const int K = 5; return K;"),
+            ("a local function", "var n = Go(); start: int Go() => 5; return n + Go();"));
 }

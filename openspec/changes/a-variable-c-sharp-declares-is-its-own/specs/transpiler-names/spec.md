@@ -5,7 +5,8 @@
 A variable C# declares, a local, a parameter, a pattern's, a loop's, a query's or a `catch`'s, SHALL be written under a name no type's twin
 has. One whose name starts with a capital SHALL take a `$` after it, at its declaration and at every reference, and so SHALL a class, a
 record, a struct, an interface, an enum or a static class no other type declares, whose name does not start with one: its twin, its module
-and every import of it, the server's name for a page's module included. A type parameter SHALL keep its name.
+and every import of it, the server's name for a page's module included. A type parameter SHALL keep its name. No name eqc makes, a local
+function's it renames or a parameter's that nothing reads, SHALL be one a type is written as.
 
 #### Scenario: A local named like a nested type
 
@@ -26,3 +27,8 @@ and every import of it, the server's name for a page's module included. A type p
 
 - **WHEN** `var item = new item(); return item.N + global::item.Made;` runs
 - **THEN** it answers what .NET answers, where the browser threw, and the module of the class is `item$`
+
+#### Scenario: A local function renamed beside a class in lower case
+
+- **WHEN** a method holds a local `item` in one block, `global::item.Made` in another, and a local function `Item()`
+- **THEN** each answers what .NET answers: the function is `item$2`, and `item$` is the class

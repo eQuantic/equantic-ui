@@ -47,6 +47,24 @@ Each `try` is a scope C# does not have, and the block's local functions are writ
 top of the innermost `try` that declares what it reads, by itself or through the functions it calls. Declaring the resources ahead of the
 first `try` with `let`, and assigning each inside, would keep one scope and lose the `const`, and with it what TypeScript infers of each.
 
+A constant is the one thing of a block C# lets a function read before the line that declares it, since it is assigned before anything runs.
+So the constants a local function reads go to the front of the block, ahead of the functions, as a `switch` already writes its own. One that
+nothing stands in front of stays where it is, and one no function reads does too.
+
+The block of a lambda after a `?.`, and of a query's, is a rebuilt copy, and the symbols answer with the original's declarations. The scopes
+are worked out over the original, and each statement is found in the copy by its place.
+
+### A name eqc makes is never a type's
+
+`item$` was free for a local function `Item` beside a variable `item` until a class `item` took it. A renamed function takes a number
+(`item$2`), which no type's name ends in. Counting the types a member names among the names taken would keep the shorter one, and the name
+would then depend on a symbol, where today the declaration and each call find it from the syntax alone.
+
+### The preview asks the compiler which file a module comes from
+
+The visual editor inlines what a page imports, and looked for the file by the type's own name. `ModuleNames` answers from both ends, the name
+a declaration's module has and the types a module may come from, so the rule stays in the compiler that applies it.
+
 ### A page's strings are asked for by its module's name
 
 eqc writes the index of the strings a page reads under the name of the page's module, and the server asked by the class's own. The two were

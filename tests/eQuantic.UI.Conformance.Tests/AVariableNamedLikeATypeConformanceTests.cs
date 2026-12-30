@@ -77,6 +77,8 @@ public class AVariableNamedLikeATypeConformanceTests
     private const string Lowercase = """
         using System;
         public class item { public int N = 3; public static int Made = 8; }
+        public class _held { public static int Made = 4; }
+        public class _Kept { public static int Made = 9; }
         public class thing : item { public int Go() { var item = 1; return Made + item; } }
         public record pair(int A, int B);
         public struct cell { public int V; public void Up() => V++; }
@@ -108,7 +110,10 @@ public class AVariableNamedLikeATypeConformanceTests
             ("a static class", "var kit = 1; return global::kit.Twice(3) + global::kit.K + kit.More();"),
             ("a static class that holds state", "var held = 1; global::held.Up(); var n = global::held.N; global::held.N = 3; return n + held;"),
             ("an abstract class", "made made = new kept(); return made.N;"),
-            ("an exception", "try { throw new fault(\"no\"); } catch (fault fault) { return fault.Message; }"));
+            ("an exception", "try { throw new fault(\"no\"); } catch (fault fault) { return fault.Message; }"),
+            ("beside a local function a variable renames", "var n = 0; { var item = 1; n += item; } n += Item(); { n += item.Made; } return n; int Item() => 100;"),
+            ("beside one of a name written with an underscore", "return _held() + global::_held.Made; int _held() => 100;"),
+            ("beside a parameter nothing reads", "Func<int, int> f = Kept => _Kept.Made; return f(1);"));
 
     private const string Parameters = """
         using System;
