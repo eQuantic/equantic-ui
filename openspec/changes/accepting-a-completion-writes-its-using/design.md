@@ -64,6 +64,12 @@ The controller writes them, then runs what accepting did before, inside one step
 caret, which no edit away from it changes, so the text, the snippet and the other carets need to know nothing of what was written
 above them. Written after, every stop of a snippet and every caret would be carried once more.
 
+An edit can stand right where the caret is. With a word before the caret the edit goes after the entry, since the caret stays at the
+end of its word. With nothing before it, as in an empty file, the edit goes before the entry, which is where an import belongs.
+
+An entry that starts on a line above has no columns around the caret. It is written once, as one more of the edits, at the one place
+it names.
+
 A snippet's session starts once the step is heard, as it does today, or it would carry its stops through the edits that made them.
 
 ### The caret's line stays where it was on the screen
@@ -94,6 +100,10 @@ answer and never one of its own.
 `Written` splits a change by that alone. A change that stands on the caret's line and stays on it is still written as one, which is
 what puts `await` before a call at every caret. With that, four rules about what to leave out go, and what is left out is Roslyn's
 own snippets.
+
+A change with no part at the caret is not written by halves. Roslyn answers one for the sign `+` before a call over several lines,
+whose text would be written far from where the person types, so the entry is not offered. It also answers an empty change at the
+file's start for a provider of its own that failed, and accepting that entry raises `Failed` and leaves the text as it was.
 
 - **They are listed after what the file sees.** Every one has the same sort text, after any name, so among entries that match a
   word as well they come last, in the order of their names. Roslyn's own (`~Name Namespace`) would be a text of its own for

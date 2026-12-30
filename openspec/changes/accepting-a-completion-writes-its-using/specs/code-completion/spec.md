@@ -30,6 +30,11 @@ and nothing of the entry SHALL be written. A document of one line SHALL take the
 - **WHEN** a list is asked for after `R` on the first line, with an insertion at that line's start, and `egex` is typed before Enter
 - **THEN** the insertion goes before the word, whole
 
+#### Scenario: An empty file
+
+- **WHEN** the entry is accepted with nothing before the caret, and its insertion stands at the caret too
+- **THEN** the insertion goes before what the entry writes, with the caret after both
+
 #### Scenario: Imports folded away
 
 - **WHEN** the `using` goes among usings that are folded

@@ -8,6 +8,9 @@ what stands at the caret is the entry's text, and the rest is written away from 
 file is, with tabs or with spaces, and the `using`s its types need SHALL be written with it. Roslyn's own snippets SHALL NOT be
 offered.
 
+An entry whose change does not reach the caret SHALL NOT be offered, and one found to be so once it is resolved SHALL raise the
+session's failure and write nothing.
+
 A type or an extension method of a namespace the file does not import SHALL be offered with its namespace beside it, after the
 entries the file can see that match the word as well, and accepting it SHALL write its `using` where the file keeps them. No character
 typed SHALL take it. Its namespace SHALL stay beside it once it is resolved.
@@ -67,6 +70,11 @@ end as the editor's do, on every system.
 
 - **WHEN** `Socket ` is typed in a file with no `using System.Net.Sockets;`, whose list has `SocketsHttpHandler`
 - **THEN** the line reads `Socket `
+
+#### Scenario: Roslyn has no change for an entry
+
+- **WHEN** the change of the entry accepted stands nowhere near the caret
+- **THEN** the session raises the failure, naming the entry, and the text is as it was
 
 #### Scenario: An operator in a documentation comment
 
