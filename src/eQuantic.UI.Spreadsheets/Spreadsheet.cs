@@ -41,16 +41,23 @@ public sealed class Spreadsheet : SheetView
     private int _digits = 1;
 
     /// <summary>The configuration of the latest build: a parent that builds again hands a new one, and
-    /// its init-only settings are read from it.</summary>
+    /// its settings are read from it.</summary>
     private Spreadsheet _config;
 
-    public Spreadsheet(SheetController controller) : base(controller) => _config = this;
+    public Spreadsheet(SheetController controller, SizeValue width = default, SizeValue height = default, int overscan = 3)
+        : base(controller)
+    {
+        Width = width;
+        Height = height;
+        Overscan = overscan;
+        _config = this;
+    }
 
-    public SizeValue Width { get; init; }
-    public SizeValue Height { get; init; }
+    public SizeValue Width { get; }
+    public SizeValue Height { get; }
 
     /// <summary>Rows and columns built past each edge of the window, so a scroll shows cells, not blank.</summary>
-    public int Overscan { get; init; } = 3;
+    public int Overscan { get; }
 
     /// <summary>The narrowest the row-number column is, however few digits its numbers have.</summary>
     public const float HeaderWidth = 44f;

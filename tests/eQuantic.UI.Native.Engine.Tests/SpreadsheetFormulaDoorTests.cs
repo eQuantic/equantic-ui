@@ -52,7 +52,7 @@ public class SpreadsheetFormulaDoorTests : IDisposable
     {
         var sheet = new SheetController(40, 12, new FormulaCalculator());
         sheet.Entry.SignatureHelp.Delay = TimeSpan.Zero;
-        var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        var host = new PhotonHost(new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill),
             PhotonTheme.Instance, TestSettings.Light, 900, 600)
         {
             SmoothScroll = false,

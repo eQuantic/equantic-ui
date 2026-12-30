@@ -370,7 +370,7 @@ describe('the spreadsheet pointer on the web', () => {
     document.body.appendChild(container);
 
     const sheet = new SheetController(30, 6);
-    new Spreadsheet(sheet, { width: SizeValue.fill, height: SizeValue.fixed(240) }).hydrate(container);
+    new Spreadsheet(sheet, SizeValue.fill, SizeValue.fixed(240)).hydrate(container);
     await Promise.resolve();
 
     const drawn = container.firstElementChild as HTMLElement;

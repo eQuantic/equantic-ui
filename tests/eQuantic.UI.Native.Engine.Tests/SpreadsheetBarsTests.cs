@@ -28,7 +28,7 @@ public class SpreadsheetBarsTests
         bars.Add(new Flexible(new FormulaBar(sheet), 1));
         var page = new Column(gap: 4);
         page.Add(bars);
-        page.Add(new Flexible(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill }, 1));
+        page.Add(new Flexible(new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill), 1));
         page.Add(new StatusBar(sheet));
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, page),
             PhotonTheme.Instance, TestSettings.Light, 700, 400)

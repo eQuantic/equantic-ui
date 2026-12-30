@@ -231,7 +231,7 @@ function spreadsheet(): unknown {
   sheet.document.setCell(new CellRef(0, 0), 'Ledger');
   sheet.document.setCell(new CellRef(1, 1), '42');
   sheet.selection = new SheetRange(new CellRef(1, 1), new CellRef(2, 2));
-  return new Spreadsheet(sheet, { width: SizeValue.fill, height: SizeValue.fixed(240) });
+  return new Spreadsheet(sheet, SizeValue.fill, SizeValue.fixed(240));
 }
 
 /** A `Listener` over a box, with only how it is hit, whether it holds the pointer and a trackpad's gesture stated. */
@@ -1297,7 +1297,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     spreadsheet: still(spreadsheet()),
-    'spreadsheet-editing': still(new Spreadsheet(editing(), { width: SizeValue.fill, height: SizeValue.fixed(240) })),
+    'spreadsheet-editing': still(new Spreadsheet(editing(), SizeValue.fill, SizeValue.fixed(240))),
     // Two spreadsheets on one page, two tables with no label, two group table views with none and two grids of
     // one label (the same month twice), each owning its own cells (#1115, #1426).
     'two-spreadsheets': still(column(8, spreadsheet(), spreadsheet())),

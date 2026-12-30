@@ -652,7 +652,9 @@ public class ComponentParityFixtureTests
         // A SPREADSHEET (#995): the sheet's surface around the table it composes, the headers pinned, a
         // value in a cell, and a range selected, so the band, the ring and the fill handle are marks.
         ("spreadsheet", Sheet(), NoPresses),
-        ("spreadsheet-editing", new eQuantic.UI.Spreadsheets.Spreadsheet(Editing()) { Width = SizeValue.Fill, Height = SizeValue.Fixed(240) }, NoPresses),
+        ("spreadsheet-editing", new eQuantic.UI.Spreadsheets.Spreadsheet(Editing(),
+            width: SizeValue.Fill,
+            height: SizeValue.Fixed(240)), NoPresses),
         // Two spreadsheets on one page, two tables with no label, two group table views with none, and two
         // calendars of one month: every spreadsheet is labelled alike, an unlabelled table view hashed the empty
         // string, a group's reading order owns its cells as a table's does (#1331), and a calendar is labelled by
@@ -1151,7 +1153,7 @@ public class ComponentParityFixtureTests
         sheet.Document.SetCell(new eQuantic.UI.Sheet.CellRef(1, 1), "42");
         sheet.Selection = new eQuantic.UI.Sheet.SheetRange(new eQuantic.UI.Sheet.CellRef(1, 1),
             new eQuantic.UI.Sheet.CellRef(2, 2));
-        return new eQuantic.UI.Spreadsheets.Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fixed(240) };
+        return new eQuantic.UI.Spreadsheets.Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fixed(240));
     }
 
     /// <summary>A sheet whose B2 is being edited from its value, with part of the entry selected: the cell's

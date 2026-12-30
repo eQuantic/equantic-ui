@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SpreadsheetsUI$spreadsheet } from './components/SpreadsheetsUI$spreadsheet';
 import { UI$cameraPreview } from './components/UI$cameraPreview';
 import { UI$canvas } from './components/UI$canvas';
 import { UI$contextMenu } from './components/UI$contextMenu';
@@ -24,6 +25,7 @@ import { UI$tableView } from './components/UI$tableView';
 import { UI$tableViewport } from './components/UI$tableViewport';
 import { UI$textInput } from './components/UI$textInput';
 import { MaskFormatter } from './components/MaskFormatter';
+import { SheetController } from './components/SheetController';
 import { TableScroll } from './components/TableScroll';
 import { UniformTableSpans } from './components/UniformTableSpans';
 import { CornerRadii, Size, SizeValue, TableRange } from './value-types';
@@ -469,5 +471,14 @@ describe('the knobs that were factory tails', () => {
     expect(field.formatter).toBe(formatter);
     expect([field.semanticLabel, field.titleHidden, field.key]).toEqual(['Code', true, 'code']);
     expect(UI$textInput('7').titleHidden).toBe(false);
+  });
+
+  it('a spreadsheet takes its size and its overscan after its controller', () => {
+    const sheet = new SheetController(8, 4);
+    const grid = SpreadsheetsUI$spreadsheet(sheet, SizeValue.fixed(480), SizeValue.fixed(240), 7, 'ledger');
+    expect(grid.controller).toBe(sheet);
+    expect([grid.width, grid.height]).toEqual([SizeValue.fixed(480), SizeValue.fixed(240)]);
+    expect([grid.overscan, grid.key]).toEqual([7, 'ledger']);
+    expect(SpreadsheetsUI$spreadsheet(sheet).overscan).toBe(3);
   });
 });

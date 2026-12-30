@@ -10,19 +10,19 @@ beside `Slider(value, max: 900)`, against the rule that trees are written with f
 disagree with the property's own. #2349 closes that door, a family a slice, before the prerelease label goes, since from
 1.0 a member leaves only in a major.
 
-Measured first, over `UI`, `ChartsUI` and `SpreadsheetsUI`: 34 factories set something other than the node's key after
+Measured first, over `UI`, `ChartsUI` and `SpreadsheetsUI`: 35 factories set something other than the node's key after
 `new`. Eight are layout nodes (`Column`, `Row`, `Grid`, `Stack`, `Positioned`, `ScrollView`, `Pinned`,
 `CustomScrollView`), which #2146 takes, and two are the engines' surfaces (`CodeSurface`, `SheetSurface`), which #2150
-takes. The other 24 are here. `Anchored`, `Popover`, `Tooltip`, `Overlay`, `Drawer`, `Banner`, `CookieConsent`,
+takes. The other 25 are here. `Anchored`, `Popover`, `Tooltip`, `Overlay`, `Drawer`, `Banner`, `CookieConsent`,
 `NumberInput` and `MoneyInput`, which the issue names, had none left: the slices that shipped since took them.
 
 ## What Changes
 
-- **Every knob of these 24 types is an optional constructor parameter, after the ones the constructor had and in the
+- **Every knob of these 25 types is an optional constructor parameter, after the ones the constructor had and in the
   order the factory has**, and the factory sets nothing but the node's key after `new`:
   - gestures and drawing: `Canvas`, `Listener`, `RawGestureDetector`, `ContextTarget`, `DropTarget`, `Sortable`,
     `SortableItem`, `DropZone`, `DragItem`, `CameraPreview`
-  - tables: `TableViewport`, `TableView`
+  - tables: `TableViewport`, `TableView`, `Spreadsheet`
   - what a reader hears: `Progress`, `LiveRegion`, `Group`, `Semantics`, `ExcludeSemantics`
   - controls: `Switch`, `Slider`, `RadioGroup`, `ProgressBar`, `TextInput` (`titleHidden`), `Menu`, `ContextMenu`
 - **Each property loses its `init`**, those the constructor already carried included (`Sortable.Style`, `Slider.Value`),
@@ -50,7 +50,8 @@ Flutter's shape, as every slice of #2122 did.
 ## Impact
 
 - `eQuantic.UI.Primitives`: sixteen nodes' constructors and properties (a contract break, in preview).
-- `eQuantic.UI.Components`: eight components' constructors and properties, and the 24 factories' bodies.
+- `eQuantic.UI.Components`: eight components' constructors and properties, and the factories' bodies.
+- `eQuantic.UI.Spreadsheets`: `Spreadsheet`'s constructor, its three properties and its factory.
 - `eQuantic.UI.Runtime`: the hand-written twins, the regenerated ones, and the specs that build them.
 - `tests/eQuantic.UI.Web.Tests`: the two checks.
 - The wiki's Upgrading page. `openspec/specs/component-factories`, and the examples of `transpiler-classes`,

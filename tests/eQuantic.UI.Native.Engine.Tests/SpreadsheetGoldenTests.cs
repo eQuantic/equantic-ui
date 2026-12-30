@@ -48,7 +48,7 @@ public class SpreadsheetGoldenTests
         // A golden is the resting picture: the cell cursor's glide is pinned frame by frame elsewhere
         // (SpreadsheetComponentTests, TableViewportGlideTests).
         var host = new PhotonHost(
-            new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+            new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill),
             PhotonTheme.Instance, TestSettings.In(mode) with { ReducedMotion = true }, 460, 260)
         {
             SmoothScroll = false,
