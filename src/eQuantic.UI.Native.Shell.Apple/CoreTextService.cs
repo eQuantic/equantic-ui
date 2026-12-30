@@ -509,9 +509,8 @@ public sealed unsafe partial class CoreTextService : ITextMeasurer, ITextRasteri
         // is, with no mark, as the web, Android and DirectWrite's CutLine (#2165) draw it. Rebuilt to the
         // end of the content, "short\nsecond" ran the next paragraph into it and drew "shortsec…".
         var end = Math.Min(content.Length, start + (int)range.Length);
-        if (end > start && IsHardBreak(content[end - 1])) return (line, false);
-        var paragraphEnd = end;
-        while (paragraphEnd < content.Length && !IsHardBreak(content[paragraphEnd])) paragraphEnd++;
+        if (end > start && HardBreak.Is(content[end - 1])) return (line, false);
+        var paragraphEnd = HardBreak.Next(content, end);
 
         var rest = BuildLine(content[start..paragraphEnd], fontAttributes);
         if (rest == IntPtr.Zero) return (line, false);
@@ -530,10 +529,6 @@ public sealed unsafe partial class CoreTextService : ITextMeasurer, ITextRasteri
             CFRelease(rest);
         }
     }
-
-    /// <summary>The characters CoreText breaks a line at whatever the width: a paragraph's end (LF, CR, NEL,
-    /// U+2029) or a line separator (U+2028). Text after one is never on the line before it.</summary>
-    private static bool IsHardBreak(char c) => c is '\n' or '\r' or '\u0085' or '\u2028' or '\u2029';
 
     /// <summary>
     /// <c>CTLineTruncationType</c>, transcribed from <c>CTLine.h</c> — which is the point of writing
@@ -609,7 +604,10 @@ public sealed unsafe partial class CoreTextService : ITextMeasurer, ITextRasteri
                     // drawn, with no mark on it. Reporting `Ellipsized` there would have the flag
                     // and the glyphs contradict each other at exactly the widths where a reader is
                     // most likely to notice. Found in review.
-                    lines.Add(new MeasuredLine(width, Ellipsized: owned));
+                    var range = CTLineGetStringRange(CFArrayGetValueAtIndex(ctLines, i));
+                    var start = Math.Min((int)range.Location, content.Length);
+                    lines.Add(new MeasuredLine(width, Ellipsized: owned, start,
+                        owned ? HardBreak.Next(content, start) : HardBreak.Before(content, start, start + (int)range.Length)));
                     maxLineWidth = MathF.Max(maxLineWidth, width);
                 }
                 finally
@@ -617,7 +615,10 @@ public sealed unsafe partial class CoreTextService : ITextMeasurer, ITextRasteri
                     if (owned) CFRelease(line);
                 }
             }
-            if (lines.Count == 0) lines.Add(new MeasuredLine(0, false));
+            // CoreText lays no line out after the break a text ends in, where a caret stands, and every other
+            // measurer does.
+            if (lines.Count == 0 || (maxLines <= 0 || count < maxLines) && content.Length > 0 && HardBreak.Is(content[^1]))
+                lines.Add(new MeasuredLine(0, false, content.Length, content.Length));
             return new TextMeasurement(maxLineWidth, lines.Count * lineHeight, lineHeight, lines);
         }
         finally

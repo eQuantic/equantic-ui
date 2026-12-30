@@ -30,7 +30,7 @@ public class CodeInlayHintsViewTests : IDisposable
         {
             var natural = content.Length * style.Size * 0.6f;
             var cut = natural > maxWidth;
-            return new TextMeasurement(MathF.Min(natural, maxWidth), style.LineHeight, style.LineHeight, [new MeasuredLine(MathF.Min(natural, maxWidth), cut)]);
+            return new TextMeasurement(MathF.Min(natural, maxWidth), style.LineHeight, style.LineHeight, [new MeasuredLine(MathF.Min(natural, maxWidth), cut, 0, content.Length)]);
         }
     }
 

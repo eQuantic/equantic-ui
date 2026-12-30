@@ -68,7 +68,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         var lines = Break(content, style, typeScale, maxWidth, maxLines);
         var width = lines.Count == 0 ? 0 : lines.Max(line => line.Width);
         return new TextMeasurement(width, lines.Count * lineHeight, lineHeight,
-            lines.Select(line => new MeasuredLine(line.Width, line.Ellipsized)).ToArray());
+            lines.Select(line => new MeasuredLine(line.Width, line.Ellipsized, line.Start, line.End)).ToArray());
     }
 
     public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines,
@@ -188,7 +188,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
     private static bool IsSystemAlias(string family) =>
         Array.Exists(SystemAliases, alias => alias.Equals(family, StringComparison.OrdinalIgnoreCase));
 
-    private readonly record struct Line(string Text, float Width, bool Ellipsized);
+    private readonly record struct Line(string Text, float Width, bool Ellipsized, int Start, int End);
 
     /// <summary>Where the lines break, and what each one ends up saying.</summary>
     private List<Line> Break(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
@@ -208,15 +208,18 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         var lines = new List<Line>(layout.LineCount);
         for (var i = 0; i < layout.LineCount; i++)
         {
-            var text = content[layout.GetLineStart(i)..layout.GetLineEnd(i)].TrimEnd('\n');
+            var from = layout.GetLineStart(i);
+            var to = HardBreak.Before(content, from, layout.GetLineEnd(i));
+            var text = content[from..to];
             var ellipsized = layout.GetEllipsisCount(i) > 0;
             if (ellipsized)
             {
                 // The layout says how much it dropped; the glyph it would have drawn is ours.
                 var start = Math.Clamp(layout.GetEllipsisStart(i), 0, text.Length);
                 text = text[..start].TrimEnd() + "…";
+                to = HardBreak.Next(content, from);
             }
-            lines.Add(new Line(text, paint.MeasureText(text), ellipsized));
+            lines.Add(new Line(text, paint.MeasureText(text), ellipsized, from, to));
         }
 
         return lines;
