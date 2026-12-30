@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hydration, settled } from '../support/pages';
+import { settled } from '../support/pages';
 import { parsable } from '../support/markup';
 
 /**

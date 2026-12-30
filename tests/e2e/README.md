@@ -53,7 +53,8 @@ with three others beside it, or it is not done: run it as `npx playwright test <
 
 `await page.goto(…)` returns with the server's markup on screen and no handler behind it, so a press there reaches nothing, and a case
 that says nothing happens passes for the wrong reason. A spec that acts on a page waits first, with `settled` or `hydration`, before
-anything else. `ABrowserSpecActsOnAHydratedPageTests` names the line that opens a page and does not wait (#2968).
+anything else, unless what it proves is that very moment (`fields-before-live.spec.ts`). `ABrowserSpecActsOnAHydratedPageTests` names the
+line that opens a page and does not wait (#2968).
 
 ### In CI
 

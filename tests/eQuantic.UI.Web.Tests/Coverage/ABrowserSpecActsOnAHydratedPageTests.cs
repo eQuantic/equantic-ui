@@ -8,7 +8,7 @@ namespace eQuantic.UI.Web.Tests.Coverage;
 /// A browser spec that presses, types, focuses or moves the pointer waits for the page to hydrate first, each time it opens one (#2968).
 /// Before that the server's markup is on screen with no handler behind it, so what the spec does reaches nothing and the case
 /// fails on a busy machine with nothing wrong in the SDK, or passes one that says nothing happened. The network going quiet is
-/// not that moment, only usually after it. A pull request's own run opens no browser, so this reads the specs.
+/// not that moment, only usually after it. A pull request's own run runs none of the browser specs, so this reads them.
 /// </summary>
 public partial class ABrowserSpecActsOnAHydratedPageTests
 {
@@ -39,6 +39,9 @@ public partial class ABrowserSpecActsOnAHydratedPageTests
     [InlineData("await page.goto('/form');\nawait page.getByRole('link').focus();\nawait hydration(page);", 1)]
     [InlineData("test('a', async () => {\n  await browser.newContext({ javaScriptEnabled: false });\n});\ntest('b', async ({ page }) => {\n  await page.goto('/form');\n  await page.keyboard.press('a');\n});", 5)]
     [InlineData("test.describe('a', () => {\n  test.use({ javaScriptEnabled: false });\n  test('b', async ({ page }) => {\n    await page.goto('/form');\n  });\n});\ntest('c', async ({ page }) => {\n  await page.goto('/form');\n  await page.keyboard.press('a');\n});", 8)]
+    [InlineData("import { open } from '../support/pages';\nawait open(await context.newPage(), '/form');\nawait page.keyboard.press('a');", 2)]
+    [InlineData("await page.goto('/form');\nawait page.getByRole('textbox').clear();", 1)]
+    [InlineData("test.use({ viewport: { width: 9, height: 9 } });\n\ntest('a', async ({ page }) => {\n  await page.goto('/form');\n  await page.keyboard.press('a');\n});", 4)]
     public void ASpecThatDoesNot_IsNamedByTheLineThatOpensThePage(string spec, int line) => Unwaited(spec).Should().Equal(line);
 
     [Theory]
@@ -48,6 +51,10 @@ public partial class ABrowserSpecActsOnAHydratedPageTests
     [InlineData("// await page.goto('/form');\nawait page.keyboard.press('a');")]
     [InlineData("const context = await browser.newContext({ javaScriptEnabled: false });\nawait page.goto('/form');\nawait page.keyboard.press('a');")]
     [InlineData("test.describe('a', () => {\n  test.use({ javaScriptEnabled: false });\n\n  test('b', async ({ page }) => {\n    await page.goto('/form');\n    await page.keyboard.press('a');\n  });\n});")]
+    [InlineData("test.describe('a', () => {\n  // The server's markup.\n\n  test.use({ javaScriptEnabled: false });\n\n  test('b', async ({ page }) => {\n    await page.goto('/form');\n    await page.keyboard.press('a');\n  });\n});")]
+    [InlineData("import { test } from '@playwright/test';\n\ntest.use({ javaScriptEnabled: false });\n\ntest('b', async ({ page }) => {\n  await page.goto('/form');\n  await page.keyboard.press('a');\n});")]
+    [InlineData("test.use({ viewport: { width: 9, height: 9 }, javaScriptEnabled: false });\ntest('b', async ({ page }) => {\n  await page.goto('/form');\n  await page.keyboard.press('a');\n});")]
+    [InlineData("test.use({\n  javaScriptEnabled: false,\n  viewport: { width: 9, height: 9 },\n});\ntest('b', async ({ page }) => {\n  await page.goto('/form');\n  await page.keyboard.press('a');\n});")]
     public void ASpecThatWaits_OrDoesNothingToThePage_IsNot(string spec) => Unwaited(spec).Should().BeEmpty();
 
     /// <summary>The lines of a spec that open a page and are followed by another step before the wait, when the spec acts at all.</summary>
@@ -106,7 +113,7 @@ public partial class ABrowserSpecActsOnAHydratedPageTests
     private static partial Regex Comment();
 
     private const string Acts =
-        @"\.(click|dblclick|fill|press|pressSequentially|type|tap|hover|check|uncheck|selectOption|setInputFiles|dragTo|focus|dispatchEvent)\(|\.(keyboard|mouse|touchscreen)\.";
+        @"\.(click|dblclick|fill|press|pressSequentially|type|tap|hover|check|uncheck|selectOption|setInputFiles|dragTo|focus|dispatchEvent|clear|setChecked|dragAndDrop)\(|\.(keyboard|mouse|touchscreen)\.";
 
     [GeneratedRegex(Acts)]
     private static partial Regex Act();
@@ -114,7 +121,7 @@ public partial class ABrowserSpecActsOnAHydratedPageTests
     [GeneratedRegex(@"import \{[^}]*\bopen\b[^}]*\} from '\.\./support/pages'")]
     private static partial Regex SupportsOpen();
 
-    [GeneratedRegex(@"(?<goto>\.(goto|reload)\()|(?<open>\bopen\(\s*\w+\s*,)|(?<wait>\b(hydration|hydrated|settled)\(|__EQ_HYDRATION__)|(?<quiet>^(?<depth> *)test\.use\(\{ javaScriptEnabled: false \}\))|(?<still>\bjavaScriptEnabled: false\b)|(?<act>" + Acts
-        + @")|(?<edge>^\s*(test(\.\w+)*\(|(async )?function\b|(export )?const \w+ = (async )?\())", RegexOptions.Multiline)]
+    [GeneratedRegex(@"(?<goto>\.(goto|reload)\()|(?<open>\bopen\(\s*(await [\w.]+\(\)|\w+)\s*,)|(?<wait>\b(hydration|hydrated|settled)\(|__EQ_HYDRATION__)|(?<quiet>^(?<depth> *)test\.use\(\{[^;]*?\bjavaScriptEnabled: false\b[^;]*?\}\))|(?<still>\bjavaScriptEnabled: false\b)|(?<act>" + Acts
+        + @")|(?<edge>^[ \t]*(test(\.\w+)*\(|(async )?function\b|(export )?const \w+ = (async )?\())", RegexOptions.Multiline)]
     private static partial Regex Step();
 }

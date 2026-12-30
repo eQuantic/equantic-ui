@@ -105,7 +105,9 @@ a pass, the two built on observers held for years and the one built on a sample 
 
 A browser spec waits the same way. What is on screen when a page has loaded is the server's markup, with no handler behind it, so
 one that presses, types, focuses or moves the pointer calls `await settled(page)`, or `hydration(page)`, from
-`tests/e2e/support/pages.ts`, right after it opens the page. `ABrowserSpecActsOnAHydratedPageTests` reads the specs and names the line that does not.
+`tests/e2e/support/pages.ts`, right after it opens the page. A case about that very moment holds the page back in a helper that opens it
+and says when it is live, as `fields-before-live.spec.ts` does. `ABrowserSpecActsOnAHydratedPageTests` reads the specs and names the
+line that does neither.
 
 ## 12. Real cases find what tests do not
 
