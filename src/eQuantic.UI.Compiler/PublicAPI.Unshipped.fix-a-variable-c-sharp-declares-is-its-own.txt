@@ -1,0 +1,2 @@
+#nullable enable
+*REMOVED*static eQuantic.UI.Compiler.CodeGen.Strategies.Statements.UsingLowering.Dispose(string! resource, bool isAsync) -> eQuantic.UI.Compiler.CodeGen.Ir.JsStatement!

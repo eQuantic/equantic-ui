@@ -504,6 +504,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<Strategies.Linq.EnumerableFactoryStrategy>();
         _strategyRegistry.Register<Strategies.Types.WebPrimitiveStrategy>();
         _strategyRegistry.Register<GenericNameStrategy>();
+        _strategyRegistry.Register<AliasQualifiedNameStrategy>();
         _strategyRegistry.Register<ThisExpressionStrategy>();
         _strategyRegistry.Register<MemberAccessStrategy>();
         _strategyRegistry.Register<ElementAccessStrategy>();
@@ -933,20 +934,17 @@ public class CSharpToJsConverter
         for (var i = from; i < statements.Count; i++)
         {
             var stmt = statements[i];
-            result.Add(ConvertStatementIr(stmt));
-            if (stmt is not LocalDeclarationStatementSyntax usingDecl
-                || !usingDecl.UsingKeyword.IsKind(SyntaxKind.UsingKeyword)) continue;
-
-            List<JsStatement> rest;
-            _context.Depth++;
-            try { rest = WithUsingDeclarations(statements, i + 1); }
-            finally { _context.Depth--; }
-
-            var isAsync = usingDecl.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword);
-            var disposes = usingDecl.Declaration.Variables.Reverse()
-                .Select(variable => Strategies.Statements.UsingLowering.Dispose(variable.Identifier.ValueText.ToJsIdentifier(), isAsync))
-                .ToList();
-            result.Add(JsStatement.Try(JsStatement.Block(rest), null, JsStatement.Block(disposes)) with { Origin = usingDecl });
+            if (stmt is not LocalDeclarationStatementSyntax usingDecl || !usingDecl.UsingKeyword.IsKind(SyntaxKind.UsingKeyword))
+            {
+                result.Add(ConvertStatementIr(stmt));
+                continue;
+            }
+            var next = i + 1;
+            var (held, bound) = _context.Temporaries.In(() => Strategies.Statements.UsingLowering.Declared(
+                usingDecl.Declaration, usingDecl.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword), _context.SemanticHelper.Original(usingDecl).Parent,
+                () => WithUsingDeclarations(statements, next), _context));
+            if (bound.Count > 0) result.Add(JsStatement.Raw(_context.Temporaries.Declarations(bound, _context.TypeAnnotations)) with { Origin = usingDecl });
+            result.AddRange(held);
             return result;
         }
         return result;

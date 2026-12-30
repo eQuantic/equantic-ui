@@ -2407,7 +2407,7 @@ public class TypeScriptEmitter
     {
         if (!TypeAnnotations || !ClosedStatics.KeepsPerClosure(cls)) return "";
         var aliases = ClosedStatics.ParametersOf(cls)
-            .Select(parameter => parameter.Identifier.ValueText.ToJsIdentifier())
+            .Select(parameter => parameter.Identifier.ValueText.ToJsTypeParameter())
             .Distinct(StringComparer.Ordinal)
             .Where(name => NamedIn(emitted, name))
             .Select(name => $"type {name} = any;")
@@ -2955,7 +2955,7 @@ public class TypeScriptEmitter
         // TypeScript takes, and a parameter of that type said `class`, which it does not (#467).
         if (resolved is ITypeParameterSymbol typeParameter)
         {
-            var named = typeParameter.Name.ToJsIdentifier();
+            var named = typeParameter.Name.ToJsTypeParameter();
             return nullable ? OrNull(named) : named;
         }
 
@@ -2986,7 +2986,7 @@ public class TypeScriptEmitter
         // TypeScript cannot parse, and a parameter named like a global (`Math`) named the global.
         foreach (var parameter in TypeParametersIn(resolved))
         {
-            var named = parameter.Name.ToJsIdentifier();
+            var named = parameter.Name.ToJsTypeParameter();
             if (named == parameter.Name) continue;
             mapped = System.Text.RegularExpressions.Regex.Replace(mapped,
                 $@"(?<![\w$.])@?{System.Text.RegularExpressions.Regex.Escape(parameter.Name)}(?![\w$])", named);

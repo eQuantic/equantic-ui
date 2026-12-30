@@ -33,19 +33,6 @@ public class LocalDeclarationStrategy : IStatementStrategy
                 ? context.Converter.ConvertIr(variable.Initializer.Value)
                 : ValueCopies.Unassigned(context.SemanticHelper.GetType(decl.Declaration.Type), context) ?? JsExpr.Literal("null");
 
-            if (decl.UsingKeyword.IsKind(SyntaxKind.UsingKeyword))
-            {
-                UsingLowering.Fence(variable, decl.Declaration.Type, decl.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword), context);
-                // A `using var` is a const, unless a method of its own writes it; the BLOCK it sits in wraps what follows in the
-                // try/finally that disposes it (CSharpToJsConverter.ConvertBlockIr).
-                // Since this strategy only sees the statement, we'll emit a declaration
-                // and a comment. The true 100% implementation requires block-aware conversion.
-                var keyword = ValueCopies.DeclaredAs([context.SemanticHelper.GetDeclaredSymbol(variable)],
-                    context.SemanticHelper.Original(decl).Parent, context);
-                statements.Add($"{declared}{keyword} {name} = {JsExprWriter.Write(init)};");
-                continue;
-            }
-
             // One another section of the switch names is declared by the switch, for all of its sections.
             if (SwitchBlock.IsShared(variable, context))
             {
@@ -351,7 +338,7 @@ public class LocalDeclarationStrategy : IStatementStrategy
         // name, `Item` for `Cart.Item`, names nothing (Copilot on #1068).
         if (item is INamedTypeSymbol nested && nested.RenamedTwin() is not null) return nested.IntroduceTwin(context);
         // A type parameter is named as its declaration names it, `class$` for `@class` (Copilot on #1068).
-        if (item is ITypeParameterSymbol) return item.Name.ToJsIdentifier();
+        if (item is ITypeParameterSymbol) return item.Name.ToJsTypeParameter();
         if (item is INamedTypeSymbol { SpecialType: SpecialType.None } named) return TsNamedType.Named(named, context);
         if (item.SpecialType == SpecialType.None) return null;
         var ts = CodeGen.TypeScriptEmitter.CSharpTypeToTypeScript(

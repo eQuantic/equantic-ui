@@ -71,4 +71,24 @@ internal static class JsNames
         if (name.Length > 0 && name[0] == '@') name = name.Substring(1);
         return Reserved.Contains(name) || Globals.Contains(name) ? name + "$" : name;
     }
+
+    /// <summary>
+    /// <paramref name="name"/> as a variable of C#'s is written, one it declares anywhere: a local, a parameter, a
+    /// pattern's, a loop's. C# tells a variable from a type by where the name stands, so <c>int Bag = 5; One.Bag.Count</c>
+    /// reads the class, and JavaScript has one name for both: the variable was found where the class was meant (#2919).
+    /// So the two are spelled apart by the first letter alone, which every place that writes one reads the same: a type is
+    /// written as it is when it starts with a capital, a variable when it does not, and each takes a <c>$</c> of its own
+    /// otherwise (<see cref="OfType"/>).
+    /// </summary>
+    public static string OfVariable(string name) => Untaken(name) + (StartsWithACapital(name) ? "$" : "");
+
+    /// <summary><paramref name="name"/> as the twin of a type no other type declares is written, never as a variable is
+    /// (<see cref="OfVariable"/>).</summary>
+    public static string OfType(string name) => Untaken(name) + (StartsWithACapital(name) ? "" : "$");
+
+    private static bool StartsWithACapital(string name)
+    {
+        var first = name.Length > 0 && name[0] == '@' ? 1 : 0;
+        return name.Length > first && char.IsUpper(name[first]);
+    }
 }
