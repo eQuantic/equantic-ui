@@ -40,6 +40,8 @@ by `new T()` was not on the frame's map.
 - **What is still missing is named** where the page names it, with the message the build gives. A list that is gone or cut short
   leaves the app open.
 - **A server's roots hold for each path those lists carry**, and one is asked about before anything asks the disk for it.
+- **A file is what its author left**: a library's is read as it is typed, and one that git, a formatter or an agent makes,
+  renames or deletes is read so at the next question. What a library's source generator writes is taken from its assembly.
 - **A page's script holds every module it reaches in the project's files**, and what the build refuses of a type it reaches in
   another file is said with that file, in place of a page that stops at a name nothing defines. What the build refuses of the
   page's own file is said too, where it read as no component.
@@ -49,10 +51,13 @@ by `new T()` was not on the frame's map.
 
 ## Impact
 
-- `src/eQuantic.UI.Design/HandedSources.cs`, asked by `DesignSession.cs`; `OriginRewriter.cs`.
+- `src/eQuantic.UI.Design`: `HandedSources`, `WrittenFiles`, `ReachedModules`, `GeneratedNames`, `DocumentDiagnostics` and `QuietEdit`,
+  asked by `DesignSession`; `OriginRewriter`.
 - `src/eQuantic.UI.Compiler`: `ProjectSources`, `ProjectGraph` and `ReferencedProject` take a question about each path, which eqc
   does not ask, and open their internals to the design engine. A marker that names a rooted path is refused by its spelling.
 - `VisualNode.DesignOrigin.Stamp` answers null for null.
 - `RealScreensTests` loses two of its three exceptions.
+- `ModuleNames`, which the last change made public for the host's own index of files, is the compiler's own again: the host asks the
+  compilation for the outermost type a module comes from, and the compiler for the module itself.
 - No message of the protocol changes, and no app writes anything new.
 - `openspec/specs/design-engine`

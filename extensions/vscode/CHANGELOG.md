@@ -7,6 +7,8 @@
   marked where the page names it, and so is anything the build would refuse, in the page or in a file it reaches.
 - **What you type in a library of the solution is on the page as you type it**, as in a file of the app. A library's file was
   read as the last build left it.
+- **A file git, a formatter or an agent makes, renames or deletes is read as it is now.** A file that was renamed kept
+  declaring its types until the window was reloaded, and a new one was not seen.
 - **A component made through `?.` or `new T()` is on the Photon frame.** `_card?.Header()` stopped the frame with an error,
   and what a generic method made could not be clicked.
 - **A component written `new(…)` opens its own properties.** One whose type is said by the field, the variable or the

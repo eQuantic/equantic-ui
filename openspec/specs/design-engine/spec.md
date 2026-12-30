@@ -412,10 +412,19 @@ roots SHALL hold for each path those lists carry, a package's file being read as
 before the disk is asked for it.
 
 A file of a project the app references SHALL be read as its author sees it, like one of the app's: its unsaved buffer, or what
-was saved last. An error the language finds of those sources SHALL be said where the assemblies the build referenced have one at the
-same name too, so what a source generator of a library writes, which its assembly alone holds, is no error. A buffer of a file
-that is of neither the app nor such a project SHALL change nothing. A native frame SHALL be drawn from the assemblies the app
-references.
+was saved last, in each project that compiles it. A file made, renamed or deleted in the folder of the app or of such a project,
+by the editor or by another program, SHALL be read so at the next question. What a build writes, and what is in another project's
+folder, SHALL be of neither. A buffer of a file that is of neither SHALL change nothing.
+
+What a source generator of a library writes is in no file, and its assembly holds it: a page or a file of the library that names
+it SHALL be told nothing of that name, and SHALL be told what it does wrong with it as C# says it. A member or a type a library
+has lost since the app was opened SHALL be refused where it is named, on the server's side of a page too, and so SHALL a member lost
+before it of a type written whole. A type, or a member of a partial one, lost before the app was opened reads as a generator's until the
+library is built.
+
+A native frame of a file of the app SHALL be drawn from the assemblies the app references, and one of a library's file from the
+library's sources, with its assembly for what a generator writes. The lists of a build SHALL be read when the app is opened: what
+a later build writes there is read when it is opened again.
 
 #### Scenario: A screen with an icon of a pack
 
@@ -432,6 +441,21 @@ references.
 
 - **WHEN** the text `Greeting` answers is changed in its file, open and not saved
 - **THEN** the script holds the new text, and the saved one again once the file is closed without saving
+
+#### Scenario: A library's file that another program writes
+
+- **WHEN** a branch is switched while the app is open, and `Label.cs` of a library is `Caption.cs` after it
+- **THEN** a page that uses the type is compiled as before, and one that names a type no file has any more is refused where it names it
+
+#### Scenario: What a library's source generator writes
+
+- **WHEN** a page, or another file of the library, calls `Names.Half()`, which a generator writes, and hands it one argument too many
+- **THEN** nothing is said of `Half`, and the argument is refused as C# refuses it
+
+#### Scenario: A member a library has no longer
+
+- **WHEN** `Says` is renamed to `Speaks` in a library's file, and a `[ServerAction]` of the page still calls `Says`
+- **THEN** `compile` and `diagnose` both say so where it is called
 
 #### Scenario: A project whose source is not found
 
@@ -453,13 +477,16 @@ references.
 
 The script `compile` answers SHALL hold every module the page reaches in the project's files and in those of what the app
 references: a function of a static class, a nested type, and what one of those reaches in the next file, however many there
-are. It SHALL follow them as the build does: from the components the page's file declares, through each name a module imports, to
-the one type the import means, and from the file's every type where it declares no component. What the build refuses of those in the
-page's file SHALL be marked there, a refusal with no place at the file's start. What it refuses of a type the page reaches in
-another file SHALL be marked at the start of the page's, with that file, line and column in the message, and so SHALL a name no
-file declares, and no script SHALL be answered. What the page does not reach SHALL stop nothing and SHALL NOT be in the script, one
-beside it in the same file too. Two types of one name that the page reaches SHALL be refused as the build refuses them. A refusal
-SHALL be gone as soon as what caused it is, in whichever file that was.
+are. It SHALL follow them as the build does: from the components the page's file declares, through each name a module imports,
+to the one type the import means, and from the file's every type where it declares no component. What the build refuses of
+those in the page's file SHALL be marked there, a refusal with no place at the file's start. A file of a library SHALL be
+shown a type at a time, as the build compiles it, so two types of one name in two of its namespaces are both shown. What it
+refuses of a type the page reaches in another file SHALL be marked at the start of the page's, with that file, line and column
+in the message, and so SHALL a name no file declares, and no script SHALL be answered. What the page does not reach SHALL stop
+nothing and SHALL NOT be in the script, one beside it in the same file too. Two types of one name that the page reaches SHALL
+be refused as the build refuses them. A refusal SHALL be gone as soon as what caused it is, in whichever file that was. A type
+of the app's whose name one of the runtime's has SHALL be the app's in the modules that mean it and the runtime's in the
+others. A file that holds nothing the browser can hold SHALL be answered as one with no component in it.
 
 A type of another file that names one of the page's SHALL get it as it is being typed. What a component of a package draws SHALL
 carry no origin, so what a click on it chooses is what the app made. What a component of a referenced project draws SHALL say
@@ -489,6 +516,11 @@ its file.
 
 - **WHEN** a page writes `new Common.Billing.Status()`, and the library has a `Common.Orders.Status` too
 - **THEN** the script holds the one of `Common.Billing`, and nothing of the other
+
+#### Scenario: A name the runtime has too
+
+- **WHEN** a page writes the runtime's `Row`, and a component of another file draws the app's own `Acme.Row`
+- **THEN** the script holds both, each where it is meant
 
 #### Scenario: A refusal that is mended
 
