@@ -140,6 +140,20 @@ describe('stringFormatArray (string.Format over an array handed whole)', () => {
   });
 });
 
+describe('stringFormat, as .NET reads its format', () => {
+  it('takes the spaces .NET lets stand in a hole', () => {
+    expect(stringFormat('[{0, -5}][{0,5 }][{0 }][{0 , 5 :F1}]', 1)).toBe('[1    ][    1][1][  1.0]');
+  });
+
+  it('says where it stopped reading one it cannot', () => {
+    const at = (offset: number, reason: string) =>
+      `Input string was not in a correct format. Failure to parse near offset ${offset}. ${reason}`;
+    expect(() => stringFormat('{0', 1)).toThrow(at(2, 'Format item ends prematurely.'));
+    expect(() => stringFormat('{ 0}', 1)).toThrow(at(1, 'Expected an ASCII digit.'));
+    expect(() => stringFormat('}a', 1)).toThrow(at(1, 'Unexpected closing brace without a corresponding opening brace.'));
+  });
+});
+
 describe('stringFormat, as .NET writes its placeholders', () => {
   it('writes a number with no specifier in .NET notation, and a bool as True/False', () => {
     expect(stringFormatInvariant('{0}|{1}|{2}', 1e21, true, false)).toBe('1E+21|True|False');
@@ -395,6 +409,7 @@ describe('pairText', () => {
   it('reads a pair held as object by its shape, and any other array nobody told the type of as a tuple', () => {
     expect(format(held(1, 'a'), null)).toBe('[1, a]');
     expect(format([1, 2], null)).toBe('(1, 2)');
+    expect(format([1, held(2, null)], null)).toBe('(1, [2, ])');
   });
 
   it('is what a method group calls', () => {
