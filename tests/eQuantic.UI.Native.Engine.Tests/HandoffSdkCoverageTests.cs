@@ -94,6 +94,7 @@ public class HandoffSdkCoverageTests
         ["Motion.State"] = "motion.roles.state.ms",
         ["Motion.Enter"] = "motion.roles.enter.ms",
         ["Motion.Exit"] = "motion.roles.exit.ms",
+        ["Motion.Flight"] = "motion.roles.flight.ms",
 
         ["Curve.Standard"] = "motion.curves.standard",
         ["Curve.Decelerate"] = "motion.curves.decelerate",
@@ -139,8 +140,6 @@ public class HandoffSdkCoverageTests
     private static readonly Dictionary<string, string> NotTokenTypes = new(StringComparer.Ordinal)
     {
         ["Density"] = "the enum that selects a rung; every rung it selects is published through Sizing",
-        ["ShadowSpec"] = "the shape of an elevation's shadow; the values are elevation.*, which "
-            + "HandoffTokenPinTests compares",
         ["MotionSpec"] = "the shape of a motion role; the roles are Motion's, which are published",
     };
 
@@ -345,7 +344,7 @@ public class HandoffSdkCoverageTests
 
         foreach (var (role, spec) in new (string, MotionSpec)[] {
             ("press", Primitives.Motion.Press), ("state", Primitives.Motion.State),
-            ("enter", Primitives.Motion.Enter), ("exit", Primitives.Motion.Exit) })
+            ("enter", Primitives.Motion.Enter), ("exit", Primitives.Motion.Exit), ("flight", Primitives.Motion.Flight) })
         {
             var want = Resolve($"motion.roles.{role}.curve") is { ValueKind: JsonValueKind.String } text
                 ? text.GetString()

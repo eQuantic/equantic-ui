@@ -34,7 +34,7 @@ public class StyleCoverageTests : StyleCoverageSuite
     private static readonly string[] LayoutMembers =
     [
         "BoxStyle.Width", "BoxStyle.Height", "BoxStyle.MinWidth", "BoxStyle.MinHeight", "BoxStyle.MaxWidth",
-        "BoxStyle.MaxHeight", "BoxStyle.AspectRatio", "BoxStyle.Padding", "BoxStyle.BorderWidth", "BoxStyle.BorderSides",
+        "BoxStyle.MaxHeight", "BoxStyle.AspectRatio", "BoxStyle.Padding", "BoxStyle.Border",
         "BoxStyle.Content",
     ];
 

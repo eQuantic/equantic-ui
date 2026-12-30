@@ -51,8 +51,6 @@ const controller = new CarryController({
 });
 const instructions = new Instructions('eq-zone-instructions');
 
-/** The marks a copy of an item drops, so nothing in it is a zone or an item of its own. */
-const MARKS = ['data-eq-zone', 'data-eq-zone-item'] as const;
 const LIFTED = 'data-eq-zone-lifted';
 
 export function installDropZoneController(): void {
@@ -165,7 +163,6 @@ function onPointerDown(down: PointerEvent): void {
       source,
       itemMark: 'data-eq-zone-item',
       liftedMark: LIFTED,
-      marks: MARKS,
       // One carry, one look: the theme's, the look a sortable's carried item has.
       look: lookOf(source),
       /** Where the item would land under the pointer, offered to the zone's guard. */

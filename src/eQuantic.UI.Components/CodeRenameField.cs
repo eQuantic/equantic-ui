@@ -39,6 +39,7 @@ internal static class CodeRenameField
             typed => act(() => rename.Text = typed),
             label: SdkStrings.NewName,
             onSubmit: () => act(() => rename.Accept()),
+            role: TypeRole.BodyL,
             selectOnFocus: true);
         var field = new Shortcut(new Focus(entry, stop, autofocus: true, focused => rename.FieldFocusChanged(focused)),
             KeyChord.Escape, () => act(() => rename.Close()), focusScoped: true);

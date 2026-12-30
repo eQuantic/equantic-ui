@@ -237,7 +237,9 @@ public class DesignTokenTests
     [InlineData(5, 20, 44, -6, 66, 158)] // E5: 26% / 62%
     public void Elevation_MatchesSpec(int level, float offsetY, float blur, float spread, byte lightAlpha, byte darkAlpha)
     {
-        var shadow = Theme.Elevation(level);
+        var shadow = Theme.Elevation(level).Should().ContainSingle().Subject;
+        shadow.OffsetX.Should().Be(0);
+        shadow.Inner.Should().BeFalse();
         shadow.OffsetY.Should().Be(offsetY);
         shadow.Blur.Should().Be(blur);
         shadow.Spread.Should().Be(spread);
@@ -249,7 +251,7 @@ public class DesignTokenTests
     [Fact]
     public void ElevationZero_IsNone()
     {
-        Theme.Elevation(0).IsNone.Should().BeTrue("E0 is 'none + border'");
+        Theme.Elevation(0).Should().BeEmpty("E0 is 'none + border'");
     }
 
     [Fact]

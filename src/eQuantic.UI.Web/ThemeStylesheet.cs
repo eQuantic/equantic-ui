@@ -234,7 +234,7 @@ public static class ThemeStylesheet
         // Elevation (§05) — one class per level.
         for (var level = 0; level <= 5; level++)
         {
-            css.Line($".eq-elevation-{level} {{ box-shadow: {TokenCss.Shadow(theme.Elevation(level))}; }}");
+            css.Line($".eq-elevation-{level} {{ box-shadow: {TokenCss.Shadows(theme.Elevation(level))}; }}");
         }
 
         // Interaction mechanics (spec §01; feedback at Fast motion). A pressed fill is no mechanic of
@@ -439,6 +439,11 @@ public static class ThemeStylesheet
         css.Line(".eq-hoverreveal.eq-reveal-suppressed > .eq-anchor-panel { opacity: 0 !important; visibility: hidden !important; scale: 0 !important; "
             + "transition-timing-function: ease-out, ease-out, step-end !important; animation: none !important; }");
 
+        // A pinned header under others (#2337): the runtime counts them, and each puts it one step lower, never as low as
+        // what elevation lifts (1 to 5). What opens inside one (a dialog, a menu, a tooltip) is drawn in the browser's top
+        // layer (#2806), which no header is over, however low the one it was written in stands.
+        css.Line($"[{StyleSink.PinnedMarker}][{StyleSink.UnderMarker}] {{ z-index: max(10, calc({WebLoweringVisitor.PinnedLayer} - var({StyleSink.UnderVariable}))); }}");
+
         // Link mechanics: the anchor is pure semantics — the child owns every visual (the Pressable
         // contract). display:block keeps flex/stack sizing natural.
         css.Line(".eq-link { display: block; text-decoration: none; color: inherit; }");
@@ -527,6 +532,13 @@ public static class ThemeStylesheet
         // and its placeholder is the document's, in the theme's Placeholder (above). Values are
         // tokens; only mechanics live here.
         css.Line(".eq-entry { outline: none; }");
+        // A type handed down by a box whose states change it (#3010): a text inherits it as it is, and a field and a
+        // control, which the user agent gives a font of their own, are told to. At zero specificity on the control, so
+        // the reset's face and a section's scope stay over it.
+        css.Line(".eq-entry.eq-type-inherit { font: inherit; letter-spacing: inherit; }");
+        css.Line($":where(.{WebLoweringVisitor.PressableReset}:has(.eq-type-inherit)) {{ font: inherit; letter-spacing: inherit; }}");
+        // A placeholder the field draws itself: the words stay in the attribute, where assistive technology reads them.
+        css.Line(".eq-entry.eq-quiet-placeholder::placeholder { opacity: 0; }");
         // The .eq-field shell FILLS its container and centres what is in it. Without this it was a
         // plain block of content height, so an entry dropped straight into a fixed-height Box —
         // which is what a hand-built field does, and what the framework's own TextInput avoids

@@ -119,7 +119,7 @@ internal sealed class ReachedModules(ComponentCompiler compiler)
         // file is the outer type's, and each of them where its halves are in several.
         IEnumerable<Module> OfTheApp(string name)
         {
-            var declared = app.Compilation.GetSymbolsWithName(name.Split('$')[0], SymbolFilter.Type).Where(type => type.ContainingType is null)
+            var declared = app.Compilation.GetSymbolsWithName(ModuleNames.OutermostType(name), SymbolFilter.Type).Where(type => type.ContainingType is null)
                 .SelectMany(type => type.DeclaringSyntaxReferences).Select(declaration => declaration.SyntaxTree).Distinct()
                 .Where(tree => !app.PackFiles.Contains(tree.FilePath)).ToList();
             var among = declared.SelectMany(In);

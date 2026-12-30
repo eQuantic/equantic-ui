@@ -180,8 +180,7 @@ public class PatternPhotonTests
         {
             Width = 200,
             Height = 150,
-            BorderWidth = 2,
-            BorderColor = Theme.Border,
+            Border = new Border(2, Theme.Border),
             Padding = new EdgeInsets(10, 10, 10, 10),
             Background = new DrawingPattern(Desk, 50) { Area = BoxArea.Content, ClipTo = BoxArea.Padding },
         }), 200, 150);
@@ -200,8 +199,7 @@ public class PatternPhotonTests
         {
             Width = 200,
             Height = 120,
-            BorderWidth = 4,
-            BorderColor = new ColorToken(Color.Transparent),
+            Border = new Border(4, new ColorToken(Color.Transparent)),
             CornerRadius = new CornerRadii(16),
             Background = new GridPattern(50, Theme.Border),
         }), 200, 120);
@@ -395,8 +393,7 @@ public class PatternPhotonTests
         {
             Width = 200,
             Height = 120,
-            BorderWidth = 4,
-            BorderColor = new ColorToken(Color.Transparent),
+            Border = new Border(4, new ColorToken(Color.Transparent)),
             CornerRadius = new CornerRadii(16),
             Background = pattern,
         };

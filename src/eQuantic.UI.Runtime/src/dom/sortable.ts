@@ -63,9 +63,6 @@ const controller = new CarryController({
 });
 const instructions = new Instructions('eq-sort-instructions');
 
-/** The marks a copy of an item drops, so nothing in it is a list or an item of its own. */
-const MARKS = ['data-eq-sort', 'data-eq-sort-item'] as const;
-
 export function installSortableController(): void {
   controller.install();
 }
@@ -180,7 +177,6 @@ function onPointerDown(down: PointerEvent): void {
       source,
       itemMark: 'data-eq-sort-item',
       liftedMark: 'data-eq-sort-lifted',
-      marks: MARKS,
       // One carry, one look: the item is carried as the list it was picked up from says, over every list of the group.
       look: lookOf(source),
       /** Where the item would land under the pointer, offered to the list's guard. */

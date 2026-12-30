@@ -1,0 +1,8 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Components.Table.Table(System.Collections.Generic.IReadOnlyList<string!>! columns, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>! rows, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? headerBuilder = null, System.Func<int, int, eQuantic.UI.Primitives.VisualNode!>? cellBuilder = null, eQuantic.UI.Primitives.TableTheme? style = null) -> void
+eQuantic.UI.Components.Table.Table(System.Collections.Generic.IReadOnlyList<string!>! columns, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>! rows, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? headerBuilder = null, System.Func<int, int, eQuantic.UI.Primitives.VisualNode!>? cellBuilder = null, eQuantic.UI.Primitives.TableTheme? style = null, System.Func<int, string!>? rowKey = null, System.Func<int, object?>? rowValue = null) -> void
+eQuantic.UI.Components.Table.RowKey.get -> System.Func<int, string!>?
+eQuantic.UI.Components.Table.RowKey.init -> void
+eQuantic.UI.Components.Table.RowValue.get -> System.Func<int, object?>?
+eQuantic.UI.Components.Table.RowValue.init -> void
+static eQuantic.UI.Components.UI.Memo(object? value, System.Func<eQuantic.UI.Primitives.VisualNode!>! builder, string? key = null) -> eQuantic.UI.Primitives.Memo!

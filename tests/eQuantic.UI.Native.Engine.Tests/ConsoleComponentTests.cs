@@ -269,6 +269,6 @@ public class ConsoleComponentTests
         var row = (Row)((Pressable)new Checkbox(false, indeterminate: true).Build(Ctx)).Child;
         var box = (Box)row.Children[0];
         box.Style.Background.Should().Be(Brush.Solid(PhotonTheme.Instance.Colors(Variant.Primary).Base));
-        box.Style.BorderWidth.Should().Be(0);
+        box.Style.Border.Start.Width.Should().Be(0);
     }
 }

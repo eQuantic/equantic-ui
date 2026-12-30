@@ -90,8 +90,7 @@ public sealed class RadioGroup : StatelessComponent
                 Width = side,
                 Height = side,
                 CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-                BorderWidth = slot?.BorderWidth ?? 2f,
-                BorderColor = isSelected ? primary.Base : slot?.BorderColor ?? theme.BorderStrong,
+                Border = new Border(slot?.BorderWidth ?? 2f, isSelected ? primary.Base : slot?.BorderColor ?? theme.BorderStrong),
             }, circleContent);
 
             var row = new Row(gap: slot?.LabelGap ?? Space.S3)

@@ -96,8 +96,8 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
     /// <summary>Every outline drawn in a reference's tone on the grid, by tone.</summary>
     private static List<int> Outlines(RealizeResult frame) =>
         [.. Drawn(frame).Select(node => node.Source).OfType<Box>()
-            .Where(box => box.Style.BorderColor is { } colour && Tones.Contains(colour) && box.Style.BorderWidth > 0)
-            .Select(box => Tones.ToList().IndexOf((ColorToken)box.Style.BorderColor!))];
+            .Where(box => box.Style.Border.Start.Color is var colour && Tones.Contains(colour) && !box.Style.Border.IsNone)
+            .Select(box => Tones.ToList().IndexOf(box.Style.Border.Start.Color))];
 
     [Fact]
     public void ThreeReferences_AreColouredInBothViews_AndOutlinedOnTheGrid()

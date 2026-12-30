@@ -85,8 +85,7 @@ public sealed class WeekScreen : StatefulComponent
             grid.Add(Positioned(Box(new BoxStyle
             {
                 Height = carried.Length / 30f * HalfHour,
-                BorderWidth = 2,
-                BorderColor = theme.FocusRing,
+                Border = new Border(2, theme.FocusRing),
                 CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
             }), top: landing.Position.Y, start: 2, end: 2));
         foreach (var e in _events.Where(e => e.Day == day))
@@ -99,8 +98,7 @@ public sealed class WeekScreen : StatefulComponent
             {
                 Width = SizeValue.Fill,
                 Background = closed ? theme.SurfaceSubtle : theme.Surface,
-                BorderWidth = 1,
-                BorderColor = theme.Border,
+                Border = new Border(1, theme.Border),
                 CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
             },
             DropZone(grid, day, Drop, group: "week", step: new Size(0, HalfHour), label: DayNames[index],

@@ -74,7 +74,7 @@ describe('the buttons and the toggles take every knob through their factory', ()
     expect(UI$chip(child, 'tag', false, null, null, null, null, 'success').variant).toBe('success');
 
     const look = (node: ReturnType<typeof UI$segmentedControl>) => [node.stretch, node.size, node.disabled];
-    expect(look(UI$segmentedControl(['a', 'b'], 0))).toEqual([true, 'medium', false]);
+    expect(look(UI$segmentedControl(['a', 'b'], 0))).toEqual([true, null, false]);
     expect(look(UI$segmentedControl(['a', 'b'], 0, null, null, null, false, 'small'))).toEqual([false, 'small', false]);
     expect(look(UI$segmentedControl(['a', 'b'], 0, null, null, null, true, 'medium', true))).toEqual([true, 'medium', true]);
   });

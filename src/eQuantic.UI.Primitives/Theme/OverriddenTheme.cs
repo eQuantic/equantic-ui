@@ -10,7 +10,7 @@ internal sealed class OverriddenTheme(IAppTheme inner, ControlsTheme? controls, 
     IconButtonTheme? iconButton, InputTheme? input, SelectionControlsTheme? selectionControls, SegmentedTheme? segmented,
     ChipTheme? chip, ModalTheme? modal, MenuTheme? menu, NoticeTheme? notice, ProgressTheme? progress, CardTheme? card,
     NavigationTheme? navigation, ListTheme? list, TableTheme? table, BadgeTheme? badge, CalendarTheme? calendar,
-    MarkdownTheme? markdown, SortableTheme? sortable, SpaceScale? spacing,
+    MarkdownTheme? markdown, SortableTheme? sortable, SpaceScale? spacing, MotionRoles? motion,
     IReadOnlyList<object>? values) : IAppTheme
 {
     /// <summary>The theme this one lays its slots and values over.</summary>
@@ -38,13 +38,15 @@ internal sealed class OverriddenTheme(IAppTheme inner, ControlsTheme? controls, 
     public TypeStyle Type(TypeRole role) => inner.Type(role);
     public FontFamily? MonoFamily => inner.MonoFamily;
     public FontFamily? TextFamily => inner.TextFamily;
-    public ShadowSpec Elevation(int level) => inner.Elevation(level);
+    public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
     public float Shape(ShapeScale scale) => inner.Shape(scale);
     public float DisabledOpacity => inner.DisabledOpacity;
     public DataPalette Data => inner.Data;
     public SheetTheme? Sheet => inner.Sheet;
     // The scale it was given replaces the wrapped theme's whole: a scale is one grid, and no member of it is a default for another.
     public SpaceScale Spacing => spacing ?? inner.Spacing;
+    // The roles it was given replace the wrapped theme's whole too: a caller that changes one writes `theme.MotionRoles with { … }`.
+    public MotionRoles MotionRoles => motion ?? inner.MotionRoles;
     // A slot it was given is laid over the wrapped theme's, member by member, once.
     public ControlsTheme? Controls => field ??= ControlsTheme.Merge(inner.Controls, controls);
     public ButtonTheme? Button => field ??= ButtonTheme.Merge(inner.Button, button);

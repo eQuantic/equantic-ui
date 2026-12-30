@@ -7,7 +7,8 @@ namespace eQuantic.Samples;
 /// What a control's state reaches (#2569, #2602): Material 3's switch composed of the vocabulary, a handle that is 16,
 /// 24 selected and 28 while pressed; a button whose corners morph from full to 8 under a press; and a field of several
 /// nodes inside a <c>Control</c>, whose label, box and line follow the entry's focus, beside a button that is a
-/// part of it and one that is a control of its own. The same controls are pictured with <c>Simulated</c>.
+/// part of it and one that is a control of its own. The same controls are pictured with <c>Simulated</c>. A button at
+/// each of the five sizes stands between them (#2570), its corners morphing under a press where the theme states it.
 /// <para>
 /// One file, compiled into both samples: the dashboard's <c>/control-states</c> page and the Studio's gallery.
 /// </para>
@@ -21,6 +22,8 @@ public sealed class ControlStatesScreen : StatefulComponent
     private bool _on;
     private bool _locked;
     private string _email = "";
+    private string _name = "";
+    private string _city = "Lisbon";
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -39,7 +42,19 @@ public sealed class ControlStatesScreen : StatefulComponent
                 Morph(primary, "Morph"),
                 Simulated(SimulatedState.Pressed, Morph(primary, "Pictured pressed")),
             ]),
+            // A button at each of the five sizes (#2570), as the theme in effect states each one's look.
+            Row(gap: Space.S3, cross: CrossAlign.Center, children:
+            [
+                Button("Extra small", size: SizeVariant.XSmall, onPressed: () => { }),
+                Button("Small", size: SizeVariant.Small, onPressed: () => { }),
+                Button("Medium", size: SizeVariant.Medium, onPressed: () => { }),
+                Button("Large", size: SizeVariant.Large, onPressed: () => { }),
+                Button("Extra large", size: SizeVariant.XLarge, onPressed: () => { }),
+            ]),
             Field(theme, primary),
+            // A label that follows whether its field holds text (#3010), one empty and one the server sends a value in.
+            Floating(theme, primary, "Name", _name, value => SetState(() => _name = value)),
+            Floating(theme, primary, "City", _city, value => SetState(() => _city = value)),
             Simulated(SimulatedState.Focused, Field(theme, primary)),
             Button(_locked ? "Unlock the field" : "Lock the field", Variant.Outline,
                 onPressed: () => SetState(() => _locked = !_locked)),
@@ -87,6 +102,32 @@ public sealed class ControlStatesScreen : StatefulComponent
         }, Row(cross: CrossAlign.Center, height: SizeValue.Fill, children: [Text(label, TypeRole.Label)])),
             onPressed: () => { });
 
+    /// <summary>A field whose label is set as the text goes while it is empty, and small and in the accent once it holds
+    /// text, gliding from one to the other. Nothing of the app's watches the entry.</summary>
+    private static VisualNode Floating(IAppTheme theme, VariantColors primary, string label, string value,
+        Action<string> changed) =>
+        Control(Box(new BoxStyle
+        {
+            Width = 320,
+            Padding = EdgeInsets.Symmetric(Space.S3, Space.S2),
+            Border = new Border(1, theme.Border),
+            CornerRadius = new CornerRadii(Radius.Md),
+            // A field that holds text has a line of its own, which the hover and the focus still lie over.
+            Populated = new StyleDiff { Border = new Border(1, theme.BorderStrong) },
+            Hover = new StyleDiff { Border = new Border(1, theme.TextPrimary) },
+            Focus = new StyleDiff { Border = new Border(1, primary.Base) },
+        }, Column(children:
+        [
+            Box(new BoxStyle
+            {
+                Foreground = theme.TextSecondary,
+                Content = new ContentStyle { Role = TypeRole.BodyL },
+                Transition = new TransitionSpec(StyleChannels.Colors | StyleChannels.Size, Motion.BaseMs),
+                Populated = new StyleDiff { Type = theme.Type(TypeRole.Caption), Foreground = primary.Base },
+            }, Text(label)),
+            TextEntry(value, changed, label: label),
+        ])));
+
     /// <summary>A field of several nodes: its label, its box and its line follow the field.</summary>
     private VisualNode Field(IAppTheme theme, VariantColors primary) =>
         Control(disabled: _locked, child: Column(gap: Space.S1, children:
@@ -102,11 +143,10 @@ public sealed class ControlStatesScreen : StatefulComponent
                 Height = 40,
                 Padding = EdgeInsets.Symmetric(Space.S3, 0),
                 CornerRadius = new CornerRadii(Radius.Md),
-                BorderWidth = 1,
-                BorderColor = theme.Border,
-                Hover = new StyleDiff { BorderColor = theme.BorderStrong },
-                Focus = new StyleDiff { BorderColor = primary.Base },
-                Pressed = new StyleDiff { BorderColor = primary.Base },
+                Border = new Border(1, theme.Border),
+                Hover = new StyleDiff { Border = new Border(1, theme.BorderStrong) },
+                Focus = new StyleDiff { Border = new Border(1, primary.Base) },
+                Pressed = new StyleDiff { Border = new Border(1, primary.Base) },
             }, Row(gap: Space.S2, cross: CrossAlign.Center, width: SizeValue.Fill, height: SizeValue.Fill, children:
             [
                 Flexible(TextEntry(_email, value => SetState(() => _email = value), label: "Email", disabled: _locked)),

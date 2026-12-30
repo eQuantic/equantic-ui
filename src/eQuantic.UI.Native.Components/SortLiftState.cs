@@ -30,8 +30,8 @@ internal sealed class SortLiftState
     /// <summary>The opacity the copy is drawn at.</summary>
     public float CopyOpacity { get; set; } = (float)SortPlacement.CopyOpacity;
 
-    /// <summary>The copy's shadow, the theme's for the look's elevation level.</summary>
-    public ShadowSpec CopyShadow { get; set; }
+    /// <summary>The copy's shadows, the theme's for the look's elevation level.</summary>
+    public IReadOnlyList<ShadowSpec> CopyShadows { get; set; } = [];
 
     /// <summary>The most the copy leans either way, in degrees; 0 keeps it upright.</summary>
     public float MaxLean { get; set; } = SortPlacement.TiltMax;

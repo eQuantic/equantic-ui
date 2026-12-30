@@ -19,7 +19,7 @@ internal readonly struct StateCorners
     {
         _style = style;
         _holds = (style.Width.Kind == SizeKind.Fixed || style.Height.Kind == SizeKind.Fixed)
-            && (style.Scrolled?.CornerRadius ?? style.Hover?.CornerRadius ?? style.Focus?.CornerRadius
+            && (style.Scrolled?.CornerRadius ?? style.Populated?.CornerRadius ?? style.Hover?.CornerRadius ?? style.Focus?.CornerRadius
                 ?? style.Pressed?.CornerRadius ?? style.Collapsed?.CornerRadius) is not null;
     }
 
@@ -44,7 +44,7 @@ internal readonly struct StateCorners
     /// the focus and the press, in that order.</summary>
     private bool CornersStatedUnder(StyleDiff diff)
     {
-        foreach (var under in (ReadOnlySpan<StyleDiff?>)[_style.Scrolled, _style.Hover, _style.Focus, _style.Pressed])
+        foreach (var under in (ReadOnlySpan<StyleDiff?>)[_style.Scrolled, _style.Populated, _style.Hover, _style.Focus, _style.Pressed])
         {
             if (ReferenceEquals(under, diff)) return false;
             if (under?.CornerRadius is not null) return true;
@@ -75,7 +75,7 @@ internal readonly struct StateCorners
         var own = side(look);
         var longest = own ?? rest;
         var over = false;
-        foreach (var state in (ReadOnlySpan<StyleDiff?>)[_style.Scrolled, _style.Hover, _style.Focus, _style.Pressed])
+        foreach (var state in (ReadOnlySpan<StyleDiff?>)[_style.Scrolled, _style.Populated, _style.Hover, _style.Focus, _style.Pressed])
         {
             if (ReferenceEquals(state, look))
                 over = true;

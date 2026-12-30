@@ -58,7 +58,9 @@ async function halfWay(elements: Locator, act: () => Promise<unknown>) {
         width: box.width,
         cx: box.x + box.width / 2,
         cy: box.y + box.height / 2,
+        y: box.y,
         radius: Number.parseFloat(getComputedStyle(node).borderTopLeftRadius),
+        fontSize: Number.parseFloat(getComputedStyle(node).fontSize),
       };
     });
     for (const glide of glides.flat()) glide.finish();
@@ -286,4 +288,85 @@ test('a press or a focus in a disabled control inside a field is not the field\'
   await page.locator('#locked-entry').focus();
   await nextFrames(page);
   expect(await style(label, 'color'), 'a focus in the disabled control').toBe(ink);
+});
+
+/** The colour an element's text is drawn in. */
+const ink = (element: Locator) => element.evaluate((node) => getComputedStyle(node).color);
+
+/** The colour of the line around a field: that of the nearest box above its entry that draws one. */
+const line = (field: Locator) => field.evaluate((input) => {
+  let node = input.parentElement!;
+  while (getComputedStyle(node).borderTopWidth === '0px') node = node.parentElement!;
+  return getComputedStyle(node).borderTopColor;
+});
+
+/** The type an element's text is set in. */
+const typed = (element: Locator) => element.evaluate((node) => {
+  const { fontSize, lineHeight, fontWeight } = getComputedStyle(node);
+  return { fontSize, lineHeight, fontWeight };
+});
+
+test('a label follows whether its field holds text, gliding, and follows it back', async ({ page }) => {
+  await drawn(page);
+  const field = page.getByRole('textbox', { name: 'Name' });
+  const label = page.getByText('Name', { exact: true });
+  const filled = await typed(page.getByText('City', { exact: true }));
+  const empty = await typed(label);
+  expect(Number.parseFloat(filled.fontSize)).toBeLessThan(Number.parseFloat(empty.fontSize));
+  const accent = await ink(page.getByText('City', { exact: true }));
+  const quiet = await ink(label);
+  expect(accent).not.toBe(quiet);
+  const top = (await rect(field)).y;
+
+  // The box that hands the type down glides, and the entry under it moves with the text's line.
+  const [half, entry] = await halfWay(label.locator('..').or(field), () => field.pressSequentially('A'));
+  expect(half.fontSize).toBeLessThan(Number.parseFloat(empty.fontSize));
+  expect(half.fontSize).toBeGreaterThan(Number.parseFloat(filled.fontSize));
+
+  await expect.poll(() => typed(label)).toEqual(filled);
+  await expect.poll(() => ink(label)).toBe(accent);
+  const lifted = (await rect(field)).y;
+  expect(lifted).toBeLessThan(top);
+  expect(entry.y).toBeLessThan(top);
+  expect(entry.y).toBeGreaterThan(lifted);
+
+  await field.fill('');
+  await expect.poll(() => typed(label)).toEqual(empty);
+  await expect.poll(() => ink(label)).toBe(quiet);
+});
+
+test('hover and focus lie over the populated look', async ({ page }) => {
+  await drawn(page);
+  const city = page.getByRole('textbox', { name: 'City' });
+  const rest = await line(page.getByRole('textbox', { name: 'Name' }));
+  const populated = await line(city);
+  expect(populated).not.toBe(rest);
+
+  await city.hover();
+  await expect.poll(() => line(city)).not.toBe(populated);
+  const hovered = await line(city);
+
+  await city.focus();
+  await page.mouse.move(0, 0);
+  await expect.poll(() => line(city)).not.toBe(populated);
+  await expect.poll(() => line(city)).not.toBe(hovered);
+  await city.blur();
+  await expect.poll(() => line(city)).toBe(populated);
+});
+
+test.describe('with scripts off', () => {
+  test.use({ javaScriptEnabled: false });
+
+  // The server's page of a field with a value is already populated: nothing flashes, and nothing waits for the script.
+  test('a field the server sends a value in is drawn populated', async ({ page }) => {
+    await page.goto('/control-states');
+    const city = await typed(page.getByText('City', { exact: true }));
+    const name = await typed(page.getByText('Name', { exact: true }));
+    expect(Number.parseFloat(city.fontSize)).toBeLessThan(Number.parseFloat(name.fontSize));
+    const accent = await ink(page.getByText('City', { exact: true }));
+    expect(accent).not.toBe(await ink(page.getByText('Name', { exact: true })));
+    await page.getByRole('textbox', { name: 'Name' }).pressSequentially('A');
+    await expect.poll(() => typed(page.getByText('Name', { exact: true }))).toEqual(city);
+    await expect.poll(() => ink(page.getByText('Name', { exact: true }))).toBe(accent);
+  });
 });

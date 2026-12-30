@@ -1,0 +1,4 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Compiler.Services.ModuleNames
+*REMOVED*static eQuantic.UI.Compiler.Services.ModuleNames.Of(Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax! declaration) -> string!
+*REMOVED*static eQuantic.UI.Compiler.Services.ModuleNames.TypesOf(string! module) -> System.Collections.Generic.IEnumerable<string!>!

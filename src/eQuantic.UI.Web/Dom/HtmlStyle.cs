@@ -132,7 +132,21 @@ public class HtmlStyle
     public string? BorderInlineWidth { get; set; }
 
     public string? BorderStyle { get; set; }
+
+    /// <summary>`border-block-style`: the top's and the bottom's lines.</summary>
+    public string? BorderBlockStyle { get; set; }
+
+    /// <summary>`border-inline-style`: the start's and the end's lines, which mirror under <c>rtl</c>.</summary>
+    public string? BorderInlineStyle { get; set; }
+
     public string? BorderColor { get; set; }
+
+    /// <summary>`border-block-color`: the top's and the bottom's colours.</summary>
+    public string? BorderBlockColor { get; set; }
+
+    /// <summary>`border-inline-color`: the start's and the end's colours, which mirror under <c>rtl</c>.</summary>
+    public string? BorderInlineColor { get; set; }
+
     public string? BorderRadius { get; set; }
 
     #endregion
@@ -203,6 +217,9 @@ public class HtmlStyle
     /// its own, which is what an editor and a grid do.</summary>
     public string? Outline { get; set; }
 
+    /// <summary>`outline-offset`: how far outside the edge an outline is drawn, negative inside it.</summary>
+    public string? OutlineOffset { get; set; }
+
     /// <summary>
     /// Whether a drag over this element selects TEXT. A surface with a selection of its own says
     /// <c>none</c>, or the browser's native sweep paints over the one the component is drawing —
@@ -220,6 +237,8 @@ public class HtmlStyle
 
     /// <summary>How the user may resize the box (a multi-line entry: <c>vertical</c>).</summary>
     public string? Resize { get; set; }
+    /// <summary>The text caret's colour, which the box hands down to the fields inside it.</summary>
+    public string? CaretColor { get; set; }
     public string? Cursor { get; set; }
     public string? Overflow { get; set; }
     public string? OverflowX { get; set; }
@@ -358,7 +377,11 @@ public class HtmlStyle
         AddProperty(properties, "border-block-width", BorderBlockWidth);
         AddProperty(properties, "border-inline-width", BorderInlineWidth);
         AddProperty(properties, "border-style", BorderStyle);
+        AddProperty(properties, "border-block-style", BorderBlockStyle);
+        AddProperty(properties, "border-inline-style", BorderInlineStyle);
         AddProperty(properties, "border-color", BorderColor);
+        AddProperty(properties, "border-block-color", BorderBlockColor);
+        AddProperty(properties, "border-inline-color", BorderInlineColor);
         AddProperty(properties, "border-radius", BorderRadius);
 
         AddProperty(properties, "object-fit", ObjectFit);
@@ -389,10 +412,12 @@ public class HtmlStyle
         AddProperty(properties, "overflow-anchor", OverflowAnchor);
         AddProperty(properties, "touch-action", TouchAction);
         AddProperty(properties, "outline", Outline);
+        AddProperty(properties, "outline-offset", OutlineOffset);
         AddProperty(properties, "user-select", UserSelect);
         AddProperty(properties, "-webkit-user-select", UserSelect);
         AddProperty(properties, "scroll-margin-top", ScrollMarginTop);
         AddProperty(properties, "resize", Resize);
+        AddProperty(properties, "caret-color", CaretColor);
         AddProperty(properties, "backdrop-filter", BackdropFilter);
         AddProperty(properties, "-webkit-backdrop-filter", BackdropFilter);
         AddProperty(properties, "cursor", Cursor);

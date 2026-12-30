@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ColorToken } from './value-types';
 import { lowerVisualNode } from './lowering';
+import './hero-node';
 import './focus-nodes';
 import './measured-node';
 import './sheet-surface-node';
@@ -79,6 +80,7 @@ describe('a wrapper carries the whole width contract', () => {
   for (const [name, wrap] of [
     ['simulated', (child: unknown) => ({ nodeKind: 'simulated', child, state: {} })],
     ['inFlow', (child: unknown) => ({ nodeKind: 'inFlow', child })],
+    ['hero', (child: unknown) => ({ nodeKind: 'hero', tag: 'photo', child })],
     ['inView', (child: unknown) => ({ nodeKind: 'inView', child, onChanged: () => {} })],
     ['measured', (child: unknown) => ({ nodeKind: 'measured', child, onChanged: () => {} })],
   ] as const) {
