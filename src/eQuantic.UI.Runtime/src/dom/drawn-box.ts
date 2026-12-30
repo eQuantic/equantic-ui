@@ -51,9 +51,12 @@ export function drawnBox(element: Element): DrawnBox | null {
   return around && outOf(space, around);
 }
 
-/** Whether `box` is drawn at no size at all, as one that grows from nothing is at first: nothing says what is where in it. */
+/**
+ * Whether `box` is drawn at no size at all, as one that grows from nothing is at first: nothing says what is where in it. The
+ * shapes of several boxes multiplied round, so it is read as the vocabulary's `Matrix2D.Invert` reads it, and not as a zero.
+ */
 export function isFlat({ shape }: DrawnBox): boolean {
-  return shape !== null && shape.a * shape.d === shape.b * shape.c;
+  return shape !== null && Math.abs(shape.a * shape.d - shape.b * shape.c) < 1e-9;
 }
 
 /** The edges of `box` in the space of `space`, from its middle. */

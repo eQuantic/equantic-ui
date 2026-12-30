@@ -546,6 +546,15 @@ describe('a view a box around it draws turned or mirrored', () => {
     expect(sent()).toEqual([[document.documentElement, 900]]);
     expect(view.scrollTop).toBe(0);
   });
+
+  it.each(['rotate(30deg) scale(1, 0) rotate(40deg)', 'rotate(20deg) scale(0, 1) rotate(40deg)'])(
+    'stays while it is drawn as a line, which rounding leaves all but none of its size: %s',
+    (transform) => {
+      const { view, line } = turned(transform, 900);
+      ask(line, 'start');
+      expect(sent().map(([of]) => of)).not.toContain(view);
+    },
+  );
 });
 
 describe('two nodes asked for in one turn', () => {
