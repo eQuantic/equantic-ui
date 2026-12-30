@@ -714,10 +714,10 @@ public sealed class AppBuild
                     _errors.WriteLine(FormatDiagnostic(warning, "warning"));
                 }
 
-                if (!result.Success)
+                if (!result.Success || result.ErrorsOfItsClass.Count > 0)
                 {
                     hasErrors = true;
-                    foreach (var error in result.Errors)
+                    foreach (var error in result.Errors.Concat(result.ErrorsOfItsClass))
                     {
                         if (error.Mistake is { } mistake && !toldMistakes.Add(mistake)) continue;
                         _errors.WriteLine(FormatDiagnostic(error, "error"));

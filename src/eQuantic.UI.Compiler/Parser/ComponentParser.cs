@@ -548,8 +548,8 @@ public class ComponentParser
     /// <summary>
     /// The modules of a static class that crosses as functions (<see cref="CodeGen.StaticFunctions"/>): one for
     /// each method with a body and each constant, named by the symbol the member declares. A method that stays on
-    /// the server has none, as no twin holds it. The first of them holds the checks of the class, so a refusal of
-    /// the class is said once.
+    /// the server has none, as no twin holds it. The first of them says so
+    /// (<see cref="ComponentDefinition.ChecksItsClass"/>), and holds the refusals of the class.
     /// </summary>
     private static IEnumerable<ComponentDefinition> FunctionsOf(ClassDeclarationSyntax cls, SemanticModel model,
         SyntaxTree tree, string? ns, string sourcePath)

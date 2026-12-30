@@ -25,7 +25,9 @@ public class APartialTypeCrossesWholeTests
 
     private static Built Build(out Solution solution, params (string Path, string Text)[] files)
     {
-        solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files: files);
+        // A namespace every page may name, whatever the case declares in it.
+        solution = new Solution().App("App", globalUsings: SharedLibrary.Factories,
+            files: [.. files, ("Model/Unread.cs", Model("internal static class Unread { }"))]);
         return solution.Build();
     }
 
@@ -116,7 +118,7 @@ public class APartialTypeCrossesWholeTests
 
         built.Failed.Should().BeTrue();
         built.Errors.Split('\n').Where(line => line.Contains("error EQ1007")).Should().ContainSingle()
-            .Which.Should().StartWith(solution.FileOf("App", "Model/T.More.cs") + "(4,").And.Contain("T.cs line 3");
+            .Which.Should().StartWith(solution.FileOf("App", "Model/T.cs") + "(3,").And.Contain("T.More.cs line 4");
     }
 
     /// <summary>What a half that stays on the server says is said at that half, and it silences the whole type when it is

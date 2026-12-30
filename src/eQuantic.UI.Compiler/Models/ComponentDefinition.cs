@@ -163,8 +163,9 @@ public class ComponentDefinition
     /// <see cref="IsStaticFunction"/> module is written from.</summary>
     public Microsoft.CodeAnalysis.SyntaxNode? FunctionSyntax { get; set; }
 
-    /// <summary>Whether this is the first module of its class, which holds the checks of the whole class (EQ1007 and
-    /// the like): a class's checks are said once, where each of its modules would say them again.</summary>
+    /// <summary>Whether this is the first module of its class, whose errors hold what the whole class is refused for (EQ1007
+    /// and the like), so a caller that reads every module is told once. A build tells it of whichever module it writes
+    /// (<c>CompilationResult.ErrorsOfItsClass</c>).</summary>
     public bool ChecksItsClass { get; set; }
 
     /// <summary>

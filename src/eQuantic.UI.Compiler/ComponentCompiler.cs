@@ -329,6 +329,29 @@ public class ComponentCompiler
             ? CodeGen.TypeSyntaxExtensions.TwinTypeName(declaration)
             : component.Name;
 
+    /// <summary>What a type's declaration is refused for as a whole, whichever of its members a page reaches.</summary>
+    private static List<CompilationError> RefusedOfTheType(ComponentDefinition component, TypeDeclarationSyntax declaration, SemanticModel? model) =>
+    [
+        .. Services.OverloadedMethods.Check(declaration, component.SourcePath,
+            isComponent: !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction, model),
+        .. Services.ServerMarksOnAccessors.Check(declaration, component.SourcePath, model),
+        .. Services.ServerMarksOnEntryPoints.Check(declaration, component.SourcePath, model),
+        .. Services.ServerContractsAnsweredElsewhere.Check(declaration, component.SourcePath, model),
+    ];
+
+    /// <summary>The same of a static class written as functions, asked once for the functions compiled one after the other,
+    /// each error one mistake whichever of them the build tells it of.</summary>
+    private IReadOnlyList<CompilationError> ErrorsOfTheClass(ComponentDefinition component, TypeDeclarationSyntax declaration, SemanticModel? model)
+    {
+        if (_classAsked is { } asked && asked.Class == declaration) return asked.Errors;
+        var errors = RefusedOfTheType(component, declaration, model);
+        foreach (var error in errors) error.Mistake ??= $"{error.Code} {error.SourcePath}({error.Line},{error.Column}): {error.Message}";
+        _classAsked = (declaration, errors);
+        return errors;
+    }
+
+    private (TypeDeclarationSyntax Class, IReadOnlyList<CompilationError> Errors)? _classAsked;
+
     /// <summary>What the type of a definition is: its CLR name, its namespaces and owners with it.</summary>
     private static string IdentityOf(ComponentDefinition component) =>
         DeclarationOf(component) is { } declaration ? ComponentParser.ClrIdentity(declaration) : component.Name;
@@ -797,15 +820,9 @@ public class ComponentCompiler
             {
                 var declarationModel = component.SyntaxTree is { } tree ? _semanticModelProvider.GetSemanticModel(tree) : null;
                 var refused = new List<CompilationError>();
-                if (!component.IsStaticFunction || component.ChecksItsClass)
-                {
-                    refused.AddRange(Services.OverloadedMethods.Check(declaration, component.SourcePath,
-                        isComponent: !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction,
-                        declarationModel));
-                    refused.AddRange(Services.ServerMarksOnAccessors.Check(declaration, component.SourcePath, declarationModel));
-                    refused.AddRange(Services.ServerMarksOnEntryPoints.Check(declaration, component.SourcePath, declarationModel));
-                    refused.AddRange(Services.ServerContractsAnsweredElsewhere.Check(declaration, component.SourcePath, declarationModel));
-                }
+                if (component.IsStaticFunction) result.ErrorsOfItsClass = ErrorsOfTheClass(component, declaration, declarationModel);
+                if (!component.IsStaticFunction) refused.AddRange(RefusedOfTheType(component, declaration, declarationModel));
+                else if (component.ChecksItsClass) refused.AddRange(result.ErrorsOfItsClass);
                 var methods = Services.CrossingMethods.Of(declaration, declarationModel, component.FunctionSyntax);
                 refused.AddRange(Services.ServerMarksInsideAMethod.Check(methods, component.SourcePath));
                 refused.AddRange(Services.UnregisteredServerActions.Check(declaration, methods, component.SourcePath, declarationModel, component.FunctionSyntax));
@@ -1101,6 +1118,11 @@ public class CompilationResult
     /// a component is a root of what the browser reaches (AppModules).</summary>
     internal bool IsComponent { get; set; }
 
+    /// <summary>What is wrong with the static class this function is of (EQ1007 and the like), which each of the class's
+    /// modules carries, since a page may reach any one of them alone (#3287). The class's first function has them among its
+    /// own <see cref="Errors"/> too, so a caller that asks every module is told once.</summary>
+    internal IReadOnlyList<CompilationError> ErrorsOfItsClass { get; set; } = [];
+
     /// <summary>The files the module's type is declared in: one, or each that holds a half of a <c>partial</c> type (#3287).</summary>
     internal IReadOnlyList<string> DeclaredIn { get; set; } = [];
 
@@ -1182,5 +1204,5 @@ public class CompilationError
 
     /// <summary>What is wrong, where several components can meet it: one mistake in a base is each derived component's, and
     /// the build says it once (#2958). Null for an error that is its own component's.</summary>
-    internal string? Mistake { get; init; }
+    internal string? Mistake { get; set; }
 }
