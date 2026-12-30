@@ -505,6 +505,15 @@ describe('a view a box around it draws turned or mirrored', () => {
     expect(sent()).toEqual([[view, 840]]);
   });
 
+  it('goes to where a node that makes no box of its own is, in one that grows from nothing', () => {
+    const key = new GlobalKey();
+    const card = lay(document.body, { style: 'transform: scale(0)', box: [200, 900, 0, 0] });
+    const node = lay(card, { style: 'display: contents', key });
+    lay(node, { box: [200, 900, 0, 0] });
+    ask(key, 'start');
+    expect(sent()).toEqual([[document.documentElement, 900]]);
+  });
+
   it('stays while it is drawn at no size, and the page goes to where it is', () => {
     const { view, line } = turned('scale(0)', 900);
     ask(line, 'start');

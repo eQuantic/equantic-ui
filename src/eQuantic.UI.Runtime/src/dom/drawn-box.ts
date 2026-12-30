@@ -31,7 +31,8 @@ export function drawnBox(element: Element): DrawnBox | null {
     const { width, height } = shape ? sizeOf(element) : rect;
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, width, height, shape };
   }
-  const space = { ...WINDOW, shape: shapeAround(element) };
+  const turned = { ...WINDOW, shape: shapeAround(element) };
+  const space = isFlat(turned) ? WINDOW : turned;
   let around: Edges | null = null;
   for (const child of element.children) {
     const box = drawnBox(child);
