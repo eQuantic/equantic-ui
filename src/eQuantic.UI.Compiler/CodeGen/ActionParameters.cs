@@ -78,7 +78,7 @@ internal static class ActionParameters
     private static bool NamesNoneToBuild(ITypeSymbol type) =>
         type is { IsAbstract: true, TypeKind: TypeKind.Class } && IsInSource(type) && !type.GetAttributes().Any(IsAConverter);
 
-    private static bool IsAConverter(AttributeData attribute)
+    internal static bool IsAConverter(AttributeData attribute)
     {
         for (var at = attribute.AttributeClass; at is not null; at = at.BaseType)
             if (at.Name == "JsonConverterAttribute" && at.ContainingNamespace.ToDisplayString() == Json) return true;
