@@ -57,6 +57,34 @@ test('an entry that writes more than its name writes the whole of it', async ({ 
   await expect(page.locator('.eq-code-surface').nth(1)).toContainText('base.ToString()');
 });
 
+// Firefox too: the lines above are drawn by the browser while the list closes under the caret (#2947).
+test('a type its file does not import is written with its using, and one undo takes both back', async ({ page }) => {
+  await program(page);
+  const code = page.locator('.eq-code-surface').nth(1);
+  await expect(code).not.toContainText('using System.Text.Json;');
+
+  await page.keyboard.type('JsonSerializer');
+  const entry = page.getByRole('option', { name: /^JsonSerializer, System\.Text\.Json\b/ });
+  await expect(entry).toBeVisible({ timeout: 30_000 });
+  // The entry says what it is before it is written, so what it writes is known.
+  await expect(note(page, 'class System.Text.Json.JsonSerializer')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await expect(code).toContainText('using System.Text.Json;');
+
+  // The caret is after the name, wherever its line went, and the file as the server has it knows the type.
+  await page.keyboard.type('.Seri');
+  await expect(page.getByRole('option', { name: /^Serialize\b/ }).first()).toBeVisible({ timeout: 30_000 });
+  await page.keyboard.press('Escape');
+
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('ControlOrMeta+z');
+    if (!(await code.textContent())!.includes('using System.Text.Json;')) break;
+  }
+  await expect(code).toContainText('JsonSerializer');
+  await expect(code).not.toContainText('using System.Text.Json;');
+});
+
 test('a call says what it takes, and a name leads to the file beside that declares it', async ({ page }) => {
   await program(page);
 
