@@ -19,7 +19,7 @@ public sealed class TextEntry : VisualNode
         bool disabled = false, bool obscure = false, string? description = null, bool invalid = false,
         Action? onSubmit = null, TextEntryKind kind = TextEntryKind.Text, ITextInputFormatter? formatter = null,
         TypeRole? role = null, bool selectOnFocus = false, int lines = 1, bool drawsPlaceholder = true,
-        bool readOnly = false)
+        bool readOnly = false, Autofill? autofill = null)
     {
         Value = value;
         OnChanged = onChanged;
@@ -37,6 +37,7 @@ public sealed class TextEntry : VisualNode
         Lines = lines;
         DrawsPlaceholder = drawsPlaceholder;
         ReadOnly = readOnly;
+        Autofill = autofill ?? ImpliedBy(kind, obscure, lines);
     }
 
     public string Value { get; }
@@ -76,11 +77,18 @@ public sealed class TextEntry : VisualNode
     /// <summary>
     /// What the field takes: an e-mail address, a telephone number, a web address, a whole number or
     /// a number with a fraction, each with or without a sign, or prose (the default). A
-    /// phone opens that kind's keyboard, the browser and the platform offer its autofill, and a value is
-    /// not spell-checked or autocorrected. Independent of <see cref="Obscure"/>: a PIN is a <see cref="TextEntryKind.Number"/>
+    /// phone opens that kind's keyboard, the browser and the platform offer its <see cref="Autofill"/> unless the field
+    /// names another, and a value is not spell-checked or autocorrected. Independent of <see cref="Obscure"/>: a PIN is a <see cref="TextEntryKind.Number"/>
     /// that hides what is typed. A multi-line field is prose whatever its kind.
     /// </summary>
     public TextEntryKind Kind { get; }
+
+    /// <summary>
+    /// What the browser or the platform offers to fill the field with: what the field was given, or what its
+    /// <see cref="Kind"/> implies, and null when neither says. A field that hides what is typed and one of several
+    /// lines are implied none, and either may still name one: a password, a street address (#1762).
+    /// </summary>
+    public Autofill? Autofill { get; }
 
     /// <summary>
     /// The rule every edit of the field passes through before it lands, and the door its undo, redo and overwrite
@@ -133,6 +141,16 @@ public sealed class TextEntry : VisualNode
         Role is null ? around?.Type : null,
         Lines,
         TextAlignment.Start);
+
+    /// <summary>The autofill a kind implies, the one place it is said: a saved address has no place in a field that hides
+    /// what is typed, and one of several lines is prose.</summary>
+    private static Autofill? ImpliedBy(TextEntryKind kind, bool obscure, int lines) => obscure || lines > 1 ? null : kind switch
+    {
+        TextEntryKind.Email => Primitives.Autofill.Email,
+        TextEntryKind.Phone => Primitives.Autofill.Phone,
+        TextEntryKind.Url => Primitives.Autofill.Url,
+        _ => null,
+    };
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

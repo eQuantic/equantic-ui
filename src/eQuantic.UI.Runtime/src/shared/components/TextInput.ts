@@ -28,6 +28,7 @@ export class TextInput extends StatefulComponent {
     declare trailing: any;
     declare size: any;
     declare kind: $TextEntryKindValue;
+    declare autofill: any;
     declare prefix: any;
     declare suffix: any;
     declare formatter: any;
@@ -38,7 +39,7 @@ export class TextInput extends StatefulComponent {
     declare focusNode: any;
     declare lines: number;
 
-    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = null, trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, focusNode: any = null, formatter: any = null, lines: any = 1, props?: any) {
+    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = null, trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, focusNode: any = null, formatter: any = null, lines: any = 1, autofill: any = null, props?: any) {
         super();
         if (this.kind === undefined) this.kind = 'text';
         if (this.disabled === undefined) this.disabled = false;
@@ -65,6 +66,7 @@ export class TextInput extends StatefulComponent {
         this.focusNode = focusNode;
         this.formatter = formatter;
         this.lines = TextInput.linesOf(lines, obscure);
+        this.autofill = autofill;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -99,7 +101,7 @@ export class TextInput extends StatefulComponent {
         let entry = new TextEntry(this.value, this.onChanged == null ? null : (value: string) => {
             this.value = value;
             this.onChanged?.(value);
-        }, named ? this.accessibleName(this.semanticLabel!) : null, this.placeholder, this.disabled, this.obscure, null, hasError, null, this.kind, this.formatter, 'bodyL', false, this.lines);
+        }, named ? this.accessibleName(this.semanticLabel!) : null, this.placeholder, this.disabled, this.obscure, null, hasError, null, this.kind, this.formatter, 'bodyL', false, this.lines, true, false, this.autofill);
         let focusable = new Focus(several ? new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.symmetric(0, Math.fround(Math.fround(cell - line) / 2)) }), entry) : entry, this.focusNode, this.autofocus, (focused: boolean) => this.setState(() => this._focused = focused), !this.disabled);
         row.add(new Flexible(focusable, 1));
         let suffix: any; 
@@ -155,6 +157,7 @@ export class TextInput extends StatefulComponent {
         this.obscure = fresh.obscure;
         this.focusNode = fresh.focusNode;
         this.lines = fresh.lines;
+        this.autofill = fresh.autofill;
     }
 
     static drawn(node: any) {

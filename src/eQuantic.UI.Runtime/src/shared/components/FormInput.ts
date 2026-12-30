@@ -14,6 +14,7 @@ export class FormInput extends StatelessComponent {
     declare leading: any;
     declare size: any;
     declare kind: $TextEntryKindValue;
+    declare autofill: any;
     declare prefix: any;
     declare suffix: any;
     declare style: any;
@@ -24,7 +25,7 @@ export class FormInput extends StatelessComponent {
     declare lines: number;
     declare disabled: boolean;
 
-    constructor(form?: any, name?: any, title: any = null, placeholder: any = null, helper: any = null, leading: any = null, size: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, focusNode: any = null, autofocus: any = false, formatter: any = null, lines: any = 1, props?: any) {
+    constructor(form?: any, name?: any, title: any = null, placeholder: any = null, helper: any = null, leading: any = null, size: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, focusNode: any = null, autofocus: any = false, formatter: any = null, lines: any = 1, autofill: any = null, props?: any) {
         super();
         if (this.kind === undefined) this.kind = 'text';
         if (this.obscure === undefined) this.obscure = false;
@@ -47,6 +48,7 @@ export class FormInput extends StatelessComponent {
         this.autofocus = autofocus;
         this.formatter = formatter;
         this.lines = lines;
+        this.autofill = autofill;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -54,7 +56,7 @@ export class FormInput extends StatelessComponent {
         let field = this.form.field(this.name);
         if (field == null) return new Box();
         let disabled = this.disabled || this.form.submitting;
-        let input = new TextInput(field.value, (value: string) => this.form.set(this.name, value), this.title, this.placeholder, this.helper, VisualNode.fromString(field.visibleError), this.leading, this.size, null, this.kind, this.prefix, this.suffix, this.style, this.semanticLabel, disabled, this.autofocus, this.obscure, this.focusNode, this.formatter, this.lines);
+        let input = new TextInput(field.value, (value: string) => this.form.set(this.name, value), this.title, this.placeholder, this.helper, VisualNode.fromString(field.visibleError), this.leading, this.size, null, this.kind, this.prefix, this.suffix, this.style, this.semanticLabel, disabled, this.autofocus, this.obscure, this.focusNode, this.formatter, this.lines, this.autofill);
         return new Focus(input, null, false, (focused: boolean) => {
             if (!focused) this.form.touch(this.name);
         });

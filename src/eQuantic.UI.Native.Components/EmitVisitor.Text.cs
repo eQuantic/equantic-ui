@@ -216,7 +216,7 @@ internal sealed partial class EmitVisitor
     {
         // Clickable even when empty and even without a rasterizer: the region is where the caret
         // comes from, and an empty field is exactly the one you most need to click into.
-        if (entry.Disabled) input.AddDisabled();
+        if (entry.Disabled) input.AddDisabledField(PositionOf(node));
         else input.Add(new TextRegion(node.Bounds, entry, PositionOf(node), Around: around));
 
         var editing = press.TextAt is not null && ReferenceEquals(node.Element, press.TextAt);
@@ -265,7 +265,7 @@ internal sealed partial class EmitVisitor
         {
             if (shown.Length > 0 && node.Text is { Lines: { Count: > 0 } measured }) paint.Bar(measured[0].Width, 0, glyphInk);
         }
-        else if (paint.Raster(shown, editing ? float.MaxValue : node.Bounds.Width, motion.RenderScale) is { } raster)
+        else if (paint.Raster(shown, editing ? float.PositiveInfinity : node.Bounds.Width, motion.RenderScale) is { } raster)
         {
             // While EDITING, the raster is unbounded and the FIELD is the window onto it — the
             // browser's own input behaviour. Bounded-and-ellipsized is for reading, and an ellipsis
@@ -280,7 +280,7 @@ internal sealed partial class EmitVisitor
                 shift = advance - (node.Bounds.Width - CaretFollowMargin);
 
             var (from, to) = selectedTo > selectedFrom ? Stretch(value, selectedFrom, selectedTo) : (0f, 0f);
-            paint.Line(shown, 0, shift, editing ? float.MaxValue : node.Bounds.Width, glyphInk, from, to, drawn);
+            paint.Line(shown, 0, shift, editing ? float.PositiveInfinity : node.Bounds.Width, glyphInk, from, to, drawn);
         }
 
         if (!editing || entry.Disabled) return;
@@ -345,7 +345,7 @@ internal sealed partial class EmitVisitor
                 // A break that is selected shows past the end of its line, or an empty line would show nothing.
                 if (selectedFrom <= line.End && selectedTo > line.End && !words.Wraps(i))
                     to = MathF.Min(MathF.Max(from, to) + lineHeight / 4, room.Width);
-                paint.Line(text, top, 0, float.MaxValue, glyphInk, from, to, drawn);
+                paint.Line(text, top, 0, float.PositiveInfinity, glyphInk, from, to, drawn);
                 if (bars) paint.Bar(line.Width, top, glyphInk);
                 (from, to) = OnLine(underlineFrom, underlineTo);
                 paint.Underline(from, to, top, caret);

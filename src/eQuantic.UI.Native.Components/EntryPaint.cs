@@ -34,7 +34,7 @@ internal readonly struct EntryPaint(Rect bounds, float lineHeight, TypeStyle sty
         var before = text[..Math.Min(count, text.Length)];
         if (motion.TextRasterizer is null)
             return motion.TextMeasurer.Measure(before, style, motion.TypeScale, float.PositiveInfinity, 1).Lines[0].Width;
-        return Raster(before, float.MaxValue, motion.RenderScale) is { } raster ? raster.TextWidth / motion.RenderScale : 0;
+        return Raster(before, float.PositiveInfinity, motion.RenderScale) is { } raster ? raster.TextWidth / motion.RenderScale : 0;
     }
 
     /// <summary>

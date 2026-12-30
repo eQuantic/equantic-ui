@@ -1072,7 +1072,7 @@ export type TextEditingValueMembers = [
 
 export type TextEntryMembers = [
     Reads<TextEntry, 'disabled' | 'drawsPlaceholder' | 'gridSpan' | 'invalid' | 'kind' | 'lines' | 'nodeKind' | 'obscure' | 'readOnly' | 'selectOnFocus' | 'value'>,
-    MayRead<TextEntry, 'alignSelf' | 'bookmark' | 'description' | 'formatter' | 'globalKey' | 'key' | 'label' | 'placeholder' | 'role'>,
+    MayRead<TextEntry, 'alignSelf' | 'autofill' | 'bookmark' | 'description' | 'formatter' | 'globalKey' | 'key' | 'label' | 'placeholder' | 'role'>,
     MayHold<TextEntry, 'onChanged' | 'onSubmit'>,
 ];
 

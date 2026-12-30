@@ -1739,7 +1739,7 @@ public sealed partial class PhotonHost
             if (upTo > 0 && TextRasterizer is { } rasterizer)
             {
                 var raster = (_textCache ?? TextRasterCache.Shared).Get(
-                    rasterizer, composed[..upTo], style, _settings.TypeScale, float.MaxValue, 1, RenderScale,
+                    rasterizer, composed[..upTo], style, _settings.TypeScale, float.PositiveInfinity, 1, RenderScale,
                     TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
                 if (raster is not null) advance = raster.TextWidth / RenderScale;
             }
@@ -1946,9 +1946,10 @@ public sealed partial class PhotonHost
     internal Element? TextPosition => _textAt;
 
     /// <summary>
-    /// Hands the field at <paramref name="at"/>, which the caret left, the text that was typed in it before it did: a
-    /// keyboard may still hold letters when another field is pressed. The caret stays where it went. Answers false, and
-    /// changes nothing, when the field is gone, takes no edit, or holds that text already.
+    /// Hands the field at <paramref name="at"/>, which the caret is not in, a text of its own: what was typed in it before
+    /// the caret left, since a keyboard may still hold letters when another field is pressed, or what the platform's
+    /// autofill puts there (#1762). The caret stays where it is. Answers false, and changes nothing, when the field is
+    /// gone, takes no edit, or holds that text already.
     /// </summary>
     internal bool FinishEditing(Element at, string text)
     {
