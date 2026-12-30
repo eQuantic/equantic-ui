@@ -51,9 +51,6 @@ internal sealed partial class EmitVisitor
         EmitCarets(s.Node, surface.Model.Carets, surface.CaretColor, s.Section, s.Mode, s.Contrast, s.Builder, s.Press);
     }
 
-    /// <summary>2dp: thin enough to sit between glyphs, thick enough to see on a scaled display.</summary>
-    private const float CaretWidth = 2f;
-
     /// <summary>How close to the right edge the caret may ride before the text slides: enough to
     /// see the caret itself plus a sliver of what comes next.</summary>
     private const float CaretFollowMargin = 8f;
@@ -166,7 +163,7 @@ internal sealed partial class EmitVisitor
     /// glyphs over it (#1073), at the ink's opacity and in no colour of its. A gradient is painted through every glyph, an
     /// emoji's outline too, as `background-clip: text` paints it on the web.
     /// </summary>
-    private static void EmitGlyphs(DisplayListBuilder builder, in Rect rect, in Paint ink, TextRasterCache.Entry raster, float drawn)
+    internal static void EmitGlyphs(DisplayListBuilder builder, in Rect rect, in Paint ink, TextRasterCache.Entry raster, float drawn)
     {
         builder.Glyphs(rect, ink, raster.Texture);
         if (raster.Colors is not { } colors) return;
@@ -236,149 +233,135 @@ internal sealed partial class EmitVisitor
         var effectiveCaret = Math.Min(caretInValue + marked.Length, value.Length);
         // A field that draws its own placeholder shows none here, and still says it (#3010).
         var shown = value.Length > 0 ? value : entry.DrawsPlaceholder ? entry.Placeholder ?? "" : "";
-        var token = value.Length > 0 ? ink : section.Placeholder;
         // The colour the box hands down for the caret and the composition's underline, else the text's (#3010).
         var caret = around?.Caret ?? ink;
         var style = entry.Resolve(theme, section, around).AtWindow(motion.ViewportW, motion.TypeScale);
+        var lineHeight = node.Text?.LineHeight ?? style.LineHeight;
+        var paint = new EntryPaint(node.Bounds, lineHeight, style, section, mode, contrast, builder, motion);
+        var glyphInk = (value.Length > 0 ? ink : section.Placeholder).Resolve(mode, contrast);
+        // No platform text service (headless tests, and any surface where glyphs are not available yet) draws the soft
+        // bar `Text` falls back to. The caret still draws, because where it is remains the useful thing to see.
+        var bars = motion.TextRasterizer is null;
+        if (bars) glyphInk = glyphInk.WithOpacity(0.30f);
+        var (selectedFrom, selectedTo) = editing && !entry.Disabled && press.SelectionEnd > press.SelectionStart
+            ? (press.SelectionStart, press.SelectionEnd)
+            : (0, 0);
+        // The desktop's composition sits at the caret outside the value; a phone keyboard's is a range of the value.
+        var (underlineFrom, underlineTo) = !editing || entry.Disabled ? (0, 0)
+            : marked.Length > 0 ? (caretInValue, caretInValue + marked.Length)
+            : !entry.Obscure && press.Composing is { } composing && composing.Text == text ? (composing.Start, composing.End)
+            : (0, 0);
+        var drawn = DrawnScale(builder, motion);
+        var shift = 0f;
+
+        if (FieldLines.Takes(entry))
+        {
+            EmitEntryLines(value.Length > 0 ? null : shown);
+            return;
+        }
 
         var advance = 0f;
-        var shift = 0f;
-        var caretHeight = node.Text?.LineHeight ?? style.LineHeight;
-        if (motion.TextRasterizer is null)
+        if (bars)
         {
-            // No platform text service — headless tests, and any surface where glyphs are not
-            // available yet. The soft bar is the same stand-in `Text` falls back to; the caret still
-            // draws, because where it is remains the useful thing to see.
-            if (value.Length > 0 || entry.DrawsPlaceholder) EmitEntryPlaceholder(node, text, ink, section, mode, contrast, builder);
+            if (shown.Length > 0 && node.Text is { Lines: { Count: > 0 } measured }) paint.Bar(measured[0].Width, 0, glyphInk);
         }
-        else if (shown.Length > 0)
+        else if (paint.Raster(shown, editing ? float.MaxValue : node.Bounds.Width, motion.RenderScale) is { } raster)
         {
-            var rasterizer = motion.TextRasterizer;
             // While EDITING, the raster is unbounded and the FIELD is the window onto it — the
             // browser's own input behaviour. Bounded-and-ellipsized is for reading, and an ellipsis
             // in a field someone is typing into hides exactly the characters they just typed.
-            // Start: a field is not a paragraph, and the caret arithmetic below reads the raster's
-            // width, less the ink past the text, as the text's — an aligned one is padded and would lie about it.
-            var raster = (motion.TextCache ?? TextRasterCache.Shared)
-                .Get(rasterizer, shown, style, motion.TypeScale,
-                    editing ? float.MaxValue : node.Bounds.Width, 1, motion.RenderScale, TextAlignment.Start);
-            if (raster is not null)
-            {
-                var width = raster.TextWidth / motion.RenderScale;
-                // Where the caret goes is a measurement of the text BEFORE it, not a fraction of the
-                // whole: proportional glyphs make "iii" and "WWW" different widths at equal length.
-                advance = effectiveCaret >= value.Length
-                    ? (value.Length > 0 ? width : 0)
-                    : MeasureUpTo(rasterizer, value, effectiveCaret, style, motion);
+            advance = effectiveCaret < value.Length ? paint.Across(value, effectiveCaret)
+                : value.Length > 0 ? raster.TextWidth / motion.RenderScale : 0;
 
-                // The window FOLLOWS the caret: when it would leave the right edge, the text slides
-                // left just enough to keep it visible (a small margin shows the character being
-                // approached). Derived from the caret alone — no scroll state to desynchronize.
-                if (editing && advance > node.Bounds.Width - CaretFollowMargin)
-                    shift = advance - (node.Bounds.Width - CaretFollowMargin);
+            // The window FOLLOWS the caret: when it would leave the right edge, the text slides
+            // left just enough to keep it visible (a small margin shows the character being
+            // approached). Derived from the caret alone — no scroll state to desynchronize.
+            if (editing && advance > node.Bounds.Width - CaretFollowMargin)
+                shift = advance - (node.Bounds.Width - CaretFollowMargin);
 
-                // MEASURED at the device's scale and DRAWN at the scale around the field (#2430): the caret stands where it
-                // stands with no scale, whichever raster its measure comes from, and the glyphs are as sharp as a Text's.
-                // A line being edited has no width to wrap at, so past the longest raster the measured one is magnified.
-                var drawn = DrawnScale(builder, motion);
-                var glyphs = raster;
-                if (drawn != motion.RenderScale && (drawn < motion.RenderScale || width * drawn <= CurveRaster.LongestSide)
-                    && (motion.TextCache ?? TextRasterCache.Shared).Get(rasterizer, shown, style, motion.TypeScale,
-                        editing ? float.MaxValue : node.Bounds.Width, 1, drawn, TextAlignment.Start) is { } sharp)
-                    glyphs = sharp;
-                else
-                    drawn = motion.RenderScale;
-                // Risen by the ink above the line box, as a Text's raster is, so the words stand on the line the caret stands on.
-                var rect = new Rect(node.Bounds.X - shift, node.Bounds.Y - glyphs.PadTop / drawn,
-                    glyphs.Texture.Width / drawn, glyphs.Texture.Height / drawn);
-                var glyphInk = token.Resolve(mode, contrast);
-                // The selection's band stands UNDER the glyphs, as a browser paints it: a theme may answer an opaque
-                // one, which would cover the text it marks.
-                var (selectedFrom, selectedTo) = editing && !entry.Disabled && press.SelectionEnd > press.SelectionStart
-                    ? Stretch(rasterizer, press.SelectionStart, press.SelectionEnd)
-                    : (0f, 0f);
-                if (selectedTo > selectedFrom)
-                    builder.FillRRect(
-                        new RRect(new Rect(node.Bounds.X + selectedFrom, node.Bounds.Y, selectedTo - selectedFrom, caretHeight),
-                            new CornerRadii(1)),
-                        Paint.Solid(section.Selection.Resolve(mode, contrast)));
-                if (selectedTo > selectedFrom && section.OnSelection is { } onSelection)
-                {
-                    // The same glyphs in three windows, so the selected ones are drawn once, in their own colour.
-                    GlyphsWithin(0, selectedFrom, glyphInk);
-                    GlyphsWithin(selectedFrom, selectedTo, onSelection.Resolve(mode, contrast));
-                    GlyphsWithin(selectedTo, node.Bounds.Width, glyphInk);
-                }
-                else if (shift > 0 || width > node.Bounds.Width)
-                {
-                    GlyphsWithin(0, node.Bounds.Width, glyphInk);
-                }
-                else
-                {
-                    EmitGlyphs(builder, rect, Paint.Solid(glyphInk), glyphs, drawn);
-                }
-
-                // A window along the line, not across it: the ink above and below the line box stays.
-                void GlyphsWithin(float from, float to, Color color)
-                {
-                    if (to <= from) return;
-                    builder.PushClip(new RRect(new Rect(node.Bounds.X + from, rect.Y, to - from, rect.Height), default));
-                    EmitGlyphs(builder, rect, Paint.Solid(color), glyphs, drawn);
-                    builder.PopClip();
-                }
-            }
+            var (from, to) = selectedTo > selectedFrom ? Stretch(value, selectedFrom, selectedTo) : (0f, 0f);
+            paint.Line(shown, 0, shift, editing ? float.MaxValue : node.Bounds.Width, glyphInk, from, to, drawn);
         }
 
         if (!editing || entry.Disabled) return;
-
-        // The composition's underline — the one visual that says "this text is not yours yet". The
-        // desktop's sits at the caret outside the value; a phone keyboard's is a range of the value.
-        var (underlineFrom, underlineTo) = marked.Length > 0
-            ? (caretInValue, caretInValue + marked.Length)
-            : !entry.Obscure && press.Composing is { } composing && composing.Text == text
-                ? (composing.Start, composing.End)
-                : (0, 0);
-        if (underlineTo > underlineFrom && motion.TextRasterizer is { } markedRasterizer)
+        if (underlineTo > underlineFrom && !bars)
         {
-            var (from, to) = Stretch(markedRasterizer, underlineFrom, underlineTo);
-            if (to > from)
-                builder.FillRRect(
-                    new RRect(new Rect(node.Bounds.X + from, node.Bounds.Y + caretHeight - 2f, to - from, 1.5f),
-                        new CornerRadii(0.75f)),
-                    Paint.Solid(caret.Resolve(mode, contrast)));
+            var (from, to) = Stretch(value, underlineFrom, underlineTo);
+            paint.Underline(from, to, 0, caret);
         }
 
         // The caret is drawn WITH the selection, not instead of it. The band says which characters
         // are held; the caret says which END you are holding — the one ⇧→ will move, the one the
         // next character replaces from. Hiding it is why a selection used to feel directionless.
-        if (!press.CaretVisible) return;
-        builder.FillRRect(
-            new RRect(new Rect(node.Bounds.X + advance - shift, node.Bounds.Y, CaretWidth, caretHeight),
-                new CornerRadii(0)),
-            Paint.Solid(caret.Resolve(mode, contrast)));
+        if (press.CaretVisible) paint.Caret(advance - shift, 0, caret);
 
-        // Where the characters from `start` to `end` stand in the field, as far as it shows them.
-        (float From, float To) Stretch(Framework.ITextRasterizer rasterizer, int start, int end) =>
-            (MathF.Max(MeasureUpTo(rasterizer, value, start, style, motion) - shift, 0),
-                MathF.Min(MeasureUpTo(rasterizer, value, end, style, motion) - shift, node.Bounds.Width));
-    }
+        // Where the characters of a line from `start` to `end` stand in the field, as far as it shows them.
+        (float From, float To) Stretch(string line, int start, int end) =>
+            (MathF.Max(paint.Across(line, start) - shift, 0),
+                MathF.Min(paint.Across(line, end) - shift, node.Bounds.Width));
 
-    private static void EmitEntryPlaceholder(LayoutNode node, string text, ColorToken ink, IAppTheme section, ThemeMode mode,
-        ContrastLevel contrast, DisplayListBuilder builder)
-    {
-        if (node.Text is not { } measurement || measurement.Lines.Count == 0) return;
-        var hasValue = text.Length > 0;
-        var token = hasValue ? ink : section.Placeholder;
-        var color = token.Resolve(mode, contrast).WithOpacity(0.30f);
-        var line = measurement.Lines[0];
-        if (line.Width <= 0) return;
+        // A field of several lines: the text wrapped to its width, scrolled inside its height. `placeholder` is what it
+        // draws instead while it holds nothing, under a caret that stands in the empty value.
+        void EmitEntryLines(string? placeholder)
+        {
+            var at = PositionOf(node);
+            var room = node.Bounds;
+            var lines = FieldLines.Draw(at, value, style, motion.TypeScale, room.Width, motion.TextMeasurer);
+            var range = MathF.Max(0, lines.Height - room.Height);
+            var offset = Math.Clamp(ScrollClock.OffsetOf(at) ?? 0, 0, range);
+            var caretLine = lines.LineAt(effectiveCaret, press.CaretUpstream);
+            if (editing && press.CaretMoved)
+            {
+                // The least that brings the caret's line whole into the field, which is all a browser scrolls by.
+                var top = caretLine * lineHeight;
+                offset = MathF.Min(MathF.Max(offset, top + lineHeight - room.Height), MathF.Min(top, range));
+                ScrollClock.Follow(at, offset, range);
+            }
+            else
+            {
+                ScrollClock.Settle(at, offset, range);
+            }
+            if (range > 0) input.Add(new ScrollRegion(room, at, range, ScrollAxis.Vertical) { Drawn = offset });
 
-        var barHeight = measurement.LineHeight * 0.55f;
-        var y = node.Bounds.Y + (measurement.LineHeight - barHeight) / 2;
-        builder.FillRRect(
-            new RRect(new Rect(node.Bounds.X, y, MathF.Min(line.Width, node.Bounds.Width), barHeight),
-                new CornerRadii(barHeight / 3)),
-            Paint.Solid(color));
+            var words = placeholder is null ? lines
+                : FieldLines.Draw(null, placeholder, style, motion.TypeScale, room.Width, motion.TextMeasurer);
+            // Cut where there is more to show, and the ink over the first line and under the last one stays.
+            var overflows = words.Height > room.Height;
+            if (overflows)
+            {
+                var over = offset > 0 ? 0 : lineHeight;
+                var under = offset < words.Height - room.Height ? 0 : lineHeight;
+                builder.PushClip(new RRect(new Rect(room.X - lineHeight, room.Y - over, room.Width + 2 * lineHeight,
+                    room.Height + over + under), default));
+            }
+
+            var last = Math.Min(words.Count - 1, (int)MathF.Ceiling((offset + room.Height) / lineHeight) - 1);
+            for (var i = (int)(offset / lineHeight); i <= last; i++)
+            {
+                var line = words[i];
+                var text = words.TextOf(i);
+                var top = i * lineHeight - offset;
+                var (from, to) = OnLine(selectedFrom, selectedTo);
+                // A break that is selected shows past the end of its line, or an empty line would show nothing.
+                if (selectedFrom <= line.End && selectedTo > line.End && !words.Wraps(i))
+                    to = MathF.Min(MathF.Max(from, to) + lineHeight / 4, room.Width);
+                paint.Line(text, top, 0, float.MaxValue, glyphInk, from, to, drawn);
+                if (bars) paint.Bar(line.Width, top, glyphInk);
+                (from, to) = OnLine(underlineFrom, underlineTo);
+                paint.Underline(from, to, top, caret);
+
+                // Where what is on this line of the stretch from `start` to `end` stands across the field.
+                (float From, float To) OnLine(int start, int end) =>
+                    end <= start || start > line.End || end <= line.Start ? (0, 0)
+                    : Stretch(text, Math.Max(start, line.Start) - line.Start, Math.Min(end, line.End) - line.Start);
+            }
+
+            if (editing && !entry.Disabled && press.CaretVisible)
+                paint.Caret(MathF.Max(0, MathF.Min(room.Width - EntryPaint.CaretWidth,
+                    paint.Across(lines.TextOf(caretLine), effectiveCaret - lines[caretLine].Start))),
+                    caretLine * lineHeight - offset, caret);
+            if (overflows) builder.PopClip();
+        }
     }
 
     /// <summary>
@@ -417,16 +400,5 @@ internal sealed partial class EmitVisitor
             builder.FillRRect(new RRect(new Rect(node.Bounds.X + caret.X, node.Bounds.Y + caret.Y,
                 caret.Width, caret.Height), new CornerRadii(0)), ink);
         }
-    }
-
-    /// <summary>The width of the first <paramref name="count"/> characters — the caret's x.</summary>
-    private static float MeasureUpTo(Framework.ITextRasterizer rasterizer, string value, int count,
-        TypeStyle style, MotionScope motion)
-    {
-        if (count <= 0) return 0;
-        var raster = (motion.TextCache ?? TextRasterCache.Shared).Get(
-            rasterizer, value[..Math.Min(count, value.Length)], style, motion.TypeScale, float.MaxValue, 1,
-            motion.RenderScale, TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
-        return raster is null ? 0 : raster.TextWidth / motion.RenderScale;
     }
 }

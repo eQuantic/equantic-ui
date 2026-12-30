@@ -266,7 +266,9 @@ internal sealed class PhotonKeyboard : IDisposable
     /// <summary>
     /// A key from an attached keyboard. A field keeps the keys UIKit edits it with (arrows,
     /// Backspace, Return), and the host takes Tab, Escape and every ⌘ or ⌃ chord, the app's
-    /// shortcuts among them. A surface that takes keys takes every key that types nothing; what
+    /// shortcuts among them, and the keys that walk the lines of a field of several, which UIKit
+    /// would read in the proxy's one (with ⌥ they go by paragraph, and in a composition by candidate:
+    /// those are UIKit's). A surface that takes keys takes every key that types nothing; what
     /// types goes through UIKit, so it can compose, once the surface left it: with ⌥ a key types a
     /// character of its own, and a code editor's ⇧⌥F formats (#1122). An edit the host makes to a field
     /// goes into the proxy at once, so UIKit's next edit starts from it.
@@ -279,6 +281,7 @@ internal sealed class PhotonKeyboard : IDisposable
         var named = IosKeys.NameOf(key);
         var name = chord ? named ?? IosKeys.Typed(key, modifiers)
             : _session.Target == TextInputTarget.Keys || named is "Tab" or "Escape" ? named
+            : _session.WalksLines(named) && (modifiers & KeyModifiers.Alt) == 0 && _proxy.MarkedTextRange is null ? named
             : null;
         var unmodified = named is null ? IosKeys.Unmodified(key, modifiers) : null;
         if (!chord && unmodified is not null)
