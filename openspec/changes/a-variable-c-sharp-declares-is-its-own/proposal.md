@@ -41,5 +41,6 @@ None.
 ## Impact
 
 eqc alone, and the spelling the Server and eqc share for a type's module (`src/Shared/TwinName.cs`). Nothing an app writes changes. The
-module of a page or a component whose class starts in lower case is `item$.js`, which the server's shell names by the same rule. The
+module of a page or a component whose class starts in lower case is `item$.js`, which the server names by the same rule, in the shell and
+in the index of a page's strings. The
 compiler's public surface loses `UsingLowering.Dispose`, a `tool` surface.

@@ -7,6 +7,8 @@
 - [x] 1.3 `JsNames.OfVariable` and `JsNames.OfType`, in the compiler and in the server's name of a type's module
 - [x] 1.4 `AliasQualifiedNameStrategy`
 - [x] 1.5 Each of them on both sides in the conformance suite, in TypeScript and in plain JavaScript, with the same cases over `main`'s sources failing
+- [x] 1.6 `LocalFunctionScopes`: a local function in the `try` that declares what it reads
+- [x] 1.7 The strings of a page asked for by its module's name
 
 ## 2. What was already right
 

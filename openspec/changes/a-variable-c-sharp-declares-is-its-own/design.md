@@ -43,6 +43,15 @@ throws skips the ones after it. C# defines several variables as nested statement
 A resource is copied where its `Dispose` writes it, in the `finally`, by the rule every other call of such a method follows, and a resource
 whose `Dispose` writes nothing is held as it was.
 
+Each `try` is a scope C# does not have, and the block's local functions are written ahead of what calls them. A function is written at the
+top of the innermost `try` that declares what it reads, by itself or through the functions it calls. Declaring the resources ahead of the
+first `try` with `let`, and assigning each inside, would keep one scope and lose the `const`, and with it what TypeScript infers of each.
+
+### A page's strings are asked for by its module's name
+
+eqc writes the index of the strings a page reads under the name of the page's module, and the server asked by the class's own. The two were
+one for a page outside any class, and are not for one in lower case. The server asks by `TwinName.OfType`, as it does for the module.
+
 ## What stays as it is
 
 A struct held as a type parameter's value (`var g = At; g.Dispose();` over a `T`) is copied by no lowering, a `using` or not: the twin of a

@@ -31,3 +31,18 @@ it is disposed SHALL leave none of the others held.
 
 - **WHEN** `using Lease a = new(1), b = new(2);` runs, where the constructor throws for 2
 - **THEN** `a` is disposed and the exception reaches the caller, as in .NET
+
+### Requirement: A local function reads what a using holds and what follows it
+
+A local function SHALL read and write every variable of the block that declares it: each resource a `using` declaration of the block names,
+what a resource's value declares, and every variable after it, whether the function names it or calls another local function that does.
+
+#### Scenario: The second resource
+
+- **WHEN** `using Lease a = new(1), b = new(3); return Go(); int Go() => b.N;` runs
+- **THEN** it answers 3, as in .NET
+
+#### Scenario: Through another function
+
+- **WHEN** `using Lease a = new(1), b = new(3); return Go(); int Go() => Deep() + 1; int Deep() => b.N;` runs
+- **THEN** it answers 4, as in .NET

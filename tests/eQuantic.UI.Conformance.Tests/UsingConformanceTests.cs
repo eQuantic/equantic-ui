@@ -110,4 +110,26 @@ public class UsingConformanceTests
             ("a loop left and gone on with", "Log.Said = \"\"; foreach (var i in new[] { 1, 3, 4 }) { using Lease a = new Lease(i), b = new Lease(i + 2); if (i == 1) continue; if (i == 3) break; } return Log.Said;"),
             ("a local function declared after it, called before", "Log.Said = \"\"; var n = Go(); using var a = new Lease(1); int Go() => 5; return n + Log.Said;"),
             ("a body that returns", "Log.Said = \"\"; return Asks.Answered() + Log.Said;"));
+
+    /// <summary>Each resource opens a scope of its own in JavaScript, where C# has the block's alone, and a local function
+    /// written at the block's top read a name that only the scope below it has.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALocalFunction_ReadsWhatAUsingHoldsAndWhatFollowsIt(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Resources, typeAnnotations,
+            ("the second resource", "using Lease a = new Lease(1), b = new Lease(3); return Go(); int Go() => b.N;"),
+            ("the first of two", "using Lease a = new Lease(1), b = new Lease(3); return Go(); int Go() => a.N;"),
+            ("a resource made by a function that reads the one before it", "using Lease a = new Lease(1), b = Next(); return b.N; Lease Next() => new Lease(a.N + 3);"),
+            ("a variable after it", "using var a = new Lease(1); var n = 5; return Go(); int Go() => n + a.N;"),
+            ("a variable after it, written", "using var a = new Lease(1); var n = 5; Go(); Go(); return n; void Go() => n += a.N;"),
+            ("a variable between two", "using var a = new Lease(1); var n = 5; using var b = new Lease(3); return Go(); int Go() => n;"),
+            ("what a resource's value declares", "using Lease a = new Lease(1), b = Lease.Of(3, out var y); return Go(); int Go() => y;"),
+            ("through another function, declared after it", "using Lease a = new Lease(1), b = new Lease(3); return Go(); int Go() => Deep() + 1; int Deep() => b.N;"),
+            ("through two that call each other", "using Lease a = new Lease(1), b = new Lease(3); return Even(4) ? 1 : 0; bool Even(int n) => n == 0 || Odd(n - 1); bool Odd(int n) => n != 0 && (n < b.N ? Even(n - 1) : Even(n - 1));"),
+            ("a generic one", "using Lease a = new Lease(1), b = new Lease(3); return Go<int>(4); string Go<T>(T more) => b.N + \"\" + more;"),
+            ("a method group of one", "using Lease a = new Lease(1), b = new Lease(3); Func<int> read = Go; return read(); int Go() => b.N;"),
+            ("in a lambda of its own", "using Lease a = new Lease(1), b = new Lease(3); return Go()(); Func<int> Go() => () => b.N;"),
+            ("one named alone, called before it", "var said = Go(); using var a = new Lease(1); return said; string Go() => nameof(a);"),
+            ("a block inside the one that holds it", "using Lease a = new Lease(1), b = new Lease(3); { using var c = new Lease(4); return Go(); int Go() => b.N * 10 + c.N; }"));
 }

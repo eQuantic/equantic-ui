@@ -19,11 +19,18 @@ public static class UsingLowering
     /// the one before it: a second that throws where it is made leaves the first disposed, and they are disposed from the last
     /// to the first. The statement declared the first alone, and the body threw on the name of any other (#2983).
     /// </summary>
+    /// <param name="declaration">The resources.</param>
+    /// <param name="isAsync">Whether each is awaited where it is disposed.</param>
+    /// <param name="scope">The code that reads them.</param>
+    /// <param name="rest">What they are held for.</param>
+    /// <param name="context">The conversion.</param>
+    /// <param name="leading">What the <c>try</c> of the resource of that number, from one, starts with, if anything.</param>
     internal static IReadOnlyList<JsStatement> Declared(VariableDeclarationSyntax declaration, bool isAsync, SyntaxNode? scope,
-        Func<IReadOnlyList<JsStatement>> rest, ConversionContext context) => From(declaration, 0, isAsync, scope, rest, context);
+        Func<IReadOnlyList<JsStatement>> rest, ConversionContext context, Func<int, IReadOnlyList<JsStatement>>? leading = null) =>
+        From(declaration, 0, isAsync, scope, rest, context, leading ?? (_ => []));
 
     private static IReadOnlyList<JsStatement> From(VariableDeclarationSyntax declaration, int at, bool isAsync, SyntaxNode? scope,
-        Func<IReadOnlyList<JsStatement>> rest, ConversionContext context)
+        Func<IReadOnlyList<JsStatement>> rest, ConversionContext context, Func<int, IReadOnlyList<JsStatement>> leading)
     {
         if (at == declaration.Variables.Count) return rest();
         var variable = declaration.Variables[at];
@@ -33,7 +40,7 @@ public static class UsingLowering
             ?? (declaration.Type.IsVar ? null : context.SemanticHelper.GetType(declaration.Type));
         return Held(variable.Identifier.ValueText.ToJsIdentifier(), type, variable.Initializer?.Value, variable, isAsync,
             isWritten: ValueCopies.DeclaredAs([symbol], scope, context) == "let",
-            () => From(declaration, at + 1, isAsync, scope, rest, context), context);
+            () => [.. leading(at + 1), .. From(declaration, at + 1, isAsync, scope, rest, context, leading)], context);
     }
 
     /// <summary>

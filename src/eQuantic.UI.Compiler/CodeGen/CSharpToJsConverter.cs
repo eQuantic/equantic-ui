@@ -904,20 +904,22 @@ public class CSharpToJsConverter
         // So the declarations LEAD the block, in source order. Their bodies only dereference at CALL
         // time, which is why one that captures a local declared further down still reads it (and C#
         // already refuses a call before that local is assigned).
-        var statements = new List<JsStatement>();
+        // They lead the `try` a `using` opens instead where they read what only it holds (LocalFunctionScopes).
+        var functions = Strategies.Statements.LocalFunctionScopes.Of(block, _context);
         _context.Depth++;
         try
         {
-            foreach (var stmt in block.Statements.Where(statement => statement is LocalFunctionStatementSyntax))
-                statements.Add(ConvertStatementIr(stmt));
-            statements.AddRange(WithUsingDeclarations(
-                block.Statements.Where(statement => statement is not LocalFunctionStatementSyntax).ToList(), 0));
+            return JsStatement.Block([
+                .. Leading(0),
+                .. WithUsingDeclarations(block.Statements.Where(statement => statement is not LocalFunctionStatementSyntax).ToList(), 0, 0, Leading),
+            ]);
         }
         finally
         {
             _context.Depth--;
         }
-        return JsStatement.Block(statements);
+
+        IReadOnlyList<JsStatement> Leading(int held) => [.. functions.In(held).Select(ConvertStatementIr)];
     }
 
     /// <summary>
@@ -928,23 +930,29 @@ public class CSharpToJsConverter
     /// The try is the declaration's own lowering, so its lines map to it (#293): the dispose that
     /// throws names the <c>using</c>, not the last statement of the scope above it.
     /// </summary>
-    private List<JsStatement> WithUsingDeclarations(IReadOnlyList<StatementSyntax> statements, int from)
+    /// <param name="statements">The block's statements, but its local functions.</param>
+    /// <param name="from">The first of them to write.</param>
+    /// <param name="held">How many resources of the block are held where it is written.</param>
+    /// <param name="leading">What is written first where that many are.</param>
+    private List<JsStatement> WithUsingDeclarations(IReadOnlyList<StatementSyntax> statements, int from, int held,
+        Func<int, IReadOnlyList<JsStatement>> leading)
     {
         var result = new List<JsStatement>();
         for (var i = from; i < statements.Count; i++)
         {
             var stmt = statements[i];
-            if (stmt is not LocalDeclarationStatementSyntax usingDecl || !usingDecl.UsingKeyword.IsKind(SyntaxKind.UsingKeyword))
+            if (stmt is not LocalDeclarationStatementSyntax usingDecl || !Strategies.Statements.LocalFunctionScopes.IsUsing(stmt))
             {
                 result.Add(ConvertStatementIr(stmt));
                 continue;
             }
             var next = i + 1;
-            var (held, bound) = _context.Temporaries.In(() => Strategies.Statements.UsingLowering.Declared(
+            var (written, bound) = _context.Temporaries.In(() => Strategies.Statements.UsingLowering.Declared(
                 usingDecl.Declaration, usingDecl.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword), _context.SemanticHelper.Original(usingDecl).Parent,
-                () => WithUsingDeclarations(statements, next), _context));
+                () => WithUsingDeclarations(statements, next, held + usingDecl.Declaration.Variables.Count, leading), _context,
+                named => leading(held + named)));
             if (bound.Count > 0) result.Add(JsStatement.Raw(_context.Temporaries.Declarations(bound, _context.TypeAnnotations)) with { Origin = usingDecl });
-            result.AddRange(held);
+            result.AddRange(written);
             return result;
         }
         return result;

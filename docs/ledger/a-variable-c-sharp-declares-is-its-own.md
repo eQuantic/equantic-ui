@@ -3,7 +3,7 @@
   [#2919](https://github.com/eQuantic/equantic-ui/issues/2919), [#2986](https://github.com/eQuantic/equantic-ui/issues/2986)): a `using`
   over a struct disposed the one it was given, a statement that declares two variables declared the first, `var (a, b)` in a pattern
   matched anything and bound nothing, and a local named like a class stood where the class was meant. Each resource is held in the
-  `try` of the one before it, and a `Dispose` that writes its value writes a copy. A `var` pattern of several names is lowered as the
+  `try` of the one before it, with the local functions that read it, and a `Dispose` that writes its value writes a copy. A `var` pattern of several names is lowered as the
   positional pattern C# binds. A variable that starts with a capital, and a type that does not, take a `$`, so no scope can hold two
   things under one name. `global::Kid.Count`, which a source generator writes, failed the build, and is the type it names. The cases of
   [#2895](https://github.com/eQuantic/equantic-ui/issues/2895), [#2899](https://github.com/eQuantic/equantic-ui/issues/2899) and
