@@ -1,12 +1,11 @@
 namespace eQuantic.UI.Primitives;
 
 /// <summary>
-/// Single-line text ENTRY (the B9/B10 primitive): value + placeholder + change/submit callbacks.
-/// Its focus is the node of the <see cref="Focus"/> around it, as any other control's is (#1900). The web realizer lowers it to a real chrome-less <c>&lt;input&gt;</c> (the browser
-/// owns caret/selection/IME); the CONTAINER chrome (border, states, label) belongs to the
-/// composing component. Native renders the layout-correct one-line frame through the W4 text
-/// placeholder pattern — caret/selection/IME land at M4, and the spec fixes the visual contract
-/// NOW so forms don't re-layout later (spec B9).
+/// Text ENTRY (the B9/B10 primitive), of one line or of several (<see cref="Lines"/>): value + placeholder +
+/// change/submit callbacks. Its focus is the node of the <see cref="Focus"/> around it, as any other control's is (#1900).
+/// The web realizer lowers it to a real chrome-less <c>&lt;input&gt;</c> or <c>&lt;textarea&gt;</c> (the browser owns
+/// caret/selection/IME), and Photon draws the text, the caret and the selection itself. The CONTAINER chrome (border,
+/// states, label) belongs to the composing component.
 /// </summary>
 public sealed class TextEntry : VisualNode
 {
@@ -63,7 +62,10 @@ public sealed class TextEntry : VisualNode
     /// worded into the name or description.</summary>
     public bool Invalid { get; }
 
-    /// <summary>Keyboard submit (Enter / the keyboard's return action).</summary>
+    /// <summary>
+    /// Called when the keyboard submits the field: Enter, or a phone's action key. In a field of several
+    /// <see cref="Lines"/> Enter writes a line, and Ctrl+Enter (⌘Enter on a Mac) submits, writing none.
+    /// </summary>
     public Action? OnSubmit { get; }
 
     public bool Disabled { get; }
@@ -104,8 +106,8 @@ public sealed class TextEntry : VisualNode
     /// How many lines of text the field holds. <c>1</c> (the default) is the single-line entry;
     /// anything greater makes it a MULTI-LINE field of exactly that many lines tall — the message
     /// box of a contact form, a note, a description. The count is the field's HEIGHT, not a limit:
-    /// content beyond it scrolls (web <c>textarea rows</c>). Native measures the same line count,
-    /// so a form's geometry matches before the caret/IME stack lands.
+    /// the text wraps to the field's width, and what goes past its lines scrolls (web <c>textarea rows</c>).
+    /// Enter writes a line in it, and a paste keeps its breaks.
     /// </summary>
     public int Lines { get; }
 

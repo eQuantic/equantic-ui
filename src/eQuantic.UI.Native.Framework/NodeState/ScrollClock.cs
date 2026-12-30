@@ -72,6 +72,17 @@ public sealed class ScrollClock
         NodeStates.Find<ScrollState>(at)?.Settle(standing, range);
 
     /// <summary>
+    /// Writes back where the field at <paramref name="at"/> stands once its caret took it there: <see cref="Settle(Element?, float, float)"/>,
+    /// and a glide on its way ends, since it was going where the caret is not.
+    /// </summary>
+    internal static void Follow(Element? at, float standing, float range)
+    {
+        if (NodeStates.Find<ScrollState>(at) is not { } view) return;
+        view.Target = null;
+        view.Settle(standing, range);
+    }
+
+    /// <summary>
     /// Puts an offset exactly where the caller says, now. This is what a FINGER does: the content
     /// is under it and follows it, with nothing to smooth — smoothing a direct manipulation is how
     /// a surface stops feeling attached to the hand. A glide on its way ends, though the view stands there already.

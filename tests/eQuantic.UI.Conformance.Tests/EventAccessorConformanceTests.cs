@@ -428,4 +428,49 @@ public class EventAccessorConformanceTests
     public void ASubscriptionNoServerOnlyAccessorAnswers_Builds(string member) =>
         Transpiler.AskTheBuild(Contracts + "\npublic class Client { " + member + " }")
             .Should().NotContain(refusal => refusal.Id == "EQ2010");
+
+    private const string Overridden = """
+        using System;
+        using eQuantic.UI.Primitives;
+        public class Bell
+        {
+            public int Heard;
+            public virtual event Action? Rang;
+            public Bell() { Rang += () => Heard++; }
+            public virtual void Ring() => Rang?.Invoke();
+        }
+        public class Loud : Bell { public override event Action? Rang; public override void Ring() => Rang?.Invoke(); }
+        public class Started : Bell { public override event Action? Rang = () => { }; public override void Ring() => Rang?.Invoke(); }
+        public class Chain(int links) : Bell { public override event Action? Rang; public int Length => links; public override void Ring() => Rang?.Invoke(); }
+        public record Chime
+        {
+            public int Heard;
+            public virtual event Action? Rang;
+            public Chime() { Rang += () => Heard++; }
+            public virtual void Ring() => Rang?.Invoke();
+        }
+        public record LoudChime : Chime { public override event Action? Rang; public override void Ring() => Rang?.Invoke(); }
+        public abstract class Panel : StatelessComponent
+        {
+            public int Heard;
+            public virtual event Action? Rang;
+            protected Panel() { Rang += () => Heard++; }
+            public virtual void Ring() => Rang?.Invoke();
+            public override VisualNode Build(ComponentContext context) => new Text("", TypeRole.BodyM);
+        }
+        public class LoudPanel : Panel { public override event Action? Rang; public override void Ring() => Rang?.Invoke(); }
+        """;
+
+    /// <summary>The store of an event a type overrides starts before the base's constructor runs, as a field's does, so a
+    /// handler that constructor adds stays (#2899).</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AHandlerABasesConstructorAdds_StaysInTheEventTheTypeOverrides(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Overridden, typeAnnotations,
+            ("a class", "var l = new Loud(); l.Ring(); return l.Heard;"),
+            ("one that starts with a handler", "var l = new Started(); l.Ring(); return l.Heard;"),
+            ("one with a primary constructor", "var l = new Chain(4); l.Ring(); return l.Heard * 10 + l.Length;"),
+            ("a record", "var l = new LoudChime(); l.Ring(); return l.Heard;"),
+            ("a component", "var l = new LoudPanel(); l.Ring(); return l.Heard;"));
 }

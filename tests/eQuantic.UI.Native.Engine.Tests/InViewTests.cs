@@ -54,6 +54,28 @@ public class InViewTests
         seen.Should().BeEmpty("it never became visible, so nothing changed");
     }
 
+    /// <summary>What was last reported is the place's, not its child's: a child that becomes another node on screen says
+    /// nothing, and one that goes with it is told gone (#3353), as `in-view.spec.ts` proves it in a browser.</summary>
+    [Fact]
+    public void AChildThatBecomesAnotherNode_IsToldByWhatWasLastReported()
+    {
+        var seen = new List<bool>();
+        var owner = new ComponentBoundary().Owner();
+        Column Page(float before, VisualNode child) => new(gap: 0)
+        {
+            new Box(new BoxStyle { Width = SizeValue.Fill, Height = before }),
+            new InView(child, seen.Add),
+        };
+
+        Draw(Page(0, new Box(new BoxStyle { Width = SizeValue.Fill, Height = 50 })), owner);
+        Draw(Page(0, new Text("A section")), owner);
+        seen.Should().Equal(new[] { true }, "it was on screen, and is");
+
+        Draw(Page(400, new Box(new BoxStyle { Width = SizeValue.Fill, Height = 50 })), owner);
+        Draw(Page(450, new Text("A section")), owner);
+        seen.Should().Equal(new[] { true, false }, "the one that is there now is under the window, and so is the next");
+    }
+
     /// <summary>
     /// The TRANSITIONS only. A callback that fires once a frame is a callback every caller has to
     /// debounce, and a table of contents watching thirty headings would do it thirty times.
