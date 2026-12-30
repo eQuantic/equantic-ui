@@ -161,26 +161,6 @@ public class CodeCompletionAwayTests : IDisposable
         editor.Selections.Should().Equal(At(0, 7), At(1, 7));
     }
 
-    /// <summary>An entry over what starts on a line above, a chain of calls, is one step with its import too.</summary>
-    [Fact]
-    public void AnEntryThatStartsOnALineAbove_IsWrittenWithItsImport()
-    {
-        var item = new CodeCompletionItem("await")
-        {
-            InsertText = "await a\n    .B()", Replacing = new CodeRange(new CodePosition(0, 0), new CodePosition(1, 5)),
-            AdditionalEdits = [new CodeTextEdit(At(0, 0), Import)],
-        };
-        var editor = Editor("a\n    .;", new CodePosition(1, 5), item);
-        editor.Completion.Invoke();
-
-        Press(editor, "Enter").Should().BeTrue();
-
-        editor.Document.Text.Should().Be(Import + "await a\n    .B();");
-        editor.Caret.Should().Be(new CodePosition(2, 8));
-        editor.Undo();
-        editor.Document.Text.Should().Be("a\n    .;");
-    }
-
     [Fact]
     public void ANameTypedWhole_IsAcceptedForItsImport()
     {

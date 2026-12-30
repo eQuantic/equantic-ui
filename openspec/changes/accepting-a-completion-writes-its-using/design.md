@@ -67,8 +67,8 @@ above them. Written after, every stop of a snippet and every caret would be carr
 An edit can stand right where the caret is. With a word before the caret the edit goes after the entry, since the caret stays at the
 end of its word. With nothing before it, as in an empty file, the edit goes before the entry, which is where an import belongs.
 
-An entry that starts on a line above has no columns around the caret. It is written once, as one more of the edits, at the one place
-it names.
+What an entry replaces is on the caret's line, as LSP asks of it. A provider whose change starts on a line above gives what is above
+as an edit away from the caret.
 
 A snippet's session starts once the step is heard, as it does today, or it would carry its stops through the edits that made them.
 

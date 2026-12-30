@@ -613,19 +613,17 @@ public sealed class CodeCompletion
 
         // With several carets the entry goes in at each, replacing around each what it replaces around the
         // primary, as VS Code applies one suggestion at every cursor (#1012). A snippet goes in the same way,
-        // and its session starts (#1013).
+        // and its session starts (#1013). What is replaced is on the caret's line: the list closes when the caret
+        // leaves the line its word starts on.
         var caret = _editor.Caret;
-        if (offer.Item.Snippet is { } snippet && range.Start.Line == caret.Line && range.End.Line == caret.Line)
+        if (offer.Item.Snippet is { } snippet)
             return _editor.InsertSnippetAround(snippet, caret.Column - range.Start.Column, range.End.Column - caret.Column, away);
-        if ((_editor.HasOtherCarets || away.Count > 0) && range.Start.Line == caret.Line && range.End.Line == caret.Line)
+        if (_editor.HasOtherCarets || away.Count > 0)
         {
             var replaced = _editor.ReplaceAroundEveryCaret(caret.Column - range.Start.Column, range.End.Column - caret.Column, text, away);
             if (replaced) Written(text);
             return replaced;
         }
-
-        // An entry over a range that is not on the caret's line goes in once, as what it writes away from it does.
-        if (away.Count > 0) return _editor.Rewrite(CodeTextEdit.InOrder([.. away, new CodeTextEdit(range, text)], _editor.Document)!);
 
         // Accepting what is already there is a step that changes nothing, and nothing to undo.
         if (_editor.Document.TextIn(range) == text)
