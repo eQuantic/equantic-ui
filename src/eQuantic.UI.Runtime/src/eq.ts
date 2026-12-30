@@ -11,6 +11,8 @@ import {
   addToEvent,
   boundDelegate,
   combineDelegate,
+  delegateOf,
+  delegateOfStatic,
   delegateOver,
   removeDelegate,
   removeFromEvent,
@@ -733,12 +735,15 @@ export const $eq = {
   logic: { or, and },
   /**
    * C# multicast delegates: `+=` composes an invocation list and `-=` drops the last occurrence.
-   * JavaScript has neither, and emitting `+=` literally made `null + function` a STRING.
+   * JavaScript has neither, and emitting `+=` literally made `null + function` a STRING. And the delegate
+   * of a method over a target, one for both however many times it is made (`utils/delegates.ts`).
    */
   delegates: {
     combine: combineDelegate,
     remove: removeDelegate,
     bound: boundDelegate,
+    of: delegateOf,
+    ofStatic: delegateOfStatic,
     over: delegateOver,
     addToEvent,
     removeFromEvent,
