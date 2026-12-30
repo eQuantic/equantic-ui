@@ -214,6 +214,79 @@ public class ScrollViewRealizerTests
         ViewIn(Render(node)).Should().MatchRegex("(?<!-)height: 100%").And.NotContain("max-height");
     }
 
+    /// <summary>
+    /// Between two edges of a stack the view's <c>height: 100%</c> is the anchor's, unless a wrapper draws an element of its
+    /// own in between, which is as tall as its content. Photon answers for the same wrappers by name.
+    /// CROSS-PIN: <c>BetweenTwoEdges_TheViewTakesTheRoom_AndAWrapperDoesNot</c>.
+    /// </summary>
+    [Theory]
+    [InlineData("a theme", false)]
+    [InlineData("a direction", false)]
+    [InlineData("a component in a theme", false)]
+    [InlineData("a shortcut", false)]
+    [InlineData("a presence", false)]
+    [InlineData("a draggable", false)]
+    [InlineData("a drag to dismiss", false)]
+    [InlineData("an observer", false)]
+    [InlineData("a hero", false)]
+    [InlineData("a layout id", false)]
+    [InlineData("a simulated state", false)]
+    [InlineData("a control", false)]
+    [InlineData("a flow", false)]
+    [InlineData("a sortable", false)]
+    [InlineData("a drop zone", false)]
+    [InlineData("a drag item", false)]
+    [InlineData("a group", true)]
+    [InlineData("a press", true)]
+    [InlineData("a link", true)]
+    [InlineData("a hover", true)]
+    [InlineData("a focus", true)]
+    [InlineData("a safe area", true)]
+    public void BetweenTwoEdges_AWrapperDrawsAnElementAroundTheView(string held, bool draws)
+    {
+        var view = Unsized();
+        VisualNode child = held switch
+        {
+            "a theme" => new Theme(PhotonTheme.Instance, view),
+            "a direction" => new Directionality(TextDirection.RightToLeft, view),
+            "a component in a theme" => new Theme(PhotonTheme.Instance, new Built(view)),
+            "a shortcut" => new Shortcut(view, KeyChord.Escape, () => { }),
+            "a presence" => new Presence(view),
+            "a draggable" => new Draggable(view),
+            "a drag to dismiss" => new DragDismiss(view),
+            "an observer" => new InView(view, _ => { }),
+            "a hero" => new Hero("view", view),
+            "a layout id" => new LayoutId("view", view),
+            "a simulated state" => new Simulated(SimulatedState.Hovered, view),
+            "a control" => new Control(view),
+            "a flow" => new InFlow(view),
+            "a sortable" => new Sortable(new SortableItem(view, "item"), "list", _ => { }),
+            "a drop zone" => new DropZone(view, "zone", _ => { }),
+            "a drag item" => new DragItem(view, "item"),
+            "a group" => new Group(view),
+            "a press" => new Pressable(view, () => { }),
+            "a link" => new Link("/", view),
+            "a hover" => new Hoverable(view, _ => { }),
+            "a focus" => new Focus(view),
+            "a safe area" => new SafeArea(view),
+            _ => throw new ArgumentOutOfRangeException(nameof(held), held, null),
+        };
+
+        var between = new List<string>();
+        for (var node = Render(Layered(new Positioned(child, top: 12, bottom: 18))).Children[0].Children.Single();
+             StyleOf(node) is var style && !style.Contains("overflow-y: auto"); node = node.Children.Single())
+            if (!style.Contains("display: contents")) between.Add(style);
+
+        between.Any().Should().Be(draws, string.Join(" | ", between));
+    }
+
+    private static string StyleOf(HtmlNode node) => node.Attributes.GetValueOrDefault("style") ?? "";
+
+    private sealed class Built(VisualNode child) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => child;
+    }
+
     /// <summary>A height the view states stands wherever it is.</summary>
     [Fact]
     public void AViewsOwnHeight_Stands()

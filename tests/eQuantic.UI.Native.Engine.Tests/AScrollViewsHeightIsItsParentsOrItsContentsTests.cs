@@ -77,15 +77,35 @@ public class AScrollViewsHeightIsItsParentsOrItsContentsTests
     }
 
     /// <summary>
-    /// Two edges size the view that stands between them, a component's and a theme's included. A wrapper with an element of
-    /// its own is as tall as its content there, and so is what a shift moves by its own size, as the web draws both.
+    /// Two edges size the view that stands between them, through a component, a theme and each wrapper that draws no element
+    /// of its own on the web. A wrapper that draws one is as tall as its content there, and so is what a shift moves by its
+    /// own size. CROSS-PIN: which wrappers draw one is <c>ScrollViewRealizerTests</c>'s, over the same names.
     /// </summary>
     [Theory]
     [InlineData("the view", 130)]
     [InlineData("a component", 130)]
     [InlineData("a theme", 130)]
+    [InlineData("a direction", 130)]
+    [InlineData("a component in a theme", 130)]
+    [InlineData("a shortcut", 130)]
+    [InlineData("a presence", 130)]
+    [InlineData("a draggable", 130)]
+    [InlineData("a drag to dismiss", 130)]
+    [InlineData("an observer", 130)]
+    [InlineData("a hero", 130)]
+    [InlineData("a layout id", 130)]
+    [InlineData("a simulated state", 130)]
+    [InlineData("a control", 130)]
+    [InlineData("a flow", 130)]
+    [InlineData("a sortable", 130)]
+    [InlineData("a drop zone", 130)]
+    [InlineData("a drag item", 130)]
     [InlineData("a group", 20)]
     [InlineData("a press", 20)]
+    [InlineData("a link", 20)]
+    [InlineData("a hover", 20)]
+    [InlineData("a focus", 20)]
+    [InlineData("a safe area", 20)]
     [InlineData("a shift", 20)]
     [InlineData("a view of its own height", 50)]
     public void BetweenTwoEdges_TheViewTakesTheRoom_AndAWrapperDoesNot(string held, float height)
@@ -95,8 +115,27 @@ public class AScrollViewsHeightIsItsParentsOrItsContentsTests
         {
             "a component" => new Built(view),
             "a theme" => new Theme(Theme, view),
+            "a direction" => new Directionality(TextDirection.RightToLeft, view),
+            "a component in a theme" => new Theme(Theme, new Built(view)),
+            "a shortcut" => new Shortcut(view, KeyChord.Escape, () => { }),
+            "a presence" => new Presence(view),
+            "a draggable" => new Draggable(view),
+            "a drag to dismiss" => new DragDismiss(view),
+            "an observer" => new InView(view, _ => { }),
+            "a hero" => new Hero("view", view),
+            "a layout id" => new LayoutId("view", view),
+            "a simulated state" => new Simulated(SimulatedState.Hovered, view),
+            "a control" => new Control(view),
+            "a flow" => new InFlow(view),
+            "a sortable" => new Sortable(new SortableItem(view, "item"), "list", _ => { }),
+            "a drop zone" => new DropZone(view, "zone", _ => { }),
+            "a drag item" => new DragItem(view, "item"),
             "a group" => new Group(view),
             "a press" => new Pressable(view, () => { }),
+            "a link" => new Link("/", view),
+            "a hover" => new Hoverable(view, _ => { }),
+            "a focus" => new Focus(view),
+            "a safe area" => new SafeArea(view),
             "a view of its own height" => new ScrollView(new Box(new BoxStyle { Width = 60, Height = 20 })) { Height = 50 },
             _ => view,
         };

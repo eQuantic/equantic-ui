@@ -27,7 +27,7 @@ public sealed class ViewHeightsScreen : StatelessComponent
         "column: a view in a share", "column: a view that fills its viewport", "column: a sideways view", "column: a list",
         "row: a view", "row: a view in a group", "row: a view at the centre", "row: a view in a share at the centre",
         "row: a view in a group in a share at the centre", "row: a sideways view at the centre",
-        "stack: a view between two edges", "stack: a list between two edges", "stack: a view", "stack: a view in a theme",
+        "stack: a view between two edges", "stack: a list between two edges", "stack: a view in a theme between two edges", "stack: a view", "stack: a view in a theme",
         "stack: a list", "box: a view", "view: a view in a column",
     ];
 
@@ -83,6 +83,8 @@ public sealed class ViewHeightsScreen : StatelessComponent
         "a sideways view" or "a sideways view at the centre" => ScrollView(Content(context, tall), ScrollAxis.Horizontal),
         "a view between two edges" => Positioned(View(context, tall), top: 12, bottom: 18, start: 0),
         "a list between two edges" => Positioned(List(tall), top: 12, bottom: 18, start: 0),
+        "a view in a theme between two edges" =>
+            Positioned(new Theme(context.Theme, View(context, tall)), top: 12, bottom: 18, start: 0),
         "a view in a theme" => new Theme(context.Theme, View(context, tall)),
         "a list" => List(tall),
         _ => View(context, tall),

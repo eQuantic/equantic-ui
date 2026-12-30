@@ -2,7 +2,7 @@
 
 ## 1. One table for both targets
 
-- [x] 1.1 The sample's `/view-heights`: twenty-one places, each over short and over tall content, read by chromium and firefox as
+- [x] 1.1 The sample's `/view-heights`: twenty-two places, each over short and over tall content, read by chromium and firefox as
   the server wrote the page and hydrated, and by Photon, against `tests/e2e/fixtures/view-heights.json`
 
 ## 2. The web

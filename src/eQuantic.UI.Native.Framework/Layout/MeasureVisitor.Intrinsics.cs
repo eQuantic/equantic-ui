@@ -275,6 +275,26 @@ internal sealed partial class MeasureVisitor
         }
     }
 
+    /// <summary>The node whose element the web puts straight inside what holds a position: past what built it, a value for
+    /// a subtree, and the wrappers that mark their child's element or draw no box (<c>display: contents</c>). A percentage
+    /// of that element is the holder's, where one inside a wrapper with an element of its own is the wrapper's.</summary>
+    private static VisualNode DrawnAs(VisualNode node, Element? at, LayoutContext ctx)
+    {
+        while (true)
+        {
+            (node, at) = BuiltAt(node, at, ctx);
+            VisualNode? inside = node switch
+            {
+                InheritedComponent inherited => inherited.Child,
+                Presence or Draggable or DragDismiss or Shortcut or InView or Hero or LayoutId or Simulated or Control or InFlow
+                    or Sortable or SortableItem or DropZone or DragItem => ((SingleChildNode)node).Child,
+                _ => null,
+            };
+            if (inside is null) return node;
+            (node, at) = (inside, at?.ChildAt(0));
+        }
+    }
+
     private (float X, float Y) AlignOffset(Alignment align, float slackW, float slackH)
     {
         var x = ((int)align % 3) switch { 1 => slackW / 2, 2 => slackW, _ => 0f };

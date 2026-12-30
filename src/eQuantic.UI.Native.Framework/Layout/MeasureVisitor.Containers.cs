@@ -127,12 +127,11 @@ internal sealed partial class MeasureVisitor
             // hugging column has no height to share with a Flexible, nor does a tight room take one from it.
             // A scroller stops at the far anchor whatever it says of its height, since what it holds is what
             // runs past it, and one that states no height takes the room a top and a bottom decide for it
-            // (#2697), as the web's `height: 100%` of the anchor does: not through a wrapper, whose element
-            // is as tall as its content there, nor under a shift, as with the width.
+            // (#2697), as the web's `height: 100%` of the anchor does: not through a wrapper that draws an
+            // element there, which is as tall as its content, nor under a shift, as with the width.
             var sized = SizedAs(anchored.Child, anchoredAt?.ChildAt(0), ctx);
-            var takesRoom = sized is ScrollView { Height.Kind: SizeKind.Hug } && room.SpansHeight
-                && anchored is { ShiftX: 0, ShiftY: 0 }
-                && ReferenceEquals(sized, BuiltAt(anchored.Child, anchoredAt?.ChildAt(0), ctx).Node);
+            var takesRoom = room.SpansHeight && anchored is { ShiftX: 0, ShiftY: 0 }
+                && DrawnAs(anchored.Child, anchoredAt?.ChildAt(0), ctx) is ScrollView { Height.Kind: SizeKind.Hug };
             var hugsW = DeclaredSize.KindOf(sized, horizontal: true) != SizeKind.Fill && !room.BlockWidth;
             var hugsH = sized is not ScrollView && DeclaredSize.KindOf(sized, horizontal: false) != SizeKind.Fill;
             measuredChildren[stackIndex] = Measure(
