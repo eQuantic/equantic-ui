@@ -130,6 +130,8 @@ public class AHandlerIsOneDelegateConformanceTests
 
         public struct Cell { public int Value; public int Read() => Value; public int Raise() => ++Value; }
         public readonly record struct Mark(int Value) { public int Read() => Value; }
+        public enum Mood { Calm, Glad }
+        public record struct Tally(int Count);
         public record Person(string Name) { public string Says() => Name; }
         public delegate int Same(int x);
 
@@ -255,6 +257,7 @@ public class AHandlerIsOneDelegateConformanceTests
             ("through its interface", "var list = new List<int>(); ICollection<int> face = list; Action x = list.Clear, y = face.Clear; return x == y;"),
             ("a static one", "Func<string, int> x = int.Parse, y = int.Parse; return $\"{x == y}|{x(\"12\")}\";"),
             ("statics of two types", "Func<string, int> x = int.Parse; Func<string, long> y = long.Parse; return object.Equals(x, y);"),
+            ("statics of two types with one signature", "Func<int, int, int> x = Math.Max, y = int.Max; return $\"{object.Equals(x, y)}|{x(1, 2)}|{y(3, 2)}\";"),
             ("two overloads of one name", "Func<double, double> x = Math.Round; Func<double, int, double> y = Math.Round; return $\"{object.Equals(x, y)}|{x(2.6)}|{y(2.66, 1)}\";"),
             ("two overloads over one target", "var text = \"a-b\"; Func<string, bool> x = text.Contains; Func<char, bool> y = text.Contains; return $\"{object.Equals(x, y)}|{x(\"a\")}|{y('b')}\";"),
             ("a text's", "var text = \" a \"; Func<string> x = text.Trim, y = text.Trim; return $\"{x == y}|{x()}\";"),
@@ -267,6 +270,16 @@ public class AHandlerIsOneDelegateConformanceTests
             ("a builder's", "var builder = new StringBuilder(); Func<string, StringBuilder> x = builder.Append, y = builder.Append; x(\"a\"); y(\"b\"); return $\"{x == y}|{builder}\";"),
             ("a delegate's own Invoke", "Func<int> f = () => 3; Func<int> x = f.Invoke, y = f.Invoke; return $\"{x == y}|{x == f}|{x()}\";"),
             ("a record's text", "var one = new Person(\"Ada\"); Func<string> x = one.ToString, y = one.ToString; return $\"{x == y}|{x()}\";"),
+            ("a record struct's text, each over a box of its own", "var tally = new Tally(3); Func<string> x = tally.ToString, y = tally.ToString; tally.Count = 4; return $\"{x == y}|{x()}|{y()}\";"),
+            ("a record struct's hash", "var tally = new Tally(3); Func<int> x = tally.GetHashCode, y = tally.GetHashCode; var was = tally.GetHashCode(); tally.Count = 4; return $\"{x == y}|{x() == was}\";"),
+            ("a record struct's equality", "var tally = new Tally(3); Func<object?, bool> x = tally.Equals, y = tally.Equals; tally.Count = 4; return $\"{x == y}|{x(new Tally(3))}\";"),
+            ("a readonly struct's hash, each over a box of its own", "var mark = new Mark(3); Func<int> x = mark.GetHashCode, y = mark.GetHashCode; return $\"{x == y}|{x() == mark.GetHashCode()}\";"),
+            ("an enum's equality, each over a box of its own", "var mood = Mood.Glad; Func<object?, bool> x = mood.Equals, y = mood.Equals; return $\"{x == y}|{x(Mood.Glad)}|{x(Mood.Calm)}\";"),
+            ("a character's equality, each over a box of its own", "var letter = 'a'; Func<object?, bool> x = letter.Equals, y = letter.Equals; return $\"{x == y}|{x('a')}\";"),
+            ("a list's text, known as an object first", "var list = new List<int> { 1 }; object face = list; Func<string> x = face.ToString, y = list.ToString; return $\"{x is null}|{y()}\";"),
+            ("an array's text, known as an object first", "var array = new[] { 1, 2 }; object face = array; Func<string> x = face.ToString, y = array.ToString; return $\"{x is null}|{y()}\";"),
+            ("a list's equality, known as an object first", "var list = new List<int> { 1 }; object face = list; Func<object?, bool> x = face.Equals, y = list.Equals; return $\"{x is null}|{y(new List<int> { 1 })}|{y(list)}\";"),
+            ("a list's hash, known as an object first", "var list = new List<int> { 1 }; object face = list; Func<int> x = face.GetHashCode, y = list.GetHashCode; var was = y(); list.Add(2); return $\"{x is null}|{y() == was}\";"),
             ("a record's hash", "var one = new Person(\"Ada\"); Func<int> x = one.GetHashCode, y = one.GetHashCode; return x == y;"),
             ("a record's equality", "var one = new Person(\"Ada\"); Func<object?, bool> x = one.Equals, y = one.Equals; return $\"{x == y}|{x(new Person(\"Ada\"))}\";"),
             ("the hash of a base, beside the one over it", "var one = new Keyed(); object face = one; Func<int> x = one.HashOfBase(), y = face.GetHashCode; return $\"{x == y}|{x == one.HashOfBase()}|{x() == y()}|{y()}\";"),

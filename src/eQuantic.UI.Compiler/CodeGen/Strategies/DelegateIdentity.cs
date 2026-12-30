@@ -23,13 +23,14 @@ internal static class DelegateIdentity
 
     /// <summary>The delegate of the method <paramref name="receiver"/>'s twin carries as <paramref name="name"/>, over it.</summary>
     /// <param name="type">The receiver's type, or null where no model says it.</param>
-    /// <param name="receiver">The target, read once, where the delegate is made.</param>
+    /// <param name="receiver">The target, read once, where the delegate is made, a mutable value's copy already made
+    /// (<see cref="ValueCopies"/>).</param>
     /// <param name="name">The method's name on its twin.</param>
     /// <param name="context">The conversion.</param>
     internal static JsExpr Bound(ITypeSymbol? type, JsExpr receiver, string name, ConversionContext context)
     {
         if (type is { IsValueType: true })
-            return JsExpr.Template($"{{0}}.{name}.bind({{0}})", ValueCopies.Captured(type, receiver));
+            return JsExpr.Template($"{{0}}.{name}.bind({{0}})", receiver);
         context.UsedHelpers.Add(Eq.Import);
         // The receiver is read ONCE, as C# reads it when the delegate is made: written twice, a receiver that is a call
         // ran twice (`make().value.bind(make())`, #619). The template binds a part used twice and inlines a plain name.

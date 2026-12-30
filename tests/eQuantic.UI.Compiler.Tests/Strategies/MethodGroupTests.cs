@@ -131,6 +131,16 @@ public class MethodGroupTests
             .And.Contain("let text = ((__target) => ");
     }
 
+    /// <summary>A mutable value is copied once where the delegate is made, bare and through a name.</summary>
+    [Fact]
+    public void AStructsGroup_IsBoundToOneCopy()
+    {
+        var (js, diagnostics) = Convert("public struct Cell { public int Value; public int Read() => Value; } public class Sample { "
+            + "public object Run() { var cell = new Cell { Value = 3 }; Func<int> read = cell.Read; return read(); } }");
+        diagnostics.Should().BeEmpty();
+        js.Should().Contain("$0.read.bind($0))(cell.$clone());").And.NotContain("$clone().$clone()");
+    }
+
     /// <summary>In generic code a method of a type argument no text names has a delegate of its own each time: told by the
     /// parameter's name, <c>Empty&lt;int&gt;</c> and <c>Empty&lt;string&gt;</c> would be one.</summary>
     [Fact]

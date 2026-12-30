@@ -191,7 +191,7 @@ public class IdentifierStrategy : IExpressionIrStrategy
                                 return DelegateIdentity.Over(self, methodSymbol, JsExpr.This, held =>
                                     JsExpr.Call(JsExpr.Identifier(Eq.EqualsGroup), held, JsExpr.Identifier(Eq.SameItem)), context)!;
                             }
-                            return DelegateIdentity.Bound(self, JsExpr.This, slot, context);
+                            return DelegateIdentity.Bound(self, ValueCopies.Captured(self, JsExpr.This), slot, context);
                         }
                     }
 
