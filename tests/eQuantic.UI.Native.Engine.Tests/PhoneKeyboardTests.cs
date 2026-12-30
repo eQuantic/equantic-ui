@@ -352,6 +352,124 @@ public class PhoneKeyboardTests
         session.Poll().Should().Be(TextInputChange.Retargeted);
     }
 
+    /// <summary>
+    /// A shell follows a touch without waiting for the frame (#3371): the session already answers for the
+    /// field that was tapped, and what is typed until the frame is that one's.
+    /// </summary>
+    [Fact]
+    public void AFieldThatWasTapped_TakesWhatIsTypedBeforeTheNextFrame()
+    {
+        var (host, form) = Open("first");
+        var session = new TextInputSession(host);
+        session.Poll();
+        Tap(host, host.LastFrame!.TextRegions[1].Bounds.Center);
+
+        session.Poll().Should().Be(TextInputChange.Retargeted, "the touch moved the caret, and no frame was drawn");
+        session.Value.Text.Should().BeEmpty();
+        session.Update(TextEditingValue.Collapsed("n", 1)).Should().BeTrue();
+
+        host.EditingValue!.Value.Text.Should().Be("n");
+        form.Changes.Should().BeEmpty("the field the caret left holds what it held");
+    }
+
+    /// <summary>
+    /// A keyboard may still hold letters when another field is pressed: they were typed in the first one, which
+    /// takes them, and the field pressed holds what it held.
+    /// </summary>
+    [Fact]
+    public void TheFieldTheCaretLeft_TakesWhatWasTypedInItBefore()
+    {
+        var (host, form) = Open("first");
+        var session = new TextInputSession(host);
+        session.Poll();
+        session.HasLeft.Should().BeFalse();
+        session.Finish("first words").Should().BeFalse("the caret is there, and its edits go through Update");
+        Tap(host, host.LastFrame!.TextRegions[1].Bounds.Center);
+
+        session.HasLeft.Should().BeTrue();
+        session.Finish("first words").Should().BeTrue();
+        session.Finish("first words").Should().BeFalse("the app hears of it once, before a frame draws it");
+
+        form.Changes.Should().Equal(["first words"]);
+        host.EditingValue!.Value.Text.Should().BeEmpty("the field pressed holds what it held");
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        host.LastFrame!.TextRegions[0].Entry.Value.Should().Be("first words");
+        session.Poll().Should().Be(TextInputChange.Retargeted);
+        session.HasLeft.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AReadOnlyFieldTheCaretLeft_TakesNothing()
+    {
+        var (host, form) = Open("first", readOnly: true);
+        var session = new TextInputSession(host);
+        session.Poll();
+        Tap(host, host.LastFrame!.TextRegions[1].Bounds.Center);
+
+        session.Finish("first words").Should().BeFalse();
+        form.Changes.Should().BeEmpty();
+    }
+
+    // ---- what iOS asks for that would lose what was typed (#3371) --------------------------------
+
+    /// <summary>
+    /// The four edits an iPhone asked for while "One line and then some more." was typed as the keyboard
+    /// opened. The first corrects the word, and each of the others takes back the one typed after it.
+    /// </summary>
+    [Theory]
+    [InlineData("One", 0, 3, "one", false)]
+    [InlineData("one line", 0, 8, "one", true)]
+    [InlineData("one and", 0, 7, "one", true)]
+    [InlineData("one line and then", 9, 8, "and", true)]
+    [InlineData("a second", 0, 8, "a", true)]
+    public void ACorrection_ThatTakesBackTheWordsAfterIt_IsTold(string text, int start, int length, string with, bool takesBack) =>
+        TextInputSession.TakesBackWords(TextEditingValue.Collapsed(text, text.Length), start, length, with)
+            .Should().Be(takesBack);
+
+    /// <summary>Every other edit a keyboard makes up to the caret is what it was: the keyboard's to make.</summary>
+    [Theory]
+    [InlineData("teh", 0, 3, "the")]
+    [InlineData("a lot of", 0, 8, "a lot off")]
+    [InlineData("some one", 0, 8, "someone")]
+    [InlineData("one ", 0, 4, "one")]
+    [InlineData("one line", 4, 4, "")]
+    [InlineData("oneself", 0, 7, "one")]
+    [InlineData("one line", 0, 8, "One")]
+    [InlineData("omw", 0, 3, "On my way!")]
+    public void AnyOtherEdit_IsTheKeyboards(string text, int start, int length, string with) =>
+        TextInputSession.TakesBackWords(TextEditingValue.Collapsed(text, text.Length), start, length, with)
+            .Should().BeFalse();
+
+    [Fact]
+    public void WhatAPersonSelected_IsTheirsToReplace()
+    {
+        TextInputSession.TakesBackWords(new TextEditingValue("one line", 0, 8), 0, 8, "one").Should().BeFalse();
+        TextInputSession.TakesBackWords(TextEditingValue.Collapsed("one line more", 13), 0, 8, "one").Should()
+            .BeFalse("an edit away from the caret is not a correction of what is being typed");
+        TextInputSession.TakesBackWords(new TextEditingValue("one line", 8, 8, 0, 8), 0, 8, "one").Should()
+            .BeFalse("an input method rewrites what it is composing");
+    }
+
+    /// <summary>
+    /// UIKit types the letters it held while the app was busy as the shell writes a field's new state, after
+    /// its text wherever its caret is. They are typed at the caret, over what is selected.
+    /// </summary>
+    [Theory]
+    [InlineData("", 0, 0, "hen", "hen", 3)]
+    [InlineData("ABC", 3, 3, "ABCde", "ABCde", 5)]
+    [InlineData("ABC", 1, 1, "ABCde", "AdeBC", 3)]
+    [InlineData("ABC", 1, 2, "ABCde", "AdeC", 3)]
+    [InlineData("ABC", 2, 1, "ABCde", "AdeC", 3)]
+    [InlineData("ABC", 3, 3, "AB", "AB", 2)]
+    public void LettersTypedAsAStateIsShown_AreTypedAtItsCaret(
+        string shown, int anchor, int extent, string holds, string text, int caret) =>
+        TextInputSession.WithTyped(new TextEditingValue(shown, anchor, extent), holds)
+            .Should().Be(TextEditingValue.Collapsed(text, caret));
+
+    [Fact]
+    public void AStateShownWithNothingTyped_KeepsItsSelection() =>
+        TextInputSession.WithTyped(new TextEditingValue("ABC", 0, 2), "ABC").Should().Be(new TextEditingValue("ABC", 0, 2));
+
     /// <summary>A phone's Done submits the field and puts the keyboard away with the edit.</summary>
     [Fact]
     public void TheActionKey_SubmitsTheField_AndEndsTheEdit()
