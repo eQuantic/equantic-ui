@@ -441,15 +441,17 @@ family's slot record and its baseline are its own files.
   `OutlinedTextFieldTokens`: the label inside or cut into the border, the indicator, the two round
   corners, every part in rest, hover, focus, error and disabled. Cura's field is the brand's
   measure: a white field in a cream card, its label above in 16 over 22, bold, in the text colour.
-  Designed on 2026-12-26 (`openspec/changes/a-text-field-takes-every-parts-look-from-the-theme`): one
-  component, `Field`, draws every part around any control; the slot is a set of part looks with the sets laid
+  Delivered by the change `a-text-field-takes-every-parts-look-from-the-theme`: one component, `Field`, draws every part around any control; the slot is a set of part looks with the sets laid
   over it in error and read-only; and fidelity needed three things the vocabulary could not say, each closed
   there: a control's parts follow whether its entry holds text (`Populated`, told by the realizer as a focus
   is, so the server's first paint shows a field with a value with its label raised), a state changes a text's
   type (`StyleDiff.Type`), and a border leaves a gap for a child that sits on it (`Border.Cutout`,
-  `BorderCutout`). The label is laid out once, at its raised place, and rests by a transform. By that design
-  the slice is over 13 points and is cut in three pull requests; `TextArea`, `PasswordInput` and `MaskedInput`
-  are not components of the tree; and it waits for #2728 (a motion per channel) for Material's label.
+  `BorderCutout`). The label is laid out once, at its raised place, and rests by a transform. The three are
+  #3010, #3011 and #2728, delivered before it. `TextArea`, `PasswordInput` and `MaskedInput` are not
+  components of the tree: they are `lines`, `obscure` and `formatter` of `TextInput`. Several lines keep the first where
+  a field of one has its own (#2836), and `MultilineAlign` puts the icons in the middle of them, as Compose does. It
+  leaves two gaps to issues of their own: a least width that yields to a narrower parent (#3379) and the glyph of an
+  icon button at a Material field's end (#3380).
 - **Slice 8** is #814. No author read here wraps a segmented control: Compose's page sends more
   than five options to chips, Apple caps the count, Ant Design cuts the label. Wrapping is a brand's
   choice, which the slot states (`Overflow = Wrap`), and Material's package states `Clip`. The
