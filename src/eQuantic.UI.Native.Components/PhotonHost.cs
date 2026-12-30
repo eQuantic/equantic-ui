@@ -1632,14 +1632,16 @@ public sealed partial class PhotonHost
     /// The keyboard's edit, as the field's whole new state (Flutter's
     /// <c>TextInputClient.updateEditingValue</c>). A new text reaches the app through
     /// <see cref="TextEntry.OnChanged"/>, once, as typing does; the selection and the composition are
-    /// the host's to keep. A single-line field flattens a line break, as a paste does. Answers false
+    /// the host's to keep. A line break is written as a paste writes it: a space in a single line, a line feed in several. Answers false
     /// when no field holds the caret, or the one that does is disabled.
     /// </summary>
     public bool UpdateEditingValue(TextEditingValue value)
     {
         if (TextTarget is not { } entry || entry.Disabled) return false;
         value = value with { Text = value.Text ?? "" };
-        if (entry.Lines <= 1 && value.Text.AsSpan().IndexOfAny('\r', '\n') >= 0) value = Flattened(value);
+        // A phone pastes into its own text, so a break arrives here as the clipboard had it (PasteFromAsync).
+        if (entry.Lines <= 1 && value.Text.AsSpan().IndexOfAny('\r', '\n') >= 0) value = WithBreaks(value, " ");
+        else if (value.Text.Contains('\r')) value = WithBreaks(value, "\n");
         // A read-only field's selection moves and its text does not (#3010).
         if (entry.ReadOnly && value.Text != FieldText.Of(_textAt, entry)) return false;
         var text = value.Text;
@@ -1662,10 +1664,11 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// A keyboard's state for a single line: each line break a space, as a paste makes it. A CRLF
-    /// is two characters that become one, so an offset past one moves back with the text it is in.
+    /// A keyboard's state with each line break written as <paramref name="written"/>, as a paste makes it: a space in a
+    /// single line, and a line feed in several. A CRLF is two characters that become one, so an offset past one moves back
+    /// with the text it is in.
     /// </summary>
-    private static TextEditingValue Flattened(TextEditingValue value)
+    private static TextEditingValue WithBreaks(TextEditingValue value, string written)
     {
         var text = value.Text;
         int At(int offset)
@@ -1677,7 +1680,7 @@ public sealed partial class PhotonHost
                 shift++;
             return offset - shift;
         }
-        return new TextEditingValue(text.ReplaceLineEndings(" "), At(value.SelectionBase),
+        return new TextEditingValue(text.ReplaceLineEndings(written), At(value.SelectionBase),
             At(value.SelectionExtent), At(value.ComposingStart), At(value.ComposingEnd));
     }
 
@@ -1862,8 +1865,9 @@ public sealed partial class PhotonHost
                 MoveCaret(value.Length, selecting);
                 return true;
 
-            // Several lines take the Enter as a line, and the chord submits: the browser's textarea is told the same.
-            case "Enter" when !command && entry.Lines > 1:
+            // Several lines take the Enter as a line, and the chord submits: the browser's textarea is told the same, with
+            // a Mac's Control as well as its ⌘.
+            case "Enter" when entry.Lines > 1 && (modifiers & (KeyModifiers.Command | KeyModifiers.Control)) == 0:
                 return TextInput("\n");
             case "Enter":
                 // Submit and STAY, as a browser's field does: a search field walks its results one

@@ -20,10 +20,10 @@
 
 - [x] 4.1 One table of keys, typed in the browsers and on Photon
 - [x] 4.2 Photon: what is drawn, scrolled, pressed, selected, composed and told to a reader
-- [ ] 4.3 By hand on an iPhone simulator and on an Android emulator, with the keyboard on the screen
-- [ ] 4.4 Each planted mistake fails a test
+- [x] 4.3 By hand on an iPhone simulator and on an Android emulator, with the keyboard on the screen
+- [x] 4.4 Each planted mistake fails a test
 
 ## 5. Documentation
 
-- [ ] 5.1 The wiki's Fields and Styles and its Upgrading, in five languages
+- [x] 5.1 The wiki's Fields and Styles and its Upgrading, in five languages
 - [x] 5.2 `docs/FLUTTER-PARITY.md` and the ledger

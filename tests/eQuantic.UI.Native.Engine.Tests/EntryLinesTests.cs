@@ -201,12 +201,15 @@ public class EntryLinesTests
         field.Caret.Should().Be(1);
     }
 
-    [Fact]
-    public void TheChord_Submits_AndWritesNothing()
+    /// <summary>A Mac has both keys, and a browser there submits with either.</summary>
+    [Theory]
+    [InlineData(KeyModifiers.Command)]
+    [InlineData(KeyModifiers.Control)]
+    public void TheChord_Submits_AndWritesNothing(KeyModifiers chord)
     {
         var field = new Field("One");
         field.Press(1, 1);
-        field.Key("Enter", KeyModifiers.Command);
+        field.Key("Enter", chord);
 
         field.Page.Submitted.Should().Be(1);
         field.Value.Should().Be("One");
@@ -235,6 +238,19 @@ public class EntryLinesTests
         field.Key("v", KeyModifiers.Command);
 
         field.Value.Should().Be(written);
+    }
+
+    /// <summary>A phone pastes into its own text view, which tells the host the text with the breaks the clipboard had.</summary>
+    [Fact]
+    public void APhonesPaste_WritesItsBreaksAsOne_AndKeepsTheCaretOnItsText()
+    {
+        var field = new Field("");
+        field.Press(1, 1);
+        field.Host.UpdateEditingValue(new TextEditingValue("a\r\nb\rc", 4, 4));
+        field.Settle();
+
+        field.Value.Should().Be("a\nb\nc");
+        field.Caret.Should().Be(3, "it stood after the b");
     }
 
     [Fact]

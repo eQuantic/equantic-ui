@@ -151,6 +151,16 @@ describe('text entry primitive (C# cross-pin)', () => {
     expect(event.defaultPrevented, 'a line is written unless the field claims the key').toBe(claimed);
   });
 
+  it('the chord writes nothing in several lines that submit nowhere, and one line hears no key', () => {
+    const { input } = entryParts(
+      lower(new TextEntry('a', null, null, null, false, false, null, false, null, 'text', null, null, false, 3)) as HtmlNode,
+    );
+    const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, ctrlKey: true });
+    (input.events['keydown'] as unknown as (event: KeyboardEvent) => void)(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(entryParts(lower(new TextEntry('a')) as HtmlNode).input.events['keydown']).toBeUndefined();
+  });
+
   it('obscure maps to type=password; disabled drops the handlers', () => {
     const { input: password } = entryParts(
       lower(new TextEntry('secret', null, null, null, false, true)) as HtmlNode,

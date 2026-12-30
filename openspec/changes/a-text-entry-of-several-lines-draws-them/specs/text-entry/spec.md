@@ -30,8 +30,8 @@ when the caret or the text moves, and not otherwise. On Photon an entry that hid
 ### Requirement: Enter writes a line where there are several, and the chord submits
 
 In an entry of several lines Enter SHALL write a line break in place of the selection and SHALL NOT call `onSubmit`. Enter with
-Ctrl, or ⌘ on a Mac, SHALL call `onSubmit` and SHALL change nothing in the text. A paste SHALL keep its line breaks, each as one
-line feed. In an entry of one line Enter SHALL call `onSubmit`, and a paste SHALL be one line. The same keys on the same entry
+Ctrl, or ⌘ on a Mac, SHALL call `onSubmit` where there is one, and SHALL change nothing in the text either way. A paste, a phone's
+own included, SHALL keep its line breaks, each as one line feed. In an entry of one line Enter SHALL call `onSubmit`, and a paste SHALL be one line. The same keys on the same entry
 SHALL leave the same value on the web and on Photon.
 
 #### Scenario: A message with an onSubmit

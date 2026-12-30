@@ -113,16 +113,16 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
       input.events['input'] = onChanged as unknown as EventHandler;
     }
     const onSubmit = node.onSubmit;
-    if (onSubmit) {
+    if (onSubmit || multiline) {
       input.events['keydown'] = ((e: KeyboardEvent) => {
         if (e.key !== 'Enter') return;
-        // Several lines take the Enter as a line, and the chord submits, as on Photon (#2925).
+        // Several lines take the Enter as a line, and the chord submits, or does nothing, as on Photon (#2925).
         if (multiline) {
           if (!e.ctrlKey && !e.metaKey) return;
           // No engine agrees with another on what the chord writes in a textarea: here it writes nothing.
           e.preventDefault();
         }
-        onSubmit();
+        onSubmit?.();
       }) as unknown as EventHandler;
     }
     if (node.selectOnFocus === true) {
