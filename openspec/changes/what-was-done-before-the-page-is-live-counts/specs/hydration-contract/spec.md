@@ -13,8 +13,9 @@ A field was used when what it holds, its tick or its picks are not what its mark
 itself, and one nobody touched, SHALL tell nothing.
 
 Where the client draws a part of the page in the server's place, a field of it SHALL take what a person did with the one it replaces, and the
-focus with its caret and selection. A field SHALL be taken for another's successor by its tag, its type and what names it, and one that is not
-told apart SHALL take nothing.
+focus with its caret and selection. A field SHALL be taken for another's successor by its tag, its type and what names it, the value of a box
+or a radio included, and one that is not told apart SHALL take nothing. An option SHALL be picked by its value, and a list without an option
+that was picked SHALL take nothing.
 
 #### Scenario: A form filled in on a slow connection
 
@@ -40,6 +41,11 @@ told apart SHALL take nothing.
 
 - **WHEN** a person is typing "Ring" in a field of a part built on the width of its words, and the client draws that part again
 - **THEN** the field drawn there holds "Ring" and the focus, what is typed next follows it, and `onChanged` was called with "Ring"
+
+#### Scenario: A list whose options moved
+
+- **WHEN** a person picked Brazil in a list of Portugal and Brazil, and the client draws the list with France first
+- **THEN** Brazil is picked in the list drawn, and the page is told of it
 
 #### Scenario: Fields that cannot be told apart
 

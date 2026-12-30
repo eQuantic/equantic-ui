@@ -203,6 +203,7 @@ describe('a field used in a part the client draws again', () => {
     );
 
     expect(field<HTMLInputElement>('terms').checked).toBe(true);
+    expect(field('terms').hasAttribute('value')).toBe(false);
     expect(field<HTMLInputElement>('cash').checked).toBe(true);
     expect(field<HTMLInputElement>('card').checked).toBe(false);
     expect(heard.filter((said) => said.includes('input'))).toEqual([
@@ -255,6 +256,68 @@ describe('a field used in a part the client draws again', () => {
     expect(result.success).toBe(false);
     expect(field<HTMLTextAreaElement>('note').defaultValue).toBe('Ring\r\ntwice');
     expect(heard).toEqual([]);
+  });
+
+  it('is a box or a radio of its value, wherever the group has it', () => {
+    const group = (...values: string[]) =>
+      values
+        .map(
+          (value) =>
+            `<input type="radio" name="size" value="${value}"><input type="checkbox" name="with" value="${value}">`,
+        )
+        .join('');
+    const ticked = () =>
+      [...document.querySelectorAll('input')]
+        .filter((input) => input.checked)
+        .map((input) => `${input.type} ${input.value}`);
+    live(
+      `<div ${UNMEASURED_MARK}>${group('s', 'm', 'l')}</div>`,
+      () =>
+        [...document.querySelectorAll('input')]
+          .slice(0, 2)
+          .forEach((input) => (input.checked = true)),
+      `<div>${group('l', 'm', 's')}</div>`,
+    );
+    expect(ticked()).toEqual(['radio s', 'checkbox s']);
+    expect([...document.querySelectorAll('input')].map((input) => input.value).join('')).toBe(
+      'llmmss',
+    );
+  });
+
+  it.each<[string, string[], string[], string[]]>([
+    ['the option of its value, wherever the list has it', ['br'], ['fr', 'pt', 'br'], ['br']],
+    ['each of several', ['pt', 'fr'], ['fr', 'br', 'pt'], ['fr', 'pt']],
+    ['nothing where the list lacks one that was picked', ['pt', 'fr'], ['br', 'pt'], []],
+  ])('picks %s', (_, picks, client, expected) => {
+    const list = (...values: string[]) =>
+      `<select id="country" multiple>${values.map((value) => `<option value="${value}">${value}</option>`).join('')}</select>`;
+    live(
+      `<div ${UNMEASURED_MARK}>${list('pt', 'br', 'fr')}</div>`,
+      () => {
+        for (const option of field<HTMLSelectElement>('country').options)
+          option.selected = picks.includes(option.value);
+      },
+      `<div>${list(...client)}</div>`,
+    );
+    expect(
+      [...field<HTMLSelectElement>('country').selectedOptions].map((option) => option.value),
+    ).toEqual(expected);
+    expect(heard).toHaveLength(expected.length > 0 ? 2 : 0);
+  });
+
+  it('picks the one of two options of a value that stands where the person picked it', () => {
+    const list =
+      '<select id="country"><option value="">None</option><option value="pt">Portugal</option><option value="">Other</option></select>';
+    live(
+      `<div ${UNMEASURED_MARK}>${list}<select id="other">${'<option value="">None</option><option value="">Other</option>'}</select></div>`,
+      () => {
+        field<HTMLSelectElement>('country').selectedIndex = 1;
+        field<HTMLSelectElement>('other').selectedIndex = 1;
+      },
+      `<div>${list}<select id="other">${'<option value="">None</option><option value="">Other</option>'}</select></div>`,
+    );
+    expect(field<HTMLSelectElement>('country').selectedIndex).toBe(1);
+    expect(field<HTMLSelectElement>('other').selectedIndex).toBe(1);
   });
 
   it('takes nothing that may have been written in another', () => {

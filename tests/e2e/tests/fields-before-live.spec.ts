@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { hydration, open } from '../support/pages';
+import { hydration } from '../support/pages';
 
 // On the hydration site: /order, a form filled in before its page is live, and /extras, the browser's own controls.
 // Firefox too: each engine says what a control shows that nobody touched, and drops the focus of what is replaced.

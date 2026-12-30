@@ -54,10 +54,7 @@ export function drawOver(served: Element, draw: () => Element): Element[] {
     if (drawn?.length !== fields.length) continue;
     fields.forEach((from, at) => {
       const to = drawn[at];
-      if (usedByThePerson(from).length > 0) {
-        handOver(from, to);
-        used.push(to);
-      }
+      if (usedByThePerson(from).length > 0 && handOver(from, to)) used.push(to);
       if (from !== activeElement) return;
       to.focus({ preventScroll: true });
       keepTheCaret(from, to);
@@ -71,29 +68,41 @@ export function drawOver(served: Element, draw: () => Element): Element[] {
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
 const FIELD = 'input, textarea, select';
+const BOX = /^(checkbox|radio)$/;
 const NAMES = ['id', 'name', 'type', 'aria-label', 'aria-labelledby', 'placeholder'];
 
 function fieldsByName(part: Element): Map<string, Field[]> {
   const fields = new Map<string, Field[]>();
   const found = part.matches(FIELD) ? [part as Field] : part.querySelectorAll<Field>(FIELD);
   for (const field of found) {
-    const name = [field.tagName, ...NAMES.map((said) => field.getAttribute(said))].join('\n');
+    // The boxes and the radios of a group share a name, and each is the one of its value.
+    const own = BOX.test(field.type) ? field.getAttribute('value') : null;
+    const name = [field.tagName, ...NAMES.map((said) => field.getAttribute(said)), own].join('\n');
     fields.set(name, [...(fields.get(name) ?? []), field]);
   }
   return fields;
 }
 
-function handOver(from: Field, to: Field): void {
+/** Gives `to` what a person did with `from`, and answers whether it took it: a list without an option that was picked does not. */
+function handOver(from: Field, to: Field): boolean {
   if (from instanceof HTMLSelectElement) {
-    [...(to as HTMLSelectElement).options].forEach(
-      (option, at) => (option.selected = !!from.options[at]?.selected),
+    const options = [...(to as HTMLSelectElement).options];
+    // Two options of one value are told apart by where they stand.
+    const picked = [...from.selectedOptions].map(({ index, value }) =>
+      options[index]?.value === value
+        ? options[index]
+        : options.find((option) => option.value === value),
     );
+    if (picked.includes(undefined)) return false;
+    for (const option of options) option.selected = picked.includes(option);
   } else if (from instanceof HTMLInputElement && from.type === 'file') {
     (to as HTMLInputElement).files = from.files;
+  } else if (from instanceof HTMLInputElement && BOX.test(from.type)) {
+    (to as HTMLInputElement).checked = from.checked;
   } else {
     to.value = from.value;
-    if (from instanceof HTMLInputElement) (to as HTMLInputElement).checked = from.checked;
   }
+  return true;
 }
 
 /**

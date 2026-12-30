@@ -43,8 +43,9 @@ file say both at once.
 
 `drawOver` stands around the two places where the client's elements take the server's place (`UNMEASURED_MARK`, and the full mount that
 follows a hydration that failed). Fields are paired by what names them, tag, type, `id`, `name`, label and placeholder, in the order they
-stand, and only where the two parts have as many of that name. The trees may differ, which is why the part is drawn again, and words in a field
-they were not written in are worse than words written again.
+stand, and only where the two parts have as many of that name. A box and a radio are named by their value too, which is what tells a group's
+apart, and an option of a list is known by its value and not by its place. The trees may differ, which is why the part is drawn again, and
+words in a field they were not written in are worse than words written again.
 
 ## What it does not do
 
