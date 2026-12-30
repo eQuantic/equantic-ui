@@ -210,7 +210,7 @@ export class SheetController {
         let fits = true;
         let area = 0;
         for (const range of $eq.collections.sequenceWalk(ranges)) area += range.rowCount * range.colCount;
-        if (area <= this.document.cells.size) {
+        if (area <= $eq.collections.count(this.document.cells)) {
             for (let i = 0; i < $eq.collections.count(ranges); i = i + 1 | 0) {
                 let range = $eq.collections.item(ranges, i);
                 for (let row = range.topRow; row <= range.bottomRow; row = row + 1 | 0) {
@@ -554,7 +554,7 @@ export class SheetController {
         if (this._lastInUseAt === this.document.version) return this._lastInUse;
         let row = 0;
         let col = 0;
-        for (const key of $eq.collections.sequenceWalk(this.document.cells.keys())) {
+        for (const key of $eq.collections.sequenceWalk($eq.collections.dictionaryOf(this.document.cells).keys())) {
             let cell = CellRef.fromKey(key);
             row = Math.max(row, cell.row);
             col = Math.max(col, cell.col);
