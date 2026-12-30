@@ -298,6 +298,52 @@ public sealed class AMemberCSharpCallsForYouTests
             .Which.Should().Contain("error EQ2010").And.Contain("Kept." + marked);
     }
 
+    private const string AKeptList = "public sealed class Crate { public IList<int> Items { get; } = new Kept(); }\n"
+        + "public sealed class Kept : IList<int> { public List<int> Its = new(); public void Add(int x) => Its.Add(x); public int Count { get => Its.Count; } public bool IsReadOnly => false; "
+        + "public void Clear() => Its.Clear(); public bool Contains(int x) => Its.Contains(x); public void CopyTo(int[] to, int at) => Its.CopyTo(to, at); public bool Remove(int x) => Its.Remove(x); "
+        + "public int IndexOf(int x) => Its.IndexOf(x); public void Insert(int at, int x) => Its.Insert(at, x); public void RemoveAt(int at) => Its.RemoveAt(at); "
+        + "public int this[int at] { get => Its[at]; set => Its[at] = value; } "
+        + "public IEnumerator<int> GetEnumerator() { foreach (var x in Its) yield return x; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }";
+
+    private const string AKeptSet = "public sealed class Crate { public ISet<int> Items { get; } = new Kept(); }\n"
+        + "public sealed class Kept : ISet<int> { public HashSet<int> Its = new(); public bool Add(int x) => Its.Add(x); void ICollection<int>.Add(int x) => Its.Add(x); public int Count { get => Its.Count; } "
+        + "public bool IsReadOnly => false; public void Clear() => Its.Clear(); public bool Contains(int x) => Its.Contains(x); public void CopyTo(int[] to, int at) { } public bool Remove(int x) => Its.Remove(x); "
+        + "public void ExceptWith(IEnumerable<int> of) => Its.ExceptWith(of); public void IntersectWith(IEnumerable<int> of) => Its.IntersectWith(of); public bool IsProperSubsetOf(IEnumerable<int> of) => false; "
+        + "public bool IsProperSupersetOf(IEnumerable<int> of) => false; public bool IsSubsetOf(IEnumerable<int> of) => false; public bool IsSupersetOf(IEnumerable<int> of) => false; "
+        + "public bool Overlaps(IEnumerable<int> of) => Its.Overlaps(of); public bool SetEquals(IEnumerable<int> of) => false; public void SymmetricExceptWith(IEnumerable<int> of) { } "
+        + "public void UnionWith(IEnumerable<int> of) => Its.UnionWith(of); "
+        + "public IEnumerator<int> GetEnumerator() { foreach (var x in Its) yield return x; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }";
+
+    private const string AKeptMap = "public sealed class Crate { public IDictionary<string, int> Items { get; } = new Kept(); }\n"
+        + "public sealed class Kept : IDictionary<string, int> { public Dictionary<string, int> Its = new(); public void Add(string key, int x) => Its[key] = x; public bool ContainsKey(string key) => Its.ContainsKey(key); "
+        + "public bool Remove(string key) => Its.Remove(key); public bool TryGetValue(string key, out int x) => Its.TryGetValue(key, out x); public int this[string key] { get => Its[key]; set => Its[key] = value; } "
+        + "public ICollection<string> Keys { get => Its.Keys; } public ICollection<int> Values => Its.Values; public int Count { get => Its.Count; } public bool IsReadOnly => false; public void Clear() => Its.Clear(); "
+        + "public void Add(KeyValuePair<string, int> one) => Its[one.Key] = one.Value; public bool Contains(KeyValuePair<string, int> one) => false; public void CopyTo(KeyValuePair<string, int>[] to, int at) { } "
+        + "public bool Remove(KeyValuePair<string, int> one) => false; "
+        + "public IEnumerator<KeyValuePair<string, int>> GetEnumerator() { foreach (var x in Its) yield return x; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }";
+
+    /// <summary>So is a list, a set and a dictionary held as theirs (#3369). A set and a dictionary of the app's are refused where they are
+    /// declared too, for two members JavaScript holds under one name, and no accessor can be marked, so an indexer has no row.</summary>
+    [Theory]
+    [InlineData(AKeptList, "public int IndexOf", "return \"\" + new Crate().Items.IndexOf(1);")]
+    [InlineData(AKeptList, "public void Insert", "new Crate().Items.Insert(0, 1); return \"\";")]
+    [InlineData(AKeptList, "public void RemoveAt", "new Crate().Items.RemoveAt(0); return \"\";")]
+    [InlineData(AKeptSet, "public bool Add", "return \"\" + new Crate().Items.Add(1);")]
+    [InlineData(AKeptSet, "public void UnionWith", "new Crate().Items.UnionWith(new[] { 1 }); return \"\";")]
+    [InlineData(AKeptSet, "public bool Overlaps", "return \"\" + new Crate().Items.Overlaps(new[] { 1 });")]
+    [InlineData(AKeptMap, "public void Add", "new Crate().Items.Add(\"a\", 1); return \"\";")]
+    [InlineData(AKeptMap, "public bool ContainsKey", "return \"\" + new Crate().Items.ContainsKey(\"a\");")]
+    [InlineData(AKeptMap, "public bool TryGetValue", "return \"\" + new Crate().Items.TryGetValue(\"a\", out var x) + x;")]
+    [InlineData(AKeptMap, "public bool Remove", "return \"\" + new Crate().Items.Remove(\"a\");")]
+    public void AListASetOrADictionaryHeldAsItsInterface_IsAskedToo(string kept, string marked, string body)
+    {
+        using var solution = Of(false, "    public string Go() { " + body + " }", more: kept.Replace(marked + "(", "[ServerOnly] " + marked + "("));
+        var built = solution.Build();
+
+        built.Errors.Split('\n').Where(error => error.Contains("EQ2010")).Should().ContainSingle(built.Errors)
+            .Which.Should().Contain("Home.cs").And.Contain("Kept." + marked.Split(' ')[^1] + "'");
+    }
+
     /// <summary>A type parameter's own type is erased, so nothing says what the expression makes.</summary>
     [Fact]
     public void ACollectionExpressionOfATypeParameter_IsRefused()
