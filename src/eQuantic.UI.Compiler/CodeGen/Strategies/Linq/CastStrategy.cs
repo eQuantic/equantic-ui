@@ -32,12 +32,34 @@ public class CastStrategy : IExpressionIrStrategy
     internal static JsExpr Of(ExpressionSyntax source, TypeSyntax? written, ConversionContext context, bool query = false)
     {
         var item = ElementFunction.Element;
+        if (OfTypeStrategy.ElementType(source, context) is null && UntypedCast(source, written, context) is { } untyped) return untyped;
         var cast = Cast(source, written, item, context);
         if (ReferenceEquals(cast, item) && !query) return LinqSource.Ir(source, context);
 
         context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier($"{Eq.Query}.select"), LinqSource.Lazy(source, context),
             ElementFunction.Of(cast, context));
+    }
+
+    /// <summary>
+    /// The elements of a sequence that says nothing of them, each an <c>object</c>: in its box where one is asked for as an <c>object</c>
+    /// or an interface, and out of it as a member, a float, a char, a tuple of them or a type parameter's (#3169). None of those is
+    /// refused, as before, since what generic code or a server put in the sequence is in no box; a text is one either way, so what is no
+    /// text is. Null for any other type, which an element is as it is.
+    /// </summary>
+    private static JsExpr? UntypedCast(ExpressionSyntax source, TypeSyntax? written, ConversionContext context)
+    {
+        if (written is null || context.SemanticHelper.GetType(written) is not { } type || !Boxing.SaysNoItem(context.SemanticHelper.GetType(source))) return null;
+        if (Boxing.IsABox(type))
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            return JsExpr.Call(JsExpr.Identifier(Eq.LinqSeq), LinqSource.Untyped(source, context));
+        }
+        var item = ElementFunction.Element;
+        var held = type.SpecialType == SpecialType.System_String ? Boxing.AText(item, context) : Boxing.Unboxed(type, item, context);
+        if (ReferenceEquals(held, item)) return null;
+        context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier($"{Eq.Query}.select"), LinqSource.Untyped(source, context), ElementFunction.Of(held, context));
     }
 
     /// <summary>The element as the type argument holds it, or <paramref name="item"/> itself where that is one value.</summary>
@@ -59,7 +81,8 @@ public class CastStrategy : IExpressionIrStrategy
         }
         var conversion = compilation.ClassifyConversion(element, type);
         // Only what a box allows: C#'s own conversion of an int to a long is none, and .NET refuses the element.
-        var allowed = conversion.IsBoxing || conversion.IsUnboxing || conversion is { IsReference: true, IsImplicit: true }
+        var allowed = conversion.IsBoxing || conversion.IsUnboxing
+            || conversion.IsReference && (conversion.IsImplicit || type.SpecialType == SpecialType.System_String)
             || conversion.IsEnumeration && SymbolEqualityComparer.Default.Equals(Underlying(element), Underlying(type));
         return allowed ? ValueFlow.Apply(conversion, element, type, null, null, item, context) : item;
     }
