@@ -116,6 +116,7 @@ export class TreeView extends StatefulComponent {
 
     constructor(roots?: any, selectedKey: any = null, onPressed: any = null, style: any = null, loadChildren: any = null, onToggled: any = null, expandedKeys: any = null, revealPath: any = null, label: any = '', height: any = null, rowBuilder: any = null, onRenamed: any = null, onCreated: any = null, edit: any = null, reload: any = null, busyKeys: any = null, menuBuilder: any = null, onMenuSelect: any = null, onMoved: any = null, canMove: any = null, width: any = null, props?: any) {
         super();
+        if (this.width === undefined) this.width = SizeValue.$zero();
         this.roots = roots;
         this.selectedKey = selectedKey;
         this.onPressed = onPressed;

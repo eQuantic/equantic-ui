@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NetworkState } from '../primitive-values';
 import { WebNetworkStatus } from './network-status';
 
 /**
@@ -10,10 +11,11 @@ describe('WebNetworkStatus', () => {
 
   it('reads the current state without waiting', () => {
     vi.stubGlobal('navigator', { onLine: true });
-    expect(new WebNetworkStatus().current).toEqual({ online: true, kind: 'other' });
+    expect(new WebNetworkStatus().current).toStrictEqual(new NetworkState(true, 'other'));
 
     vi.stubGlobal('navigator', { onLine: false });
-    expect(new WebNetworkStatus().current).toEqual({ online: false, kind: 'none' });
+    expect(new WebNetworkStatus().current).toStrictEqual(NetworkState.offline);
+    expect(`${new WebNetworkStatus().current}`).toBe('NetworkState { Online = False, Kind = None }');
   });
 
   it('streams the flip when the browser says so', () => {
