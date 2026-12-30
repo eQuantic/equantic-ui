@@ -201,6 +201,8 @@ public sealed class DesignSession
         _compiler.SetProjectCompilation(app.Compilation);
         _reached.Clear();
         _files.Start(app, projectDir, opened);
+        // What a library was given since it was built is its own from the first question.
+        SyncBuffers(null);
 
         watch.Stop();
         return new InitializeResult(app.Compilation.AssemblyName!, sources.Count, references.Count, (int)watch.ElapsedMilliseconds);

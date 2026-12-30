@@ -413,17 +413,24 @@ before the disk is asked for it.
 
 A file of a project the app references SHALL be read as its author sees it, like one of the app's: its unsaved buffer, or what
 was saved last, in each project that compiles it. A file made, renamed or deleted in the folder of the app or of such a project,
-by the editor or by another program, SHALL be read so at the next question. What a build writes, and what is in another project's
-folder, SHALL be of neither. A buffer of a file that is of neither SHALL change nothing.
+by the editor or by another program, SHALL be read so at the next question, and so SHALL one made in a library's folder since the
+library was last built, whenever the app is opened. The files of the app SHALL be the ones eqc finds in its folder, when it is
+opened and later. What a build writes, what a library leaves out, and one more file of a folder it leaves out whole SHALL be of
+neither, and a buffer of a file that is of neither SHALL change nothing. A file another program holds SHALL be read as it was, and
+again at each question until it can be.
 
 What a source generator of a library writes is in no file, and its assembly holds it: a page or a file of the library that names
-it SHALL be told nothing of that name, and SHALL be told what it does wrong with it as C# says it. A member or a type a library
+it SHALL be told nothing of that name, and SHALL be told what it does wrong with it as C# says it. A name C# looks for where no
+generator writes one SHALL be refused, though one writes it elsewhere. What a member's file says SHALL hold over what the last
+build's assembly says of it: a statement that names a member changed since that build beside something a generator writes SHALL NOT be
+refused for what the member was, and what is wrong with it for what the member is MAY be told by the next build alone. A member or a type a library
 has lost since the app was opened SHALL be refused where it is named, on the server's side of a page too, and so SHALL a member lost
 before it of a type written whole. A type, or a member of a partial one, lost before the app was opened reads as a generator's until the
 library is built.
 
 A native frame of a file of the app SHALL be drawn from the assemblies the app references, and one of a library's file from the
-library's sources, with its assembly for what a generator writes. The lists of a build SHALL be read when the app is opened: what
+library's sources, with its assembly for what a generator writes and for nothing else: one beside a file of the library that is wrong
+SHALL be refused with that mistake and its place. The lists of a build SHALL be read when the app is opened: what
 a later build writes there is read when it is opened again.
 
 #### Scenario: A screen with an icon of a pack
@@ -451,6 +458,27 @@ a later build writes there is read when it is opened again.
 
 - **WHEN** a page, or another file of the library, calls `Names.Half()`, which a generator writes, and hands it one argument too many
 - **THEN** nothing is said of `Half`, and the argument is refused as C# refuses it
+
+#### Scenario: A mistyped name that a generator writes elsewhere
+
+- **WHEN** a file of a library writes `new Text(Default)` in a class with no `Default`, and a generator writes a `Default` in another type
+- **THEN** `diagnose` and `compile` say CS0103 there
+
+#### Scenario: A member changed beside what a generator writes
+
+- **WHEN** `Row.Show(int)` is made `Row.Show(string)` in a library's file, and a page writes `new Row().Show("x" + Gen.Name)`, where a
+  generator writes `Gen`
+- **THEN** nothing is said of the call
+
+#### Scenario: A file made before the app is opened
+
+- **WHEN** `Fresh.cs` is written in a library's folder, the library is not built, and the app is opened
+- **THEN** a page that names `Fresh` is compiled
+
+#### Scenario: A native frame beside a file that is wrong
+
+- **WHEN** a frame of `Sheet.cs` of a library is asked for while its `Card.cs` holds `Text("typed" + )`
+- **THEN** no frame is drawn, and the reason names `Card.cs`, the line and what C# says
 
 #### Scenario: A member a library has no longer
 
@@ -482,7 +510,7 @@ to the one type the import means, and from the file's every type where it declar
 those in the page's file SHALL be marked there, a refusal with no place at the file's start. A file of a library SHALL be
 shown a type at a time, as the build compiles it, so two types of one name in two of its namespaces are both shown. What it
 refuses of a type the page reaches in another file SHALL be marked at the start of the page's, with that file, line and column
-in the message, and so SHALL a name no file declares, and no script SHALL be answered. What the page does not reach SHALL stop
+in the message, and so SHALL what C# says of such a file it cannot read, and a name no file declares, and no script SHALL be answered. What the page does not reach SHALL stop
 nothing and SHALL NOT be in the script, one beside it in the same file too. Two types of one name that the page reaches SHALL
 be refused as the build refuses them. A refusal SHALL be gone as soon as what caused it is, in whichever file that was. A type
 of the app's whose name one of the runtime's has SHALL be the app's in the modules that mean it and the runtime's in the
@@ -501,6 +529,11 @@ its file.
 
 - **WHEN** a page calls `Notes.Read()`, and `Notes.cs` reads the disk there on its first line
 - **THEN** `compile` fails, and the mark's message starts with `Notes.cs(1,`
+
+#### Scenario: A file that is half typed
+
+- **WHEN** a page shows `new Card()`, and `Card.cs` holds `var a = 1 + ;` on its fifth line
+- **THEN** `compile` fails with CS1525, once, and its message starts with `Card.cs(5,`
 
 #### Scenario: A type beside it
 

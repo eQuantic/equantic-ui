@@ -188,7 +188,7 @@ public sealed class AFileIsReadAsItWasLeftTests
         var session = Sessions.AnyPath();
         session.Initialize(app.Folder, app.RefsFile, generatedDir: null);
 
-        Holds(session, app, BuiltApp.PageOf("new Text(new Common.Fresh().Says())"), "made");
+        session.Compile(app.File, BuiltApp.PageOf("new Text(new Common.Fresh().Says())")).Js.Should().Contain("made");
     }
 
     /// <summary>Two files made at once in a new folder of a library are both its own.</summary>
