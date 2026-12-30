@@ -1,5 +1,0 @@
-#nullable enable
-[EQX0001]static eQuantic.UI.Native.Components.TextInputSession.TakesBackWords(eQuantic.UI.Primitives.TextEditingValue held, int start, int length, string! replacement) -> bool
-[EQX0001]static eQuantic.UI.Native.Components.TextInputSession.WithTyped(eQuantic.UI.Primitives.TextEditingValue shown, string! holds) -> eQuantic.UI.Primitives.TextEditingValue
-[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Finish(string! text) -> bool
-[EQX0001]eQuantic.UI.Native.Components.TextInputSession.HasLeft.get -> bool
