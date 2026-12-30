@@ -161,7 +161,11 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
             if (another && type.IsNullableValue())
                 return JsExpr.Call(JsExpr.Identifier(Eq.LogicAnd), JsExpr.Binary(receiver, "==", JsExpr.Literal("null")),
                     JsExpr.Binary(other, "==", JsExpr.Literal("null")));
-            var comparison = ElementEquality.OwnEquals(named);
+            // C# boxed the argument of Equals(object), whose items are in their boxes then, so the tuple is compared as it is
+            // boxed (#3169). The typed Equals takes a tuple as it is.
+            var boxed = !another && Boxing.IsBoxed(named) && IsObjectEquals(context.SemanticHelper.GetSymbol(inv));
+            if (boxed) receiver = Boxing.Box(type!, receiver, context);
+            var comparison = ElementEquality.OwnEquals(named, boxed);
             if (named.IsAnonymousType || another)
                 return JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other,
                     another ? JsExpr.Literal("null") : JsExpr.Opaque(comparison!));
@@ -197,6 +201,8 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
                 return type.IsNullableValue()
                     ? JsExpr.Call(JsExpr.Identifier(Eq.EqualsOwn), receiver, other)
                     : JsExpr.Call(JsExpr.Member(receiver, "equals"), other);
+            // A pair that holds a member, a float or a char is boxed item by item, as its argument was for the call.
+            if (Boxing.IsBoxed(type) && IsObjectEquals(context.SemanticHelper.GetSymbol(inv))) receiver = Boxing.Box(type!, receiver, context);
             return type!.IsReferenceType
                 ? JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other)
                 : JsExpr.Call(JsExpr.Identifier(Eq.Equals), receiver, other);
@@ -223,8 +229,7 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
             JsExpr Comparing(JsExpr body) => JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other,
                 JsExpr.Arrow(context.TypeAnnotations ? "$a: any, $b: any" : "$a, $b", body));
             // What ValueType holds is a value type's, so a string, a list and an instance of a class equal it only where
-            // an Equals the app wrote says so: that one is asked, and any other value is unequal. A char is a string of
-            // one character in the browser, and `v.Equals("a")` found it equal. No enum writes an Equals.
+            // an Equals the app wrote says so: that one is asked, and any other value is unequal. No enum writes an Equals.
             if (argument is { IsReferenceType: true, TypeKind: TypeKind.Class or TypeKind.Array or TypeKind.Delegate }
                 && !Boxing.IsABox(argument))
             {
@@ -245,11 +250,14 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
         return JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other, JsExpr.Identifier(Eq.SameItem));
     }
 
+    /// <summary>Whether the member a call binds is an <c>Equals(object)</c>, whose argument C# boxes for it.</summary>
+    internal static bool IsObjectEquals(ISymbol? method) =>
+        method is IMethodSymbol { Name: "Equals", IsStatic: false, Parameters: [{ Type.SpecialType: SpecialType.System_Object }] };
+
     /// <summary>Whether the call binds <c>Nullable&lt;T&gt;.Equals(object)</c>: its value's <c>Equals(object)</c>
     /// for a value, and whether the other value is null too for an empty one.</summary>
     private static bool IsNullablesEquals(IMethodSymbol? method) =>
-        method is { Name: "Equals", IsStatic: false, Parameters: [{ Type.SpecialType: SpecialType.System_Object }] }
-        && method.ContainingType.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+        IsObjectEquals(method) && method!.ContainingType.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
 
     /// <summary>
     /// The type whose DEFAULT comparer a two-argument call asks, read from the bound call, or null for any other
@@ -399,7 +407,7 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
     /// a comparison chosen from the second operand skipped the first one's override (Copilot's review of
     /// #947). A value of a type that refuses every other (<see cref="IsExact"/>) beside a value of another
     /// type is unequal before either is read, as .NET's Equals checks the type first, where the browser
-    /// holds a byte and an int, a char and a string, or a tuple and an array alike: both are still
+    /// holds a byte and an int, or a tuple and an array alike: both are still
     /// evaluated, and two nulls are still equal. The operands are the PARAMETERS', so
     /// <c>Equals(objB: x, objA: y)</c> asks <c>y</c>, and each is converted where it is written, which the
     /// template keeps as C#'s evaluation order.
@@ -464,12 +472,13 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
     /// <c>$eq.equals</c>: a tuple's and an anonymous object's own (<see cref="ElementEquality.OwnEquals"/>),
     /// which take only one of their type, and otherwise <c>EqualityComparer&lt;T&gt;.Default</c>'s, which
     /// asks the value's own Equals first: by reference for an array, a list and a class that does not
-    /// override Equals, and the override wherever one exists, a derived class's included (#909).
+    /// override Equals, and the override wherever one exists, a derived class's included (#909). Both values
+    /// are held as <c>object</c>, so what a tuple holds is in its boxes.
     /// </summary>
     private static string? OfAType(ITypeSymbol type)
     {
         if (type.UnwrapNullable() is INamedTypeSymbol { IsTupleType: true } or INamedTypeSymbol { IsAnonymousType: true })
-            return ElementEquality.OwnEquals((INamedTypeSymbol)type.UnwrapNullable()!);
+            return ElementEquality.OwnEquals((INamedTypeSymbol)type.UnwrapNullable()!, boxed: true);
         // A struct's own Equals(object) override, before anything reads the other value.
         if (DeclaresObjectEquals(type)) return Eq.SameItem;
         // Equals(object), which never asks IEquatable<T>: a typed overload answers only a call bound to it.
@@ -490,7 +499,7 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
     private static (string? Function, bool AfterOwn) WithoutAType(ITypeSymbol? other)
     {
         if (other.UnwrapNullable() is INamedTypeSymbol { IsTupleType: true } or INamedTypeSymbol { IsAnonymousType: true })
-            return ElementEquality.OwnEquals((INamedTypeSymbol)other.UnwrapNullable()!) is { } generated
+            return ElementEquality.OwnEquals((INamedTypeSymbol)other.UnwrapNullable()!, boxed: true) is { } generated
                 ? (generated, true)
                 : (null, false);
         return other is not null && !DoesNotDecide(other) && ElementEquality.Comparer(other, equatable: false) == Eq.SameItem

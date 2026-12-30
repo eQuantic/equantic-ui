@@ -1163,10 +1163,8 @@ another, a byte and an int or a char and a string included. An instance `Equals(
 does not override `Equals`, through the override where one exists, and on an `object` receiver by what
 the value turns out to be, a tuple held as `object` compared by its elements. Where either value's type
 before C# boxed it is an array, a list or a class that does not override `Equals`, the comparison SHALL be
-by reference or through the other value's own override. A list, an array, a tuple or an enum held as
-`object` on both sides has lost the type .NET reads, since the browser holds the first three as one
-JavaScript array and an enum as its member's key, so two lists or two arrays held so compare by their
-elements and a boxed enum equals its key's string. Calling `Equals` or `ToString` on a null reference
+by reference or through the other value's own override. A char, a float and an enum's member held as `object`, alone or
+in a tuple, SHALL equal a value of their own type alone, and a list in such a tuple itself alone. Calling `Equals` or `ToString` on a null reference
 receiver (a record, a plain class, an interface, a `string` or an `object`, a method group included)
 SHALL throw `NullReferenceException` after evaluating any argument, while an interpolation hole and a
 concatenation of null write nothing.
@@ -1200,6 +1198,13 @@ concatenation of null write nothing.
 - **WHEN** `new HashSet<object> { (1, 2) }.Contains((1, 2))`, `new object[] { (1, 2), (1, 2) }.Distinct().Count()`
   and `a.Equals(b)` run over `object a = (1, 2), b = (1, 2);`
 - **THEN** they answer true, 1 and true, as in .NET
+
+#### Scenario: A list inside a tuple held as object
+
+- **WHEN** `a.Equals(b)`, `a.Equals((1, list))` and `new HashSet<object> { (1, list), (1, same) }.Count` run over
+  `var list = new List<int> { 1 }; var same = new List<int> { 1 }; object a = (1, list), b = (1, same);`
+- **THEN** they answer false, true and 2, as in .NET, since a list is equal to itself alone; the browser compared the two lists by
+  their items
 
 #### Scenario: Equals and ToString on a null record or class instance
 
@@ -1659,8 +1664,8 @@ integer as itself, each inside the target's range or refused with .NET's Overflo
 `long` or a `ulong` target held as a BigInt. An `object`, a nullable and an enum, which C# boxes for the
 `object` overload, SHALL be read by what they hold when the call runs: a null as 0, a text as the type's
 `Parse` reads it in the culture the call names, a number as the type it holds. `Convert.ToDouble`, `ToSingle`,
-`ToBoolean` and `ToChar` of an `object` SHALL read it the same way. A char held in an `object` is read as a
-text of one character, since a boxed value does not carry its type.
+`ToBoolean` and `ToChar` of an `object` SHALL read it the same way. A char held in an `object` SHALL be read as the char it is:
+its code into an integer, and refused with .NET's InvalidCastException into a real number, a bool and a date.
 
 #### Scenario: Out of range
 
@@ -1856,7 +1861,7 @@ A `params` parameter of a method, a local function, a delegate or a constructor 
 
 ### Requirement: A primitive's Equals answers by its own type
 
-`Equals` on `bool`, `char`, every integer width, `float`, `double` and `decimal`, typed or taking `object`, SHALL build, and `Equals(object)` SHALL be true only for an equal value of the receiver's own type, with both values evaluated, the receiver first. The other value's type SHALL be read from the bound tree before C# boxed it. A `double` and a `float` SHALL find NaN equal to NaN. A value already held as `object` SHALL compare by what it holds, where an int and a double of one value, or a char and a text of one, cannot be told apart.
+`Equals` on `bool`, `char`, every integer width, `float`, `double` and `decimal`, typed or taking `object`, SHALL build, and `Equals(object)` SHALL be true only for an equal value of the receiver's own type, with both values evaluated, the receiver first. The other value's type SHALL be read from the bound tree before C# boxed it. A `double` and a `float` SHALL find NaN equal to NaN. A value already held as `object` SHALL compare by what it holds, where an int and a double of one value cannot be told apart. A char held so is no text.
 
 #### Scenario: A value of another type
 
