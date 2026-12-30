@@ -3,7 +3,7 @@ import { printed, type Printed } from './format';
 import { identityHash } from './hash';
 import { sameBy, type KeyEquality } from './key-equality';
 import { ADD, RESTORE } from './protocols';
-import { collectionCount, getPrime, SlotTable } from './slots';
+import { BARE_COLLECTION, COLLECTION, collectionCount, getPrime, SlotTable } from './slots';
 import { liveView } from './view';
 // The pairs carry a long key as the BigInt it is, which JSON.stringify writes through the `toJSON`
 // this module installs: without it, a dictionary keyed by a long could not be written at all.
@@ -52,6 +52,8 @@ export function pair<K, V>(key: K, value: V): Pair<K, V> {
  * The slots and the finding are the {@link SlotTable} a `HashSet` keeps its elements in too.
  */
 export class Dictionary<K, V> implements Iterable<Pair<K, V>> {
+  static readonly $interfaces = [COLLECTION, BARE_COLLECTION];
+
   /** The entries, by slot, and how a key is found among them. */
   private readonly table: SlotTable<K, { key: K; value: V }>;
   /** Bumped when a NEW key goes in, the one change .NET's enumerator refuses: an overwrite, a

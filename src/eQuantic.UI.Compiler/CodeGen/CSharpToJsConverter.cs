@@ -228,6 +228,10 @@ public class CSharpToJsConverter
     internal string RecordText(string value, string name, IEnumerable<(string Name, ITypeSymbol? Type)> members) =>
         JsExprWriter.Write(StringConversion.RecordText(Eq.RecordText, JsExpr.Identifier(value), name, members, _context));
 
+    /// <summary>What a record prints of each member, as <c>StringConversion.RecordMembers</c> writes it, for the same writer.</summary>
+    internal string RecordMembers(IEnumerable<(string Name, ITypeSymbol? Type)> members) =>
+        JsExprWriter.Write(StringConversion.RecordMembers(members, _context));
+
     /// <summary>What a dictionary is told of its key's text, as <c>StringConversion.PairParts</c> says it, for a
     /// writer outside the expression tree: the spec a value hydrates by.</summary>
     internal string? PairParts(ITypeSymbol dictionary) =>

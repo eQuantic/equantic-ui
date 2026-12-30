@@ -1,6 +1,7 @@
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Invocation;
@@ -30,10 +31,47 @@ public class ToStringStrategy : IConversionStrategy
         return memberAccess.Name.Identifier.ValueText == "ToString";
     }
 
+    /// <summary>
+    /// <c>base.ToString()</c>, called or handed on as a delegate, over the <paramref name="method"/> it binds: the text the app's
+    /// base writes, by its twin's own method; the text C# writes for a base that is a record, over the members of what the object
+    /// is (<see cref="DefaultText.PrintedMember"/>); and where no base of the app's says one, the name of what the object is, as
+    /// <c>Object.ToString</c> and <c>ValueType.ToString</c> answer it (<see cref="DefaultText.NameMember"/>). A class of .NET's that
+    /// writes a text of its own, an exception's, is refused: its twin writes another. <c>super</c> was handed to the runtime as a
+    /// value, which JavaScript does not have, and the bundle failed with no line of C# (#2985).
+    /// </summary>
+    internal static JsExpr OfTheBase(MemberAccessExpressionSyntax access, IMethodSymbol? method, ConversionContext context)
+    {
+        if (method?.ContainingType is not { } declaring) return JsExpr.Call(JsExpr.Member(JsExpr.Identifier("super"), "toString"));
+        var ofTheApp = declaring.Locations.Any(location => location.IsInSource);
+        if (method.IsImplicitlyDeclared && declaring.IsRecord && ofTheApp)
+            return StringConversion.RecordText(Eq.RecordText, JsExpr.This, declaring.Name,
+                JsExpr.Call(JsExpr.Member(JsExpr.This, DefaultText.PrintedMember)), context);
+        if (!DefaultText.SaysItsName(declaring))
+            return ofTheApp || declaring.IsRuntimeProvided()
+                ? JsExpr.Call(JsExpr.Member(JsExpr.Identifier("super"), "toString"))
+                : JsExpr.Opaque(context.Unhandled(access, $"base.ToString() of '{declaring.ToDisplayString()}', whose text the browser does not write as .NET does: write the text"));
+        if (Asking(access, context) is { } asking && (asking.IsUiComponent() || !asking.IsAbstract && !DefaultText.IsNameable(asking)))
+            return JsExpr.Opaque(context.Unhandled(access, asking.IsUiComponent()
+                ? $"base.ToString() of the component '{asking.Name}', whose twin does not hold its type's name: write the text"
+                : $"base.ToString() of the generic '{asking.Name}', whose name carries type arguments the browser does not hold: write the text"));
+        return JsExpr.Call(JsExpr.Member(JsExpr.This, DefaultText.NameMember));
+    }
+
+    /// <summary>The type whose code writes <paramref name="access"/>.</summary>
+    private static INamedTypeSymbol? Asking(MemberAccessExpressionSyntax access, ConversionContext context)
+    {
+        var declaration = context.SemanticHelper.Original(access).Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        return declaration is not null && context.SemanticModel is { } model && model.SyntaxTree == declaration.SyntaxTree
+            ? model.GetDeclaredSymbol(declaration) as INamedTypeSymbol
+            : null;
+    }
+
     public string Convert(SyntaxNode node, ConversionContext context)
     {
         var invocation = (InvocationExpressionSyntax)node;
         var memberAccess = (MemberAccessExpressionSyntax)invocation.Expression;
+        if (memberAccess.Expression is BaseExpressionSyntax && invocation.ArgumentList.Arguments.Count == 0)
+            return JsExprWriter.Write(OfTheBase(memberAccess, context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol, context));
         var caller = context.Converter.ConvertExpression(memberAccess.Expression);
 
         // WHICH argument is which: C# has ToString(), ToString(format), ToString(provider) and
