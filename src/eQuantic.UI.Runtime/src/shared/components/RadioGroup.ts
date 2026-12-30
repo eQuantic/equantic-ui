@@ -31,8 +31,8 @@ export class RadioGroup extends StatelessComponent {
         let theme = context.theme;
         let layers = SelectionParts$layers(theme, this.style, (slot) => slot.radio);
         let compact = context.density === 'compact';
-        let rest = SelectionParts$lay(layers, compact, (set) => set.rest, (set) => set.compact, $eq.delegates.bound(RadioParts, RadioParts.merge), []);
-        let chosen = SelectionParts$lay(layers, compact, (set) => set.rest, (set) => set.compact, $eq.delegates.bound(RadioParts, RadioParts.merge), [(set) => set.selected]);
+        let rest = SelectionParts$lay(layers, compact, (set) => set.rest, (set) => set.compact, RadioParts.merge, []);
+        let chosen = SelectionParts$lay(layers, compact, (set) => set.rest, (set) => set.compact, RadioParts.merge, [(set) => set.selected]);
         let numbers = RadioTheme.merge(RadioTheme.merge(SelectionControlsTheme.default.radio, (theme.selectionControls?.radio ?? null)), (this.style?.radio ?? null));
         let options = new Column(numbers?.optionGap ?? 0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         for (let i = 0; i < $eq.collections.count(this.options); i = i + 1 | 0) {

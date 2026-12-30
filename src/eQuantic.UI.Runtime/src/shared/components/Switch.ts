@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Draggable, PartStyle, Positioned, Pressable, Stack, StatelessComponent, SwitchParts } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, Draggable, PartStyle, Positioned, Pressable, Stack, StatelessComponent, SwitchParts } from "../runtime-exports";
 import { SelectionParts$around } from "./SelectionParts$around";
 import { SelectionParts$lay } from "./SelectionParts$lay";
 import { SelectionParts$layers } from "./SelectionParts$layers";
@@ -24,7 +24,7 @@ export class Switch extends StatelessComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let layers = SelectionParts$layers(theme, this.style, (slot) => slot.switch);
-        let parts = SelectionParts$lay(layers, context.density === 'compact', (set) => set.rest, (set) => set.compact, $eq.delegates.bound(SwitchParts, SwitchParts.merge), [this.on ? (set) => set.selected : null]);
+        let parts = SelectionParts$lay(layers, context.density === 'compact', (set) => set.rest, (set) => set.compact, SwitchParts.merge, [this.on ? (set) => set.selected : null]);
         let track = (parts?.track ?? new PartStyle()).applyTo(new BoxStyle(), theme, 'primary', this.disabled);
         let handle = (parts?.handle ?? new PartStyle()).applyTo(new BoxStyle(), theme, 'primary', this.disabled);
         let width = track.width.value;
