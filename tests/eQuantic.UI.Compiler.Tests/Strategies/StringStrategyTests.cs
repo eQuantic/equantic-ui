@@ -277,7 +277,7 @@ public class StringStrategyTests
     {
         // A bool as True or False: the conversion a concatenation applies, per element (#441).
         TestHelper.ConvertExpression("string.Join(\",\", new[] { true, false })")
-            .Should().Be("$eq.text.join(',', [true, false], ($value) => $eq.text.format($value, null))");
+            .Should().Be("$eq.text.join(',', [true, false], ($value) => $eq.text.plain($value))");
     }
 
     [Fact]
@@ -285,7 +285,7 @@ public class StringStrategyTests
     {
         // The params array in its expanded form: each value its own text, then the array's join.
         TestHelper.ConvertExpression("string.Join(\",\", 1, true)")
-            .Should().Be("[1, $eq.text.format(true, null)].join(',')");
+            .Should().Be("[1, $eq.text.plain(true)].join(',')");
     }
 
     [Fact]

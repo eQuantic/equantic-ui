@@ -1,4 +1,8 @@
 #nullable enable
+*REMOVED*eQuantic.UI.Components.ContextMenu.ContextMenu(eQuantic.UI.Primitives.VisualNode! child, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null) -> void
+*REMOVED*eQuantic.UI.Components.ContextMenu.Enabled.init -> void
+*REMOVED*eQuantic.UI.Components.Menu.Menu(eQuantic.UI.Primitives.VisualNode! trigger, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null) -> void
+*REMOVED*eQuantic.UI.Components.Menu.Placement.init -> void
 *REMOVED*eQuantic.UI.Components.ProgressBar.Label.init -> void
 *REMOVED*eQuantic.UI.Components.ProgressBar.ProgressBar(float? value = null, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, eQuantic.UI.Primitives.ProgressTheme? style = null) -> void
 *REMOVED*eQuantic.UI.Components.ProgressBar.Prominent.init -> void
@@ -45,11 +49,8 @@
 *REMOVED*eQuantic.UI.Components.TableView.Selected.init -> void
 *REMOVED*eQuantic.UI.Components.TableView.TableView(eQuantic.UI.Primitives.TableSpans! rows, eQuantic.UI.Primitives.TableSpans! columns, System.Func<int, int, eQuantic.UI.Primitives.VisualNode?>! cellBuilder) -> void
 *REMOVED*eQuantic.UI.Components.TableView.Width.init -> void
+*REMOVED*eQuantic.UI.Components.TextInput.TextInput(string! value, System.Action<string!>? onChanged = null, eQuantic.UI.Primitives.VisualNode? title = null, string? placeholder = null, eQuantic.UI.Primitives.VisualNode? helper = null, eQuantic.UI.Primitives.VisualNode? error = null, eQuantic.UI.Primitives.VisualNode? leading = null, eQuantic.UI.Primitives.SizeVariant? size = null, eQuantic.UI.Primitives.VisualNode? trailing = null, eQuantic.UI.Primitives.TextEntryKind kind = eQuantic.UI.Primitives.TextEntryKind.Text, string? prefix = null, string? suffix = null, eQuantic.UI.Primitives.InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false, bool obscure = false, eQuantic.UI.Primitives.FocusNode? focusNode = null, eQuantic.UI.Primitives.ITextInputFormatter? formatter = null, int lines = 1) -> void
 *REMOVED*eQuantic.UI.Components.TextInput.TitleHidden.init -> void
-*REMOVED*eQuantic.UI.Components.ContextMenu.ContextMenu(eQuantic.UI.Primitives.VisualNode! child, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null) -> void
-*REMOVED*eQuantic.UI.Components.ContextMenu.Enabled.init -> void
-*REMOVED*eQuantic.UI.Components.Menu.Menu(eQuantic.UI.Primitives.VisualNode! trigger, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null) -> void
-*REMOVED*eQuantic.UI.Components.Menu.Placement.init -> void
 eQuantic.UI.Components.ContextMenu.ContextMenu(eQuantic.UI.Primitives.VisualNode! child, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null, bool enabled = true) -> void
 eQuantic.UI.Components.Menu.Menu(eQuantic.UI.Primitives.VisualNode! trigger, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null, eQuantic.UI.Primitives.AnchorPlacement placement = eQuantic.UI.Primitives.AnchorPlacement.BottomStart) -> void
 eQuantic.UI.Components.ProgressBar.ProgressBar(float? value = null, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, eQuantic.UI.Primitives.ProgressTheme? style = null, string! label = "", string? valueText = null, bool prominent = false) -> void

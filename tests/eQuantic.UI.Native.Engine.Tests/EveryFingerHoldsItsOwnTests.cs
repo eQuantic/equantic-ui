@@ -216,14 +216,11 @@ public class EveryFingerHoldsItsOwnTests
     [Fact]
     public void ACanvasHearsEachFinger_AndThatItLeft_AsItLifts()
     {
-        Canvas Pad(string name) => new(_ => { })
-        {
-            Width = 200, Height = 200,
-            OnPointerDown = _ => _said.Add($"{name} down"),
-            OnPointerMove = _ => _said.Add($"{name} move"),
-            OnPointerUp = _ => _said.Add($"{name} up"),
-            OnPointerLeave = () => _said.Add($"{name} leave"),
-        };
+        Canvas Pad(string name) => new(_ => { }, width: 200, height: 200,
+            onPointerDown: _ => _said.Add($"{name} down"),
+            onPointerMove: _ => _said.Add($"{name} move"),
+            onPointerUp: _ => _said.Add($"{name} up"),
+            onPointerLeave: () => _said.Add($"{name} leave"));
         var host = Open(new Row { Pad("left"), Pad("right") });
 
         Down(host, 11, 50, 100);
