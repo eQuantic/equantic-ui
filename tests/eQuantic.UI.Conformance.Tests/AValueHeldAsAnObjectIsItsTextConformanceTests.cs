@@ -20,7 +20,7 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
         public readonly record struct Money(decimal Amount);
         public record Named(IReadOnlyList<int> Items, IEnumerable<string> Others);
         public record Holds(object What);
-        public record Kept { public IEnumerable<int> Items { get; set; } = new Queue<int>(); }
+        public record Kept { public IEnumerable<int> Items { get; set; } = new Queue<int>(); public IReadOnlyList<int> Field = new int[1]; }
         public class Own : IReadOnlyList<int> { public int Count => 0; public int this[int i] => i; public IEnumerator<int> GetEnumerator() { yield break; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); public override string ToString() => "own"; }
         public class Plain : IEnumerable<int> { public IEnumerator<int> GetEnumerator() { yield return 1; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }
         public class Loud : Plain { public override string ToString() => "loud"; }
