@@ -21,7 +21,7 @@
  * its own function, named for it.
  */
 import { exception, receiver } from './exceptions';
-import { int32Text, refusedInt32, throwIfNegativeCount } from './guards';
+import { int32Text, refusedInt32, throwIfNegativeCount, throwIfNull } from './guards';
 import { sameBy, type KeyEquality } from './key-equality';
 import { changed } from './list-version';
 import { RectangularArray } from './rectangular-array';
@@ -560,6 +560,15 @@ export function getRange<T>(list: readonly T[], index: number, count: number): T
   receiver(list);
   requireRange(list, index, count);
   return list.slice(index, index + count);
+}
+
+/** The text of `count` chars of `buffer` from `index`, as `TextWriter.Write(char[], int, int)` writes them, a range that leaves the
+ * buffer refused in its words. */
+export function charsWritten(buffer: readonly string[] | null, index: number, count: number): string {
+  throwIfNull(buffer, 'buffer');
+  throwIfNegativeCount(index, 'index');
+  throwIfNegativeCount(count, 'count');
+  return getRange(buffer!, index, count).join('');
 }
 
 // ---- RemoveAll, CopyTo ---------------------------------------------------------------------------

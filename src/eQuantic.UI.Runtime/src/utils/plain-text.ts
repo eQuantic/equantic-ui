@@ -8,7 +8,7 @@
 import { activeFormatLocale, cultureFormat, inInvariantCulture, symbols } from './format-culture';
 import { answers, NUMBER, TEXT } from './protocols';
 import { double, single } from './real-text';
-import { isPair } from './tuples';
+import { isPair, isTuple } from './tuples';
 
 /** Which C# number a JavaScript number stands for, by the name of its .NET type. A number cannot
  * say it is a double, a single or an int, so whoever knows passes it: the compiler, from the static
@@ -64,7 +64,7 @@ function ownText(value: unknown, kind: NumberKind): string {
   // A number held with its type: one of string.Format's, or a boxed float, which writes its own digits (#768).
   if (answers(value, NUMBER)) return shortest(value[NUMBER].value, value[NUMBER].kind);
   if (answers(value, TEXT)) return value[TEXT](null);
-  return isPair(value) ? pairText(value) : String(value);
+  return isPair(value) ? pairText(value) : isTuple(value) ? tupleText(value) : String(value);
 }
 
 /**
