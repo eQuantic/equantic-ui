@@ -15,4 +15,4 @@
 ## 3. Proof
 
 - [x] 3.1 The rules on the edits an iPhone asked for, and on the ones that stay the keyboard's
-- [ ] 3.2 By hand on an iPhone simulator, with the keyboard on the screen, with the change and without it
+- [x] 3.2 By hand on an iPhone simulator, with the keyboard on the screen, with the change and without it
