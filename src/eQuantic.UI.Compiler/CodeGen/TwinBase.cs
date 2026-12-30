@@ -32,16 +32,16 @@ internal static class TwinBase
         if (type is InterfaceDeclarationSyntax || type.BaseList is null && !type.Modifiers.Any(SyntaxKind.PartialKeyword)) return;
         if (model?.SyntaxTree != type.SyntaxTree || model.GetDeclaredSymbol(type) is not INamedTypeSymbol declared || IsAskedWhereItIsNamed(declared))
             return;
-        // A partial type says what it stands on in any of its declarations, one that holds nothing else among them, which is
-        // converted for none. So the type is asked, and what is wrong is said where this declaration names it, or at the type.
+        // A partial type says what it stands on in any of its declarations, so the type is asked, and what is wrong is said
+        // where one of them names it, or at the type.
         void Report(Func<INamedTypeSymbol, bool> isIt, (string Code, string Message) refusal) =>
-            converter.Report(type.BaseList?.Types.FirstOrDefault(listed => model.GetSymbolInfo(listed.Type).Symbol is INamedTypeSymbol named && isIt(named))?.Type
+            converter.Report(type.AllBases(model).FirstOrDefault(listed => model.ModelOf(listed)?.GetSymbolInfo(listed.Type).Symbol is INamedTypeSymbol named && isIt(named))?.Type
                 ?? (SyntaxNode)type, ConversionSeverity.Error, refusal.Code, refusal.Message);
 
         if (declared.BaseType is { TypeKind: TypeKind.Class } of)
         {
             // A record that hands its base no arguments names it in no expression, and crossed with nothing of it (#3190).
-            var keptOut = declared.IsRecord && of.IsKeptOut() && type.BaseList is not { Types: [PrimaryConstructorBaseTypeSyntax, ..] };
+            var keptOut = declared.IsRecord && of.IsKeptOut() && type.AllBases(model).FirstOrDefault() is not PrimaryConstructorBaseTypeSyntax;
             if (keptOut || HasNone(of))
             {
                 Report(named => named.TypeKind == TypeKind.Class, keptOut ? StandsOnAKeptOut(declared, of) : Refusal(declared, of));

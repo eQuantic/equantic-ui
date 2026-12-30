@@ -234,10 +234,11 @@ public class ConversionContext
     /// <summary>Record a diagnostic anchored at <paramref name="node"/>'s source position.</summary>
     public void Report(SyntaxNode node, ConversionSeverity severity, string code, string message)
     {
-        var pos = node.GetLocation().GetLineSpan().StartLinePosition;
+        var at = node.GetLocation().GetLineSpan();
         // The same diagnostic at the same place says nothing new: an emitter that asks for a field's
         // zero for its declaration and again for its constructor met the same fence twice (#584).
-        var diagnostic = new ConversionDiagnostic(severity, code, message, pos.Line + 1, pos.Character + 1);
+        var diagnostic = new ConversionDiagnostic(severity, code, message, string.IsNullOrEmpty(at.Path) ? null : at.Path,
+            at.StartLinePosition.Line + 1, at.StartLinePosition.Character + 1);
         if (!Diagnostics.Contains(diagnostic)) Diagnostics.Add(diagnostic);
     }
 

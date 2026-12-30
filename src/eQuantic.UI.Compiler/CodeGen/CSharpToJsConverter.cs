@@ -121,9 +121,7 @@ public class CSharpToJsConverter
     /// </summary>
     public void InFileOf(SyntaxNode node, Action convert)
     {
-        if (_semanticModel is not { } model
-            || ReferenceEquals(node.SyntaxTree, model.SyntaxTree)
-            || model.Compilation.ModelOf(node.SyntaxTree) is not { } other)
+        if (ModelOfAnotherFile(node) is not { } other)
         {
             convert();
             return;
@@ -143,6 +141,21 @@ public class CSharpToJsConverter
             _context.SemanticModel = savedModel;
             _context.SemanticHelper = savedHelper;
         }
+    }
+
+    /// <summary>The model of <paramref name="node"/>'s file, where that is another file of the build than the one the model
+    /// in force answers for: a partial type's other half, an interface's default. Null for a node of the same file, and for
+    /// one no file of the build holds, which a lowering built.</summary>
+    private SemanticModel? ModelOfAnotherFile(SyntaxNode node) =>
+        _semanticModel is { } model && !ReferenceEquals(node.SyntaxTree, model.SyntaxTree) ? model.Compilation.ModelOf(node.SyntaxTree) : null;
+
+    /// <summary>What <paramref name="convert"/> answers for <paramref name="node"/>, bound by its own file's model
+    /// (<see cref="InFileOf(SyntaxNode, Action)"/>).</summary>
+    private T InFileOf<T>(SyntaxNode node, Func<T> convert)
+    {
+        T? converted = default;
+        InFileOf(node, () => { converted = convert(); });
+        return converted!;
     }
 
     public void SetFallbackTypeReceivers(IReadOnlySet<string> staticTypes, IReadOnlySet<string> runtimeTypes)
@@ -649,6 +662,8 @@ public class CSharpToJsConverter
     /// </summary>
     public JsExpr ConvertIr(ExpressionSyntax expression, string? expectedType = null)
     {
+        // A partial type's other half is bound by its own file's model (#3287).
+        if (ModelOfAnotherFile(expression) is not null) return InFileOf(expression, () => ConvertIr(expression, expectedType));
         _context.ExpectedType = expectedType;
         // A node a lowering built to stand for a value is that value, whatever is held around it.
         if (_context.Placeholders.ValueOf(expression) is { } value) return value;
@@ -896,6 +911,7 @@ public class CSharpToJsConverter
 
     public JsStatement ConvertBlockIr(BlockSyntax block)
     {
+        if (ModelOfAnotherFile(block) is not null) return InFileOf(block, () => ConvertBlockIr(block));
         // C# HOISTS a local function: a screen can write `Items.Select(Row)` and declare
         // `VisualNode Row(…)` under the return, and the CLR neither knows nor cares. A `const`
         // arrow is not hoisted, so emitted in place it sits in its temporal dead zone at the moment
@@ -976,6 +992,7 @@ public class CSharpToJsConverter
     /// </summary>
     public JsStatement ConvertStatementIr(StatementSyntax stmt)
     {
+        if (ModelOfAnotherFile(stmt) is not null) return InFileOf(stmt, () => ConvertStatementIr(stmt));
         var strategy = _statementRegistry.FindStrategy(stmt, _context);
         if (strategy != null)
         {

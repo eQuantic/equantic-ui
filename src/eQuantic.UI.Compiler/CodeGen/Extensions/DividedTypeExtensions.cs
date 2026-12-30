@@ -72,6 +72,23 @@ internal static class DividedTypeExtensions
         return at;
     }
 
+    /// <summary>The file a message told at <paramref name="at"/> names: <paramref name="sourcePath"/>, which is
+    /// <paramref name="type"/>'s, or the other half's.</summary>
+    internal static string FileOf(this TypeDeclarationSyntax type, SyntaxNodeOrToken at, string sourcePath) =>
+        at.SyntaxTree is not { FilePath.Length: > 0 } tree || tree == type.SyntaxTree ? sourcePath : tree.FilePath;
+
+    /// <summary>Where <paramref name="earlier"/> is, as a message told at <paramref name="later"/> says it: its line, and
+    /// its file where that is another half's.</summary>
+    internal static string LineOf(this SyntaxToken earlier, SyntaxToken later)
+    {
+        var line = $"line {earlier.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
+        return earlier.SyntaxTree == later.SyntaxTree ? line : $"{Path.GetFileName(earlier.SyntaxTree!.FilePath)} {line}";
+    }
+
+    /// <summary>Whether <paramref name="at"/> is written in one of <paramref name="halves"/>.</summary>
+    internal static bool Hold(this IReadOnlyList<TypeDeclarationSyntax> halves, Location at) =>
+        halves.Any(half => at.SourceTree == half.SyntaxTree && half.Span.Contains(at.SourceSpan));
+
     private static bool IsTheClass(BaseTypeSyntax listed, SemanticModel? model) =>
         listed is PrimaryConstructorBaseTypeSyntax
         || model.ModelOf(listed)?.GetTypeInfo(listed.Type).Type is { TypeKind: TypeKind.Class };

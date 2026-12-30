@@ -15,9 +15,8 @@ namespace eQuantic.UI.Compiler.Tests;
 /// The syntactic form answered per file, and that made a partial class spread across files
 /// impossible to silence. C# unifies attributes across partials and rejects a second one
 /// (CS0579, "Duplicate 'ServerOnly' attribute"), so an author cannot mark them all; and one
-/// declaration silenced only its own, so the others still emitted a module and still warned. A
-/// consumer measured four of five EQ1006 warnings surviving, with no way out short of merging six
-/// files that were separate on purpose — one per library.
+/// declaration silenced only its own, so the others still emitted a module and still warned, with no
+/// way out short of merging six files that were separate on purpose, one per library.
 /// </para>
 /// </summary>
 public class ServerOnlyAcrossPartialsTests

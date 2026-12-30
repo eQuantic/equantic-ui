@@ -367,7 +367,7 @@ internal static class TypeInitializer
     private static IReadOnlyList<JsStatement> ConstructorBody(TypeDeclarationSyntax type, CSharpToJsConverter converter,
         MethodLowering lowering)
     {
-        if (StaticConstructorOf(type) is not { } constructor) return [];
+        if (StaticConstructorOf(type, converter.Model) is not { } constructor) return [];
         if (constructor.Body is { } block && converter.ConvertBlockIr(block) is JsBlock converted) return converted.Statements;
         return constructor.ExpressionBody is { } arrow ? [lowering.ExpressionBody(arrow.Expression, returns: false)] : [];
     }

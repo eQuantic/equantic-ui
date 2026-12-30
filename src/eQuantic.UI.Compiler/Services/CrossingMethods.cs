@@ -24,20 +24,20 @@ internal static class CrossingMethods
     {
         if (model is null || model.SyntaxTree != type.SyntaxTree || model.GetDeclaredSymbol(type) is not INamedTypeSymbol self) return [];
         SemanticModel? ModelOf(SyntaxNode code) => code.SyntaxTree == model.SyntaxTree ? model : model.Compilation.ModelOf(code.SyntaxTree);
-        return Held(type, self, model.Compilation, function)
+        return Held(type, self, model, function)
             .SelectMany(held => ModelOf(held.Code) is { } own ? In(held.Code, own, held.IsWritten) : []).ToList();
     }
 
     /// <summary>The code the module is written from: the type's own, and what the interfaces it takes declare for it. An
     /// interface's own module holds its statics alone, which no type that takes it does. What an interface declares and the
     /// type answers itself is there for the mark on the member, and its body, which <c>IsWritten</c> says, is in no module.</summary>
-    private static IEnumerable<(SyntaxNode Code, bool IsWritten)> Held(TypeDeclarationSyntax type, INamedTypeSymbol self, Compilation compilation, SyntaxNode? function)
+    private static IEnumerable<(SyntaxNode Code, bool IsWritten)> Held(TypeDeclarationSyntax type, INamedTypeSymbol self, SemanticModel model, SyntaxNode? function)
     {
         if (function is not null) return [(function, true)];
-        if (type is InterfaceDeclarationSyntax) return type.Members.Where(InterfaceStatics.Holds).Select(member => ((SyntaxNode)member, true));
+        if (type is InterfaceDeclarationSyntax) return type.AllMembers(model).Where(InterfaceStatics.Holds).Select(member => ((SyntaxNode)member, true));
         var declared = TakenMembers.Declared(self).ToList();
-        var taken = declared.Count == 0 ? [] : DefaultInterfaceMembers.Of(self, compilation).Select(member => member.Declaration).OfType<SyntaxNode>().ToHashSet();
-        return declared.Select(member => ((SyntaxNode)member, taken.Contains(member))).Prepend((type, true));
+        var taken = declared.Count == 0 ? [] : DefaultInterfaceMembers.Of(self, model.Compilation).Select(member => member.Declaration).OfType<SyntaxNode>().ToHashSet();
+        return type.Halves(model).Select(half => ((SyntaxNode)half, true)).Concat(declared.Select(member => ((SyntaxNode)member, taken.Contains(member))));
     }
 
     private static IEnumerable<IMethodSymbol> In(SyntaxNode code, SemanticModel model, bool isWritten)

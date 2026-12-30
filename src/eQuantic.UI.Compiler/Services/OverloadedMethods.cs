@@ -47,10 +47,8 @@ namespace eQuantic.UI.Compiler.Services;
 /// </para>
 ///
 /// <para>
-/// One DECLARATION is what a twin is written from: eqc does not merge a type's partial halves, one
-/// file holding two being EQ2009, and across files every half after the first is dropped and
-/// reported (<c>EmittedTwins.Divided</c>). So an overload in another half never reaches a twin to
-/// collide in. When partial types merge, this walks every declaration of the symbol.
+/// A <c>partial</c> type is one twin, written from every declaration of it (<see cref="DividedTypeExtensions"/>), so an
+/// overload in another half, in whichever file, is the overload it is in one, and is told in the half that is second.
 /// </para>
 /// </summary>
 internal static class OverloadedMethods
@@ -95,9 +93,10 @@ internal static class OverloadedMethods
     private static void CheckOne(TypeDeclarationSyntax type, string sourcePath, bool isComponent, SemanticModel? model,
         List<CompilationError> errors)
     {
-        var allStatic = type.Modifiers.Any(SyntaxKind.StaticKeyword);
+        var allStatic = type.Says(SyntaxKind.StaticKeyword, model);
         var first = new Dictionary<(bool Static, string Lowered), Name>();
-        foreach (var name in Names(type, allStatic, isComponent, model).OrderBy(name => name.At.SpanStart))
+        var halves = type.Halves(model);
+        foreach (var name in Names(type, allStatic, isComponent, model).OrderBy(name => halves.PlaceOf(name.At.Parent!)).ThenBy(name => name.At.SpanStart))
         {
             var key = (name.Static, name.Lowered);
             if (!first.TryGetValue(key, out var earlier))
@@ -106,12 +105,11 @@ internal static class OverloadedMethods
                 continue;
             }
             var position = name.At.GetLocation().GetLineSpan().StartLinePosition;
-            var earlierLine = earlier.At.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
             errors.Add(new CompilationError
             {
                 Code = "EQ1007",
-                Message = Message(type.Identifier.ValueText, name, earlier, earlierLine),
-                SourcePath = sourcePath,
+                Message = Message(type.Identifier.ValueText, name, earlier),
+                SourcePath = type.FileOf(name.At, sourcePath),
                 Line = position.Line + 1,
                 Column = position.Character + 1,
             });
@@ -119,10 +117,10 @@ internal static class OverloadedMethods
     }
 
     /// <summary>The refusal of two members on one name, naming both and the one the author can rename.</summary>
-    private static string Message(string type, Name later, Name earlier, int earlierLine)
+    private static string Message(string type, Name later, Name earlier)
     {
         var lowered = $"`{(later.Static ? "static " : "")}{later.Lowered}{(later.Bearer == Bearer.Member ? "" : "()")}`";
-        var both = $"'{type}.{later.Shown}' lowers to {lowered}, and so does '{earlier.Shown}' (line {earlierLine}). ";
+        var both = $"'{type}.{later.Shown}' lowers to {lowered}, and so does '{earlier.Shown}' ({earlier.At.LineOf(later.At)}). ";
         Name? Held(Bearer bearer) => later.Bearer == bearer ? later : earlier.Bearer == bearer ? earlier : null;
         if (Held(Bearer.Member) is { } member)
             return both + $"The twin holds '{member.Shown}' on each instance, over the indexer's `{member.Lowered}` "
@@ -153,13 +151,13 @@ internal static class OverloadedMethods
     {
         // Each by the name it holds on the twin: one that hides an inherited member holds its own (#563).
         foreach (var (method, isStatic) in Methods(type, allStatic, isComponent, model))
-            yield return new(TwinMethodName.Of(method, model?.SyntaxTree == method.SyntaxTree ? model : null), isStatic,
+            yield return new(TwinMethodName.Of(method, model.ModelOf(method)), isStatic,
                 Signature(method), method.Identifier, Bearer.Method);
 
         var taken = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var indexer in type.TwinMembers().OfType<IndexerDeclarationSyntax>())
+        foreach (var indexer in type.TwinMembers(model).OfType<IndexerDeclarationSyntax>())
         {
-            var (get, set) = Indexer.NamesOf(indexer, model);
+            var (get, set) = Indexer.NamesOf(indexer, model.ModelOf(indexer));
             var bearer = indexer.ExplicitInterfaceSpecifier is null ? Bearer.Indexer : Bearer.ExplicitIndexer;
             var keys = string.Join(", ", indexer.ParameterList.Parameters.Select(parameter => parameter.Type?.ValueText() ?? parameter.Identifier.ValueText));
             var shown = indexer.ExplicitInterfaceSpecifier is { } face ? $"{face.Name}.this[{keys}]" : $"this[{keys}]";
@@ -207,11 +205,12 @@ internal static class OverloadedMethods
         }
         if (type is not (RecordDeclarationSyntax or StructDeclarationSyntax)) return;
         var instance = HeldOnEachInstance(type, model)
-            .Concat(type.Members.OfType<MethodDeclarationSyntax>()
+            .Concat(type.AllMembers(model).OfType<MethodDeclarationSyntax>()
                 .Where(method => !method.Modifiers.Any(SyntaxKind.StaticKeyword) && TakesAName(method, isComponent: false, model))
                 .Select(method => (Name: method.Identifier.ValueText, Shown: Signature(method), At: method.Identifier)));
         var first = new Dictionary<string, (string Name, string Shown, SyntaxToken At)>(StringComparer.Ordinal);
-        foreach (var member in instance.OrderBy(member => member.At.SpanStart))
+        var halves = type.Halves(model);
+        foreach (var member in instance.OrderBy(member => halves.PlaceOf(member.At.Parent!)).ThenBy(member => member.At.SpanStart))
         {
             var lowered = member.Name.ToCamelCase();
             if (!first.TryGetValue(lowered, out var earlier))
@@ -221,16 +220,15 @@ internal static class OverloadedMethods
             }
             if (earlier.Name == member.Name) continue;
             var position = member.At.GetLocation().GetLineSpan().StartLinePosition;
-            var earlierLine = earlier.At.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
             errors.Add(new CompilationError
             {
                 Code = "EQ1007",
                 Message = $"'{type.Identifier.ValueText}.{member.Shown}' lowers to `{lowered}`, and so does '{earlier.Shown}' "
-                    + $"(line {earlierLine}). The twin of a record or a struct holds its state on each instance and its methods "
+                    + $"({earlier.At.LineOf(member.At)}). The twin of a record or a struct holds its state on each instance and its methods "
                     + "and computed properties on its prototype, one member per name, so the two would share one value, or "
                     + $"the constructor would write one over the other. Rename one of them (a private field `_{lowered}`, "
                     + "or a primary constructor's parameter by what it holds).",
-                SourcePath = sourcePath,
+                SourcePath = type.FileOf(member.At, sourcePath),
                 Line = position.Line + 1,
                 Column = position.Character + 1,
             });
@@ -287,7 +285,7 @@ internal static class OverloadedMethods
         var held = type.ParameterList.Parameters.Where(parameter => type.HoldsParameter(parameter, model)).ToList();
         if (held.Count == 0) return;
         var members = HeldOnEachInstance(type, model).Where(member => member.At.Parent is not ParameterSyntax)
-            .Concat(type.Members.OfType<MethodDeclarationSyntax>()
+            .Concat(type.AllMembers(model).OfType<MethodDeclarationSyntax>()
                 .Where(method => !method.Modifiers.Any(SyntaxKind.StaticKeyword) && TakesAName(method, isComponent: false, model))
                 .Select(method => (Name: method.Identifier.ValueText, Shown: Signature(method), At: method.Identifier)))
             .ToList();
@@ -300,11 +298,10 @@ internal static class OverloadedMethods
             if (members.FirstOrDefault(member => member.Name != name && member.Name.ToCamelCase() == lowered) is not { Name: not null } other)
                 continue;
             var position = parameter.Identifier.GetLocation().GetLineSpan().StartLinePosition;
-            var otherLine = other.At.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
             errors.Add(new CompilationError
             {
                 Code = "EQ1007",
-                Message = $"'{type.Identifier.ValueText}({name})' lowers to `{lowered}`, and so does '{other.Shown}' (line {otherLine}). "
+                Message = $"'{type.Identifier.ValueText}({name})' lowers to `{lowered}`, and so does '{other.Shown}' ({other.At.LineOf(parameter.Identifier)}). "
                     + "A member reads the primary constructor's parameter, so the twin holds it on each instance under that "
                     + "name, where the member of the same name stands, and one would hide the other. Rename the parameter by "
                     + $"what it holds, or hold it in a field of your own (`private readonly {parameter.Type} _{lowered} = {name};`).",
@@ -326,7 +323,7 @@ internal static class OverloadedMethods
         foreach (var parameter in type.ParameterList?.Parameters ?? default)
             if (type.HoldsParameter(parameter, model) && parameter.HeldSlot(model) == TwinName.Of(parameter.Identifier.ValueText))
                 yield return (parameter.Identifier.ValueText, $"{type.Identifier.ValueText}({parameter.Identifier.ValueText})", parameter.Identifier);
-        foreach (var member in type.TwinMembers())
+        foreach (var member in type.TwinMembers(model))
         {
             if (member.Modifiers.Any(SyntaxKind.StaticKeyword) || member.Modifiers.Any(SyntaxKind.ConstKeyword)) continue;
             switch (member)
@@ -570,10 +567,10 @@ internal static class OverloadedMethods
     {
         if (model.SyntaxTree != type.SyntaxTree || model.GetDeclaredSymbol(type) is not INamedTypeSymbol declared)
             return;
-        var allStatic = type.Modifiers.Any(SyntaxKind.StaticKeyword);
+        var allStatic = type.Says(SyntaxKind.StaticKeyword, model);
         foreach (var (method, isStatic) in Methods(type, allStatic, isComponent, model))
         {
-            if (model.GetDeclaredSymbol(method) is not IMethodSymbol symbol) continue;
+            if (model.ModelOf(method)?.GetDeclaredSymbol(method) is not IMethodSymbol symbol) continue;
             var name = TwinMethodName.Of(symbol);
             if (Inherited(declared, symbol, name, isStatic) is not { } inherited) continue;
             var position = method.Identifier.GetLocation().GetLineSpan().StartLinePosition;
@@ -587,7 +584,7 @@ internal static class OverloadedMethods
                     + $"and so does '{inherited.ContainingType.Name}.{Displayed(inherited)}', "
                     + $"which it inherits{at}. A JavaScript class chain has one member per name, so the derived "
                     + "one would answer every call on both. Give each its own name.",
-                SourcePath = sourcePath,
+                SourcePath = type.FileOf(method, sourcePath),
                 Line = position.Line + 1,
                 Column = position.Character + 1,
             });
@@ -606,12 +603,12 @@ internal static class OverloadedMethods
         List<CompilationError> errors)
     {
         if (model.SyntaxTree != type.SyntaxTree || model.GetDeclaredSymbol(type) is not INamedTypeSymbol declared) return;
+        var halves = type.Halves(model);
         foreach (var member in declared.GetMembers())
         {
             if (member is IMethodSymbol { IsPartialDefinition: true, PartialImplementationPart: null }) continue;
             if (member.FieldItLandsOn() is not { } field) continue;
-            if (member.ReadLocations().FirstOrDefault(location => location.SourceTree == type.SyntaxTree
-                    && type.Span.Contains(location.SourceSpan)) is not { } declaredAt)
+            if (member.ReadLocations().FirstOrDefault(halves.Hold) is not { } declaredAt)
                 continue;
             var position = declaredAt.GetLineSpan().StartLinePosition;
             var where = field.ReadLocations().FirstOrDefault(location => location.IsInSource)?.GetLineSpan();
@@ -625,7 +622,7 @@ internal static class OverloadedMethods
                     + "The base's twin holds the field on each instance, where it hides the member, so every access to "
                     + $"'{member.DeclaredName()}' would answer the field. A field moves aside for a member its own project "
                     + "declares, never for one another project declares: rename one of them.",
-                SourcePath = sourcePath,
+                SourcePath = type.FileOf(declaredAt.SourceTree!.GetRoot(), sourcePath),
                 Line = position.Line + 1,
                 Column = position.Character + 1,
             });
@@ -663,7 +660,7 @@ internal static class OverloadedMethods
             var where = inherited.ReadLocations().FirstOrDefault(location => location.IsInSource)?.GetLineSpan();
             var at = where is { } span ? $" ({Path.GetFileName(span.Path)} line {span.StartLinePosition.Line + 1})" : "";
             var kind = member.IsStatic ? "static " : "";
-            Refuse(errors, sourcePath, member, type,
+            Refuse(errors, sourcePath, member, type, model,
                 $"'{declared.Name}.{Displayed(member)}' lowers to `{kind}{key}`, and so does "
                 + $"'{inherited.ContainingType.Name}.{Displayed(inherited)}', which it inherits{at}. A JavaScript class "
                 + $"chain holds one {kind}member per name, so one of them would answer every access to the other. Give "
@@ -835,7 +832,7 @@ internal static class OverloadedMethods
             if (written.FirstOrDefault(other => !SymbolEqualityComparer.Default.Equals(other, held)
                     && ExplicitImplementations.NameOf(other) == name && other.IsStatic == held.IsStatic) is { } second)
             {
-                Refuse(errors, sourcePath, second, type,
+                Refuse(errors, sourcePath, second, type, model,
                     $"'{declared.Name}' implements '{Answering(held)}' and '{Answering(second)}' explicitly, and both lower to "
                     + $"{lowered}. A call through an interface reaches its member by the member's name, whatever type "
                     + "implements it, and a JavaScript class holds one member per name, so one of them would answer the "
@@ -845,7 +842,7 @@ internal static class OverloadedMethods
             }
             if (!held.IsStatic && ReadByTheRuntime.TryGetValue(name, out var read))
             {
-                Refuse(errors, sourcePath, held, type,
+                Refuse(errors, sourcePath, held, type, model,
                     $"'{declared.Name}' implements '{Answering(held)}' explicitly, which lowers to {lowered}, the name the "
                     + $"runtime reads for {read} of every object, which C# answers with the type's own. A JavaScript class "
                     + "holds one member per name, so the explicit one would answer those too. Give the interface's member a "
@@ -854,7 +851,7 @@ internal static class OverloadedMethods
             }
             if (Beside(declared, held, name) is { } own)
             {
-                Refuse(errors, sourcePath, held, type,
+                Refuse(errors, sourcePath, held, type, model,
                     $"'{declared.Name}.{Answering(own)}' lowers to {lowered}, and so does the explicit implementation "
                     + $"'{Answering(held)}' beside it, which holds that name for every call through '{Display(Face(held)!)}'. "
                     + "A JavaScript class holds one member per name, so one of them would answer the other's calls. Where "
@@ -870,7 +867,7 @@ internal static class OverloadedMethods
                     $"every call through '{Display(Face(inherited)!)}' on a '{declared.Name}' too")
                 : ($"'{inherited.ContainingType.Name}.{Answering(inherited)}', which it inherits{at}",
                     $"every call to '{inherited.ContainingType.Name}.{Answering(inherited)}' on a '{declared.Name}'");
-            Refuse(errors, sourcePath, held, type,
+            Refuse(errors, sourcePath, held, type, model,
                 $"'{declared.Name}' implements '{Answering(held)}' explicitly, which lowers to {lowered}, and so does "
                 + $"{other}. A JavaScript class chain holds one member per name, so the explicit one would answer "
                 + $"{reached}. Where they answer alike, have "
@@ -1008,18 +1005,18 @@ internal static class OverloadedMethods
         _ => "",
     };
 
-    /// <summary>Refuses a type at a member of it, where the type's own declaration shows it.</summary>
+    /// <summary>Refuses a type at a member of it, in whichever of its declarations shows it.</summary>
     private static void Refuse(List<CompilationError> errors, string sourcePath, ISymbol member, TypeDeclarationSyntax type,
-        string message)
+        SemanticModel model, string message)
     {
-        var location = member.ReadLocations().FirstOrDefault(at => at.SourceTree == type.SyntaxTree && type.Span.Contains(at.SourceSpan))
+        var location = member.ReadLocations().FirstOrDefault(type.Halves(model).Hold)
             ?? type.Identifier.GetLocation();
         var position = location.GetLineSpan().StartLinePosition;
         errors.Add(new CompilationError
         {
             Code = "EQ1007",
             Message = message,
-            SourcePath = sourcePath,
+            SourcePath = type.FileOf(location.SourceTree!.GetRoot(), sourcePath),
             Line = position.Line + 1,
             Column = position.Character + 1,
         });
@@ -1049,7 +1046,7 @@ internal static class OverloadedMethods
             {
                 Code = "EQ1007",
                 Message = message,
-                SourcePath = sourcePath,
+                SourcePath = type.FileOf(at, sourcePath),
                 Line = position.Line + 1,
                 Column = position.Character + 1,
             });
@@ -1141,7 +1138,7 @@ internal static class OverloadedMethods
     private static IEnumerable<(MethodDeclarationSyntax Method, bool Static)> Methods(TypeDeclarationSyntax type,
         bool allStatic, bool isComponent, SemanticModel? model)
     {
-        foreach (var member in type.TwinMembers())
+        foreach (var member in type.TwinMembers(model))
         {
             switch (member)
             {

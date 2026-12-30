@@ -213,7 +213,7 @@ public class ComponentDependencyResolver
             // [RuntimeProvided] types already exist in @equantic/runtime. The resolver is the
             // no-project-semantic-model fallback used to decide whether a referenced name is a
             // per-app module, so registering one here would manufacture a dangling ./Type import.
-            if (classDecl.AttributeLists.SelectMany(list => list.Attributes)
+            if (classDecl.AllAttributes(model: null)
                 .Any(attribute => attribute.IsNamed("RuntimeProvided")))
             {
                 if (classDecl.Parent is not ClassDeclarationSyntax)
@@ -224,7 +224,8 @@ public class ComponentDependencyResolver
             // Static utility classes are emitted as their own module — register so referencers
             // import. A NESTED one is a module of its own too, named by its owner (`Section$Copy`,
             // #584), where its owner crosses.
-            if (classDecl.Modifiers.Any(m => m.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.StaticKeyword)))
+            var isStatic = SymbolOf(classDecl)?.IsStatic ?? classDecl.Says(SyntaxKind.StaticKeyword, model: null);
+            if (isStatic)
             {
                 if (PlainClassModule.CrossesWithItsOwner(classDecl, SymbolOf(classDecl)))
                 {
@@ -241,7 +242,7 @@ public class ComponentDependencyResolver
             // A component is a module of its own, as the parser writes one for every component it
             // finds, a nested one included. A static class never is one, whatever its methods are
             // called: a nested `static class Copy` with a `Build` helper is its owner's scope.
-            else if (!classDecl.Modifiers.Any(SyntaxKind.StaticKeyword) && IsComponentLike(classDecl, SymbolOf(classDecl)))
+            else if (IsComponentLike(classDecl, SymbolOf(classDecl)))
             {
                 // A nested one crosses where its owner does, by the rule a nested class follows: a
                 // component inside a [ServerOnly] class has no module, as its owner has none. Nor has one

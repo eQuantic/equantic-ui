@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 
 namespace eQuantic.UI.Compiler.CodeGen;
 
@@ -25,8 +26,8 @@ internal static class TwinOwnMembers
     /// </summary>
     internal static void RefuseKeptOnTheServer(TypeDeclarationSyntax type, SemanticModel? model, CSharpToJsConverter converter)
     {
-        foreach (var method in type.Members.OfType<MethodDeclarationSyntax>())
-            if (RuntimeCallsItself.Any(name => Overrides(method, name, model))
+        foreach (var method in type.AllMembers(model).OfType<MethodDeclarationSyntax>())
+            if (RuntimeCallsItself.Any(name => Overrides(method, name, model.ModelOf(method)))
                 && Parser.ComponentParser.StaysOnTheServer(method, inAComponent: false, model))
                 converter.Report(method, ConversionSeverity.Error, "EQ2010",
                     $"'{type.Identifier.ValueText}.{method.Identifier.ValueText}' is [ServerOnly], and '{type.Identifier.ValueText}' crosses to the browser, "
@@ -68,7 +69,7 @@ internal static class TwinOwnMembers
 
     /// <summary>Whether <paramref name="type"/> overrides object's member <paramref name="name"/>.</summary>
     internal static bool OverriddenIn(TypeDeclarationSyntax type, string name, SemanticModel? model) =>
-        type.Members.OfType<MethodDeclarationSyntax>().Any(method => Overrides(method, name, model));
+        type.AllMembers(model).OfType<MethodDeclarationSyntax>().Any(method => Overrides(method, name, model.ModelOf(method)));
 
     /// <summary>A parameter written <c>object</c> or <c>object?</c>, as the syntax alone can tell.</summary>
     private static bool TakesAnObject(ParameterSyntax parameter) =>

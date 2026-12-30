@@ -231,7 +231,7 @@ public class ATypeNamedLikeTheRuntimesTests
             }
             """);
 
-        results.SelectMany(result => result.Errors).Should().NotContain(error => error.Code == "EQ1005" || error.Code == "EQ2009");
+        results.SelectMany(result => result.Errors).Should().NotContain(error => error.Code == "EQ1005");
     }
 
     [Fact]
@@ -258,7 +258,7 @@ public class ATypeNamedLikeTheRuntimesTests
     }
 
     [Fact]
-    public void TheHalvesOfOnePartialType_AreStillThePartialType()
+    public void TheHalvesOfOnePartialType_AreOneType()
     {
         var results = Compile("""
             namespace Shop
@@ -268,7 +268,8 @@ public class ATypeNamedLikeTheRuntimesTests
             }
             """);
 
-        results.SelectMany(result => result.Errors).Should().NotBeEmpty()
-            .And.OnlyContain(error => error.Code == "EQ2009");
+        results.SelectMany(result => result.Errors).Should().BeEmpty();
+        var helper = results.Should().ContainSingle().Subject.TypeScript;
+        helper.Should().Contain("static one(").And.Contain("static two(");
     }
 }

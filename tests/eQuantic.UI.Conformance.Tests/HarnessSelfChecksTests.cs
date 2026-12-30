@@ -45,8 +45,8 @@ public class HarnessSelfChecksTests
     public void AWarning_RefusesNothing()
     {
         Refusal.Of([
-                new ConversionDiagnostic(ConversionSeverity.Warning, "EQ9999", "a warning", 1, 1),
-                new ConversionDiagnostic(ConversionSeverity.Error, "EQ2008", "an error", 1, 1),
+                new ConversionDiagnostic(ConversionSeverity.Warning, "EQ9999", "a warning", null, 1, 1),
+                new ConversionDiagnostic(ConversionSeverity.Error, "EQ2008", "an error", null, 1, 1),
             ])
             .Select(refusal => refusal.Id).Should().Equal("EQ2008");
         Transpiler.TranslateStatements("return double.Parse(\"2.5\", null);").Refusals.Should().BeEmpty();

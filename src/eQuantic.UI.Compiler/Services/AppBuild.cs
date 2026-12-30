@@ -732,20 +732,11 @@ public sealed class AppBuild
                 // Namespace-qualified, because that is what makes two claims ONE type.
                 // The FILE is still keyed by the bare name — see EmittedTwins for why both
                 // halves are needed, and why either alone gets a real case wrong.
-                var claim = written.Claim(result.ComponentName, claimedAs, file, result.TypeScript,
-                    describe, out var message);
+                var claim = written.Claim(result.ComponentName, claimedAs, file, describe, out var message);
                 if (claim == TwinClaim.Collision)
                 {
                     _errors.WriteLine($"{file}(1,1): error EQ1005: {message}");
                     hasErrors = true;
-                    return;
-                }
-                // One type across declarations eqc cannot merge. The build goes on with
-                // the module already written; the members left out are said out loud,
-                // because their absence shows up only in the browser.
-                if (claim == TwinClaim.Divided)
-                {
-                    _errors.WriteLine($"{file}(1,1): warning EQ1006: {message}");
                     return;
                 }
                 // The same module, already taken: taking it again would write its map

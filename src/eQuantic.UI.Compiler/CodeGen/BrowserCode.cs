@@ -247,9 +247,10 @@ internal sealed class BrowserCode
             {
                 var declaration = reference.GetSyntax();
                 if (_compilation.ModelOf(declaration.SyntaxTree) is not { } model) continue;
-                foreach (var body in BodiesOf(declaration))
-                    foreach (var node in body.DescendantNodesAndSelf())
-                        Read(node, member, model);
+                foreach (var body in BodiesOf(declaration, model))
+                    if (model.ModelOf(body) is { } own)
+                        foreach (var node in body.DescendantNodesAndSelf())
+                            Read(node, member, own);
             }
         }
     }
@@ -259,12 +260,13 @@ internal sealed class BrowserCode
         PlainClassModule.IsServerOnly(member) || ServerActionMark.IsOn(member)
         || member is IMethodSymbol method && ServerWrites.IsPrefetch(method);
 
-    /// <summary>What of a declaration runs when it is reached: a type's own is what its primary constructor starts.</summary>
-    public static IEnumerable<SyntaxNode> BodiesOf(SyntaxNode declaration) => declaration switch
+    /// <summary>What of a declaration runs when it is reached: a type's own is what its primary constructor starts, and a
+    /// constructor starts what every declaration of its type does, each bound by its own file's model.</summary>
+    public static IEnumerable<SyntaxNode> BodiesOf(SyntaxNode declaration, SemanticModel model) => declaration switch
     {
         PropertyDeclarationSyntax property => new SyntaxNode?[] { property.ExpressionBody, property.AccessorList }.OfType<SyntaxNode>(),
         IndexerDeclarationSyntax indexer => new SyntaxNode?[] { indexer.ExpressionBody, indexer.AccessorList }.OfType<SyntaxNode>(),
-        ConstructorDeclarationSyntax { Parent: TypeDeclarationSyntax type } constructor => [constructor, .. InitializersOf(type)],
+        ConstructorDeclarationSyntax { Parent: TypeDeclarationSyntax type } constructor => [constructor, .. type.Halves(model).SelectMany(InitializersOf)],
         TypeDeclarationSyntax type => InitializersOf(type),
         BaseMethodDeclarationSyntax or AccessorDeclarationSyntax or LocalFunctionStatementSyntax => [declaration],
         _ => [],

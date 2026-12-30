@@ -2393,8 +2393,8 @@ public class TypeScriptEmitter
 
     /// <summary>What a class's static members reach its statics through: the class, or <c>this</c> for a static
     /// generic class, whose statics are the closed type's they were reached through (<see cref="ClosedStatics"/>).</summary>
-    private static string StaticsHome(TypeDeclarationSyntax cls, string name) =>
-        ClosedStatics.KeepsPerClosure(cls) ? ClosedStatics.Own : name;
+    private string StaticsHome(TypeDeclarationSyntax cls, string name) =>
+        ClosedStatics.KeepsPerClosure(cls, ModelFor(cls)) ? ClosedStatics.Own : name;
 
     /// <summary>
     /// The type parameters of a static generic class, which its members name, each an alias of <c>any</c> after the
@@ -2405,7 +2405,7 @@ public class TypeScriptEmitter
     /// </summary>
     private string ErasedTypeParameters(TypeDeclarationSyntax cls, string emitted)
     {
-        if (!TypeAnnotations || !ClosedStatics.KeepsPerClosure(cls)) return "";
+        if (!TypeAnnotations || !ClosedStatics.KeepsPerClosure(cls, ModelFor(cls))) return "";
         var aliases = ClosedStatics.ParametersOf(cls)
             .Select(parameter => parameter.Identifier.ValueText.ToJsTypeParameter())
             .Distinct(StringComparer.Ordinal)
@@ -3626,8 +3626,8 @@ public class TypeScriptEmitter
             },
             // A static class has no instance, and TypeScript refuses a static member that reads its class's type
             // parameters (TS2302), so a static generic class declares none (#1855): ErasedTypeParameters below.
-            typeParameters: ClosedStatics.KeepsPerClosure(cls) ? [] : cls.TwinTypeParameters(ConstraintType),
-            isAbstract: cls.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.AbstractKeyword));
+            typeParameters: ClosedStatics.KeepsPerClosure(cls, ModelFor(cls)) ? [] : cls.TwinTypeParameters(ConstraintType),
+            isAbstract: cls.Says(Microsoft.CodeAnalysis.CSharp.SyntaxKind.AbstractKeyword, ModelFor(cls)));
         var emitted = builder.ToString();
         // This module used a LOCAL builder, so the mappings it recorded never reached
         // GetLastMappings — which is why a static helper (an app's frame, say) shipped

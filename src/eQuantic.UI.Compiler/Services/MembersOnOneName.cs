@@ -70,30 +70,31 @@ internal static class MembersOnOneName
     public static void Check(TypeDeclarationSyntax type, string sourcePath, bool isComponent, SemanticModel? model,
         List<CompilationError> errors)
     {
-        var allStatic = type.Modifiers.Any(SyntaxKind.StaticKeyword);
+        var allStatic = type.Says(SyntaxKind.StaticKeyword, model);
         var first = new Dictionary<(bool Static, string Lowered), Member>();
-        foreach (var member in Members(type, allStatic, isComponent, model).OrderBy(member => member.At.SpanStart))
+        var halves = type.Halves(model);
+        foreach (var member in Members(type, allStatic, isComponent, model).OrderBy(member => halves.PlaceOf(member.At.Parent!)).ThenBy(member => member.At.SpanStart))
         {
-            if (TwinHolds(type, allStatic, isComponent, member.Lowered, member.Static, member.Method, model) is { } held)
+            if (TwinHolds(type, allStatic, isComponent, member.Lowered, member.Static, member.Method, member.Method is { } method ? model.ModelOf(method) : model) is { } held)
             {
-                errors.Add(Refusal(sourcePath, member.At,
+                errors.Add(Refusal(type.FileOf(member.At, sourcePath), member.At,
                     $"'{member.Shown}' lowers to `{(member.Static ? "static " : "")}{member.Lowered}`, {held}"));
                 return;
             }
             if (first.TryAdd((member.Static, member.Lowered), member)) continue;
             var earlier = first[(member.Static, member.Lowered)];
-            errors.Add(Refusal(sourcePath, member.At,
-                Clash(member, earlier, earlier.At.GetLocation().GetLineSpan().StartLinePosition.Line + 1)));
+            errors.Add(Refusal(type.FileOf(member.At, sourcePath), member.At,
+                Clash(member, earlier)));
             return;
         }
     }
 
     /// <summary>The refusal of two members on one key, naming both, and the one to rename where only one
     /// of them can be.</summary>
-    private static string Clash(Member later, Member earlier, int earlierLine)
+    private static string Clash(Member later, Member earlier)
     {
         var both = $"'{later.Shown}' lowers to `{(later.Static ? "static " : "")}{later.Lowered}`, and so does "
-            + $"'{earlier.Shown}' (line {earlierLine}). ";
+            + $"'{earlier.Shown}' ({earlier.At.LineOf(later.At)}). ";
         if (later.Operator && earlier.Operator)
             return both + "C# tells the two apart by their operands, and the twin names an operator by its symbol and a "
                 + "conversion by the other type, one static member per name, so it would keep one of them and every use "
@@ -122,7 +123,7 @@ internal static class MembersOnOneName
             // EQ2011 reads what a component declares, never a default it takes: a component's twin wrote a
             // default `Constructor()` over its own constructor, which then never called its base's.
             ? TwinHolds(type, allStatic: false, isComponent: false, lowered, isStatic: false, method: null, model)
-            : TwinHolds(type, type.Modifiers.Any(SyntaxKind.StaticKeyword), isComponent, lowered, isStatic: false, method: null, model);
+            : TwinHolds(type, type.Says(SyntaxKind.StaticKeyword, model), isComponent, lowered, isStatic: false, method: null, model);
 
     /// <summary>
     /// Why a member lowered to <paramref name="lowered"/> cannot hold that name, since the twin holds it
@@ -186,23 +187,23 @@ internal static class MembersOnOneName
     private static IEnumerable<Member> Members(TypeDeclarationSyntax type, bool allStatic, bool isComponent, SemanticModel? model)
     {
         var name = type.Identifier.ValueText;
-        var ownModel = model?.SyntaxTree == type.SyntaxTree ? model : null;
         bool IsStatic(MemberDeclarationSyntax member) =>
             allStatic || member.Modifiers.Any(SyntaxKind.StaticKeyword) || member.Modifiers.Any(SyntaxKind.ConstKeyword);
 
-        var declared = type.Members.SelectMany(DeclaredNames).ToHashSet(StringComparer.Ordinal);
+        var declared = type.AllMembers(model).SelectMany(DeclaredNames).ToHashSet(StringComparer.Ordinal);
         foreach (var parameter in type.ParameterList?.Parameters ?? default)
         {
             var held = parameter.Identifier.ValueText;
             // An HtmlElement's instance holds the parameter beside a member of its very name (HoldsParameter), which is
             // no parameter's to be read as.
-            if ((declared.Contains(held) && !IsAnElement(type, ownModel)) || !type.HoldsParameter(parameter, model)) continue;
+            if ((declared.Contains(held) && !IsAnElement(type, model.ModelOf(type))) || !type.HoldsParameter(parameter, model)) continue;
             yield return new(parameter.HeldSlot(model), false, $"{name}({held})", parameter.Identifier, Held: true);
         }
 
         // A partial member's defining half is the member its implementing half declares (#1172).
-        foreach (var member in type.TwinMembers())
+        foreach (var member in type.TwinMembers(model))
         {
+            var ownModel = model.ModelOf(member);
             switch (member)
             {
                 case FieldDeclarationSyntax field:

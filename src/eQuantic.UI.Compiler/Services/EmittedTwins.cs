@@ -16,9 +16,8 @@ namespace eQuantic.UI.Compiler.Services;
 /// rule in one direction or the other. The file is keyed by NAME, because that is all a filename
 /// carries — key it by namespace too and the original bug walks straight through. The identity is
 /// namespace-qualified, because that is what makes two claims one type — compare only the name and
-/// a <c>partial</c> class split across six files reads as six types fighting for one twin. Both
-/// halves are needed: same name and same identity is ONE type arriving more than once, same name
-/// and a different identity is the collision.
+/// one type arriving twice reads as two fighting for one twin. Both parts are needed: same name and
+/// same identity is ONE type arriving more than once, same name and a different identity is the collision.
 /// </para>
 /// </summary>
 public sealed class EmittedTwins
@@ -29,7 +28,7 @@ public sealed class EmittedTwins
     // tree has to build the same everywhere, so the case-only pair is refused too.
     private readonly Dictionary<string, Twin> _written = new(StringComparer.OrdinalIgnoreCase);
 
-    private readonly record struct Twin(string Name, string Identity, string Source, string TypeScript);
+    private readonly record struct Twin(string Name, string Identity, string Source);
 
     /// <summary>
     /// Records a twin about to be written and says what the writer should do with it.
@@ -39,39 +38,27 @@ public sealed class EmittedTwins
     /// The namespace-qualified name: what makes two claims the same TYPE rather than two types.
     /// </param>
     /// <param name="source">The path of the C# the twin was emitted from, for the source map.</param>
-    /// <param name="typeScript">The emitted module itself.</param>
     /// <param name="describeSource">Reads a source path back for the message, so a clash names both sides.</param>
     /// <param name="message">Why the claim was refused, when it was.</param>
     /// <remarks>
-    /// A repeat is compared by CONTENT as well: a type that reaches the writer twice with the same
-    /// bytes is skipped rather than rewritten, because the SOURCE MAP is not identical even when
-    /// the module is — it embeds the path and content of the C# it came from, so writing it again
-    /// would leave the module mapped to the wrong file and send a debugger to the wrong line.
+    /// A type that reaches the writer twice, as one generated under two configurations did, is skipped rather than
+    /// rewritten, because the SOURCE MAP is not the same: it embeds the path and content of the C# it came from, so writing
+    /// it again would leave the module mapped to the wrong file and send a debugger to the wrong line. A <c>partial</c>
+    /// type is no repeat: it is one module, written from all its declarations
+    /// (<see cref="CodeGen.Extensions.DividedTypeExtensions"/>).
     /// </remarks>
-    public TwinClaim Claim(string name, string identity, string source, string typeScript,
+    public TwinClaim Claim(string name, string identity, string source,
         Func<string, string> describeSource, out string? message)
     {
         message = null;
         if (!_written.TryGetValue(name, out var first))
         {
-            _written[name] = new Twin(name, identity, source, typeScript);
+            _written[name] = new Twin(name, identity, source);
             return TwinClaim.Fresh;
         }
 
-        if (string.Equals(first.Identity, identity, StringComparison.Ordinal))
-        {
-            // ONE type, reaching the writer more than once. Never an error: no file is being lost
-            // to a stranger. It is the same declaration seen twice (a generated file collected
-            // under two configurations) or one type split across declarations.
-            if (first.TypeScript == typeScript) return TwinClaim.Repeat;
-
-            message = $"'{identity}' is declared in more than one place and eqc emits one module "
-                + $"per declaration, so the twin holds only what is in "
-                + $"'{describeSource(first.Source)}' — the members declared here are not in it. "
-                + "Combine them into a single declaration, or keep the members a component uses "
-                + "together in one.";
-            return TwinClaim.Divided;
-        }
+        // ONE type, reaching the writer more than once. Never an error: no file is being lost to a stranger.
+        if (string.Equals(first.Identity, identity, StringComparison.Ordinal)) return TwinClaim.Repeat;
 
         var other = first.Source == source
             ? "another type of the same name in this file"
@@ -97,15 +84,6 @@ public enum TwinClaim
     /// <summary>The same module, already written. Writing it again would rewrite its map with one
     /// that points at a different C# file — skip it.</summary>
     Repeat,
-
-    /// <summary>
-    /// The same TYPE, reaching the writer with a different module: a declaration eqc cannot merge
-    /// into the twin already written. The build continues — the first module stands — and the
-    /// dropped members are reported, because a twin missing half its type fails in the browser and
-    /// nowhere else. The same-file case is an error (EQ2009); across files it is a warning, since
-    /// a partial type whose other halves are server-only is ordinary and correct.
-    /// </summary>
-    Divided,
 
     /// <summary>A different type wants a name that is taken. The build stops; see the message.</summary>
     Collision,

@@ -118,7 +118,7 @@ public class ComponentCompiler
     /// been fixed for these branches (see <see cref="CollectResourceUses"/>), and the rule stands —
     /// anything that must happen for every compiled file belongs in a method the branches call.
     /// </summary>
-    private static void CollectDiagnostics(CompilationResult result, string sourcePath,
+    private static void CollectDiagnostics(CompilationResult result, ComponentDefinition component,
         IEnumerable<ConversionDiagnostic> diagnostics)
     {
         foreach (var diagnostic in diagnostics)
@@ -127,7 +127,7 @@ public class ComponentCompiler
             {
                 Message = diagnostic.Message,
                 Code = diagnostic.Code,
-                SourcePath = sourcePath,
+                SourcePath = diagnostic.Path is { } path && path != component.SyntaxTree?.FilePath ? path : component.SourcePath,
                 Line = diagnostic.Line,
                 Column = diagnostic.Column,
             };
@@ -323,58 +323,40 @@ public class ComponentCompiler
             && DeclarationOf(component) is { } declaration
             && ComponentParser.ClrIdentity(declaration) == type.Identity));
 
-    /// <summary>
-    /// Why a name declared more than once in one file is refused: the halves of ONE type (EQ2009), which
-    /// eqc cannot merge, or TWO types of one name in different namespaces (EQ1005, #1777), whose twins
-    /// are one file. The second read "partial declarations?", about two records that were never partial.
-    /// </summary>
-    private static CompilationError Duplicated(ComponentDefinition component, List<ComponentDefinition> namesakes)
-    {
-        var at = DeclarationOf(component)?.Identifier.GetLocation().GetLineSpan().StartLinePosition;
-        var error = Duplicated(component, namesakes, out var code);
-        return new CompilationError
-        {
-            Code = code,
-            SourcePath = component.SourcePath,
-            Line = at is { } line ? line.Line + 1 : 0,
-            Column = at is { } column ? column.Character + 1 : 0,
-            Message = error,
-        };
-    }
-
     /// <summary>The name a definition's twin is written under: its owners' twin names and its own.</summary>
     private static string TwinNameOf(ComponentDefinition component) =>
         !component.IsStaticFunction && DeclarationOf(component) is { } declaration
             ? CodeGen.TypeSyntaxExtensions.TwinTypeName(declaration)
             : component.Name;
 
-    private static string Duplicated(ComponentDefinition component, List<ComponentDefinition> namesakes, out string code)
+    /// <summary>What the type of a definition is: its CLR name, its namespaces and owners with it.</summary>
+    private static string IdentityOf(ComponentDefinition component) =>
+        DeclarationOf(component) is { } declaration ? ComponentParser.ClrIdentity(declaration) : component.Name;
+
+    /// <summary>
+    /// Why two types of one name in one file are refused (EQ1005, #1777): their twins are one file.
+    /// </summary>
+    private static CompilationError Duplicated(ComponentDefinition component, IReadOnlyList<string> identities)
     {
-        var identities = namesakes
-            .Select(namesake => DeclarationOf(namesake) is { } declaration ? ComponentParser.ClrIdentity(declaration) : namesake.Name)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-        if (identities.Count > 1)
+        var at = DeclarationOf(component)?.Identifier.GetLocation().GetLineSpan().StartLinePosition;
+        return new CompilationError
         {
-            code = "EQ1005";
-            return $"two types are named '{component.Name}' in this file: '{string.Join("' and '", identities)}'. "
+            Code = "EQ1005",
+            SourcePath = component.SourcePath,
+            Line = at is { } line ? line.Line + 1 : 0,
+            Column = at is { } column ? column.Character + 1 : 0,
+            Message = $"two types are named '{component.Name}' in this file: '{string.Join("' and '", identities)}'. "
                 + "Their twins are ONE file, and the second would silently replace the first: the code that used "
                 + "one would get the other's members. Namespaces do not separate them, because a twin is named "
-                + "for its TYPE. Rename one of them.";
-        }
-
-        code = "EQ2009";
-        return $"'{component.Name}' is declared more than once in this file (partial "
-            + "declarations?). eqc emits one module per declaration and cannot merge "
-            + "them yet — combine the members into a single declaration.";
+                + "for its TYPE. Rename one of them.",
+        };
     }
 
     /// <summary>
-    /// Every parsed component through <see cref="Compile"/>, with one file-level check first: two
-    /// declarations of the SAME name (partial halves, above all — C# 13/14 partial properties,
-    /// constructors and events make them likely) each emit a WHOLE module today, and whichever
-    /// lands last silently wins. Until eqc merges partials, that is a build error, not a roulette.
-    /// Cross-FILE partials still pass through here unseen — each file compiles alone.
+    /// Every parsed component through <see cref="Compile"/>, with one file-level check first: two types of the same name,
+    /// in two namespaces of the file, whose modules are one file. The halves of a <c>partial</c> type are one type and one
+    /// module (<see cref="CodeGen.Extensions.DividedTypeExtensions"/>), and two declarations of one type that are not
+    /// <c>partial</c> are C#'s to refuse.
     /// </summary>
     private IEnumerable<CompilationResult> CompileAll(IEnumerable<ComponentDefinition> components)
     {
@@ -382,8 +364,9 @@ public class ComponentCompiler
         // By the name each twin is written under, which is what collides: a nested `Deck.Card` is
         // `Deck$Card` and meets no top-level `Card`.
         var duplicated = list.GroupBy(TwinNameOf, StringComparer.Ordinal)
-            .Where(g => g.Count() > 1)
-            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+            .Select(namesakes => (namesakes.Key, Types: namesakes.Select(IdentityOf).Distinct(StringComparer.Ordinal).ToList()))
+            .Where(namesakes => namesakes.Types.Count > 1)
+            .ToDictionary(namesakes => namesakes.Key, namesakes => namesakes.Types, StringComparer.Ordinal);
 
         foreach (var component in list)
         {
@@ -410,13 +393,13 @@ public class ComponentCompiler
             // emitting a stub that resolves to nothing.
             if (component.IsAbstract && component.ServerActions.Count > 0)
             {
-                var position = component.ServerActions[0].SyntaxNode is MethodDeclarationSyntax first
-                    ? first.Identifier.GetLocation().GetLineSpan().StartLinePosition : default;
+                var first = component.ServerActions[0].SyntaxNode as MethodDeclarationSyntax;
+                var position = first?.Identifier.GetLocation().GetLineSpan().StartLinePosition ?? default;
                 result.Success = false;
                 result.Errors.Add(new CompilationError
                 {
                     Code = "EQ2012",
-                    SourcePath = component.SourcePath,
+                    SourcePath = first is not null && DeclarationOf(component) is { } holder ? holder.FileOf(first, component.SourcePath) : component.SourcePath,
                     Line = position.Line + 1,
                     Column = position.Character + 1,
                     Message = $"'{component.Name}' is abstract and carries "
@@ -704,7 +687,7 @@ public class ComponentCompiler
         // A function module is written from its member alone, and names what that member names.
         var declarations = component.FunctionSyntax is { } function
             ? new List<SyntaxNode> { function }
-            : component.IsStaticHelper ? InterfaceStatics.Written(declaration).ToList() : [declaration];
+            : component.IsStaticHelper ? InterfaceStatics.Written(declaration, model).ToList() : [.. declaration.Halves(model)];
         if (!component.IsStaticFunction && !component.IsStaticHelper && model.GetDeclaredSymbol(declaration) is INamedTypeSymbol self)
             declarations.AddRange(DefaultInterfaceMembers.Of(self, model.Compilation)
                 .Select(inherited => inherited.Declaration).OfType<SyntaxNode>());
@@ -863,7 +846,7 @@ public class ComponentCompiler
                     result.Twin = TwinDerivation.Of(recordType);
                 CollectResourceUses(recordConverter.ResourceUses, result);
                 result.Success = true;
-                CollectDiagnostics(result, component.SourcePath, recordConverter.Diagnostics);
+                CollectDiagnostics(result, component, recordConverter.Diagnostics);
                 return result;
             }
 
@@ -875,7 +858,7 @@ public class ComponentCompiler
                 result.TypeScript = _tsEmitter.EmitInterfaceModule(face, im);
                 result.IsInterfaceTwin = true;
                 result.Success = true;
-                CollectDiagnostics(result, component.SourcePath, _tsEmitter.GetLastDiagnostics());
+                CollectDiagnostics(result, component, _tsEmitter.GetLastDiagnostics());
                 return result;
             }
 
@@ -888,7 +871,7 @@ public class ComponentCompiler
                 CollectResourceUses(_tsEmitter.GetLastResourceUses(), result);
                 AttachSourceMap(result, component);
                 result.Success = true;
-                CollectDiagnostics(result, component.SourcePath, _tsEmitter.GetLastDiagnostics());
+                CollectDiagnostics(result, component, _tsEmitter.GetLastDiagnostics());
                 return result;
             }
 
@@ -900,7 +883,7 @@ public class ComponentCompiler
                 CollectResourceUses(_tsEmitter.GetLastResourceUses(), result);
                 AttachSourceMap(result, component);
                 result.Success = true;
-                CollectDiagnostics(result, component.SourcePath, _tsEmitter.GetLastDiagnostics());
+                CollectDiagnostics(result, component, _tsEmitter.GetLastDiagnostics());
                 return result;
             }
 
@@ -913,7 +896,7 @@ public class ComponentCompiler
                 CollectResourceUses(_tsEmitter.GetLastResourceUses(), result);
                 AttachSourceMap(result, component);
                 result.Success = true;
-                CollectDiagnostics(result, component.SourcePath, _tsEmitter.GetLastDiagnostics());
+                CollectDiagnostics(result, component, _tsEmitter.GetLastDiagnostics());
                 return result;
             }
 
@@ -952,7 +935,7 @@ public class ComponentCompiler
 
             // Collect transpilation diagnostics (unconverted or impossible constructs). Errors fail
             // the build; warnings are surfaced but do not. Replaces silent verbatim fallbacks.
-            CollectDiagnostics(result, component.SourcePath, _tsEmitter.GetLastDiagnostics());
+            CollectDiagnostics(result, component, _tsEmitter.GetLastDiagnostics());
 
             // What a base of another project carries, which the server has from here alone, and what its code would lose
             // on the way, which the source generator could not read (#2958).

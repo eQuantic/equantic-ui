@@ -302,7 +302,7 @@ public class CSharpVersionCoverageTests
     }
 
     [Fact]
-    public void PartialDeclarationsInOneFile_AreABuildError_NotASilentDoubleModule()
+    public void PartialDeclarationsInOneFile_AreOneModule()
     {
         var results = Compile(Head + """
             public sealed partial class Probe : StatelessComponent
@@ -317,8 +317,10 @@ public class CSharpVersionCoverageTests
             }
             """);
 
-        Assert.All(results.Where(r => r.ComponentName == "Probe"),
-            r => Assert.Contains(r.Errors, e => e.Code == "EQ2009"));
+        var probe = Assert.Single(results, r => r.ComponentName == "Probe");
+        Assert.Empty(probe.Errors);
+        Assert.Contains("get title()", probe.TypeScript);
+        Assert.Contains("build(", probe.TypeScript);
     }
 
     // ---- C# 13 -----------------------------------------------------------------------------------

@@ -324,7 +324,7 @@ public class InvocationStrategy : IExpressionIrStrategy
             && methodName.Length > 0 && char.IsUpper(methodName[0])
             && !RuntimeProvidedTypeScanner.ComponentModelMemberNames.Contains(methodName)
             && HasFactoryUsingStatic(invocation)
-            && !EnclosingTypeDeclares(invocation, methodName))
+            && !EnclosingTypeDeclares(invocation, methodName, context.SemanticModel))
         {
             // The SDK's factory class crosses as one function per factory (#2196): the function this call reaches.
             var factory = TwinName.OfNested("UI", methodName.ToCamelCase());
@@ -633,7 +633,7 @@ public class InvocationStrategy : IExpressionIrStrategy
 
     /// <summary>Does the enclosing type declare a method — or any enclosing block a local function —
     /// with this name? Then the bare call is THEIRS, and the local/`this` paths keep owning it.</summary>
-    private static bool EnclosingTypeDeclares(SyntaxNode node, string methodName)
+    private static bool EnclosingTypeDeclares(SyntaxNode node, string methodName, SemanticModel? model)
     {
         foreach (var ancestor in node.Ancestors())
         {
@@ -642,7 +642,7 @@ public class InvocationStrategy : IExpressionIrStrategy
                     .Any(local => local.Identifier.ValueText == methodName))
                 return true;
             if (ancestor is TypeDeclarationSyntax type)
-                return type.Members.OfType<MethodDeclarationSyntax>()
+                return type.AllMembers(model).OfType<MethodDeclarationSyntax>()
                     .Any(method => method.Identifier.ValueText == methodName);
         }
         return false;

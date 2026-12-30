@@ -22,8 +22,8 @@ internal static class ServerMarksOnAccessors
     /// order: its own, an extension block's with them, a field-like event's that <c>[method: ServerAction]</c> marks, and
     /// those of the interfaces it takes, which no module of the interface's own checks, since an interface is written into
     /// no module but its implementers'. The type holds such an accessor's default or writes the body that answers it, and
-    /// either crosses. A partial
-    /// type's other declaration, and a nested type, are modules of their own, each checked as one. None where
+    /// either crosses. A partial type's every declaration is read, and a nested type is a module of its own, checked as
+    /// one. None where
     /// <paramref name="model"/> does not hold its tree, which the compiler never hands: the parser gives every
     /// definition its tree, and the provider a model of any tree.
     /// </summary>
@@ -33,11 +33,10 @@ internal static class ServerMarksOnAccessors
         if (model is null || model.SyntaxTree != type.SyntaxTree) return errors;
         foreach (var member in Members(type, model))
         {
-            var memberModel = member.SyntaxTree == model.SyntaxTree ? model : model.Compilation.ModelOf(member.SyntaxTree);
-            if (memberModel is null) continue;
+            if (model.ModelOf(member) is not { } memberModel) continue;
             var owner = member.Parent is BaseTypeDeclarationSyntax declaring and not ExtensionBlockDeclarationSyntax
                 ? declaring.Identifier.ValueText : type.Identifier.ValueText;
-            var path = member.SyntaxTree == type.SyntaxTree || member.SyntaxTree.FilePath.Length == 0 ? sourcePath : member.SyntaxTree.FilePath;
+            var path = type.FileOf(member, sourcePath);
             void Refuse(SyntaxToken at, string name, string accessor, bool action) => errors.Add(Refusal(at, path, Message(owner, name, accessor, action)));
 
             switch (member)
@@ -101,10 +100,11 @@ internal static class ServerMarksOnAccessors
     /// interfaces it takes declare for it to hold or to write.</summary>
     private static IEnumerable<MemberDeclarationSyntax> Members(TypeDeclarationSyntax type, SemanticModel model)
     {
-        // An interface's module holds its statics alone, and takes no default (#2655). Both halves of a partial one are
+        // An interface's module holds its statics alone, and takes no default (#2655). Both halves of a partial member are
         // read: the twin is written from the half with the code, and the mark may stand on the other.
-        if (type is InterfaceDeclarationSyntax) return type.Members.Where(CodeGen.InterfaceStatics.Holds);
-        return type.Members.Concat(type.Members.OfType<ExtensionBlockDeclarationSyntax>().SelectMany(block => block.Members))
+        var members = type.AllMembers(model).ToList();
+        if (type is InterfaceDeclarationSyntax) return members.Where(CodeGen.InterfaceStatics.Holds);
+        return members.Concat(members.OfType<ExtensionBlockDeclarationSyntax>().SelectMany(block => block.Members))
             .Concat(model.GetDeclaredSymbol(type) is INamedTypeSymbol self ? TakenMembers.Declared(self) : []);
     }
 

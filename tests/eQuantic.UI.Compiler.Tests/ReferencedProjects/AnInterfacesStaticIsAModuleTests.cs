@@ -261,7 +261,6 @@ public sealed class AnInterfacesStaticIsAModuleTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Errors.Should().NotContain("EQ1006");
         built.Module("IResult$1").Should().Contain("export class IResult$1").And.Contain("static of(");
         built.SiblingImportsOf("Home").Should().Contain("IResult$1");
         if (plain.Contains("static")) built.Module("IResult").Should().Contain("static of(");
@@ -371,10 +370,9 @@ public sealed class AnInterfacesStaticIsAModuleTests
         built.Module("IStore").Should().Contain("static of(").And.NotContain("show").And.NotContain("draw");
     }
 
-    /// <summary>Statics divided over two files are said, as a partial class's members are: eqc writes a module per
-    /// declaration, so the module holds one file's alone, and the build names the half it left out (EQ1006).</summary>
+    /// <summary>Statics divided over two files are in one module, as a partial class's members are (#3287).</summary>
     [Fact]
-    public void StaticsDividedOverTwoFiles_AreSaid()
+    public void StaticsDividedOverTwoFiles_AreInOneModule()
     {
         using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
         [
@@ -396,13 +394,14 @@ public sealed class AnInterfacesStaticIsAModuleTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Errors.Should().Contain("warning EQ1006").And.Contain("App.Model.IHalf");
+        built.Errors.Should().BeEmpty();
+        built.Module("IHalf").Should().Contain("static a(").And.Contain("static b(");
     }
 
-    /// <summary>A static constructor in a file of its own starts the statics of the other file's half, so leaving it out is
-    /// said too: the module holds one half, and <c>ICfg.X</c> answered 0 where .NET answers 5, the build having said nothing.</summary>
+    /// <summary>A static constructor in a file of its own starts the statics of the other file's half: <c>ICfg.X</c> answered 0
+    /// where .NET answers 5.</summary>
     [Fact]
-    public void AStaticConstructorInAnotherFile_IsSaid()
+    public void AStaticConstructorInAnotherFile_StartsTheStatics()
     {
         using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
         [
@@ -423,7 +422,9 @@ public sealed class AnInterfacesStaticIsAModuleTests
         ]);
         var built = solution.Build();
 
-        built.Errors.Should().Contain("warning EQ1006").And.Contain("App.Model.ICfg");
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Errors.Should().BeEmpty();
+        built.Module("ICfg").Should().MatchRegex(@"x\s*=\s*5");
     }
 
     /// <summary>An interface no page reaches is server code, as a class is: nothing it does is refused.</summary>

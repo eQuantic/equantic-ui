@@ -19,9 +19,9 @@ internal static class ServerMarksOnEntryPoints
     public static IEnumerable<CompilationError> Check(TypeDeclarationSyntax type, string sourcePath, SemanticModel? model)
     {
         if (model is null || model.SyntaxTree != type.SyntaxTree) yield break;
-        foreach (var written in type.Members.OfType<MethodDeclarationSyntax>().Where(member => member.Modifiers.Any(SyntaxKind.OverrideKeyword)))
+        foreach (var written in type.AllMembers(model).OfType<MethodDeclarationSyntax>().Where(member => member.Modifiers.Any(SyntaxKind.OverrideKeyword)))
         {
-            if (model.GetDeclaredSymbol(written) is not { } method || !ComponentRule.IsTheEntryPoint(method)) continue;
+            if (model.ModelOf(written)?.GetDeclaredSymbol(written) is not { } method || !ComponentRule.IsTheEntryPoint(method)) continue;
             var isItsOwn = ServerContract.IsMarked(method);
             // A base that marks its own is told there, and its heirs have nothing to mend for it.
             var handed = ServerContract.MarksHandedTo(method).Where(marked => !ComponentRule.IsTheEntryPoint(marked) || !marked.Locations.Any(location => location.IsInSource)).ToList();
@@ -31,7 +31,7 @@ internal static class ServerMarksOnEntryPoints
             {
                 Code = "EQ2019",
                 Message = Message(CrossingMethods.Quoted(method), method.Name, isItsOwn, string.Join(" and ", handed.Select(CrossingMethods.Quoted))),
-                SourcePath = sourcePath,
+                SourcePath = type.FileOf(written, sourcePath),
                 Line = position.Line + 1,
                 Column = position.Character + 1,
                 // Both halves of a partial method carry the mark, and so does every component the same contracts hand it: it is one thing to mend.

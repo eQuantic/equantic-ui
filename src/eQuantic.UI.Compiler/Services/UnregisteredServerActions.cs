@@ -24,8 +24,7 @@ internal static class UnregisteredServerActions
     /// The refusals of one module of <paramref name="type"/>: of the marks written in the code it holds, of those in the
     /// interfaces the type takes, whose defaults its twin holds and whose contract it answers, and of an override of a
     /// marked method that is no action of its type. The first two are among the <paramref name="methods"/> the module is
-    /// written from (<see cref="CrossingMethods.Of"/>). A partial type's other declaration, and a nested type, are asked as their
-    /// own, and so is each method of a static class that crosses as functions, where <paramref name="function"/> is the
+    /// written from (<see cref="CrossingMethods.Of"/>). A nested type is asked as its own, and so is each method of a static class that crosses as functions, where <paramref name="function"/> is the
     /// one the module holds. None where <paramref name="model"/> does not hold its tree, as for
     /// <see cref="ServerMarksOnAccessors.Check"/>.
     /// </summary>
@@ -65,9 +64,9 @@ internal static class UnregisteredServerActions
     private static IEnumerable<(string Message, SyntaxToken Name)> Overrides(TypeDeclarationSyntax type, INamedTypeSymbol self, SemanticModel model)
     {
         if (!HasActions(self)) yield break;
-        foreach (var written in type.Members.OfType<MethodDeclarationSyntax>().Where(member => member.Modifiers.Any(SyntaxKind.OverrideKeyword)))
+        foreach (var written in type.AllMembers(model).OfType<MethodDeclarationSyntax>().Where(member => member.Modifiers.Any(SyntaxKind.OverrideKeyword)))
         {
-            if (model.GetDeclaredSymbol(written) is not { OverriddenMethod: { } overridden, ContainingType.IsAbstract: false, DeclaredAccessibility: Accessibility.Public } method
+            if (model.ModelOf(written)?.GetDeclaredSymbol(written) is not { OverriddenMethod: { } overridden, ContainingType.IsAbstract: false, DeclaredAccessibility: Accessibility.Public } method
                 || !ServerActionMark.IsOn(overridden)) continue;
             // The type parameters of a generic one are its own, and the base's another method's.
             if (!model.Compilation.ClassifyConversion(method.ReturnType,

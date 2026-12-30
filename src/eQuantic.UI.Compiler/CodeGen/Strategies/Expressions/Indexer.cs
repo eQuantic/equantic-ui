@@ -60,7 +60,7 @@ internal static class Indexer
         if (indexer.ExplicitInterfaceSpecifier is not null || indexer.Parent is not TypeDeclarationSyntax type
             || type is InterfaceDeclarationSyntax)
             return (Get, Set);
-        return type.Members.OfType<IndexerDeclarationSyntax>().Any(member => member.ExplicitInterfaceSpecifier is not null)
+        return type.AllMembers(model).OfType<IndexerDeclarationSyntax>().Any(member => member.ExplicitInterfaceSpecifier is not null)
             ? Own(type.Identifier.ValueText)
             : (Get, Set);
     }

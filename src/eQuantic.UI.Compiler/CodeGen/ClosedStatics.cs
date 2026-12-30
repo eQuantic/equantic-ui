@@ -38,11 +38,11 @@ internal static class ClosedStatics
 
     /// <summary>Whether the declaration <paramref name="type"/> is a static generic class or a generic interface, read from its syntax
     /// where its twin is written, by the rule <see cref="KeepsPerClosure(INamedTypeSymbol?)"/> reads its symbol.</summary>
-    internal static bool KeepsPerClosure(TypeDeclarationSyntax type) => type switch
+    internal static bool KeepsPerClosure(TypeDeclarationSyntax type, SemanticModel? model) => type switch
     {
         InterfaceDeclarationSyntax => ParametersOf(type).Any(),
         ClassDeclarationSyntax => type.TypeParameterList is { Parameters.Count: > 0 }
-            && type.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.StaticKeyword)
+            && type.Says(Microsoft.CodeAnalysis.CSharp.SyntaxKind.StaticKeyword, model)
             && !type.Ancestors().OfType<TypeDeclarationSyntax>().Any(owner => owner.TypeParameterList is { Parameters.Count: > 0 }),
         _ => false,
     };

@@ -45,7 +45,7 @@ internal sealed class OutsideReads(Compilation compilation)
     {
         var calls = new List<ISymbol>();
         foreach (var declaration in member.ReadDeclarations().Select(reference => reference.GetSyntax()))
-            if (compilation.ModelOf(declaration.SyntaxTree) is { } model && BrowserCode.BodiesOf(declaration).Any(body => ReadsIn(body, model, calls))) return (true, []);
+            if (compilation.ModelOf(declaration.SyntaxTree) is { } model && BrowserCode.BodiesOf(declaration, model).Any(body => model.ModelOf(body) is { } own && ReadsIn(body, own, calls))) return (true, []);
         return (false, calls);
     }
 

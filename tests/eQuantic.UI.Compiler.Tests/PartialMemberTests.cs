@@ -73,12 +73,12 @@ public class PartialMemberTests
     }
 
     /// <summary>
-    /// A defining half whose implementing half is in another declaration, a generated file's, stays in the
-    /// twin of its own declaration: eqc writes one module per declaration (EQ1006), and left out, the
-    /// property was in no twin at all, where it was held as a value of its own.
+    /// A partial property whose implementing half is in another declaration, a generated file's, is the one property of the
+    /// one type: written from the half with the code. It was held as a value of its own beside it, since eqc wrote a
+    /// module for each declaration (#3287).
     /// </summary>
     [Fact]
-    public void APartialPropertyImplementedInAnotherDeclaration_StaysInItsOwn()
+    public void APartialPropertyImplementedInAnotherDeclaration_IsTheOneWithTheCode()
     {
         var dir = Directory.CreateTempSubdirectory("eq-partial-members");
         try
@@ -94,9 +94,10 @@ public class PartialMemberTests
             var compiler = new ComponentCompiler();
             compiler.SetProjectCompilation(project);
 
-            var defining = compiler.CompileDirectory(dir.FullName).Single(result => result.TypeScript.Contains("mark("));
+            var gauge = compiler.CompileDirectory(dir.FullName).Should().ContainSingle().Subject;
 
-            defining.TypeScript.Should().MatchRegex(Held("level"));
+            gauge.Errors.Should().BeEmpty();
+            gauge.TypeScript.Should().Contain("mark(").And.Contain("set level(").And.NotMatchRegex(Held("level"));
         }
         finally
         {
