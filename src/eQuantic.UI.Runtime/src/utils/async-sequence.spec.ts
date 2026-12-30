@@ -69,7 +69,7 @@ describe('produced', () => {
           try {
             await give(1);
           } finally {
-            throw new Error('closing');
+            await Promise.reject(new Error('closing'));
           }
         }))
           break;
