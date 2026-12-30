@@ -241,7 +241,7 @@ public class FormModelTests
 
         var submit = form.SubmitAsync(way switch
         {
-            "a token that throws" => async () => { await Task.Yield(); stop.Token.ThrowIfCancellationRequested(); },
+            "a token that throws" => async () => { await stop.CancelAsync(); stop.Token.ThrowIfCancellationRequested(); },
             "a wait its token ends" => () => Task.Delay(Timeout.Infinite, stop.Token),
             "a request its token ends" => () => http.GetAsync(server.Address, stop.Token),
             _ => () => throw new OperationCanceledException(),

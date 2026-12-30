@@ -171,6 +171,10 @@ public sealed class FormController
     /// try again. One that gave up waiting is a failure like any other, and .NET says which it was by the
     /// <see cref="TimeoutException"/> inside, as <c>HttpClient</c> does when its <c>Timeout</c> runs out.
     /// </para>
+    /// <para>
+    /// A token that cancels after a time (<c>new CancellationTokenSource(TimeSpan)</c>) is a cancellation,
+    /// and its exception says no more. The page that set the time says it ran out: it holds the source.
+    /// </para>
     /// </summary>
     public async Task<bool> SubmitAsync(Func<Task> submit)
     {
