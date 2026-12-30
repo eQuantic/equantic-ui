@@ -20,8 +20,8 @@ public sealed class ExtrasPage : HtmlElement
             Input("ink", "color", []),
             Input("guests", "number", new() { ["value"] = "some" }),
             Input("photo", "file", []),
-            List("country"),
-            List("language"));
+            Choice("country"),
+            Choice("language"));
     }
 
     private static HtmlNode Input(string id, string type, Dictionary<string, string> more)
@@ -31,7 +31,7 @@ public sealed class ExtrasPage : HtmlElement
         return new HtmlNode { Tag = "input", Attributes = attributes };
     }
 
-    private static HtmlNode List(string id) =>
+    private static HtmlNode Choice(string id) =>
         Element("select", new() { ["id"] = id, ["aria-label"] = id },
             Option("first"), Option("second"), Option("third"));
 
