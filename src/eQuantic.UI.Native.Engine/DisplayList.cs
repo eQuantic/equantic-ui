@@ -157,7 +157,8 @@ public enum TextureFormat : byte
     /// <summary>Coverage-only; the draw command's paint is the color (text, icons).</summary>
     A8 = 0,
 
-    /// <summary>Straight sRGB color with alpha (images) — the paint tint is ignored.</summary>
+    /// <summary>Straight sRGB color with alpha (images, color glyphs) — a flat tint gives its opacity and
+    /// no colour; a gradient is ignored.</summary>
     Rgba8 = 1,
 
     /// <summary>
@@ -629,6 +630,8 @@ public sealed class DisplayListBuilder
     /// Text: <paramref name="texture"/>, the A8 coverage of its glyphs, drawn into <paramref name="rect"/> with
     /// <paramref name="tint"/> as <see cref="Texture(in Rect, in Paint, TextureData)"/> draws, its edges corrected
     /// so text keeps its weight while every other paint blends as the web blends (<see cref="GlyphCoverage"/>, #1953).
+    /// An Rgba8 <paramref name="texture"/> is glyphs with colours of their own, a color emoji's (#1073): they are drawn
+    /// as they are, at the tint's opacity.
     /// </summary>
     public void Glyphs(in Rect rect, in Paint tint, TextureData texture) => _commands.Add(new DrawCommand
     {

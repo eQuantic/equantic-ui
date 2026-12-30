@@ -31,13 +31,10 @@ internal static class SwitchBlock
     {
         var declarations = new List<JsStatement>();
         if (names.Length > 0) declarations.Add(JsStatement.Raw(names));
-        var any = context.TypeAnnotations ? ": any" : "";
-        var shared = Statements(block).OfType<LocalDeclarationStatementSyntax>()
+        var shared = LocalDeclarationStrategy.InFrontOf(Statements(block).OfType<LocalDeclarationStatementSyntax>()
             .SelectMany(statement => statement.Declaration.Variables)
-            .Where(local => IsShared(local, context))
-            .Select(local => $"{Name(local)}{any} = {DefaultValue.Of((context.SemanticHelper.GetDeclaredSymbol(local) as ILocalSymbol)?.Type, context)}")
-            .ToList();
-        if (shared.Count > 0) declarations.Add(JsStatement.Raw($"let {string.Join(", ", shared)};"));
+            .Where(local => IsShared(local, context)), context);
+        if (shared.Length > 0) declarations.Add(JsStatement.Raw(shared));
         context.Depth++;
         try
         {
@@ -88,6 +85,4 @@ internal static class SwitchBlock
                 .SelectMany(section => section.Labels)
                 .OfType<CasePatternSwitchLabelSyntax>()
                 .Select(label => label.WhenClause?.Condition));
-
-    private static string Name(VariableDeclaratorSyntax local) => local.Identifier.ValueText.ToJsIdentifier();
 }

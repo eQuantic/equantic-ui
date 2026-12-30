@@ -27,7 +27,8 @@ internal static unsafe partial class D2D
     public const uint CapStyleRound = 2;
     public const uint LineJoinRound = 2;
     public const uint DashStyleSolid = 0;
-    public const uint DrawTextOptionsNone = 0;
+    /// <summary>D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT: a color font's glyph in its own colours, and any other in the brush's.</summary>
+    public const uint DrawTextOptionsEnableColorFont = 4;
 
     [StructLayout(LayoutKind.Sequential)]
     public struct ColorF
@@ -38,6 +39,7 @@ internal static unsafe partial class D2D
 
         public static readonly ColorF Transparent = new(0, 0, 0, 0);
         public static readonly ColorF White = new(1, 1, 1, 1);
+        public static readonly ColorF Black = new(0, 0, 0, 1);
     }
 
     [StructLayout(LayoutKind.Sequential)]

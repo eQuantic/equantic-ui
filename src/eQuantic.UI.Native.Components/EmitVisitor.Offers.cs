@@ -49,7 +49,7 @@ internal sealed partial class EmitVisitor
         var input = s.Input.Unclipped();
         var (sight, inHeader, collapse) = (press.Surface, press.InScrolledHeader, press.CollapseFraction);
         (press.Surface, press.InScrolledHeader, press.CollapseFraction) =
-            (press.Window, queued.InScrolledHeader, queued.CollapseFraction);
+            (InViewSurface.Of(press.Window), queued.InScrolledHeader, queued.CollapseFraction);
         var states = press.Scope;
         press.Leave(queued.States);
         var since = input.PlaceInDocument;

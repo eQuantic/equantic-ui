@@ -42,6 +42,12 @@ public sealed class InView : SingleChildNode
     /// <summary>
     /// How much of the child has to be showing before it counts, 0–1. The default is any sliver of
     /// it; a table of contents usually wants a heading to count only once it is properly on screen.
+    /// <para>
+    /// A child larger than what it scrolls in, the window or a scroll view, never shows whole, so it counts
+    /// when it fills that part of the height and of the width it can take there: at 0.5, a post three windows
+    /// tall counts once it fills half the height of the window (<see cref="InViewThreshold"/>). A child that
+    /// fits is asked for that part of itself.
+    /// </para>
     /// </summary>
     public float Threshold { get; init; }
 
