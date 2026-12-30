@@ -1,2 +1,0 @@
-#nullable enable
-[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PushPlace(in eQuantic.UI.Native.Engine.DrawingPlace place) -> void

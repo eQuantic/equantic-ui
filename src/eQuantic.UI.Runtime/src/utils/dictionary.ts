@@ -1,5 +1,5 @@
 import { exception } from './exceptions';
-import { printed, type Printed } from './format';
+import { printed, type Printed } from './plain-text';
 import { identityHash } from './hash';
 import { sameBy, type KeyEquality } from './key-equality';
 import { ADD, RESTORE } from './protocols';
