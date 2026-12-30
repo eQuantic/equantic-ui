@@ -46,16 +46,21 @@ internal static class AddedElement
     /// <param name="convert">What each is on this side.</param>
     /// <param name="at">Where a refusal is reported.</param>
     /// <param name="context">The conversion.</param>
+    /// <param name="told">The name the bound call gives what it adds where the code writes another, and what the code writes: what
+    /// C# hands a parameter that asks for the text of it.</param>
     internal static JsExpr? Through(JsExpr receiver, ITypeSymbol? targetType, IMethodSymbol? add, IInvocationOperation? bound,
-        IReadOnlyList<ExpressionSyntax> parts, Func<ExpressionSyntax, JsExpr> convert, SyntaxNode at, ConversionContext context)
+        IReadOnlyList<ExpressionSyntax> parts, Func<ExpressionSyntax, JsExpr> convert, SyntaxNode at, ConversionContext context,
+        (string Name, string Written)? told = null)
     {
         IReadOnlyList<JsExpr> Taken(IMethodSymbol method) =>
-            bound is not null && BoundArguments.Added(bound, method, convert, context) is { } taken
+            bound is not null && BoundArguments.Added(bound, method, convert, context, told) is { } taken
                 ? taken
                 : VariableReference.Given(method, parts.Select(convert));
 
         if (add is not null && ImpliedCall.IsAnExtensions(add)) return ImpliedCall.Of(receiver, targetType, add, Taken, at, context);
 
+        // A collection of .NET's, or its interface, has a lowering of its own below, which asks nothing of what may stand behind it.
+        if (add?.ReportIfHostOnly(at, context, targetType) == true) return JsExpr.Literal("undefined");
         var declaring = add?.ContainingType;
         if (add is null ? targetType.IsDictionary() : declaring.IsDictionary())
             return parts.Count == 2 ? Types.DictionaryStrategy.Add(receiver, convert(parts[0]), convert(parts[1])) : null;

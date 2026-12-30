@@ -226,7 +226,8 @@ internal sealed class BoundArguments
 
     /// <summary>The same, of a call the bound tree holds, which may be one no C# spells: <paramref name="method"/> is an
     /// extension's reduced form, and <paramref name="throughBase"/> says the call runs the base's own.</summary>
-    private static JsExpr?[] HandedForOmitted(IInvocationOperation bound, IMethodSymbol method, bool throughBase, ConversionContext context)
+    private static JsExpr?[] HandedForOmitted(IInvocationOperation bound, IMethodSymbol method, bool throughBase, ConversionContext context,
+        (string Name, string Written)? told = null)
     {
         var handed = new JsExpr?[method.Parameters.Length];
         if (handed.Length == 0 || BoundaryShape.IsPlatform(method.ContainingType)) return handed;
@@ -240,7 +241,9 @@ internal sealed class BoundArguments
                 && (every || !IsItsParametersOwn(argument)))
                 handed[parameter.Ordinal - receiver] = IsAnOpenZero(argument)
                     ? JsExpr.Identifier("undefined")
-                    : VariableReference.Given(parameter, LeftOut(argument, context));
+                    : VariableReference.Given(parameter, told is { } text && IsTheTextOf(argument, text.Name)
+                        ? JsExpr.Literal(ConstantLiteral.Write(text.Written, parameter.Type, context)!)
+                        : LeftOut(argument, context));
         return handed;
     }
 
@@ -254,12 +257,13 @@ internal sealed class BoundArguments
     /// <param name="add">The method it calls, an extension's in its reduced form.</param>
     /// <param name="convert">What a value the element writes is on this side.</param>
     /// <param name="context">The conversion.</param>
+    /// <param name="told">The name the call gives what it adds where the code writes another, and what the code writes.</param>
     internal static IReadOnlyList<JsExpr>? Added(IInvocationOperation added, IMethodSymbol add, Func<ExpressionSyntax, JsExpr> convert,
-        ConversionContext context)
+        ConversionContext context, (string Name, string Written)? told = null)
     {
         var from = added.TargetMethod.Parameters.Length - add.Parameters.Length;
         if (Of(added.TargetMethod, added.Arguments, convert, from) is not { } bound) return null;
-        var handed = HandedForOmitted(added, add, throughBase: false, context);
+        var handed = HandedForOmitted(added, add, throughBase: false, context, told);
         var taken = add.Parameters.Select((parameter, at) => bound.ByParameter[from + at] switch
         {
             null => handed[at],
@@ -333,6 +337,12 @@ internal sealed class BoundArguments
     private static bool IsTheSourcesPath(IParameterSymbol parameter) =>
         parameter.GetAttributes().Any(attribute => attribute.AttributeClass is
             { Name: nameof(System.Runtime.CompilerServices.CallerFilePathAttribute) } named && BoundaryShape.IsPlatform(named));
+
+    /// <summary>Whether what C# hands for an omitted argument is the text of another, <paramref name="name"/> here.</summary>
+    private static bool IsTheTextOf(IArgumentOperation omitted, string name) =>
+        Constant(omitted) is { Value: string handed } && handed == name
+        && omitted.Parameter!.GetAttributes().Any(attribute => attribute.AttributeClass is
+            { Name: nameof(System.Runtime.CompilerServices.CallerArgumentExpressionAttribute) } named && BoundaryShape.IsPlatform(named));
 
     /// <summary>
     /// What C# hands for an argument a call leaves out: the constant the bound tree passes for it (its parameter's

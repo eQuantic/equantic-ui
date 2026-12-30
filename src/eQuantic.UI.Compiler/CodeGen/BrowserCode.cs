@@ -296,7 +296,9 @@ internal sealed class BrowserCode
                 break;
         }
 
-        foreach (var called in CalledByCSharp.At(node, model)) Reach((called as IMethodSymbol)?.ReducedFrom ?? called, isRead: false);
+        foreach (var called in CalledByCSharp.At(node, model))
+            if (called is IMethodSymbol { MethodKind: MethodKind.Constructor } makes) Construct(makes);
+            else Reach((called as IMethodSymbol)?.ReducedFrom ?? called, isRead: false);
 
         // A `using` disposes what it holds, and no name says so.
         if (DisposedBy(node, model) is INamedTypeSymbol owned)

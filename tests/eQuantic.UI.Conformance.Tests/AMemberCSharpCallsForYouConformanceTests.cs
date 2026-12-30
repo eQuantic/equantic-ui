@@ -25,6 +25,7 @@ public class AMemberCSharpCallsForYouConformanceTests
         public class Seen : Said { public void Add(int x, [CallerMemberName] string by = "none") => All.Add(x + by); }
         public class Filed : Said { public void Add(int x, [CallerFilePath] string at = "nowhere") => All.Add(x + (at == "" ? "" : "@")); }
         public class Lined : Said { public void Add(int x, [CallerLineNumber] int line = 0) => All.Add(line == 0 ? "none" : All.Count == 0 ? line + "" : "+" + (line - int.Parse(All[0]))); }
+        public class Worded : Said { public void Add(int x, [CallerArgumentExpression(nameof(x))] string text = "none") => All.Add(text + "=" + x); }
         public class Every : Said { public void Add(string x, params int[] rest) => All.Add(x + rest.Length + ":" + rest.Sum()); }
         public class Within : Said { public void Add(in int x, long by = 3) => All.Add((x * by).ToString()); }
         public class Holder { public Seen Held { get; } = new(); }
@@ -105,6 +106,7 @@ public class AMemberCSharpCallsForYouConformanceTests
             ("the caller's name", "return new Seen { 1, 2 }.ToString();"),
             ("an element that gives it", "return new Seen { { 1, \"me\" }, 2 }.ToString();"),
             ("the caller's file stays the default", "return new Filed { 1 }.All.Count.ToString();"),
+            ("the text of what it is given", "return new Worded { 1 + 1, { 3, \"mine\" } }.ToString();"),
             ("the caller's line", "var l = new Lined {\n1,\n\n2 }; return l.All[1];"),
             ("what params packs", "return new Every { \"a\", { \"b\", 1, 2 }, { \"c\", new[] { 4 } } }.ToString();"),
             ("a parameter by reference and one converted", "return new Within { 2, { 3, 4 } }.ToString();"),
@@ -136,6 +138,7 @@ public class AMemberCSharpCallsForYouConformanceTests
             ("one built with arguments", "Named n = [with(\"me\"), 1, 2]; Named m = [with(from: 1, name: \"it\"), 1]; Named none = []; return n.Say() + m.Say() + none.Say();"),
             ("an element that awaits", "async Task<string> Go() { Bag b = [1, await Task.FromResult(2)]; return b.Sum() + \"\"; } return Go();"),
             ("the caller's name", "Seen s = [1, 2]; return s.ToString();"),
+            ("the text of what each is given", "int[] a = [3, 4]; Worded w = [1 + 1, .. a, ..a.Where(x => x > 3)]; return w.ToString();"),
             ("the caller's line", "Lined l = [\n1,\n\n2]; return l.All[1];"),
             ("an element the Add converts", "int[] a = [3]; Wide w = [1, .. a, 2.5]; return w.Said;"),
             ("one inside another", "Pouch p = [.. (Bag)([1, 2]), 3]; return p.Sum().ToString();"),

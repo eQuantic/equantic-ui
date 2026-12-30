@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen;
@@ -65,13 +66,11 @@ internal sealed class MadeInPlace(Compilation compilation)
                 return choice.Arms.All(arm => Is(arm.Expression, owner));
             case BinaryExpressionSyntax { RawKind: (int)SyntaxKind.CoalesceExpression } or:
                 return Is(or.Left, owner) && Is(or.Right, owner);
+            // A class of the app's is constructed and filled, as `new` does both, unless a method of the app's makes it.
+            case CollectionExpressionSyntax list when Constructed(list, model) is { } filled:
+                return !MayHold(filled, owner) || AreItems(list) && IsLeftAsMade(filled, owner);
             case CollectionExpressionSyntax list:
-                return list.Elements.All(element => element switch
-                {
-                    ExpressionElementSyntax item => Is(item.Expression, owner),
-                    SpreadElementSyntax items => Is(items.Expression, owner),
-                    _ => false,
-                });
+                return CollectionOfAType.Called(list, model).Any() ? !MayHold(model.GetTypeInfo(list).ConvertedType!, owner) : AreItems(list);
             case ArrayCreationExpressionSyntax { Initializer: { } items }:
                 return Is(items, owner);
             case ImplicitArrayCreationExpressionSyntax { Initializer: var items }:
@@ -92,6 +91,14 @@ internal sealed class MadeInPlace(Compilation compilation)
         }
 
         return model.GetTypeInfo(given).Type is not { } type || !MayHold(type, owner);
+
+        bool AreItems(CollectionExpressionSyntax list) => list.Elements.All(element => element switch
+        {
+            ExpressionElementSyntax item => Is(item.Expression, owner),
+            SpreadElementSyntax items => Is(items.Expression, owner),
+            WithElementSyntax { ArgumentList.Arguments: var arguments } => arguments.All(argument => Is(argument.Expression, owner)),
+            _ => false,
+        });
     }
 
     private bool IsMade(BaseObjectCreationExpressionSyntax made, INamedTypeSymbol owner, SemanticModel model)
@@ -102,10 +109,18 @@ internal sealed class MadeInPlace(Compilation compilation)
         if (made.Initializer is { } initializer && !Is(initializer, owner)) return false;
         // What an initializer gives a member no wire carries, a delegate's among them, is not what its construction gives it in
         // the browser.
-        if (!SymbolEqualityComparer.Default.Equals(type, owner)) return !IsOne(type, owner) && (BoundaryShape.IsPlatform(type) || MakesItsOwn(type, owner));
+        if (!SymbolEqualityComparer.Default.Equals(type, owner)) return IsLeftAsMade(type, owner);
         return made.Initializer is null || made.Initializer.Expressions.OfType<AssignmentExpressionSyntax>()
                 .All(set => model.GetSymbolInfo(set.Left).Symbol is { } member && WireMember.IsWritten(member) && member.TypeHeld()?.TypeKind != TypeKind.Delegate);
     }
+
+    /// <summary>The class of the app's whose constructor a collection expression calls, or null.</summary>
+    private static INamedTypeSymbol? Constructed(CollectionExpressionSyntax list, SemanticModel model) =>
+        CollectionOfAType.Called(list, model).FirstOrDefault() is IMethodSymbol { MethodKind: MethodKind.Constructor, ContainingType: var type } ? type : null;
+
+    /// <summary>Whether what was constructed as a <paramref name="type"/> holds what it was given, and nothing its construction got elsewhere.</summary>
+    private bool IsLeftAsMade(INamedTypeSymbol type, INamedTypeSymbol owner) => SymbolEqualityComparer.Default.Equals(type, owner)
+        || !IsOne(type, owner) && (BoundaryShape.IsPlatform(type) || MakesItsOwn(type, owner));
 
     /// <summary>Whether what the construction of another class gives its members is made there too, or is what it was given.</summary>
     private bool MakesItsOwn(INamedTypeSymbol type, INamedTypeSymbol owner)

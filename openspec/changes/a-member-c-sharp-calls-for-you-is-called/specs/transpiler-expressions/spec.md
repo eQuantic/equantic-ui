@@ -4,7 +4,7 @@
 
 An element of a collection initializer, of an object initializer's nested one and of a collection expression SHALL be added by the `Add` C# binds for it, an
 extension method's or an extension block's included, handed what C# hands the call: an omitted argument's default, what a caller-info parameter is filled with
-where the element is written, save the path of the file, the tail a `params` packs, and each conversion. Each element SHALL be evaluated and added before the
+where the element is written (the text of its argument, of a spread too), save the path of the file, the tail a `params` packs, and each conversion. Each element SHALL be evaluated and added before the
 next one is.
 
 #### Scenario: The caller's name
@@ -43,7 +43,13 @@ An empty one SHALL make an empty one. One written for a type parameter SHALL fai
 An `await` over a type that is no task SHALL call the `GetAwaiter` C# binds for it, an extension's included, once. Where that answers a task's awaiter, it SHALL wait
 for the task. Where it answers an awaiter the app writes, it SHALL ask `IsCompleted`, hand the rest of the method to `UnsafeOnCompleted` where the awaiter has one and to `OnCompleted`
 otherwise when it is not complete, and answer `GetResult()`, whose exception is the `await`'s. An `await` over a type or an awaiter the browser has no form of SHALL fail
-the build with EQ2004 at the `await`.
+the build with EQ2004 at the `await`, and an `async` method, local function or lambda that answers a type of the app's, which C# makes through the type's
+`[AsyncMethodBuilder]`, SHALL fail it at the function.
+
+#### Scenario: An async method of the app's own task type
+
+- **WHEN** a page declares `async Work Go()` over `[AsyncMethodBuilder(typeof(WorkBuilder))] class Work`
+- **THEN** the build fails with one EQ2004 at the method, where the browser's function would answer a promise with none of `Work`'s members
 
 #### Scenario: An awaiter of the app's
 

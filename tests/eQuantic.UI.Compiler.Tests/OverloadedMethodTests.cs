@@ -585,6 +585,14 @@ public class OverloadedMethodTests
             public IEnumerator<int> GetEnumerator() { yield return 1; }
             IEnumerator IEnumerable.GetEnumerator() { yield return "x"; }
         }
+        public interface IOdd : IEnumerable<int>
+        {
+            IEnumerator<int> IEnumerable<int>.GetEnumerator() { yield return 1; }
+            IEnumerator IEnumerable.GetEnumerator() { yield return 9; }
+        }
+        public class TakesOdd : IOdd { }
+        public class BelowOdd : TakesOdd { }
+        public class TakesOddLater : Ints, IOdd { }
         public class OddCurrent : IEnumerator<int>
         {
             private int at;
@@ -631,6 +639,7 @@ public class OverloadedMethodTests
     [InlineData("IntsAndNames", "and its twin has one iteration")]
     [InlineData("TwoWalks", "implements 'IEnumerator<int>' and 'IEnumerator<string>'")]
     [InlineData("Odd", "'IEnumerable.GetEnumerator()' does not return it through 'GetEnumerator()'")]
+    [InlineData("TakesOdd", "'IEnumerable.GetEnumerator()' does not return it through 'IEnumerable<int>.GetEnumerator()'")]
     [InlineData("OddCurrent", "'IEnumerator.Current' does not read it through 'Current'")]
     [InlineData("OddGenericCurrent", "'IEnumerator<int>.Current' does not read it through 'Current'")]
     public void ASequenceItsTwinWouldWalkOtherwise_IsRefused(string name, string said)
@@ -640,7 +649,7 @@ public class OverloadedMethodTests
         var error = results.Single(result => result.ComponentName == name).Errors.Should().ContainSingle().Subject;
         error.Code.Should().Be("EQ1007");
         error.Message.Should().Contain(said);
-        results.Where(result => result.ComponentName is "Ints" or "Alike").SelectMany(result => result.Errors)
+        results.Where(result => result.ComponentName is "Ints" or "Alike" or "BelowOdd" or "TakesOddLater").SelectMany(result => result.Errors)
             .Should().BeEmpty("a member that hands back what the other answers answers alike");
     }
 

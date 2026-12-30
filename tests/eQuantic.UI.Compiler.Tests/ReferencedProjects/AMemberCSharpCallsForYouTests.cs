@@ -200,6 +200,73 @@ public sealed class AMemberCSharpCallsForYouTests
             .Which.Should().Contain("error EQ2004").And.Contain("'Odds.Odd' has no JavaScript translation").And.Contain("'await odd'");
     }
 
+    private const string Works = """
+        [AsyncMethodBuilder(typeof(WorkBuilder))]
+        public sealed class Work { public Task Its = Task.CompletedTask; public TaskAwaiter GetAwaiter() => Its.GetAwaiter(); }
+
+        [ServerOnly]
+        public struct WorkBuilder
+        {
+            private AsyncTaskMethodBuilder _its;
+            public static WorkBuilder Create() => new() { _its = AsyncTaskMethodBuilder.Create() };
+            public Work Task => new() { Its = _its.Task };
+            public void SetResult() => _its.SetResult();
+            public void SetException(Exception thrown) => _its.SetException(thrown);
+            public void SetStateMachine(IAsyncStateMachine machine) { }
+            public void Start<T>(ref T machine) where T : IAsyncStateMachine => _its.Start(ref machine);
+            public void AwaitOnCompleted<A, T>(ref A awaiter, ref T machine) where A : INotifyCompletion where T : IAsyncStateMachine => _its.AwaitOnCompleted(ref awaiter, ref machine);
+            public void AwaitUnsafeOnCompleted<A, T>(ref A awaiter, ref T machine) where A : ICriticalNotifyCompletion where T : IAsyncStateMachine => _its.AwaitUnsafeOnCompleted(ref awaiter, ref machine);
+        }
+        """;
+
+    /// <summary>C# makes what an async function of the app's own task type answers, through its builder. One of the browser's answers a
+    /// promise, on which every member of the type is missing.</summary>
+    [Theory]
+    [InlineData("    public async Work Go() { await Task.Yield(); }")]
+    [InlineData("    public static async Work Go() { await Task.Yield(); }")]
+    [InlineData("    public async Task<string> Go() { async Work Own() { await Task.Yield(); } await Own(); return \"\"; }")]
+    [InlineData("    public async Task<string> Go() { System.Func<Work> own = async () => { await Task.Yield(); }; await own(); return \"\"; }")]
+    [InlineData("    public async Task<string> Go() { System.Func<int, Work> own = async x => await Task.Yield(); await own(1); return \"\"; }")]
+    [InlineData("    public async Task<string> Go() { System.Func<Work> own = async delegate { await Task.Yield(); }; await own(); return \"\"; }")]
+    public void AnAsyncFunctionOfAnAppsTask_IsRefused(string members)
+    {
+        using var solution = Of(false, members, more: Works);
+        var built = solution.Build();
+
+        built.Errors.Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().ContainSingle(built.Errors)
+            .Which.Should().Contain("error EQ2004").And.Contain("An async function that answers 'App.Model.Work'");
+    }
+
+    /// <summary>One of a class that is no component is written by another writer. A value of the type is awaited all the same, and so
+    /// is what .NET makes of an async function: a task, a <c>ValueTask</c>, a sequence.</summary>
+    [Fact]
+    public void AnAsyncFunctionOfAnAppsTask_IsRefusedInAnyClass_AndDotNetsIsNot()
+    {
+        using var refused = Of(false, "    public string Go() => new Maker().ToString()!;", more: Works + "\npublic sealed class Maker { public async Work Go() { await Task.Yield(); } }");
+        refused.Build().Errors.Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().ContainSingle().Which.Should().Contain("error EQ2004").And.Contain("Model.cs");
+
+        using var free = Of(false, "    public async ValueTask<int> One() { await new Work(); return 1; } public async void Two() => await One(); "
+            + "public async IAsyncEnumerable<int> Three() { await Task.Yield(); yield return 3; }", more: Works);
+        var built = free.Build();
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("Home").Should().Contain("await new Work().getAwaiter()");
+    }
+
+    /// <summary>What a member holds may be any collection its interface lets it be, one whose <c>Add</c> stays on the server among
+    /// them.</summary>
+    [Fact]
+    public void AMembersOwnCollection_IsAskedWhatStandsBehindIt()
+    {
+        using var solution = Of(false, "    public string Go() => new Crate { Items = { 1 } }.Items.Count.ToString();",
+            more: "public sealed class Crate { public ICollection<int> Items { get; } = new Kept(); }\npublic sealed class Kept : ICollection<int> { public List<int> Its = new(); [ServerOnly] public void Add(int x) => Its.Add(x); "
+                + "public int Count => Its.Count; public bool IsReadOnly => false; public void Clear() => Its.Clear(); public bool Contains(int x) => Its.Contains(x); public void CopyTo(int[] to, int at) => Its.CopyTo(to, at); "
+                + "public bool Remove(int x) => Its.Remove(x); public IEnumerator<int> GetEnumerator() { foreach (var x in Its) yield return x; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }");
+        var built = solution.Build();
+
+        built.Errors.Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().ContainSingle(built.Errors)
+            .Which.Should().Contain("error EQ2010").And.Contain("Kept.Add");
+    }
+
     /// <summary>A type parameter's own type is erased, so nothing says what the expression makes.</summary>
     [Fact]
     public void ACollectionExpressionOfATypeParameter_IsRefused()

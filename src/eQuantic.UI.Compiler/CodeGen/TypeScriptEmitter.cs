@@ -3811,6 +3811,7 @@ public class TypeScriptEmitter
         var isAsync = method.SyntaxNode is { } declaration
             ? Lowering.IsAsync(declaration)
             : method.ReturnType != null && method.ReturnType.StartsWith("Task");
+        if (method.SyntaxNode is { } written) Lowering.RefuseItsBuilder(written);
         var asyncPrefix = isAsync ? "async " : "";
         var promiseReturnType = isAsync && returnType == "void" ? "Promise<void>" : 
                                  isAsync ? $"Promise<{returnType}>" : returnType;

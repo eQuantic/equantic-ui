@@ -66,7 +66,8 @@ internal static class CollectionOfAType
         {
             var (add, bound) = adds is null ? (null, null) : adds[at];
             JsExpr? Through(ExpressionSyntax written, JsExpr? item) => add is null ? null
-                : AddedElement.Through(target, type, add, bound, [written], _ => item ?? context.Converter.ConvertIr(written), element, context);
+                : AddedElement.Through(target, type, add, bound, [written], _ => item ?? context.Converter.ConvertIr(written), element, context,
+                    item is null ? null : (Item, element.ToString()));
             return element switch
             {
                 ExpressionElementSyntax one => Through(one.Expression, null),

@@ -207,6 +207,39 @@ public class HeldObjectsTests
         page.Errors.Where(error => error.Code == "EQ2021").Should().ContainSingle().Which.Message.Should().Contain(why);
     }
 
+    /// <summary>A collection expression over a class of the app's constructs it, as <c>new</c> does, and is asked what <c>new</c> is.</summary>
+    [Theory]
+    [InlineData("private readonly Ids _ids = new Ids { 1 };")]
+    [InlineData("private readonly Ids _ids = [1];")]
+    [InlineData("private readonly Ids _ids = [];")]
+    public void WhatTheClassOfACollectionStartsWith_IsReadToo(string held)
+    {
+        var page = Page("Cart? _cart;", "_cart = new Cart { Owner = \"a\" };", "return new Text(_cart?.Said() ?? \"none\");",
+            $"public sealed class Cart {{ {held} public string Owner {{ get; set; }} = \"\"; public string Said() => Owner + _ids.Key; }} "
+            + "public sealed class Ids : IEnumerable<int> { public Guid Key = Guid.NewGuid(); public void Add(int x) { } "
+            + "public IEnumerator<int> GetEnumerator() { yield break; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }");
+
+        page.Errors.Where(error => error.Code == "EQ2021").Should().ContainSingle(string.Join("\n", page.Errors)).Which.Message.Should().Contain("a Cart keeps '_ids' to itself");
+    }
+
+    /// <summary>What it holds besides its elements came from its own construction, which may have got it elsewhere.</summary>
+    [Theory]
+    [InlineData("new Shelf<Cart> { new Cart() }", "Carts.Worn()", true)]
+    [InlineData("[new Cart()]", "Carts.Worn()", true)]
+    [InlineData("new Shelf<Cart> { new Cart() }", "new Cart()", false)]
+    [InlineData("[new Cart()]", "new Cart()", false)]
+    public void AShelfMadeWithAnother_HoldsWhatItsConstructionGives(string made, string first, bool refused)
+    {
+        var page = Page("List<Cart>? _carts;", $"_carts = ((Shelf<Cart>)({made})).ToList();",
+            "return new Text(string.Concat((_carts ?? []).Select(cart => cart.Said())));",
+            "public sealed class Cart { private int _seen; public string Owner { get; set; } = \"\"; public Cart See() { _seen++; return this; } public string Said() => Owner + _seen; } "
+            + "public static class Carts { public static Cart Worn() => new Cart().See(); } "
+            + $"public sealed class Shelf<T> : IEnumerable<T> {{ private readonly Cart _first = {first}; private readonly List<T> _its = new(); public void Add(T one) => _its.Add(one); "
+            + "public IEnumerator<T> GetEnumerator() { yield return (T)(object)_first; foreach (var one in _its) yield return one; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }");
+
+        page.Errors.Count(error => error.Code == "EQ2021").Should().Be(refused ? 1 : 0, string.Join("\n", page.Errors));
+    }
+
     /// <summary>What an override works out is its answer wherever it is asked for, through the base too: the store below it is
     /// read by nobody, whether the wire carries the override or a <c>[JsonIgnore]</c> keeps it off.</summary>
     [Theory]

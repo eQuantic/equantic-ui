@@ -8,7 +8,8 @@ or `IEnumerator<T>`, over two types, and a non-generic `IEnumerable.GetEnumerato
 twin holds as one with the member it keeps, where that member does not hand back what the kept one
 answers. One that returns what the kept member returns, through it, a cast to the interface included,
 SHALL be held as one and SHALL NOT be refused, declared by the type or by an interface it takes. A type
-whose generic `GetEnumerator()` is an interface's SHALL be walked as that says.
+whose generic `GetEnumerator()` is an interface's SHALL be walked as that says, and the first class that takes both members from interfaces SHALL be refused
+where they disagree, and no class below it again.
 
 #### Scenario: Two IEnumerable<T>
 
@@ -39,6 +40,11 @@ whose generic `GetEnumerator()` is an interface's SHALL be walked as that says.
 
 - **WHEN** `interface ISeq : IEnumerable<int> { IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }` is taken by a class whose `GetEnumerator()` yields 1 and 2
 - **THEN** the class builds, and a `foreach` and `Sum()` over it answer `3`, as in .NET, where the build failed with EQ1007
+
+#### Scenario: An interface whose two enumerators disagree
+
+- **WHEN** an interface over `IEnumerable<int>` yields 1 from `GetEnumerator()` and 9 from its `IEnumerable.GetEnumerator()`, a class takes it, and another derives from that class
+- **THEN** the build fails with one EQ1007, at the first class, where a `foreach` over it as `IEnumerable` answered 1 for .NET's 9
 
 #### Scenario: An interface that answers both
 

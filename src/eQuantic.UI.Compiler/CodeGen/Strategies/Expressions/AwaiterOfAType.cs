@@ -48,6 +48,27 @@ internal static class AwaiterOfAType
             ? [asked, .. asked.ReturnType is INamedTypeSymbol own && !IsAPromise(own) ? AskedOf(info, own) : []]
             : [];
 
+    /// <summary>
+    /// Refuses an <c>async</c> function that answers a type of the app's, which C# makes through the type's
+    /// <c>[AsyncMethodBuilder]</c>: one of the browser's answers a promise, with none of the type's members, its
+    /// <c>GetAwaiter</c> among them.
+    /// </summary>
+    /// <param name="function">The method, the local function or the lambda.</param>
+    /// <param name="symbol">Its symbol, or null where no model holds it.</param>
+    /// <param name="report">Where a refusal goes.</param>
+    public static void RefuseItsBuilder(SyntaxNode function, ISymbol? symbol, Action<SyntaxNode, ConversionSeverity, string, string> report)
+    {
+        if (symbol is not IMethodSymbol { IsAsync: true, ReturnType: INamedTypeSymbol { TypeKind: not TypeKind.Error } made } || BoundaryShape.IsPlatform(made)) return;
+        report(function switch
+        {
+            MethodDeclarationSyntax method => method.ReturnType,
+            LocalFunctionStatementSyntax local => local.ReturnType,
+            _ => function,
+        }, ConversionSeverity.Error, "EQ2004",
+            $"An async function that answers '{made.ToDisplayString()}' has no JavaScript translation: C# makes one through the type's [AsyncMethodBuilder], "
+            + "and an async function in the browser answers a promise, which has no member of the type. Answer a Task, and make the type from it where it is needed.");
+    }
+
     /// <summary>What is asked of an awaiter, in the order of <see cref="Members"/>.</summary>
     private static IReadOnlyList<ISymbol?> AskedOf(AwaitExpressionInfo info, INamedTypeSymbol awaiter) =>
         [info.IsCompletedProperty, Continuation(awaiter), info.GetResultMethod];
