@@ -11,6 +11,7 @@ namespace eQuantic.UI.Conformance.Tests;
 public class ARecordsOwnPrintMembersConformanceTests
 {
     private const string Source = """
+        using System;
         using System.Collections.Generic;
         using System.Text;
         public record Secret(string Key) { protected virtual bool PrintMembers(StringBuilder b) { b.Append("***"); return true; } }
@@ -27,6 +28,9 @@ public class ARecordsOwnPrintMembersConformanceTests
         public record High(int A, int B, int C) : Mid(A, B);
         public record Bare;
         public record OverBare(int A) : Bare { protected override bool PrintMembers(StringBuilder b) { b.Append(base.PrintMembers(b)); return false; } }
+        public record Lent(int A, int B) : Low(A, 0.1f) { protected override bool PrintMembers(StringBuilder b) { Func<StringBuilder, bool> print = base.PrintMembers; b.Append('<'); var any = print(b); b.Append('>'); return any; } }
+        public record LentBare(int A) : Bare { protected override bool PrintMembers(StringBuilder b) { Func<StringBuilder, bool> print = base.PrintMembers; b.Append(print(b)); return false; } }
+        public record LentOwn(string Key, int N) : Secret(Key) { protected override bool PrintMembers(StringBuilder b) { Func<StringBuilder, bool> print = base.PrintMembers; return print(b); } }
         public record Said(int A) { public string Say() { var b = new StringBuilder(); var any = PrintMembers(b); return b.ToString() + any; } }
         public record SaidBelow(int A, float F) : Said(A);
         public record SaidNothing { public string Say() { var b = new StringBuilder(); return PrintMembers(b) + b.ToString(); } }
@@ -59,6 +63,7 @@ public class ARecordsOwnPrintMembersConformanceTests
             ("one with nothing of its own", "return new Nothing(\"k\").ToString();"),
             ("one that calls the base's", "return new Both(\"k\", 2).ToString();"),
             ("one over a base that declares none", "return new Mid(1, 2).ToString() + new High(1, 2, 3) + new Low(4, 0.2f);"),
+            ("one that takes the base's as a delegate", "return new Lent(1, 2).ToString() + new LentBare(3) + new LentOwn(\"k\", 4);"),
             ("one over a base with no members", "return new OverBare(1).ToString() + new Bare();"));
 
     [SkippableTheory]

@@ -139,6 +139,12 @@ internal static class Boxing
             _ => false,
         } ? HeldAsAParameter(value.Type, translated, context) : translated;
 
+    /// <summary>What a deconstruction gives <paramref name="target"/>, a value of <paramref name="type"/> by then, told as an
+    /// assignment of its own tells it (<see cref="Handed(IOperation, JsExpr, ConversionContext)"/>): no operation of the bound
+    /// tree is the part a target takes.</summary>
+    internal static JsExpr Handed(IOperation? target, ITypeSymbol? type, JsExpr translated, ConversionContext context) =>
+        target is not null && IsAParameters(target) ? HeldAsAParameter(type, translated, context) : translated;
+
     /// <summary>Whether <paramref name="target"/> is a field or a property the app declares as a <c>T</c>.</summary>
     private static bool IsAParameters(IOperation target) =>
         target is IMemberReferenceOperation { Member: var member }
@@ -159,15 +165,21 @@ internal static class Boxing
     /// Anywhere else its text is asked of the interface by name, which nearly nothing does, and most methods that answer a list
     /// answer one of these: it writes one text of its own there, never its items.
     /// </summary>
-    internal static bool IsKept(ITypeSymbol? from, ITypeSymbol? to, IOperation? conversion)
+    /// <param name="from">The type the value has.</param>
+    /// <param name="to">The type it is converted to.</param>
+    /// <param name="conversion">The conversion in the bound tree, which says what takes it, or null where it shows none.</param>
+    /// <param name="printed">Whether what takes it writes its members, where no operation says so.</param>
+    internal static bool IsKept(ITypeSymbol? from, ITypeSymbol? to, IOperation? conversion, bool printed = false)
     {
         if (from is null || to is null) return true;
         if (TakenBy(conversion) is { } method && !method.Locations.Any(location => location.IsInSource)
             && (!IsCollection(from) && method.Name is nameof(Equals) or nameof(ReferenceEquals) or nameof(IComparable.CompareTo)
-                || method is { Name: nameof(string.Format) or nameof(string.Concat), ContainingType.SpecialType: SpecialType.System_String }
+                // A cast is what the argument is: the call has the type it names, which says nothing.
+                || conversion is IConversionOperation { IsImplicit: true }
+                    && method is { Name: nameof(string.Format) or nameof(string.Concat), ContainingType.SpecialType: SpecialType.System_String }
                     && StringConversion.ReachesTheFormatterAsText(from)))
             return false;
-        return to.TypeKind != TypeKind.Interface || !IsCollection(to) || !IsHeldByItsName(from) || IsPrintedByItsOwner(conversion);
+        return to.TypeKind != TypeKind.Interface || !IsCollection(to) || !IsHeldByItsName(from) || printed || IsPrintedByItsOwner(conversion);
     }
 
     /// <summary>Whether what <paramref name="value"/> is given to is a member a record's text or a tuple's writes, through the arms
@@ -181,17 +193,40 @@ internal static class Boxing
         return value is not null && ValueCopies.TakenAs(value) is not null || taker switch
         {
             ITupleOperation => true,
-            IArgumentOperation { Parameter.ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor, ContainingType.IsRecord: true } } => true,
-            ISimpleAssignmentOperation { Target: IMemberReferenceOperation { Member: var given } } => WritesItsMembers(given.ContainingType),
-            ICoalesceAssignmentOperation { Target: IMemberReferenceOperation { Member: var given } } => WritesItsMembers(given.ContainingType),
+            IArgumentOperation { Parameter.ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor, ContainingType: var made } } => WritesItsMembers(made),
+            // `KeyValuePair.Create(key, value)`, whose name is a class of its own.
+            IArgumentOperation { Parameter.ContainingSymbol: IMethodSymbol { Name: "Create", IsStatic: true, ReturnType: var made } } => BoundaryShape.IsPair(made),
+            ISimpleAssignmentOperation { Target: var given } => IsPrintedOf(given),
+            ICoalesceAssignmentOperation { Target: var given } => IsPrintedOf(given),
             IPropertyInitializerOperation initializer => initializer.InitializedProperties.Any(property => property.ContainingType.IsRecord),
             IFieldInitializerOperation initializer => initializer.InitializedFields.Any(field => field.ContainingType.IsRecord),
+            IReturnOperation answer => IsARecordsMember(answer),
             _ => false,
         };
     }
 
-    /// <summary>Whether the text of a value of <paramref name="type"/> writes its members: a record's and a tuple's.</summary>
-    private static bool WritesItsMembers(INamedTypeSymbol type) => type.IsRecord || type.IsTupleType;
+    /// <summary>Whether what <paramref name="target"/> is given may be written later by its type's name: a member of what writes
+    /// its members, and one the app declares as a <c>T</c>.</summary>
+    internal static bool IsPrintedOf(IOperation? target) =>
+        target is IMemberReferenceOperation { Member.ContainingType: { } owner } && WritesItsMembers(owner) || target is not null && IsAParameters(target);
+
+    /// <summary>Whether the text of a value of <paramref name="type"/> writes its members: a record's, a tuple's, an anonymous
+    /// object's and a pair's.</summary>
+    private static bool WritesItsMembers(INamedTypeSymbol type) =>
+        type.IsRecord || type.IsTupleType || type.IsAnonymousType || BoundaryShape.IsPair(type);
+
+    /// <summary>Whether <paramref name="answer"/> is what the getter of a record's own public property hands back, which its
+    /// text writes: <c>public IReadOnlyList&lt;int&gt; Ids =&gt; _ids;</c>.</summary>
+    private static bool IsARecordsMember(IReturnOperation answer)
+    {
+        for (var around = answer.Parent; around is not null; around = around.Parent)
+            if (around is IAnonymousFunctionOperation or ILocalFunctionOperation) return false;
+        return answer.SemanticModel?.GetEnclosingSymbol(answer.Syntax.SpanStart) is IMethodSymbol
+        {
+            MethodKind: MethodKind.PropertyGet, IsStatic: false,
+            AssociatedSymbol: IPropertySymbol { IsIndexer: false, DeclaredAccessibility: Accessibility.Public, ContainingType.IsRecord: true },
+        };
+    }
 
     /// <summary>The method <paramref name="value"/> is an argument of, on its own or as one of the values a call lists.</summary>
     private static IMethodSymbol? TakenBy(IOperation? value)
@@ -257,11 +292,13 @@ internal static class Boxing
     /// <summary>
     /// How a value held as <paramref name="input"/> is read once a test has said it is a <paramref name="type"/>: out of
     /// its box where that is a member or a float, in one where a member or a float is read as a type it is boxed into
-    /// (<c>tone is Enum e</c>), and as it is otherwise.
+    /// (<c>tone is Enum e</c>), with what <see cref="Held"/> tells it where that type stops saying what it is, and as it is
+    /// otherwise.
     /// </summary>
     internal static string Read(ITypeSymbol? input, ITypeSymbol? type, string access, ConversionContext context) =>
         IsABox(input) && Carries(type) ? $"{access}.value"
         : Carries(input) && IsABox(type) ? JsExprWriter.Write(Box(input!, JsExpr.Opaque(access), context))
+        : Held(input, type, JsExpr.Opaque(access), context) is { } held ? JsExprWriter.Write(held)
         : access;
 
     /// <summary>The type the value of a type test is held as, from the bound tree, or null where it shows none.</summary>

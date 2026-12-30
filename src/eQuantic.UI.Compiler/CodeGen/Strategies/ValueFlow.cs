@@ -49,6 +49,9 @@ public static class ValueFlow
                 : StringConversion.ToDotNetString(node, translated, context);
         }
 
+        // A function is made a delegate first, which is the value that is converted, or handed on.
+        if (operation.Parent is IDelegateCreationOperation { IsImplicit: true } made && ReferenceEquals(made.Target, operation)) operation = made;
+
         // A value handed to code of the app's that is generic over its type is held there as a T, which no conversion shows.
         if (operation.Parent is not IConversionOperation { IsImplicit: true } conversion)
             return Boxing.Handed(operation, Tested(operation, translated, context), context);
@@ -176,7 +179,8 @@ public static class ValueFlow
     /// pass-through conversion passes through (<see cref="UserDefinedOperators.ConversionCrosses"/>).
     /// </summary>
     public static JsExpr Apply(Conversion kind, ITypeSymbol? from, ITypeSymbol? to, object? convertedConstant,
-        object? operandConstant, JsExpr translated, ConversionContext context, bool isChecked = false, IOperation? at = null)
+        object? operandConstant, JsExpr translated, ConversionContext context, bool isChecked = false, IOperation? at = null,
+        bool printed = false)
     {
         // A constant converts at compile time ONLY where the JavaScript REPRESENTATION changes —
         // `1` flowing into a long is `1n`. An int constant flowing into a byte or a double is
@@ -190,7 +194,7 @@ public static class ValueFlow
         // .NET writes for it carries that (#552, #768, #954, #2883).
         if (kind.IsBoxing && Boxing.Carries(from) && Boxing.IsABox(to)) return Boxing.Box(from!, translated, context);
         if (kind.IsUnboxing && Boxing.Unbox(to, translated, context) is { } unboxed) return unboxed;
-        if ((kind.IsReference || kind.IsBoxing) && Boxing.IsKept(from, to, at)
+        if ((kind.IsReference || kind.IsBoxing) && Boxing.IsKept(from, to, at, printed)
             && Boxing.Held(from, to, Sized(kind, from, to, at is IConversionOperation boxing ? ValueCopies.Boxed(boxing, translated, context) : translated, context), context) is { } held)
             return held;
 
@@ -438,7 +442,7 @@ public static class ValueFlow
         {
             var element = JsExpr.Callish($"{{0}}[{i}]");
             var converted = Apply(compilation.ClassifyConversion(sources[i].Type, targets[i].Type), sources[i].Type, targets[i].Type,
-                null, null, element, context, isChecked);
+                null, null, element, context, isChecked, printed: true);
             converts |= !ReferenceEquals(converted, element);
             elements.Add(JsExprWriter.Write(converted));
         }

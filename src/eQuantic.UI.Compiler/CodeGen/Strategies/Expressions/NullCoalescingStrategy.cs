@@ -24,16 +24,17 @@ public class NullCoalescingStrategy : IExpressionIrStrategy
     {
         var binary = (BinaryExpressionSyntax)node;
         var (left, right) = (context.Converter.ConvertIr(binary.Left), context.Converter.ConvertIr(binary.Right));
-        // `email ?? "none"`: a type's own conversion runs over the value alone, and what it answers is the answer, a null
-        // included. The bound tree holds it on the operation, where no expression of the source stands for it (#2665).
-        if (context.SemanticHelper.GetOperation(binary) is ICoalesceOperation
-            {
-                ValueConversion: { IsUserDefined: true, MethodSymbol: { Parameters.Length: 1 } method }, Value: var value, Type: var to,
-            })
+        // `email ?? "none"`: the value alone is converted, and what a type's own conversion answers is the answer, a null
+        // included. The bound tree holds the conversion on the operation, where no expression of the source stands for it
+        // (#2665): a list on its way into an object was told nothing there (#2883).
+        if (context.SemanticHelper.GetOperation(binary) is ICoalesceOperation { Value: { Type: { } from } value, Type: { } to }
+            && context.SemanticModel?.Compilation is CSharpCompilation compilation)
         {
-            var converted = ValueFlow.Converted(method, value.Type.UnwrapNullable(), to, JsExpr.Callish("{0}"),
-                isChecked: false, context);
-            return JsExpr.Template($"({{0}} != null ? {JsExprWriter.WriteIn(converted, JsPrecedence.Assignment)} : {{1}})", left, right);
+            var held = from.UnwrapNullable() ?? from;
+            var whole = JsExpr.Callish("{0}");
+            var converted = ValueFlow.Apply(compilation.ClassifyConversion(held, to), held, to, null, null, whole, context, at: value);
+            if (!ReferenceEquals(converted, whole))
+                return JsExpr.Template($"({{0}} != null ? {JsExprWriter.WriteIn(converted, JsPrecedence.Assignment)} : {{1}})", left, right);
         }
         return JsExpr.Binary(left, "??", right);
     }

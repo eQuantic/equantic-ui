@@ -8,11 +8,13 @@ members, each as its own type writes it, an array, a list, a dictionary, a set a
 browser holds as data by its record's text. It SHALL be that text by `ToString()`, an interpolation, a concatenation, `string.Join`,
 `string.Concat`, `string.Format`, a `StringBuilder` and `Convert.ToString`, and as a member of a record, a tuple or a list of objects.
 
-A value SHALL be told its text where C# converts it, and where code generic over its type, compiled from source, takes it as an argument or
-as what a field or a property of a `T` is given. What it is told SHALL be no part of the value: its equality, its hash, its keys, its JSON and a
+A value SHALL be told its text where C# converts it, the left of a `??`, an `as`, a pattern, a tuple's element and the part of a deconstruction
+among them, and where code generic over its type, compiled from source, takes it as an argument, by `in` too, or as what a field or a property
+of a `T` is given. What it is told SHALL be no part of the value: its equality, its hash, its keys, its JSON and a
 copy of it SHALL be as they were.
 
-A collection held as an interface of a collection's SHALL be told where it goes into a member of a record or of a tuple, whose text writes it.
+A collection held as an interface of a collection's SHALL be told where it goes into a member of a record, a tuple, a pair or an
+anonymous object, whose text writes it, and where a record's own public property answers it.
 Held so anywhere else, and wherever nothing told it, it SHALL write `System.Collections.IEnumerable`, the same on every page, and never its
 items. A collection class of the app's own SHALL write its own `ToString`. An array told its text SHALL keep its size: an `Add` through an
 `IList<T>` or an `ICollection<T>` SHALL be refused as .NET refuses it.
@@ -36,6 +38,22 @@ holds as a type parameter, are outside this (#3365).
 - **WHEN** `new Named(new List<int> { 1 }, new[] { "a" }).ToString()` runs over `record Named(IReadOnlyList<int> Items, IEnumerable<string> Others)`
 - **THEN** it answers ``Named { Items = System.Collections.Generic.List`1[System.Int32], Others = System.String[] }``, as .NET does; it answered
   `Named { Items = 1, Others = a }`
+
+#### Scenario: A conversion the source does not write
+
+- **WHEN** `List<int>? list = [1]; object other = "none"; object o = list ?? other; return $"{o}";` runs, and the same over `list as object` and
+  `list is object o`
+- **THEN** each answers ``System.Collections.Generic.List`1[System.Int32]``, as .NET does; they answered `(1)`
+
+#### Scenario: A lambda held as an object
+
+- **WHEN** `object o = () => 1; return $"{o}";` runs
+- **THEN** it answers ``System.Func`1[System.Int32]``, as .NET does; it answered `() => 1`
+
+#### Scenario: A record's computed member
+
+- **WHEN** a record declares `public IReadOnlyList<int> Ids => _ids;` over a `List<int>` and its text is written
+- **THEN** it writes ``Ids = System.Collections.Generic.List`1[System.Int32]``, as .NET does
 
 #### Scenario: An array in a record's list
 

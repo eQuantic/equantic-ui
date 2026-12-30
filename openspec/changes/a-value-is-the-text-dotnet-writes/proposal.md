@@ -19,8 +19,8 @@ what the value is, eqc writes the text from it. Where C# stops saying it, the br
 - A value handed to an `object`, a `dynamic`, an interface, or a parameter, a field or a property of a `T`, carries the text .NET writes
   for it: a tuple, a pair and an anonymous object their members, each as its own type writes it, a collection and a delegate the name of
   their type, and a color, a curve and a frame's tick their record's text.
-- A collection held as an interface (`IReadOnlyList<int> xs`) never writes its items. A member of a record or of a tuple writes the name of the
-  type it holds, as .NET does, and anywhere else its text is `System.Collections.IEnumerable`, the same on every page.
+- A collection held as an interface (`IReadOnlyList<int> xs`) never writes its items. A member of a record, a tuple, a pair or an
+  anonymous object writes the name of the type it holds, as .NET does, and anywhere else its text is `System.Collections.IEnumerable`, the same on every page.
 - A null adds nothing to a text, wherever it comes from.
 - A record's text is written through the `PrintMembers` it declares, and so is the text of a record derived from it.
   `base.PrintMembers(builder)` is called as C# calls it, over a base that declares none too.

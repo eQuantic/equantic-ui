@@ -28,6 +28,8 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
         public class Loud : Plain { public override string ToString() => "loud"; }
         public class Bag<T> { public T At = default!; public T Kept { get; set; } = default!; public string Text() => "" + At + "|" + Kept; }
         public record Boxed<T>(T Value);
+        public record Cart { private readonly List<int> _ids = [1]; private readonly bool _none = false; public IReadOnlyList<int> Ids => _ids; public IEnumerable<int>? Some { get { if (_none) return null; return _none ? new int[1] : _ids; } } public Func<IReadOnlyList<int>> Later() => () => _ids; }
+        public record Filled { public IReadOnlyList<int> Items { get; private set; } public int N; public Filled(List<int> items, int n) => (Items, N) = (items, n); }
         public static class Shows
         {
             public static string Show<T>(this T value) => $"<{value}>";
@@ -36,6 +38,10 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
             public static string AsAnObject<T>(T value) { object? held = value; return "" + held; }
             public static string Read<T>(in T value) => "" + value;
             public static string Lent<T>(T value, out T same) { same = value; return "" + same; }
+            public static string Outer(in List<int> xs) => Read(in xs) + Read(xs);
+            public static string OuterRef(ref int[] xs) => Read(in xs);
+            public static string OuterColor(in Color color) => Read(in color) + Read(color);
+            public static string OuterOfT<T>(in T value) => Read(in value);
             public static void Swap<T>(ref T a, ref T b) { var c = a; a = b; b = c; }
             public static T Same<T>(T value) => value;
             public static bool Grows<T>(T value) where T : ICollection<int> { try { value.Add(2); return true; } catch (NotSupportedException) { return false; } }
@@ -101,6 +107,47 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
             ("a collection of the app's", "return new Named(new Own(), new[] { \"a\" }).ToString();"),
             ("a member given one where it has none", "var a = new Blank(); a.Items ??= new List<int>(); return a.ToString();"),
             ("a tuple's element assigned", "(IReadOnlyList<int>? Items, int N) t = (new int[0], 1); t.Items = new List<int>(); var s = t.ToString(); t.Items = null; t.Items ??= new int[1]; return s + t;"));
+
+    /// <summary>The places C# makes an <c>object</c> of a value without a conversion of its own in the source.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HeldAsAnObjectWithNoConversionWritten_ItWritesTheTextOfItsType(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("the left of a ??", "List<int>? list = [1, 2]; List<int>? no = null; object fallback = \"none\"; object a = list ?? fallback; object b = no ?? fallback; return $\"{a}|{b}\";"),
+            ("a nullable tuple on the left of a ??", "(int, float)? t = (1, 0.1f); (int, float)? no = null; object fallback = new int[1]; object a = t ?? fallback; object b = no ?? fallback; t = (2, 0.2f); return $\"{a}|{b}\";"),
+            ("a member and a float on the left of a ??", "Tone? t = Tone.Cold; float? f = 0.1f; Tone? no = null; object fallback = \"none\"; object a = t ?? fallback; object b = f ?? fallback; object c = no ?? fallback; return $\"{a}|{b}|{c}|{a is Tone.Cold}|{b is 0.1f}\";"),
+            ("a number on the left of a ?? of another", "int? n = 1; int? no = null; long big = 5; var a = n ?? big; var b = no ?? big; return a + 1L + \"|\" + (b + 1L);"),
+            ("a left of a ?? a record keeps", "List<int>? list = [1]; IReadOnlyList<int> other = new int[1]; return new Named(list ?? other, null!).ToString();"),
+            ("an as", "var a = new List<int> { 1, 2 } as object; var b = Color.White as object; var c = (1, 0.1f) as object; var d = \"x\" as object; return $\"{a}|{b}|{c}|{d}\";"),
+            ("a type pattern", "var list = new List<int> { 1 }; return (list is object a ? $\"{a}\" : \"\") + (Color.White is object b ? $\"{b}\" : \"\") + ((1, 0.1f) is object c ? $\"{c}\" : \"\") + (new { A = 0.1f } is object d ? $\"{d}\" : \"\");"),
+            ("a type pattern over a variable", "var t = (A: 1, B: 0.1f); var s = t is object o ? $\"{o}\" : \"\"; if (t is object p) { t.A = 3; s += p; } return s + t;"),
+            ("a type pattern in a switch", "int[]? xs = { 1 }; var s = xs switch { object o => $\"{o}\", _ => \"\" }; switch (xs) { case object c: return s + c; default: return s; }"),
+            ("a cast in a Concat and a Format", "return string.Concat((object)new List<int> { 1, 2 }, \"a\") + string.Concat((object)(1, 0.1f), \"b\", (IComparable)(2, 0.2f)) + string.Format(\"{0}|{1}\", (IComparable)(1, 0.1f), (object)new int[1]) + string.Format(\"{0}\", (ICloneable)new int[1]);"),
+            ("a lambda and a method group", "object a = () => 1; object b = (int x) => x > 1; object d = () => { }; static int Two() => 2; object e = Two; return $\"{a}|{b}|{d}|{e}\";"),
+            ("a lambda handed as a T", "return Shows.Show<Action>(() => { }) + Shows.Show<Func<int, int>>(x => x + 1) + new Bag<Action> { At = () => { }, Kept = () => { } }.Text() + new Boxed<Func<int>>(() => 1);"),
+            ("a lambda held is still called", "object a = (int x) => x + 1; var bag = new Bag<Func<int, int>> { At = x => x * 2 }; return ((Func<int, int>)a)(1) + \"|\" + bag.At(4) + \"|\" + Shows.Same<Func<int, int>>(x => x - 1)(4);"),
+            ("bytes the platform made", "var bytes = System.Text.Encoding.UTF8.GetBytes(\"ab\"); object o = bytes; object same = bytes; object other = System.Text.Encoding.UTF8.GetBytes(\"ab\"); return $\"{o}|{bytes.Show()}|{o.Equals(same)}|{o.Equals(other)}\" + new Holds(bytes);"));
+
+    /// <summary>What writes its members keeps the type of a collection wherever C# hands it one.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void KeptByWhatWritesItsMembers_ACollectionIsItsTypesName(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("a tuple converted to one of interfaces", "(List<int> Items, int N) a = (new() { 1 }, 1); (IReadOnlyList<int> Items, int N) b = a; ((IEnumerable<int> X, int Y) In, int N) c = (a, 2); (object O, long N) d = a; return b.ToString() + c + d;"),
+            ("a tuple a method answers as one of interfaces", "(int[], List<string>) Make() => (new int[1], new()); (IEnumerable<int>, IReadOnlyCollection<string>) t = Make(); return t.ToString();"),
+            ("a deconstruction into a T", "var bag = new Bag<int[]>(); (bag.At, var n) = (new[] { 1 }, 2); (bag.Kept, _) = (bag.At, 3); return bag.Text() + n;"),
+            ("a deconstruction into a T that is an object or an interface", "(List<int>, (int, float)) Make() => (new() { 1 }, (1, 0.1f)); var bag = new Bag<object>(); (bag.At, bag.Kept) = Make(); var held = new Bag<IReadOnlyList<int>>(); (held.At, _) = Make(); held.Kept = new int[1]; return bag.Text() + held.Text();"),
+            ("a deconstruction into a record's member", "(List<int>, int) Make() => (new() { 1 }, 2); var r = new Kept(); (r.Items, var n) = Make(); var s = r.ToString(); (r.Items, r.Field) = (new HashSet<int>(), new List<int>()); return s + r + n + new Filled(new List<int>(), 3);"),
+            ("a deconstruction into a tuple's element", "(IReadOnlyList<int>? Items, int N) t = (null, 0); (t.Items, t.N) = (new List<int>(), 1); return t.ToString();"),
+            ("a deconstruction whose value is read", "var r = new Kept(); var t = ((r.Items, r.Field) = (new HashSet<int>(), new List<int>())); return r.ToString();"),
+            ("a record's computed member", "var a = new Cart(); return a.ToString() + $\"{a.Ids}{a.Later()().Count}\";"),
+            ("an anonymous object's member", "var yes = true; return new { Items = (IReadOnlyList<int>)new List<int> { 1 }, Others = yes ? (IEnumerable<int>)new int[1] : new List<int>() }.ToString() + new { A = (IReadOnlyList<int>)new int[1] };"),
+            ("a pair's halves", "return new KeyValuePair<string, IReadOnlyList<int>>(\"a\", new List<int>()).ToString() + new KeyValuePair<IEnumerable<int>, int>(new int[1], 1) + KeyValuePair.Create<string, IReadOnlyList<int>>(\"b\", new int[1]);"),
+            ("in an invariant hole", "var r = new Kept(); r.Items = new List<int> { 1 }; return FormattableString.Invariant($\"{r.Items}|{r}\") + string.Create(System.Globalization.CultureInfo.InvariantCulture, $\"{r.Items}\");"),
+            ("what an in reads", "return Shows.Read<IReadOnlyList<int>>(new List<int>()) + Shows.Read<IEnumerable<int>>(new int[1]) + Shows.Read<object>((1, 0.1f)) + Shows.Read<IReadOnlyList<int>>(null!);"),
+            ("an in handed on to an in", "var xs = new List<int> { 1, 2 }; var ys = new int[1]; var t = (1, 0.1f); return Shows.Outer(in xs) + Shows.OuterRef(ref ys) + Shows.OuterColor(Color.White) + Shows.OuterOfT(in xs) + Shows.OuterOfT(in t);"));
 
     /// <summary>A name told to an array takes nothing from what an array refuses: one behind an <c>IList</c> still has its size.</summary>
     [SkippableTheory]

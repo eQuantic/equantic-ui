@@ -4,7 +4,7 @@
 
 - [x] 1.1 The runtime's `held` and `heldText`, and `format` asking them before it reads the value's shape
 - [x] 1.2 `Boxing.Held` where a value becomes an `object`, a `dynamic` or an interface, and where a generic body's own code takes it as a `T`
-- [x] 1.3 A collection held as an interface told where a record or a tuple keeps it, and `$eq.text.collection` for the text of any other
+- [x] 1.3 A collection held as an interface told where what writes its members keeps it, and `$eq.text.collection` for the text of any other
 - [x] 1.4 The tuple a box copies told of its copy
 - [x] 1.5 A list nobody told the type of, and a tuple nobody told
 

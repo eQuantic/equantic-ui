@@ -575,8 +575,9 @@ public static class StringConversion
         var type = context.SemanticHelper.GetType(operand);
         var real = type.UnwrapNullable() ?? type;
         // A value held as an object, or as dynamic, may be a number or a date: the formatter reads it, in the
-        // invariant culture, where its text was the page's (Copilot's review of #958).
-        if (HoldsAnyValue(real))
+        // invariant culture, where its text was the page's (Copilot's review of #958). A collection's interface holds neither,
+        // and its text is asked of its own writer, as everywhere else.
+        if (HoldsAnyValue(real) && !IsAnyCollection(real!))
         {
             context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Callish($"{Eq.Format}({JsExprWriter.Write(converted)}, null, undefined, true)");

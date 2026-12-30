@@ -20,7 +20,7 @@
 
 import { exception } from './exceptions';
 import { inInvariantCulture } from './format-culture';
-import { heldText, isReference } from './marks';
+import { heldText, isAnArray, isReference } from './marks';
 import { numberText, type NumberKind } from './number-text';
 import { answers, NUMBER, TEXT, type TypedNumber } from './protocols';
 
@@ -98,9 +98,10 @@ function textOf(value: unknown, format: string | null, kind: NumberKind): string
 /** The text of a collection nobody told the type of, by the interface every one is: never its items. */
 const ANY_COLLECTION = 'System.Collections.IEnumerable';
 
-/** Whether `value` is a set, a dictionary or a query, which writes no text of its own. */
+/** Whether `value` is a set, a dictionary, a query or the platform's bytes, which write no text of their own. */
 function isUntoldCollection(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && Symbol.iterator in value && value.toString === Object.prototype.toString;
+  if (typeof value !== 'object' || value === null) return false;
+  return ArrayBuffer.isView(value) || (Symbol.iterator in value && value.toString === Object.prototype.toString);
 }
 
 /**
@@ -110,7 +111,7 @@ function isUntoldCollection(value: unknown): boolean {
  */
 export function collectionText(value: unknown): string {
   if (value === null || value === undefined) return '';
-  const unsaid = Array.isArray(value) || (value as object).toString === Object.prototype.toString;
+  const unsaid = isAnArray(value) || (value as object).toString === Object.prototype.toString;
   return unsaid ? (heldText(value) ?? ANY_COLLECTION) : format(value, null);
 }
 

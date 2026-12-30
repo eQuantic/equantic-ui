@@ -95,6 +95,17 @@ describe('a value held with the text .NET writes for it (#2883, #2992)', () => {
     expect(format({ toString: () => null }, null)).toBe('');
   });
 
+  it('reads the bytes the platform made as the array .NET holds: by its name, never its items, and compared by reference', () => {
+    const [bytes, others] = [new Uint8Array([97, 98]), new Uint8Array([97, 98])];
+    expect(collectionText(bytes)).toBe('System.Collections.IEnumerable');
+    expect(format(bytes, null)).toBe('System.Collections.IEnumerable');
+    expect(collectionText(asReference(bytes, 'System.Byte[]'))).toBe('System.Byte[]');
+    expect(isReference(bytes)).toBe(true);
+    expect(equals(bytes, others)).toBe(false);
+    expect(equals(bytes, bytes)).toBe(true);
+    expect(sameKey(bytes, others)).toBe(false);
+  });
+
   it('writes a set, a map and a query nobody told the type of by the interface each is, and a plain object as itself', () => {
     for (const untold of [new Set([1]), new Map(), (function* () { yield 1; })()])
       expect(format(untold, null)).toBe('System.Collections.IEnumerable');

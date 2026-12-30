@@ -35,12 +35,13 @@ A function's answer and a sequence's items reach a generic body with no such pla
 compared with the enum, so it is not boxed. Those stay as they were, stated in #3365. A generic body that knew its type arguments would settle them all, which
 is #755's decision.
 
-### A collection held as an interface is told where a record or a tuple keeps it
+### A collection held as an interface is told where what writes its members keeps it
 
 Every LINQ call converts its list to an interface, and nearly every method that answers a list answers an `IReadOnlyList<T>`. Telling each of
 them its type changed 119 modules of the runtime's own components, to say a name that nothing there writes. What does write it, with nobody
-asking for it by name, is a record's text and a tuple's, whose members are printed in a log or a test's message. So a collection is told its type where
-it goes into a member of one, and where it becomes an `object`, a `dynamic` or an interface that is no collection's.
+asking for it by name, is the text of a record, a tuple, a pair and an anonymous object, whose members are printed in a log or a test's message. So a collection
+is told its type where it goes into a member of one, by whatever writes it there, a deconstruction, a getter of the record's own and the
+conversion of a whole tuple included, and where it becomes an `object`, a `dynamic` or an interface that is no collection's.
 
 ### A collection nobody told prints an interface's name
 
@@ -48,6 +49,13 @@ it goes into a member of one, and where it becomes an `object`, a `dynamic` or a
 it is the same on every page. The items would read as right until the list is long. A value whose static type is an interface of a collection's
 is known to be one, a set and a query that say nothing of themselves included, so its text is asked of a writer of its own. A tuple nobody
 told is an array with no mark, and prints as a tuple does.
+
+### A conversion the source shows nowhere tells too
+
+C# keeps some conversions off the syntax: the one of a `??`'s left on the coalescing itself, the ones of a tuple's elements on the tuple's, a
+deconstruction's on its parts, and what `as` and a pattern bind on the test. A lambda has one more step, the delegate it is made first. Each
+of them tells the value where it is applied, by the same rule, and what lands somewhere no operation names says whether it is printed there.
+A cast written in a `string.Concat` is told as well: the argument has the type the cast names, which says nothing of the value.
 
 ### A null is asked for where it can arrive
 

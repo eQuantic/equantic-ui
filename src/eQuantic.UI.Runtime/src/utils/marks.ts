@@ -28,8 +28,13 @@ export type HeldText = string | ((value: any) => string);
  * it compared a record by reference.
  */
 export function asReference<T>(value: T, text?: HeldText): T {
-  if (Array.isArray(value)) references.add(value);
+  if (isAnArray(value)) references.add(value);
   return text === undefined ? value : held(value, text);
+}
+
+/** Whether `value` is a list or an array of .NET's, or a tuple: a JavaScript array, and the bytes the platform made, which are none. */
+export function isAnArray(value: unknown): value is object {
+  return Array.isArray(value) || ArrayBuffer.isView(value);
 }
 
 /** A value on its way into `object` or an interface, with the text .NET writes for it. */
