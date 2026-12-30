@@ -527,8 +527,8 @@ internal static class OverloadedMethods
 
     /// <summary>The name a member is written under in its twin (<see cref="MemberTwinNameExtensions"/>): an
     /// explicit implementation, which Roslyn names after its interface (`IShape.Describe`), under the
-    /// member's own name, and a field in its slot.</summary>
-    private static string Lowered(ISymbol member) => member.MemberTwinName();
+    /// member's own name, a comparer's two under theirs, and a field in its slot.</summary>
+    private static string Lowered(ISymbol member) => member.NameReached();
 
     /// <summary>How a member reads in a message: an explicit implementation by its interface and its
     /// own name (<c>IOne.M</c>), which Roslyn names by the interface's full name.</summary>
@@ -792,6 +792,11 @@ internal static class OverloadedMethods
                         + $"`{Lowered(contract)}`, so its twin holds it as `{TwinMethodName.Of(answer)}()`. A call through "
                         + $"'{contract.ContainingType.Name}' reaches the member by its own name, so it would reach the explicit one. "
                         + $"Answer '{contract.ContainingType.Name}.{contract.Name}' explicitly too, or give this method a name of its own."
+                    : TwinMethodName.OfAComparer(TwinMethodName.Slot(answer)) is not null
+                        ? $"{answers}, and a comparer's of the same signature too, so its twin holds it as `{TwinMethodName.Of(answer)}()`, the "
+                            + "name a comparer is asked by. A call through "
+                            + $"'{contract.ContainingType.Name}' reaches the member as `{Lowered(contract)}`, which it does not answer. "
+                            + $"Answer '{contract.ContainingType.Name}.{contract.Name}' explicitly, or give it a name of its own."
                     : $"{answers}, and it hides an inherited member, so its twin holds it as "
                         + $"`{TwinMethodName.Of(answer)}()` and leaves `{Lowered(contract)}` to the member it hides. A call "
                         + "through the interface reaches the member by its own name, so it would reach the hidden one. "

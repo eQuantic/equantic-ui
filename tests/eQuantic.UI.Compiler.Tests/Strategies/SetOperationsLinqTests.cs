@@ -66,7 +66,7 @@ public class SetOperationsLinqTests
     public void Intersect_OfAClass_DefersAFilterByItsEquality()
     {
         var result = TestHelper.ConvertExpression("list.Intersect(otherList)");
-        result.Should().Be("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)].filter(($x) => $eq.collections.contains($1, $x, 'item')), $0, 'first'))(this.list, this.otherList)");
+        result.Should().Be("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)].filter(($x) => $eq.query.any($1, $eq.collections.equalTo($x, null, 'item'))), $0, 'first'))(this.list, this.otherList)");
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class SetOperationsLinqTests
     public void Intersect_WithSelect_MapsCorrectly()
     {
         var result = TestHelper.ConvertExpression("list.Intersect(otherList).Select(x => x.Name)");
-        result.Should().Contain("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)].filter(($x) => $eq.collections.contains($1, $x, 'item')), $0, 'first'))(this.list, this.otherList)");
+        result.Should().Contain("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)].filter(($x) => $eq.query.any($1, $eq.collections.equalTo($x, null, 'item'))), $0, 'first'))(this.list, this.otherList)");
         result.Should().Contain("$eq.query.select(");
     }
 
@@ -93,7 +93,7 @@ public class SetOperationsLinqTests
     public void Except_OfAClass_DefersANegatedFilterByItsEquality()
     {
         var result = TestHelper.ConvertExpression("list.Except(otherList)");
-        result.Should().Be("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)].filter(($x) => !$eq.collections.contains($1, $x, 'item')), $0, 'first'))(this.list, this.otherList)");
+        result.Should().Be("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)].filter(($x) => !$eq.query.any($1, $eq.collections.equalTo($x, null, 'item'))), $0, 'first'))(this.list, this.otherList)");
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class SetOperationsLinqTests
     public void Except_WithCount_MapsCorrectly()
     {
         var result = TestHelper.ConvertExpression("list.Except(otherList).Count()");
-        result.Should().Contain("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)].filter(($x) => !$eq.collections.contains($1, $x, 'item')), $0, 'first'))(this.list, this.otherList)");
+        result.Should().Contain("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)].filter(($x) => !$eq.query.any($1, $eq.collections.equalTo($x, null, 'item'))), $0, 'first'))(this.list, this.otherList)");
         result.Should().StartWith("$eq.query.count(");
     }
 

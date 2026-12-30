@@ -39,7 +39,7 @@ export class CodeSnippetStop {
     }
 
     nestedIn(index: number) {
-        for (const enclosing of $eq.collections.listWalk(this.enclosing)) if (enclosing.includes(index)) return true;
+        for (const enclosing of $eq.collections.listWalk(this.enclosing)) if ($eq.query.contains(enclosing, index)) return true;
         return false;
     }
 
