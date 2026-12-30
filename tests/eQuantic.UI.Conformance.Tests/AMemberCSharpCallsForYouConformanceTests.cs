@@ -67,6 +67,7 @@ public class AMemberCSharpCallsForYouConformanceTests
             IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
         }
         public static class Pouches { public static Pouch Create(ReadOnlySpan<int> all) => new Pouch { Held = all.ToArray() }; }
+        public class Taker { public int Of(Pouch p) => p.Sum(); }
         [CollectionBuilder(typeof(Rows), nameof(Rows.Of))]
         public class Row<T> : IEnumerable<T> {
             public List<T> Held = new();
@@ -156,6 +157,9 @@ public class AMemberCSharpCallsForYouConformanceTests
             ("handed to a parameter", "static int Of(Bag b) => b.Sum(); return Of([4, 5]).ToString();"),
             ("in a query", "var n = from x in new[] { 1, 2 } where x > 0 select ((Bag)([x, x + 1])).Sum(); return string.Join(\"|\", n);"),
             ("in a conditional access", "string? say = \"ab\"; return say?.Insert(0, ((Bag)([1, say.Length])).Sum() + \"\") ?? \"none\";"),
+            ("a builder in a conditional access", "string? say = \"ab\"; return say?.Insert(0, ((Pouch)([1, say.Length])).Sum() + \"\") ?? \"none\";"),
+            ("a builder an argument of a conditional call is", "var t = new Taker(); Taker? none = null; int[] a = [3]; return t?.Of([1, 2]) + \"|\" + t?.Of([.. a, 4]) + \"|\" + (none?.Of([5]) ?? -1);"),
+            ("a builder in a query", "var n = from x in new[] { 1, 2 } where ((Pouch)([x, 1])).Sum() > 2 select ((Pouch)([x, x + 1])).Sum(); return string.Join(\"|\", n);"),
             ("the order things run in", "var said = \"\"; int S(int n) { said += n; return n; } Bag b = [S(1), .. new[] { S(2) }, S(3)]; return said + b.Sum();"));
 
     private const string Awaited = """
@@ -264,6 +268,15 @@ public class AMemberCSharpCallsForYouConformanceTests
         }
         public class Given : IGiven { public IEnumerator<int> Walk() { yield return 2; yield return 3; } public IEnumerator<int> GetEnumerator() => Walk(); }
         public class Taken : IGiven { public IEnumerator<int> GetEnumerator() => ((IGiven)this).Walk(); }
+        public interface ISeqOf<T> : IEnumerable<T> { IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }
+        public class Ints : ISeqOf<int> { public IEnumerator<int> GetEnumerator() { yield return 6; yield return 7; } }
+        public class Any<U>(U one) : ISeqOf<U> { public IEnumerator<U> GetEnumerator() { yield return one; yield return one; } }
+        public class Hidden : ISeqOf<int> { IEnumerator<int> IEnumerable<int>.GetEnumerator() { yield return 8; } }
+        public interface IGivenOf<T> : IEnumerable<T> {
+            IEnumerator<T> Walk() { yield break; }
+            IEnumerator IEnumerable.GetEnumerator() => Walk();
+        }
+        public class GivenOf<U>(U one) : IGivenOf<U> { public IEnumerator<U> Walk() { yield return one; } public IEnumerator<U> GetEnumerator() => Walk(); }
         public class Asked : IGiven { public IEnumerator<int> Walk() { yield return 5; } public IEnumerator<int> GetEnumerator() => ((IGiven)this).Walk(); }
         """;
 
@@ -279,6 +292,8 @@ public class AMemberCSharpCallsForYouConformanceTests
             ("an interface that answers both", "IWhole w = new Whole(); var n = 0; foreach (var x in w) n += x; return n + \"|\" + w.Max();"),
             ("a type below it and a record", "return new Below().Sum() + \"|\" + new Made(3).Sum() + \"|\" + string.Join(\",\", new Made(2));"),
             ("one the interface gives a body to", "IGiven g = new Given(); var n = 0; foreach (var x in g) n += x; return n + \"|\" + new Given().Sum() + \"|\" + new Taken().Sum() + \"|\" + new Asked().Sum();"),
+            ("a generic interface", "ISeqOf<int> s = new Ints(); var n = 0; foreach (var x in s) n += x; return n + \"|\" + new Ints().Sum() + \"|\" + new Any<string>(\"a\").Count() + string.Join(\",\", new Any<int>(3)) + \"|\" + new Hidden().Sum();"),
+            ("a generic one's member with a body", "return new GivenOf<int>(4).Sum() + string.Join(\",\", new GivenOf<string>(\"b\"));"),
             ("a cursor's Current", "var n = 0; foreach (var x in new Walked()) n += x; return n + \"|\" + new Walked().Sum();"));
 
     private const string Sealed = """

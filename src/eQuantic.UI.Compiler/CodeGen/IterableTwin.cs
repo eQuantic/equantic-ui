@@ -180,10 +180,16 @@ internal static class IterableTwin
         ISymbol Answered(ISymbol at)
         {
             var seen = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
-            while (seen.Add(at) && at.ContainingType?.TypeKind == TypeKind.Interface && type.FindImplementationForInterfaceMember(at) is { } answer)
+            while (seen.Add(at) && at.ContainingType?.TypeKind == TypeKind.Interface && Own(at) is { } answer)
                 at = ExplicitImplementations.Reached(answer, compilation) ?? answer;
             return at;
         }
+
+        // A generic interface's body names its members over its own T, which the type takes over a type of its own.
+        ISymbol? Own(ISymbol asked) => type.FindImplementationForInterfaceMember(asked)
+            ?? (type.AllInterfaces.Where(face => Same(face, asked.ContainingType)).ToList() is [var taken]
+                && taken.GetMembers(asked.Name).FirstOrDefault(member => Same(member, asked)) is { } held
+                    ? type.FindImplementationForInterfaceMember(held) : null);
     }
 
     /// <summary>Whether <paramref name="type"/>'s twin answers <paramref name="contract"/>, the non-generic
