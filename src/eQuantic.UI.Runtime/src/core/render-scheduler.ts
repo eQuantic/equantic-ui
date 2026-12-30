@@ -47,6 +47,8 @@ interface PendingFlush {
 }
 
 const pending = new Set<PendingFlush>();
+/** What waits for the renders on their way, run when the last of them has flushed (`whenRendersAreDone`). */
+const afterRenders: (() => void)[] = [];
 let visibilityHooked = false;
 /** How deep the renders running now are: a render asked for while one runs waits for the frame. */
 let rendering = 0;
@@ -114,6 +116,7 @@ export function scheduleRenderFlush(flush: () => void): void {
         flush();
       } finally {
         rendering--;
+        if (pending.size === 0) for (const task of afterRenders.splice(0)) task();
       }
     },
   };
@@ -129,4 +132,19 @@ export function scheduleRenderFlush(flush: () => void): void {
  */
 export function renderPending(): boolean {
   return pending.size > 0;
+}
+
+/**
+ * Runs `task` once the code that is running has run to its end and no render is on its way: what a component asks of the
+ * tree, the focus of a node (#1897) or a node brought into view (#676), means the tree its own `setState` is about to
+ * write, whichever of the two calls came first.
+ *
+ * What waits is no pending flush. As one, two things that waited each saw a write coming in the other and scheduled
+ * themselves again, a frame after a frame.
+ */
+export function whenRendersAreDone(task: () => void): void {
+  queueMicrotask(() => {
+    if (pending.size === 0) task();
+    else afterRenders.push(() => whenRendersAreDone(task));
+  });
 }

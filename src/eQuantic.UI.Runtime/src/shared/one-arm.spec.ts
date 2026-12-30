@@ -10,7 +10,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
-import { AdaptiveNode, Column, GlobalKey, Pressable, Row, Text } from './vocabulary';
+import { GlobalKey } from './components/GlobalKey';
+import { AdaptiveNode, Column, Pressable, Row, Text } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 import {
   adaptiveWindowWidth,

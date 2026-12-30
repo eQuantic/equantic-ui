@@ -42,6 +42,7 @@ import { afterWrite } from './after-write';
 import type { Element as Position } from './components/Element';
 import { nodeStateFor, type NodeState } from './node-states';
 import { DISPOSABLE } from '../utils/protocols';
+import type { GlidingView } from '../dom/glide';
 import { noteScrolled } from '../dom/kept-scroll';
 import { readsRightToLeft } from '../dom/reading-direction';
 import { surfacesOwe } from './surfaces';
@@ -64,7 +65,7 @@ export interface ScrollViewportDeclaration {
 }
 
 /** The element a scroll view's position adopted, and which position that was. */
-interface AdoptedScrollElement extends HTMLElement {
+export interface AdoptedScrollElement extends GlidingView {
   __eqScroll?: ScrollViewportState;
 }
 
@@ -134,6 +135,11 @@ export class ScrollViewportState implements NodeState {
     else owing.add(this);
   }
 
+  /** The view shows a node it was asked to (`reveal.ts`): going on to where it was still to open would take the node away. */
+  shows(): void {
+    this.owe(null);
+  }
+
   /** Adopts `view` and scrolls it to where this position stands. An element another position held before, or this one on
    * the other axis, is scrolled on both, and to a start of 0 too, so it never shows where it was left. One that holds
    * less than the element it replaces pulls the view back, as content that shrank does: its scroll event says so a frame
@@ -197,6 +203,7 @@ export class ScrollViewportState implements NodeState {
   /** Lets go of the element it adopted. */
   letGo(): void {
     this.stopWatching();
+    this.view?.__eqGlide?.end();
     this.view?.removeEventListener('scroll', this.follow);
     this.view = null;
   }
@@ -312,9 +319,10 @@ function cutOf(state: ScrollViewportState, view: HTMLElement, horizontal: boolea
  * What an end of the content refuses is let go, as Flutter corrects an offset, then clamps it, and owes nothing: by the
  * next change the content has moved and the reader may have scrolled, and what was refused then would be a jump.
  */
-function correctOffset(state: ScrollViewportState, view: HTMLElement, declaration: ScrollViewportDeclaration): void {
+function correctOffset(state: ScrollViewportState, view: AdoptedScrollElement, declaration: ScrollViewportDeclaration): void {
   const total = declaration.correction;
   if (total === undefined || total === state.correctionSeen) return;
+  const grown = total - (state.correctionSeen ?? total);
   state.correctionSeen = total;
   // One still on its way is moved from where it is going, and not from where it waits.
   const from =
@@ -325,6 +333,8 @@ function correctOffset(state: ScrollViewportState, view: HTMLElement, declaratio
   const rest = to - (state.owed ?? state.standing);
   // Under one pixel is the scroller's rounding. More is what an end refused.
   state.correctionTaken = Math.abs(rest) < 1 ? total - rest : total;
+  // The move ended a glide the runtime had the view on, which goes on over what grew.
+  view.__eqGlide?.goOn(grown, declaration.horizontal);
 }
 
 /** Whether a commit is already waiting for the write. */
@@ -372,6 +382,7 @@ export function commitScrollViewports(): void {
     const request = declaration.request;
     if (request && request.version !== state.requested) {
       state.requested = request.version;
+      view.__eqGlide?.end();
       state.moveTo(request.offset);
     }
     state.say();
