@@ -69,7 +69,11 @@ export function same(type: RuntimeType, other: RuntimeType): boolean {
  * whose class declares none implements none, whatever members it has.
  */
 export function implementsInterface(value: unknown, name: string): boolean {
-  if (value === null || value === undefined) return false;
-  const declared = (value as { constructor?: { $interfaces?: readonly string[] } }).constructor?.$interfaces;
-  return declared !== undefined && declared.includes(name);
+  return interfacesOf(value).includes(name);
+}
+
+/** The names a value's class declares its interfaces by. */
+export function interfacesOf(value: unknown): readonly string[] {
+  if (value === null || value === undefined) return [];
+  return (value as { constructor?: { $interfaces?: readonly string[] } }).constructor?.$interfaces ?? [];
 }

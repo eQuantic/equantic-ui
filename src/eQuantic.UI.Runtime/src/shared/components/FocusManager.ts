@@ -309,7 +309,7 @@ export class FocusManager {
 
     leftBy(scope: FocusScopeNode | null, open: LayerFocus[]) {
         let layer = scope == null ? null : this.layerOf(scope);
-        return layer == null || $eq.collections.contains(open, layer, 'item') ? null : layer;
+        return layer == null || $eq.query.contains(open, layer, 'item') ? null : layer;
     }
 
     keepForItsLayer(node: FocusNode) {

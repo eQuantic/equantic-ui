@@ -3,6 +3,8 @@ import { sortedDictionary, sortedList, sortedSet } from './sorted';
 import { dictionary } from './dictionary';
 import { pair } from './tuples';
 import { hashSet, hashSetOf } from './hash-set';
+import { contains as queryContains, where } from './query';
+import type { Equality } from './key-equality';
 import { COLLECTION } from './slots';
 import {
   Queue,
@@ -15,6 +17,7 @@ import {
   remove,
   add,
   clear,
+  contains,
   count,
   item,
   setItem,
@@ -524,5 +527,76 @@ describe("the members .NET's queue, stack and linked list have beyond the basics
     const kept = l.first!;
     l.clear();
     expect([kept.list, kept.next]).toEqual([null, null]);
+  });
+});
+
+// A collection's own answer, whatever face it is held as (#3315).
+describe('contains', () => {
+  class Bag {
+    static readonly $interfaces = [COLLECTION];
+    walked = 0;
+    contains(value: number): boolean {
+      return value === 42;
+    }
+    *[Symbol.iterator]() {
+      this.walked++;
+      yield 1;
+    }
+  }
+  class Shelf {
+    contains(value: number): boolean {
+      return value === 42;
+    }
+    *[Symbol.iterator]() {
+      yield 1;
+    }
+  }
+
+  it('asks a collection of the app’s, and walks a sequence that is none', () => {
+    const bag = new Bag();
+    expect([contains(bag, 42), contains(bag, 1), queryContains(bag, 42), bag.walked]).toEqual([true, false, true, 0]);
+    expect([queryContains(new Shelf(), 42), queryContains(new Shelf(), 1)]).toEqual([false, true]);
+    expect([queryContains(queue([1]), 1), queryContains('ab', 'b'), queryContains(where([1, 2], (n) => n > 1), 1)]).toEqual([true, true, false]);
+  });
+
+  // An ICollection<string> is no ICollection<object>, whatever it is handed on as.
+  it('walks a collection of another type than the sequence says', () => {
+    class Words extends Bag {
+      static override readonly $interfaces = [COLLECTION, `${COLLECTION}[System.String]`];
+    }
+    expect([queryContains(new Words(), 42, false, 'System.Object'), queryContains(new Words(), 1, false, 'System.Object')]).toEqual([false, true]);
+    expect([queryContains(new Words(), 42, false, 'System.String'), queryContains(new Words(), 42)]).toEqual([true, true]);
+    expect(queryContains(new Bag(), 42, false, 'System.Object')).toBe(true);
+  });
+
+  it('finds in a queue, a stack and a linked list by the equality it is told', () => {
+    const one = { id: 1 };
+    const byId = (a: { id: number } | null, b: { id: number } | null) => a?.id === b?.id;
+    const asked = [queue([one]), stack([one]), linkedList([one])];
+    expect(asked.map((held) => [held.contains(one), held.contains({ id: 1 }), held.contains({ id: 1 }, byId as Equality)])).toEqual([
+      [true, false, true],
+      [true, false, true],
+      [true, false, true],
+    ]);
+    const linked = linkedList([one, { id: 2 }]);
+    expect([contains(linked, { id: 1 }), contains(linked, { id: 1 }, byId as Equality)]).toEqual([false, true]);
+    expect([linked.find({ id: 1 }), linked.findLast({ id: 1 }, byId as Equality)?.value]).toEqual([null, one]);
+    expect([remove(linked, { id: 1 }), linked.remove({ id: 2 }), linked.count]).toEqual([false, false, 2]);
+    expect([remove(linked, { id: 1 }, byId as Equality), linked.count]).toEqual([true, 1]);
+  });
+
+  it('finds in a sorted set by its order, and in a dictionary by its key', () => {
+    const order = (a: { rank: number }, b: { rank: number }) => a.rank - b.rank;
+    const byRank = sortedSet<{ rank: number }>([{ rank: 1 }], order);
+    expect([contains(byRank, { rank: 1 }), contains(byRank, { rank: 2 })]).toEqual([true, false]);
+    expect(contains(dictionary([['a', 1]]), pair('a', 1), true)).toBe(true);
+    const ranked = sortedDictionary([[{ rank: 1 }, 1]], order);
+    expect([contains(ranked, pair({ rank: 1 }, 1)), contains(ranked, pair({ rank: 1 }, 2)), contains(ranked, pair({ rank: 2 }, 1))]).toEqual([true, false, false]);
+    expect([contains(ranked.keys(), { rank: 1 }), queryContains(ranked.keys(), { rank: 2 })]).toEqual([true, false]);
+  });
+
+  it('reads a null collection, and refuses a null source by its name', () => {
+    expect(() => contains(null, 1)).toThrow(TypeError);
+    expect(() => queryContains(null, 1)).toThrow("Value cannot be null. (Parameter 'source')");
   });
 });

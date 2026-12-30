@@ -1441,7 +1441,7 @@ export class CodeEditorController {
                 return true;
             }
         }
-        if (this._selection.isEmpty && rules.outdentOn.includes(c)) {
+        if (this._selection.isEmpty && $eq.query.contains(rules.outdentOn, c)) {
             let indent = line.slice(0, this.caret.column);
             if (indent.length > 0 && $eq.text.trim(indent).length === 0) {
                 let off = this.stepOff(indent);
@@ -1463,7 +1463,7 @@ export class CodeEditorController {
         let step = this.indentStep;
         let afterCaret = this.caret.column < line.length ? $eq.text.trimStart(line.slice(this.caret.column)) : '';
         let opens = this.opensBlock(line.slice(0, Math.min(this.caret.column, line.length)));
-        let closesNext = afterCaret.length > 0 && rules.outdentOn.includes(afterCaret[0]);
+        let closesNext = afterCaret.length > 0 && $eq.query.contains(rules.outdentOn, afterCaret[0]);
         if (opens && closesNext) {
             if (!this.edit(this._selection, `\n${indent}${step}\n${indent}`, false)) return false;
             this.select(new CodeRange(new CodePosition(this.caret.line - 1 | 0, indent.length + step.length | 0)), false);
@@ -1474,7 +1474,7 @@ export class CodeEditorController {
 
     opensBlock(text: string) {
         let trimmed = $eq.text.trimEnd(text);
-        return trimmed.length > 0 && this.rules.indentAfter.includes(trimmed[trimmed.length - 1]);
+        return trimmed.length > 0 && $eq.query.contains(this.rules.indentAfter, trimmed[trimmed.length - 1]);
     }
 
     deleteBackward(motion: $CodeMotionValue = 'character') {
@@ -1501,7 +1501,7 @@ export class CodeEditorController {
         if (this.caret.column > 0 && this.caret.column < line.length) {
             let before = line[this.caret.column - 1 | 0];
             let after = line[this.caret.column];
-            let paired = $eq.query.any(this.rules.brackets, (p) => p[0] === before && p[1] === after) || this.rules.quotes.includes(before) && before === after;
+            let paired = $eq.query.any(this.rules.brackets, (p) => p[0] === before && p[1] === after) || $eq.query.contains(this.rules.quotes, before) && before === after;
             if (paired) {
                 return this.edit(new CodeRange($eq.withPatch(this.caret, { column: this.caret.column - 1 | 0 }), $eq.withPatch(this.caret, { column: this.caret.column + 1 | 0 })), '', false);
             }

@@ -1,0 +1,4 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.CreatedEquality = "$eq.collections.createdEquality" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.EqualTo = "$eq.collections.equalTo" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.StringEquality = "$eq.collections.stringEquality" -> string!

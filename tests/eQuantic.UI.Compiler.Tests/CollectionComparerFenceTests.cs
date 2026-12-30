@@ -77,6 +77,29 @@ public class CollectionComparerFenceTests
     }
 
     /// <summary>
+    /// The default comparer of a base finds by the base's <c>IEquatable&lt;T&gt;</c>, and <c>object</c>'s asks none, where the element
+    /// type's own answers another: it was taken for the element's (#3282). The element type is written here, where C# left to infer it
+    /// takes the comparer's, whose own default that is.
+    /// </summary>
+    [Theory]
+    [InlineData("var found = new List<Named>().Contains<Named>(new Named(), EqualityComparer<Thing>.Default);")]
+    [InlineData("var found = new List<Thing>().Contains<Thing>(new Thing(), EqualityComparer<object>.Default);")]
+    [InlineData("var kept = new HashSet<Named>(EqualityComparer<Thing>.Default);")]
+    [InlineData("var once = new List<Thing>().Distinct<Thing>(EqualityComparer<object>.Default);")]
+    // Which contract a type parameter's own asks is the caller's to say.
+    [InlineData("static bool Has<T>(List<T> all, T one) where T : class => all.Contains<T>(one, EqualityComparer<object>.Default);")]
+    [InlineData("static bool Has<T>(List<T> all, T one) where T : Thing => all.Contains<T>(one, EqualityComparer<Thing>.Default);")]
+    public void ABasesDefault_IsRefusedWhereItAsksAnother(string statement) => ErrorsOf(statement).Should().Contain("EQ2007");
+
+    [Theory]
+    [InlineData("var found = new List<Named>().Contains(new Named(), EqualityComparer<Named>.Default);")]
+    [InlineData("var found = new List<string>().Contains<string>(\"a\", EqualityComparer<object>.Default);")]
+    [InlineData("var found = new List<Thing>().Contains(new Thing(), EqualityComparer<object>.Default);")]
+    [InlineData("var kept = new HashSet<Plain>(EqualityComparer<object>.Default);")]
+    [InlineData("static bool Has<T>(List<T> all, T one) => all.Contains(one, EqualityComparer<T>.Default);")]
+    public void ABasesDefault_PassesWhereTheElementAsksTheSame(string statement) => ErrorsOf(statement).Should().BeEmpty();
+
+    /// <summary>
     /// A comparer named and written before GroupBy's key selector is refused where it is written, and the
     /// key selector is not. The arguments after the first were matched to the parameters from the end, so
     /// the key selector was the one refused as a comparer, and the comparer was converted as the key
@@ -117,6 +140,10 @@ public class CollectionComparerFenceTests
                     {{statement}}
                 }
             }
+
+            public class Thing : IEquatable<Thing> { public int Id; public bool Equals(Thing other) => other?.Id == Id; }
+            public sealed class Named : Thing { }
+            public sealed class Plain { public int Id; }
             """;
         var tree = CSharpSyntaxTree.ParseText(source, ParseDefaults.Options, path: "Probe.cs");
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)

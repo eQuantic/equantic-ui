@@ -249,7 +249,7 @@ export class DataTable extends StatefulComponent {
 
     body(theme: any, tracks: GridTrack[], order: number[], row: DataRow, rowIndex: number) {
         let $n5: any; 
-        let selected = (($n5 = this._config.selection) == null ? null : $eq.collections.contains($n5, row.key)) === true;
+        let selected = (($n5 = this._config.selection) == null ? null : $eq.query.contains($n5, row.key)) === true;
         let slot = this.slot(theme);
         let height = DataTable.cellHeight(slot);
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
