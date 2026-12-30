@@ -36,7 +36,7 @@ export class NodeElement extends Element {
     }
 
     partId(part: number) {
-        $eq.guard.throwIfNegative(part, 'part', ($value) => $eq.text.format($value, null, undefined, undefined, 'int32'));
+        $eq.guard.throwIfNegative(part, 'part', ($value) => $eq.text.plain($value, 'int32'));
         let ids = this._partIds ?? (this._partIds = []);
         while (ids.length <= part) $eq.collections.listAdd(ids, this.owner.nextId());
         return ids[part];

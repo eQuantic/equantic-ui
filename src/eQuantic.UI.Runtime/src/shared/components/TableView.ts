@@ -118,7 +118,7 @@ export class TableView extends StatefulComponent {
         for (const [rowFrom, rowTo] of $eq.collections.listWalk(TableView.cut(mark.row, lastRow, pinnedRows))) {
             for (const [columnFrom, columnTo] of $eq.collections.listWalk(TableView.cut(mark.column, lastColumn, pinnedColumns))) {
                 let key: any; 
-                viewport.add(new TableViewCell(rowFrom, columnFrom, mark.child, true, rowTo - rowFrom | 0, columnTo - columnFrom | 0, 'cell', false, false, mark.glide, { key: (key = mark.key) != null ? key + '/' + (rowFrom < pinnedRows ? 'p' : 'b') + (columnFrom < pinnedColumns ? 'p' : 'b') : 'mark:' + $eq.text.format(index, null, undefined, undefined, 'int32') + '/' + $eq.text.format(piece, null, undefined, undefined, 'int32') }));
+                viewport.add(new TableViewCell(rowFrom, columnFrom, mark.child, true, rowTo - rowFrom | 0, columnTo - columnFrom | 0, 'cell', false, false, mark.glide, { key: (key = mark.key) != null ? key + '/' + (rowFrom < pinnedRows ? 'p' : 'b') + (columnFrom < pinnedColumns ? 'p' : 'b') : 'mark:' + $eq.text.plain(index, 'int32') + '/' + $eq.text.plain(piece, 'int32') }));
                 piece = piece + 1 | 0;
             }
         }

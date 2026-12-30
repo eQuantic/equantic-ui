@@ -61,6 +61,10 @@ public class NumberTextInTheCultureConformanceTests
         "uint u = 7; byte y = 8; ushort h = 9; ulong w = 10; return $\"{u}|{y}|{h}|{w}|\" + u + y + \"|\" + w.ToString();",
         // An aligned hole pads the culture's text, and so does a composite placeholder.
         "double d = -1234.5; int i = -42; return $\"[{d,10}][{d,-10}][{i,5}]\" + string.Format(\"[{0,10}][{1,-5}]\", d, i);",
+        // An alignment pads whatever a value's own text is, nothing included, with no format to read it by (#3045).
+        "int? none = null; bool on = true; object held = -1.5; object day = new DateOnly(2026, 12, 26); (int, double) pair = (-1, -2.5); "
+            + "string? text = null; char c = 'x'; "
+            + "return $\"[{none,4}][{on,-6}][{held,7}][{day,12}][{pair,12}][{text,3}][{c,-3}][{-1.5m,6}]\";",
         // A nullable number writes its value's text, or nothing.
         "double? some = -1.5, none = null; int? count = -3; "
             + "return $\"{some}|{none}|{count}|\" + some + \"|\" + none + \"|\" + some.ToString() + \"|\" + none.ToString() + \"|\" + count;",

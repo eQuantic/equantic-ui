@@ -28,7 +28,7 @@
  */
 import { calendarOf, civilFromDays, daysFromCivil, GREGORIAN, type Calendar } from './calendar';
 import type { DateTimeFormatData } from './culture';
-import { round } from './dotnet-math';
+import { round } from './rounding';
 import { isWhiteSpace } from './white-space';
 
 /** A calendar date, as the text names it: not yet checked to exist. */

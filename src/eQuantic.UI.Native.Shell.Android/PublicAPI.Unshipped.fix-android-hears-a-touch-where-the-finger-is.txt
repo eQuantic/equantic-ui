@@ -1,2 +1,0 @@
-#nullable enable
-*REMOVED*[EQX0001]override eQuantic.UI.Native.Shell.Android.PhotonActivity.OnTouchEvent(Android.Views.MotionEvent? e) -> bool
