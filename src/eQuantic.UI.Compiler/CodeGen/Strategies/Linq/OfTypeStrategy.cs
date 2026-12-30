@@ -45,8 +45,8 @@ public class OfTypeStrategy : IExpressionIrStrategy
         // Nor can it over a type parameter's, which is a member as it is or a face over its box by what the call gives it.
         if (element is null or ITypeParameterSymbol && context.SemanticHelper.GetType(source) is not null && Boxing.IsBoxed(wanted))
             return JsExpr.Opaque(context.Unhandled(node, element is null
-                ? "OfType of an enum, a float or a char over a sequence with no element type"
-                : $"OfType of an enum, a float or a char over elements of the type parameter '{element.Name}'"));
+                ? "OfType of an enum, a float, a char or a Guid over a sequence with no element type"
+                : $"OfType of an enum, a float, a char or a Guid over elements of the type parameter '{element.Name}'"));
         // An `IEnumerable<int>` may be an array, which is a sequence of uints too, or a list, which holds none.
         if (context.SemanticHelper.GetType(source) is { TypeKind: TypeKind.Interface } && CastStrategy.IsAnotherOfOneArray(element, wanted))
             return JsExpr.Opaque(context.Unhandled(node,
@@ -69,7 +69,7 @@ public class OfTypeStrategy : IExpressionIrStrategy
     }
 
     /// <summary>Whether an element is a <c>T</c>, and the element as one. Null where the shared test has nothing to ask
-    /// but whether the element is there, for a type only some elements are: every <c>object</c> was a <c>Guid</c>.</summary>
+    /// but whether the element is there, for a type only some elements are: every <c>object</c> was a <c>Uri</c>.</summary>
     private static (JsExpr Test, JsExpr Value)? Read(ExpressionSyntax written, ITypeSymbol? element, ConversionContext context)
     {
         var item = ElementFunction.Element;

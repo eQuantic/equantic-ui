@@ -128,6 +128,9 @@ public class InterpolatedStringStrategy : IConversionStrategy
                 return expr;
         }
 
+        // A GUID is its text in the browser, so it goes in the box that writes the format's (#3339).
+        if (format != null) expr = JsExprWriter.Write(Boxing.Formattable(holeType, JsExpr.Opaque(expr), context));
+
         if (format == null && alignment == null)
             return captured is null ? expr : JsExprWriter.Write(context.WritesInvariant(interpolation.Parent)
                 ? StringConversion.InvariantText(interpolation.Expression, JsExpr.Identifier(captured), context)

@@ -118,12 +118,8 @@ public class CompareToStrategy : IExpressionIrStrategy
         var access = (MemberAccessExpressionSyntax)invocation.Expression;
         var type = context.SemanticHelper.GetType(access.Expression);
         // A Guid rides as its lowercase text, whose digits stand in the order .NET compares its fields
-        // (ValueOrdering), so two of them take the ordered three-way. Handed an object, whose text may be
-        // no Guid's, the call stays refused.
-        if (type.IsNamed("System.Guid"))
-            return context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol { Parameters: [{ Type: var other }] } && other.IsNamed("System.Guid")
-                ? SpecialType.System_Int64
-                : null;
+        // (ValueOrdering), so two of them take the ordered three-way. Handed an object, its box is asked the type.
+        if (Boxing.IsAGuid(type)) return SpecialType.System_Int64;
         // An enum compares by its underlying value, its member's key looked up: a number, a 64-bit enum's a
         // BigInt, which takes the ordered three-way as a long does (#551). A flags enum kept the call, a
         // method no number has.
