@@ -1,0 +1,1 @@
+A link says how wide it is, and the walk carries whether what holds it gives it a width (#3252)

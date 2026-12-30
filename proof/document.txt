@@ -1,0 +1,1 @@
+A link that nothing gives a width says its own and its room (#3252)
