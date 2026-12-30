@@ -23,7 +23,7 @@ import { PINNED_MARKER } from '../shared/markers';
 import type { AdoptedScrollElement } from '../shared/scroll-viewports';
 import { reducedMotion } from '../utils/reduced-motion';
 import type { Edges } from './box-edges';
-import { type DrawnBox, drawnBox, edgesIn, isFlat, outOf, pointIn, WINDOW } from './drawn-box';
+import { type DrawnBox, drawnBox, edgesIn, isFlat, outOf, WINDOW } from './drawn-box';
 import { glide } from './glide';
 import { noteScrolled } from './kept-scroll';
 import type { ModelledView, ScrollSurface } from './modelled-view';
@@ -112,7 +112,9 @@ function reveal(
     if (view.down) {
       const covered = room.top + pinned.top + pinnedOver(view, element, box);
       const [from, to] =
-        view === outermost ? inTheWindow(view, covered, layer) : [covered, room.bottom];
+        view === outermost
+          ? inTheWindow(view, (stands.left + stands.right) / 2, covered, layer)
+          : [covered, room.bottom];
       let distance = ScrollReveal$distance(stands.top, stands.bottom, from, to, request.vertical);
       if (header) {
         distance = ScrollReveal$untilPinned(distance, topOf(header, view, place), header.line);
@@ -213,12 +215,14 @@ function placeIn(view: View, element: Element): Edges {
 }
 
 /**
- * The top and the bottom of the page's room, which starts at `covered`: below what floats over the window, and above the
- * keyboard on screen, which leaves the layout as it is and covers its end. A person who has zoomed in sees a part of the page
- * they chose. A page drawn upside down ends where the window starts, and one on its side meets neither.
+ * The top and the bottom of the page's room, which starts at `covered`, down the node's column of it, `x`: below what floats
+ * over the window, and above the keyboard on screen, which leaves the layout as it is and covers its end. A person who has
+ * zoomed in sees a part of the page they chose. A page drawn upside down ends where the window starts, and one on its side
+ * meets neither.
  */
 function inTheWindow(
   { box, room }: View,
+  x: number,
   covered: number,
   layer: Element | null,
 ): [number, number] {
@@ -226,11 +230,15 @@ function inTheWindow(
   const keyboard = seen?.scale === 1 ? seen : null;
   const top = Math.max(floatingOver(layer), keyboard?.offsetTop ?? 0);
   const bottom = keyboard ? keyboard.offsetTop + keyboard.height : Infinity;
-  const [from, to] = [pointIn(box, box.x, top).y, pointIn(box, box.x, bottom).y];
-  // The same height in the view from two of the window: its down is the window's across.
-  if (Math.abs(pointIn(box, box.x, top + 1).y - from) < 1e-3) return [covered, room.bottom];
+  const { b, d } = box.shape ?? WINDOW_SHAPE;
+  // Its down is the window's across.
+  if (Math.abs(d) < 1e-3) return [covered, room.bottom];
+  const [from, to] = [(top - box.y - b * x) / d, (bottom - box.y - b * x) / d];
   return [Math.max(covered, Math.min(from, to)), Math.min(room.bottom, Math.max(from, to))];
 }
+
+/** How a view nothing turns goes down the window. */
+const WINDOW_SHAPE = { b: 0, d: 1 };
 
 /** The views around `element`, the innermost first, up to the layer fixed to the window it stands in, which none above it
  * moves, or the page. */

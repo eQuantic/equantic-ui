@@ -497,6 +497,14 @@ describe('a view a box around it draws turned or mirrored', () => {
     expect(sent()).toEqual([[view, 640]]);
   });
 
+  it('is cut down its own column, which leans past the top of the window', () => {
+    measure(document.documentElement, [0, 0, 1000, 600], [1000, 600]);
+    // Whole in the window, near enough on its side that a height of the window is almost none of its own.
+    const { view, line } = turned('rotate(75deg)', 300);
+    ask(line, 'start');
+    expect(sent()).toEqual([[view, 840]]);
+  });
+
   it('stays while it is drawn at no size, and the page goes to where it is', () => {
     const { view, line } = turned('scale(0)', 900);
     ask(line, 'start');

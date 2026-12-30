@@ -534,6 +534,22 @@ public class ANodeBroughtIntoViewTests
     }
 
     [Fact]
+    public void APageThatLeans_IsCutDownItsOwnColumn()
+    {
+        var row = new GlobalKey();
+        // Its start is 74 below the window's top, and a height of the window is almost none of its own.
+        var host = Mount(Turning(Transform2D.Rotate(75), Filling(Lines(Sized(900), Sized(40, row), Sized(900)))));
+
+        row.EnsureVisible(ScrollAlignment.Start);
+
+        // The middle of the line, 80 above the middle of the page, turned by 75 degrees about it.
+        var landed = Landed(host, row);
+        var (sin, cos) = MathF.SinCos(75 * MathF.PI / 180);
+        landed.Center.X.Should().BeApproximately(150 + 80 * sin, 0.05f);
+        landed.Center.Y.Should().BeApproximately(100 - 80 * cos, 0.05f);
+    }
+
+    [Fact]
     public void APanelDrawnUpsideDown_HandsThePageWhatItShowsWhereItIsDrawn()
     {
         var row = new GlobalKey();

@@ -55,23 +55,11 @@ export function isFlat({ shape }: DrawnBox): boolean {
   return shape !== null && shape.a * shape.d === shape.b * shape.c;
 }
 
-/** What takes the window's space into `space`'s, or null for nothing. */
-function into(space: DrawnBox): DOMMatrixReadOnly | null {
-  return space.shape === null || isFlat(space) ? null : space.shape.inverse();
-}
-
-/** The point (`x`, `y`) of the window in the space of `space`, from its middle. */
-export function pointIn(space: DrawnBox, x: number, y: number): { x: number; y: number } {
-  const [across, down] = [x - space.x, y - space.y];
-  const back = into(space);
-  if (back === null) return { x: across, y: down };
-  return { x: back.a * across + back.c * down, y: back.b * across + back.d * down };
-}
-
 /** The edges of `box` in the space of `space`, from its middle. */
 export function edgesIn(space: DrawnBox, box: DrawnBox): Edges {
-  const { x, y } = pointIn(space, box.x, box.y);
-  const back = into(space);
+  const back = space.shape === null || isFlat(space) ? null : space.shape.inverse();
+  let [x, y] = [box.x - space.x, box.y - space.y];
+  if (back) [x, y] = [back.a * x + back.c * y, back.b * x + back.d * y];
   const by = back && box.shape ? back.multiply(box.shape) : (back ?? box.shape);
   const across = by ? Math.abs(by.a) * box.width + Math.abs(by.c) * box.height : box.width;
   const down = by ? Math.abs(by.b) * box.width + Math.abs(by.d) * box.height : box.height;
