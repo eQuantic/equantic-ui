@@ -550,7 +550,7 @@ public class HydrationSpecEmissionTests
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
         var map = page.TypeScript.Substring(page.TypeScript.IndexOf("$hydration"));
         Assert.Contains("_read: { dict: null }", map);
-        Assert.Contains("_any: { dict: null, byValue: 'own' }", map);
+        Assert.Contains("_any: { dict: null, keyOf: 'held', byValue: 'own' }", map);
         Assert.Contains("_wrapped: 'declared'", map);
     }
 
