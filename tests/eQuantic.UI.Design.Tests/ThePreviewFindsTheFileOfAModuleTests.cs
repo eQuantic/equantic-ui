@@ -32,6 +32,29 @@ public sealed class ThePreviewFindsTheFileOfAModuleTests : IDisposable
     [InlineData("a generic interface's static", "public interface IShape<T> { static string Of(int n) => \"made\" + n; }", "IShape<int>.Of(2)", "class IShape$1 ")]
     public void WhatAnotherFileDeclares_IsInThePreview(string what, string declared, string read, string written)
     {
+        var compiled = Preview(read, ("Elsewhere.cs", declared));
+
+        compiled.Success.Should().BeTrue($"{what}: {string.Join("; ", compiled.Marks.Select(mark => mark.ToString()))}");
+        compiled.Js.Should().Contain("'made'", $"{what} is declared in the preview:\n{compiled.Js}");
+        compiled.Js.Should().Contain(written).And.NotContain("from \"./");
+    }
+
+    /// <summary>A nested type of the same name is another module, whichever of the files is read first.</summary>
+    [Fact]
+    public void ANestedTypeOfTheSameName_InAnotherFile_IsNotTheOneThePageNames()
+    {
+        const string Nested = "public class {0} {{ public class Item {{ public string Made() => \"nested\"; }} }}";
+        var compiled = Preview("new Item().Made()",
+            ("Above.cs", string.Format(Nested, "Above")),
+            ("Elsewhere.cs", "public class Item { public string Made() => \"made\"; }"),
+            ("Under.cs", string.Format(Nested, "Under")));
+
+        compiled.Success.Should().BeTrue(string.Join("; ", compiled.Marks.Select(mark => mark.ToString())));
+        compiled.Js.Should().Contain("class Item ").And.Contain("'made'").And.NotContain("'nested'");
+    }
+
+    private CompileResult Preview(string read, params (string Name, string Text)[] others)
+    {
         var page = $$"""
             using eQuantic.UI.Primitives;
 
@@ -43,14 +66,10 @@ public sealed class ThePreviewFindsTheFileOfAModuleTests : IDisposable
             """;
         Directory.CreateDirectory(_directory);
         File.WriteAllText(Path.Combine(_directory, "Probe.cs"), page);
-        File.WriteAllText(Path.Combine(_directory, "Elsewhere.cs"), declared + "\n");
+        foreach (var (name, text) in others) File.WriteAllText(Path.Combine(_directory, name), text + "\n");
         File.WriteAllText(Path.Combine(_directory, "Probe.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />");
         _session.Initialize(_directory, AppReferences.WriteTo(_directory), generatedDir: null);
 
-        var compiled = _session.Compile(Path.Combine(_directory, "Probe.cs"), page);
-
-        compiled.Success.Should().BeTrue($"{what}: {string.Join("; ", compiled.Marks.Select(mark => mark.ToString()))}");
-        compiled.Js.Should().Contain("'made'", $"{what} is declared in the preview:\n{compiled.Js}");
-        compiled.Js.Should().Contain(written).And.NotContain("from \"./");
+        return _session.Compile(Path.Combine(_directory, "Probe.cs"), page);
     }
 }

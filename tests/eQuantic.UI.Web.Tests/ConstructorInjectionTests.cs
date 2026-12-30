@@ -412,8 +412,9 @@ public class ConstructorInjectionTests
     // dependency whose binding was camel-cased onto its name, `clock` bound twice, a module that did
     // not parse. Bound as the body reads it, the dependency is `Clock$` and the two never meet.
     [InlineData("IClock Clock", "int clock() => 3;", "_n = clock();", "const clock = () =>", "this._n = clock()")]
-    // The usual shape: the function's cased name is the dependency's own, so the function yields.
-    [InlineData("IClock clock", "int Clock() => 3;", "_n = Clock();", "const clock$ = () =>", "this._n = clock$()")]
+    // The usual shape: the function's cased name is the dependency's own, so the function yields, to the first
+    // name with a number: a `$` alone is a class's in lower case (#2919).
+    [InlineData("IClock clock", "int Clock() => 3;", "_n = Clock();", "const clock$2 = () =>", "this._n = clock$2()")]
     public void ALocalFunction_BesideADependency_TakesANameOfItsOwn(
         string parameter, string function, string call, string declared, string called)
     {
