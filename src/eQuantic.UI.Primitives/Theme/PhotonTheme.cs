@@ -335,17 +335,9 @@ public sealed class PhotonTheme : IAppTheme
         ConsentPadding = EdgeInsets.All(Space.S4),
     };
 
-    /// <summary>What shows something is on its way: a bar 4 high (8 prominent) on a subtle track, a
-    /// skeleton line 12 high with a glint.</summary>
-    public ProgressTheme? Progress => field ??= new()
-    {
-        BarHeight = 4,
-        ProminentBarHeight = 8,
-        BarShape = ShapeScale.Full,
-        RefreshSpinner = IconSize.Dense,
-        SkeletonLineHeight = 12,
-        SkeletonShape = ShapeScale.Medium,
-    };
+    /// <summary>What shows something is on its way (spec B14 to B16): the SDK's own recipes
+    /// (<see cref="ProgressTheme.Default"/>).</summary>
+    public ProgressTheme? Progress => ProgressTheme.Default;
 
     /// <summary>The Card: large corners, a 1dp border on the outlined and elevated kinds, elevation 1.</summary>
     public CardTheme? Card => field ??= new()

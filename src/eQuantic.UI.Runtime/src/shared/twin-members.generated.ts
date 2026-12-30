@@ -42,12 +42,12 @@ import type { SheetSurface } from './sheet-surface-node';
 import type { SheetTheme } from './sheet-theme';
 import type { Sortable, SortableItem } from './sortable-nodes';
 import type { TableViewCell, TableViewport } from './table-nodes';
-import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, CheckboxParts, CheckboxTheme, ChipStyles, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, IconButtonStyles, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, RadioParts, RadioTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SizeStyles, SliderTheme, SortableTheme, SwitchParts, SwitchTheme, TableTheme, ThemeBorder, ThemeBorderSide, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
+import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, CheckboxParts, CheckboxTheme, ChipStyles, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, IconButtonStyles, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressParts, ProgressSizes, ProgressTheme, RadioParts, RadioTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SizeStyles, SliderTheme, SortableTheme, SwitchParts, SwitchTheme, TableTheme, ThemeBorder, ThemeBorderSide, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
 import type { TransitionSpec } from './transition-spec';
 import type { Upload } from './upload';
 import type { Border, BorderSide, BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, ImageSource, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, SurfaceRoom, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeScale, TypeScaling, TypeStop, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
 import type { VisualNodeExtensions } from './visual-node-extensions';
-import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, BorderCutout, Box, BoxStyle, Brush, Column, ContextTarget, Control, CuratedIcons, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, Gradient, GradientLine, GradientStop, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, IconGlyph, Image, ImagePattern, InFlow, InheritedComponent, InView, KeyChord, LabelPart, LayeredBrush, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, SolidBrush, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
+import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, BorderCutout, Box, BoxStyle, Brush, Column, ContextTarget, Control, CuratedIcons, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, Gradient, GradientLine, GradientStop, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, IconGlyph, Image, ImagePattern, InFlow, InView, InheritedComponent, KeyChord, LabelPart, LayeredBrush, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, SolidBrush, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
 import type { WebFrame } from './web-frame-node';
 import type { DragItem, DropZone } from './zone-nodes';
 
@@ -290,7 +290,7 @@ export type CuratedIconsMembers = [
 ];
 
 export type CurveMembers = [
-    Reads<typeof Curve, 'accelerate' | 'decelerate' | 'standard'>,
+    Reads<typeof Curve, 'accelerate' | 'decelerate' | 'linear' | 'standard'>,
 ];
 
 export type CustomMultiChildLayoutMembers = [
@@ -796,8 +796,20 @@ export type ProgressMembers = [
     MayRead<Progress, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'spoken' | 'value' | 'valueText'>,
 ];
 
+export type ProgressPartsMembers = [
+    MayRead<ProgressParts, 'indicator' | 'stop' | 'track'>,
+    Calls<typeof ProgressParts, 'merge'>,
+];
+
+export type ProgressSizesMembers = [
+    MayRead<ProgressSizes, 'defaultSize' | 'large' | 'medium' | 'small' | 'xLarge' | 'xSmall'>,
+    Calls<ProgressSizes, 'of'>,
+    Calls<typeof ProgressSizes, 'merge'>,
+];
+
 export type ProgressThemeMembers = [
-    MayRead<ProgressTheme, 'barHeight' | 'barShape' | 'prominentBarHeight' | 'refreshSpinner' | 'skeletonFill' | 'skeletonHighlight' | 'skeletonLineHeight' | 'skeletonShape' | 'trackColor'>,
+    MayRead<ProgressTheme, 'barSizes' | 'indicator' | 'refreshSpinner' | 'refreshSurface' | 'refreshThreshold' | 'shimmer' | 'skeleton' | 'skeletonCircle' | 'skeletonGlint' | 'skeletonLine' | 'stop' | 'sweep' | 'track' | 'trackExtent' | 'trackGap'>,
+    Reads<typeof ProgressTheme, 'default'>,
     Calls<typeof ProgressTheme, 'merge'>,
 ];
 

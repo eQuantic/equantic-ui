@@ -228,6 +228,8 @@ export type PressableRoleValue =
   'button' | 'radio' | 'checkbox' | 'switch' | 'tab' | 'menuItem' | 'option' | 'destination'
   | 'gridCell' | 'treeItem';
 
+export type ProgressTrackValue = 'whole' | 'remaining';
+
 export type RadialExtentKindValue =
   'farthestCorner' | 'closestSide' | 'farthestSide' | 'closestCorner' | 'fraction' | 'dp'
   | 'closestSideCircle' | 'farthestSideCircle' | 'closestCornerCircle' | 'farthestCornerCircle';
@@ -404,6 +406,7 @@ export type {
     PointerPhaseValue as $PointerPhaseValue,
     PresenceMotionValue as $PresenceMotionValue,
     PressableRoleValue as $PressableRoleValue,
+    ProgressTrackValue as $ProgressTrackValue,
     RadialExtentKindValue as $RadialExtentKindValue,
     ScrollAlignmentValue as $ScrollAlignmentValue,
     ScrollAxisValue as $ScrollAxisValue,

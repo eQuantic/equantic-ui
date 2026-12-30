@@ -850,8 +850,9 @@ public static class UI
     /// value that went missing.
     /// </summary>
     public static ProgressBar ProgressBar(float? value = null, Variant variant = Variant.Primary,
-        ProgressTheme? style = null, string label = "", string? valueText = null, bool prominent = false, string? key = null) =>
-        new ProgressBar(value, variant, style) { Label = label, ValueText = valueText, Prominent = prominent, Key = key };
+        ProgressTheme? style = null, string label = "", string? valueText = null, SizeVariant? size = null,
+        string? key = null) =>
+        new ProgressBar(value, variant, style, size) { Label = label, ValueText = valueText, Key = key };
 
     /// <summary>Hairline separator.</summary>
     public static Divider Divider(DividerInset inset = DividerInset.None,

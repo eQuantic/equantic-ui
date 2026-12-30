@@ -81,7 +81,7 @@ export class FileUpload extends StatefulComponent {
         heading.add(new Text(FileUpload.statusOf(upload), 'caption', failed ? theme.colors('destructive').base : theme.textSecondary, 1));
         let row = new Column(8, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         row.add(heading);
-        row.add(new ProgressBar(FileUpload.fraction(upload), failed ? 'destructive' : state === 'completed' ? 'success' : 'primary', null, { label: SdkStrings.uploadProgress(upload.file.name) }));
+        row.add(new ProgressBar(FileUpload.fraction(upload), failed ? 'destructive' : state === 'completed' ? 'success' : 'primary', null, null, { label: SdkStrings.uploadProgress(upload.file.name) }));
         let reason: any; 
         if (failed && (($0) => (($0 != null && $0.length > 0) && (reason = $0, true)))(FileUpload.reasonOf(upload))) row.add(new Text(reason, 'caption', theme.colors('destructive').base, 3));
         let actions = new Row(8);

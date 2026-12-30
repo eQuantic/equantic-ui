@@ -1,0 +1,9 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Components.ProgressBar.ProgressBar(float? value = null, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, eQuantic.UI.Primitives.ProgressTheme? style = null) -> void
+*REMOVED*eQuantic.UI.Components.ProgressBar.Prominent.get -> bool
+*REMOVED*eQuantic.UI.Components.ProgressBar.Prominent.init -> void
+*REMOVED*static eQuantic.UI.Components.UI.ProgressBar(float? value = null, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, eQuantic.UI.Primitives.ProgressTheme? style = null, string! label = "", string? valueText = null, bool prominent = false, string? key = null) -> eQuantic.UI.Components.ProgressBar!
+*REMOVED*const eQuantic.UI.Components.PullToRefresh.Threshold = 64 -> float
+eQuantic.UI.Components.ProgressBar.ProgressBar(float? value = null, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, eQuantic.UI.Primitives.ProgressTheme? style = null, eQuantic.UI.Primitives.SizeVariant? size = null) -> void
+eQuantic.UI.Components.ProgressBar.Size.get -> eQuantic.UI.Primitives.SizeVariant?
+static eQuantic.UI.Components.UI.ProgressBar(float? value = null, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, eQuantic.UI.Primitives.ProgressTheme? style = null, string! label = "", string? valueText = null, eQuantic.UI.Primitives.SizeVariant? size = null, string? key = null) -> eQuantic.UI.Components.ProgressBar!

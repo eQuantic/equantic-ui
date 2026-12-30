@@ -16,9 +16,6 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class PullToRefresh : StatelessComponent
 {
-    /// <summary>How far the content must travel before the release counts as a request.</summary>
-    public const float Threshold = 64;
-
     public PullToRefresh(VisualNode child, Action? onRefresh = null, ProgressTheme? style = null)
     {
         Child = child;
@@ -40,18 +37,25 @@ public sealed class PullToRefresh : StatelessComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
+        // Its own style over the progress slot over the SDK's (docs/ELEMENT-TREE-PLAN.md §3.10).
+        var slot = ProgressTheme.Merge(ProgressTheme.Merge(ProgressTheme.Default, theme.Progress), Style)!;
+        // How far the content must travel before the release counts as a request.
+        var threshold = slot.RefreshThreshold ?? 0;
 
         var indicator = new Row(gap: 0)
         {
             Width = SizeValue.Fill,
-            Height = Threshold,
+            Height = threshold,
             Main = MainAlign.Center,
             Cross = CrossAlign.Center,
         };
-        // Its own style over the progress slot (docs/ELEMENT-TREE-PLAN.md §3.10) sizes the spinner; the
-        // threshold is behaviour.
-        var slot = ProgressTheme.Merge(theme.Progress, Style);
-        indicator.Add(new Spinner(slot?.RefreshSpinner ?? IconSize.Dense, theme.Colors(Variant.Primary).Base));
+        var look = slot.RefreshSpinner!.ApplyTo(new BoxStyle(), theme, Variant.Primary);
+        VisualNode spinner = new Spinner(look.Content?.IconSize ?? IconSize.Dense, look.Foreground);
+        // The size and the ink are the spinner's own to draw; anything else its look states is a box around it.
+        if (SelectionParts.NeedsABox(look)) spinner = Framed(look, spinner);
+        if (slot.RefreshSurface is { } surface && !surface.StatesNothing())
+            spinner = Framed(surface.ApplyTo(new BoxStyle(), theme, Variant.Primary), spinner);
+        indicator.Add(spinner);
 
         var content = new Box(new BoxStyle
         {
@@ -61,20 +65,36 @@ public sealed class PullToRefresh : StatelessComponent
 
         var stack = new Stack();
         stack.Add(new Positioned(indicator, top: 0, start: 0, end: 0));
-        stack.Add(new Draggable(content, OnReleased,
+        stack.Add(new Draggable(content, offset =>
+            {
+                if (offset >= threshold) OnRefresh?.Invoke();
+            },
             axis: DragAxis.Vertical,
             min: 0,
-            max: Threshold,
+            max: threshold,
             // Held down while the work is in flight — the spinner stays uncovered until it lands.
             // IN THE FLOW nothing can be pulled, so the resting state is the one that SHOWS what
             // this component is: the indicator, uncovered (see InFlow).
-            restOffset: Refreshing || context.InFlow ? Threshold : 0));
+            restOffset: Refreshing || context.InFlow ? threshold : 0));
 
         return new Box(new BoxStyle { Width = SizeValue.Fill, Clip = true }, stack);
     }
 
-    private void OnReleased(float offset)
+    /// <summary><paramref name="child"/> in the box <paramref name="look"/> states: in its middle where the look states a
+    /// size, and spaced by the look's padding alone where the box hugs it.</summary>
+    private static VisualNode Framed(BoxStyle look, VisualNode child)
     {
-        if (offset >= Threshold) OnRefresh?.Invoke();
+        var wide = look.Width.Kind != SizeKind.Hug;
+        var high = look.Height.Kind != SizeKind.Hug;
+        if (!wide && !high) return new Box(look, child);
+        var middle = new Row(gap: 0)
+        {
+            Width = wide ? SizeValue.Fill : SizeValue.Hug,
+            Height = high ? SizeValue.Fill : SizeValue.Hug,
+            Main = MainAlign.Center,
+            Cross = CrossAlign.Center,
+        };
+        middle.Add(child);
+        return new Box(look, middle);
     }
 }

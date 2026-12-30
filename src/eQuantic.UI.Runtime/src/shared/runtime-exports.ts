@@ -158,6 +158,8 @@ export {
   ModalTheme,
   MenuTheme,
   NoticeTheme,
+  ProgressParts,
+  ProgressSizes,
   ProgressTheme,
   CardTheme,
   NavigationTheme,
