@@ -27,7 +27,7 @@ internal static class TwinOwnMembers
     {
         foreach (var method in type.Members.OfType<MethodDeclarationSyntax>())
             if ((RuntimeCallsItself.Any(name => Overrides(method, name, model))
-                    || model?.GetDeclaredSymbol(method) is IMethodSymbol declared && OwnPrintMembers.Is(declared))
+                    || model?.SyntaxTree == method.SyntaxTree && model.GetDeclaredSymbol(method) is IMethodSymbol declared && OwnPrintMembers.Is(declared))
                 && Parser.ComponentParser.StaysOnTheServer(method, inAComponent: false, model))
                 converter.Report(method, ConversionSeverity.Error, "EQ2010",
                     $"'{type.Identifier.ValueText}.{method.Identifier.ValueText}' is [ServerOnly], and '{type.Identifier.ValueText}' crosses to the browser, "

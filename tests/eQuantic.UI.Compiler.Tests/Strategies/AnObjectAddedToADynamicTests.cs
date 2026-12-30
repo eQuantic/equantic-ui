@@ -20,6 +20,10 @@ public class AnObjectAddedToADynamicTests
     [InlineData("object total = 1; dynamic step = 2; return step + step + total;", "step + step + total")]
     [InlineData("object total = 1; dynamic step = 2; return step + total;", "step + total")]
     [InlineData("object total = 1; dynamic step = 2; step += total; return step;", "step += total")]
+    [InlineData("System.IComparable total = 1; dynamic step = 2; total += step; return total;", "total += step")]
+    [InlineData("System.IComparable total = 1; dynamic step = 2; return total + step;", "total + step")]
+    [InlineData("System.ValueType total = 1; dynamic step = 2; return total + step;", "total + step")]
+    [InlineData("System.Enum total = System.DayOfWeek.Friday; dynamic step = 2; return step + total;", "step + total")]
     public void IsRefused_NamingTheSum(string body, string sum) =>
         Refusals(body).Should().ContainSingle()
             .Which.Should().Match<ConversionDiagnostic>(refusal => refusal.Code == "EQ1004" && refusal.Message.StartsWith($"'{sum}' adds an object and a dynamic"));
@@ -30,6 +34,7 @@ public class AnObjectAddedToADynamicTests
     [InlineData("dynamic a = 1; dynamic b = 2; a += b; return a + b;")]
     [InlineData("dynamic a = 1; a += \"x\"; return \"y\" + a;")]
     [InlineData("object a = 1; a += \"x\"; return \"y\" + a;")]
+    [InlineData("System.IComparable a = 1; dynamic b = 2; a += \"x\"; return a + (\"y\" + b);")]
     [InlineData("object total = 1; dynamic step = 2; return step + \"x\" + total;")]
     [InlineData("object total = 1; dynamic step = 2; return total + (\"x\" + step);")]
     [InlineData("object total = 1; dynamic step = 2; return (step += \"x\") + total;")]

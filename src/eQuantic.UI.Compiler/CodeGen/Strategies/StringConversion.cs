@@ -94,8 +94,9 @@ public static class StringConversion
         operand is IConversionOperation { IsImplicit: true } conversion ? conversion.Operand.Type : operand.Type;
 
     /// <summary>
-    /// Reports a sum of an <c>object</c> and a <c>dynamic</c>, which .NET binds when it runs: a text where the <c>dynamic</c>
-    /// holds one, and a <c>RuntimeBinderException</c> for anything else, a number the <c>object</c> could be added to included.
+    /// Reports a sum of an <c>object</c>, or of a value held as an interface, a <c>ValueType</c> or an <c>Enum</c>, and a
+    /// <c>dynamic</c>, which .NET binds when it runs: a text where the <c>dynamic</c> holds one, and a
+    /// <c>RuntimeBinderException</c> for anything else, a number the <c>object</c> could be added to included.
     /// The browser added the two as it could, with nothing said.
     /// </summary>
     internal static void ReportUndecided(SyntaxNode sum, IOperation left, IOperation right, ConversionContext context)
@@ -103,11 +104,15 @@ public static class StringConversion
         if (IsText(left) || IsText(right)) return;
         var (first, second) = (Written(left), Written(right));
         if (first is { TypeKind: TypeKind.Dynamic } == second is { TypeKind: TypeKind.Dynamic }
-            || first?.SpecialType != SpecialType.System_Object && second?.SpecialType != SpecialType.System_Object) return;
+            || !IsHeldAsAnObject(first) && !IsHeldAsAnObject(second)) return;
         context.Report(sum, ConversionSeverity.Error, "EQ1004",
             $"'{sum}' adds an object and a dynamic, which .NET does where the dynamic holds a string and refuses when it runs for any "
             + "other value. Cast each to the type it holds.");
     }
+
+    /// <summary>Whether a value of the type is held as an object, whose own operators no sum of it asks.</summary>
+    private static bool IsHeldAsAnObject(ITypeSymbol? type) =>
+        type is { SpecialType: SpecialType.System_Object or SpecialType.System_ValueType or SpecialType.System_Enum } or { TypeKind: TypeKind.Interface };
 
     /// <summary>A value read from <paramref name="read"/> as text: a text that may be null in spite of what C#'s flow says of
     /// it (<see cref="TextNullness"/>) reads as itself or as nothing.</summary>

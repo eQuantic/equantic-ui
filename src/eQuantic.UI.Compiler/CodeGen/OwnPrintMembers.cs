@@ -32,10 +32,11 @@ internal static class OwnPrintMembers
     /// <summary>Whether the app declares this record's own, and C# writes none for it.</summary>
     internal static bool DeclaredIn(INamedTypeSymbol record) => Of(record) is { } method && IsDeclared(method);
 
-    /// <summary>Whether <paramref name="method"/> is the member C# prints a record by, declared or written by C#.</summary>
+    /// <summary>Whether <paramref name="method"/> is the member C# prints a record by, declared or written by C#. One of a type
+    /// parameter, or that takes the builder by reference, is another method, beside which C# writes its own.</summary>
     internal static bool Is(IMethodSymbol method) =>
-        method is { Name: Name, IsStatic: false, ContainingType.IsRecord: true, ReturnType.SpecialType: SpecialType.System_Boolean }
-        && method.Parameters is [{ Type: { Name: "StringBuilder" } builder }]
+        method is { Name: Name, IsStatic: false, Arity: 0, ContainingType.IsRecord: true, ReturnType.SpecialType: SpecialType.System_Boolean }
+        && method.Parameters is [{ RefKind: RefKind.None, Type: { Name: "StringBuilder" } builder }]
         && builder.ContainingNamespace?.ToDisplayString() == "System.Text";
 
     private static IMethodSymbol? Of(INamedTypeSymbol record) =>

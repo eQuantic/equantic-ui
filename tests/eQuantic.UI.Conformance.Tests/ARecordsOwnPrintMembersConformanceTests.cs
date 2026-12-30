@@ -38,6 +38,9 @@ public class ARecordsOwnPrintMembersConformanceTests
         public record BelowTexted(string Key, int N) : Texted(Key);
         public record Shaped(int A) { public string PrintMembers(int depth) => "d" + depth; public string Say() => PrintMembers(2); }
         public record ShapedBelow(string Key) : Secret(Key) { public string PrintMembers(int depth) => "d" + depth; public string Say() => PrintMembers(3); }
+        public record ShapedByType(int A) { public bool PrintMembers<T>(StringBuilder b) { b.Append("typed"); return true; } public string Say() { var b = new StringBuilder(); PrintMembers<int>(b); return b.ToString(); } }
+        public record ShapedByRef(int A) { public bool PrintMembers(ref StringBuilder b) { b.Append("lent"); return true; } public string Say() { var b = new StringBuilder(); PrintMembers(ref b); return b.ToString(); } }
+        public record Alone(string Key) { protected virtual bool PrintMembers(StringBuilder b) { b.Append("alone"); return true; } public virtual bool Equals(Alone? other) => other is not null; public override int GetHashCode() => 1; }
         public record ShapedBeside(int A) { protected virtual bool PrintMembers(StringBuilder b) { b.Append(PrintMembers(4)); return true; } public string PrintMembers(int depth) => "d" + depth; }
         """;
 
@@ -52,6 +55,7 @@ public class ARecordsOwnPrintMembersConformanceTests
             ("one that answers false", "return new None(\"k\").ToString() + new OverNone(\"k\", 2);"),
             ("a record struct", "return new Cut(1, 2).ToString() + $\"{new Cut(3, 4)}\";"),
             ("a sealed record", "return new Shut(1).ToString();"),
+            ("a record that writes nothing else of the runtime's", "return new Alone(\"k\").ToString();"),
             ("a record with a ToString of its own", "return new Texted(\"k\").ToString() + new BelowTexted(\"k\", 2);"));
 
     [SkippableTheory]
@@ -81,6 +85,8 @@ public class ARecordsOwnPrintMembersConformanceTests
     public void AnotherMethodOfItsNameIsAnother(bool typeAnnotations) =>
         ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
             ("in a record that declares none", "return new Shaped(1).Say() + new Shaped(1);"),
+            ("one of a type parameter", "return new ShapedByType(1).Say() + new ShapedByType(2);"),
+            ("one that takes a variable", "return new ShapedByRef(1).Say() + new ShapedByRef(2);"),
             ("in one derived from one that does", "return new ShapedBelow(\"k\").Say() + new ShapedBelow(\"k\");"),
             ("beside its own", "return new ShapedBeside(1).PrintMembers(5) + new ShapedBeside(1);"));
 }

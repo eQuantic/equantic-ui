@@ -2412,8 +2412,8 @@ analysis asked it, through an alias, a copy made by `with`, a pattern's variable
 
 ### Requirement: An object added to a dynamic is refused
 
-A `+` or a `+=` of an `object` and a `dynamic`, in either order, SHALL fail the build with EQ1004 naming the sum: .NET binds it when it runs, a concatenation where the
-`dynamic` holds a string and a `RuntimeBinderException` where it holds anything else, and nothing at build tells which. A sum of two `dynamic`s, one
+A `+` or a `+=` of an `object`, or of a value held as an interface, a `ValueType` or an `Enum`, and a `dynamic`, in either order, SHALL fail the build with EQ1004
+naming the sum: .NET binds it when it runs, a concatenation where the `dynamic` holds a string and a `RuntimeBinderException` where it holds anything else, and nothing at build tells which. A sum of two `dynamic`s, one
 of either beside a `string`, one beside a sum that already adds a `string`, and one whose sides are cast to the types they hold SHALL build. What is added after
 such a sum SHALL be written as text, as C#'s concatenation writes it.
 
@@ -2426,3 +2426,8 @@ such a sum SHALL be written as text, as C#'s concatenation writes it.
 
 - **WHEN** a page holds `object total = 1; dynamic step = 2; total += step;`
 - **THEN** the build fails with one EQ1004 that names `total += step`; the browser answered `12`, where .NET throws
+
+#### Scenario: A number added to a value held as an interface
+
+- **WHEN** a page holds `IComparable total = 1; dynamic step = 2; total += step;`
+- **THEN** the build fails with one EQ1004 that names `total += step`, where .NET throws
