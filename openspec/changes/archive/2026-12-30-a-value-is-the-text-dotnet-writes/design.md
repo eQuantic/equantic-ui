@@ -57,11 +57,22 @@ deconstruction's on its parts, and what `as` and a pattern bind on the test. A l
 of them tells the value where it is applied, by the same rule, and what lands somewhere no operation names says whether it is printed there.
 A cast written in a `string.Concat` is told as well: the argument has the type the cast names, which says nothing of the value.
 
-### A null is asked for where it can arrive
+### A null is asked for where C# says it can arrive
 
 The guard on a `+` stays where the text may be null, and the places widen: a type whose `ToString` is declared to answer null is called as
-`x.toString()` and guarded, since `String(x)` turns the null into a word. The rest of #2894's rows were closed by the changes that taught
-the flow analysis about fields and elements, and are held by rows now.
+`x.toString()` and guarded, since `String(x)` turns the null into a word. A variable of a class may hold any class under it, so the classes
+of the app that derive from it are asked as well, and one whose family always answers a text keeps the plain JavaScript it had.
+
+A `string` declared to hold a text and given none, by an array's element a property hands on or a `null!`, is believed still (#2894). The rows
+written for it here passed because the conformance suite compiled its C# with nullable off, where every `string` may be null. An app
+compiles with it on, and so does the suite now.
+
+### What C# makes for a collection expression
+
+`new Named([1, 2])` has no conversion to tell it anything: the expression takes the interface's type, and C# picks the class. It is a list for
+`IList<T>` and `ICollection<T>`, an empty array for no elements, and one of three read-only classes the compiler writes for the rest, by whether
+the expression is one element and whether everything it spreads says its length. The name is told where the expression is written, by the rule
+a conversion follows.
 
 ### A record's own `PrintMembers`
 

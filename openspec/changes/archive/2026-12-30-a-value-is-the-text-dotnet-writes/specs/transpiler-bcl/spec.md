@@ -14,7 +14,9 @@ of a `T` is given. What it is told SHALL be no part of the value: its equality, 
 copy of it SHALL be as they were.
 
 A collection held as an interface of a collection's SHALL be told where it goes into a member of a record, a tuple, a pair or an
-anonymous object, whose text writes it, and where a record's own public property answers it.
+anonymous object, whose text writes it, and where a record's own public property answers it. A collection expression that goes there SHALL be
+told the type C# makes for its interface: a list where it can be added to, an array for no elements, and the read-only class the C# compiler
+writes for any other. What C# makes of the values a `params` of an interface lists is told nothing.
 Held so anywhere else, and wherever nothing told it, it SHALL write `System.Collections.IEnumerable`, the same on every page, and never its
 items. A collection class of the app's own SHALL write its own `ToString`. An array told its text SHALL keep its size: an `Add` through an
 `IList<T>` or an `ICollection<T>` SHALL be refused as .NET refuses it.
@@ -38,6 +40,11 @@ holds as a type parameter, are outside this (#3365).
 - **WHEN** `new Named(new List<int> { 1 }, new[] { "a" }).ToString()` runs over `record Named(IReadOnlyList<int> Items, IEnumerable<string> Others)`
 - **THEN** it answers ``Named { Items = System.Collections.Generic.List`1[System.Int32], Others = System.String[] }``, as .NET does; it answered
   `Named { Items = 1, Others = a }`
+
+#### Scenario: A collection expression in a record
+
+- **WHEN** `new Named([], ["a", "b"]).ToString()` runs over `record Named(IReadOnlyList<int> Items, IEnumerable<string> Others)`
+- **THEN** it answers ``Named { Items = System.Int32[], Others = <>z__ReadOnlyArray`1[System.String] }``, as .NET does
 
 #### Scenario: A conversion the source does not write
 

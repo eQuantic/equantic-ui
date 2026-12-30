@@ -22,6 +22,8 @@ public class AValueToldItsTextTests
     [InlineData("object o = () => 1;", "let o = $eq.held(() => 1, 'System.Func`1[System.Int32]');")]
     [InlineData("List<int>? xs = null; object f = 1; object o = xs ?? f;", "xs != null ? $eq.reference(xs, 'System.Collections.Generic.List`1[System.Int32]') : f")]
     [InlineData("(List<int> A, int B) t = (new(), 1); (IReadOnlyList<int> A, int B) u = t;", "$eq.held(t[0], 'System.Collections.Generic.List`1[System.Int32]')")]
+    [InlineData("(IReadOnlyList<int> A, int B) t = ([], 1);", "let t = [$eq.held([], 'System.Int32[]'), 1];")]
+    [InlineData("(ICollection<int> A, int B) t = ([1], 1);", "let t = [$eq.held([1], 'System.Collections.Generic.List`1[System.Int32]'), 1];")]
     public void WhereItsTypeIsForgotten_ItIsToldItsText(string body, string written) =>
         Lines(body).Should().Contain(written);
 
@@ -37,6 +39,9 @@ public class AValueToldItsTextTests
     [InlineData("Action a = () => { }; a();", "let a = () => {};")]
     [InlineData("var s = string.Concat(new List<int>(), \"a\");", null)]
     [InlineData("static string Show<T>(in T value) => \"\" + value; static string Outer<T>(in T value) => Show(in value);", "return show(value);")]
+    [InlineData("IReadOnlyList<int> xs = [1, 2];", "let xs = [1, 2];")]
+    [InlineData("(List<int> A, int[] B) t = ([1], [2]);", "let t = [[1], [2]];")]
+    [InlineData("static string Of<T>(T one) { (IReadOnlyList<T> A, int B) t = ([one], 1); return \"\" + t.B; }", "let t = [[one], 1];")]
     public void WhereNothingAsksItsText_NothingIsTold(string body, string? written)
     {
         var js = Lines(body);

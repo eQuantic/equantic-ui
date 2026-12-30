@@ -1,32 +1,26 @@
 ## ADDED Requirements
 
-### Requirement: A null is no text, whatever its type says
+### Requirement: A null is no text where C# says one may arrive
 
-A null SHALL add nothing to a text it is added to or written into, wherever it comes from: a `ToString` that answers one, called or reached through
-a concatenation, a hole, `string.Concat`, `string.Join` or `string.Format`, a `dynamic` that holds none, an interface that holds none, a type's own conversion
-to a `string`, and a `string` whose type says it is never null: an array's element a field, a property or an indexer hands on, a member of a default
-struct, an element of an array of tuples, a `null!`, a deconstructed part, a lambda's parameter, an `out`, and a member of a state a method replaced after the flow
-analysis asked it, through an alias, a copy made by `with`, a pattern's variable, a tuple or a deconstruction.
+A null SHALL add nothing to a text it is added to or written into, where C#'s types say it may be one: a `ToString` declared to answer it, by the
+type, by what the type derives from or by a class of the app's that derives from the type, called or reached through a concatenation, a hole,
+`string.Concat`, `string.Join` or `string.Format`, a `dynamic` that holds none, an interface that holds none, a type's own conversion to a `string`
+and a null constant. A `string` declared to hold a text and given none is outside this (#2894).
 
 #### Scenario: A ToString that answers null
 
 - **WHEN** `x + "a" + $"{x}"` runs over `class Quiet { public override string? ToString() => null; }`, held as itself and as an `object`
 - **THEN** it answers `a`, as .NET does; it answered `nullanull`
 
+#### Scenario: A class held as the one it derives from
+
+- **WHEN** `Plain x = new Mute(); return x + "a";` runs over `class Plain { }` and `class Mute : Plain { public override string? ToString() => null; }`
+- **THEN** it answers `a`, as .NET does; it answered `nulla`
+
 #### Scenario: A null dynamic
 
 - **WHEN** `dynamic? d = null; d += "a"; return d;` runs
 - **THEN** it answers `a`, as .NET does; it answered `nulla`
-
-#### Scenario: An element a property hands on
-
-- **WHEN** `One + "a"` runs over `string One => _v[0]` and `_v = new string[2]`
-- **THEN** it answers `a`, as .NET does
-
-#### Scenario: A state replaced after it was asked
-
-- **WHEN** a method returns where `_state.Error` is null, calls `Load()`, which puts a state whose `Error` is null in `_state`, and answers `"E:" + s.Error` over `var s = _state`
-- **THEN** it answers `E:`, as .NET does
 
 ### Requirement: An object added to a dynamic is refused
 

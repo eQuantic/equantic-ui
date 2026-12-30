@@ -11,7 +11,7 @@
 ## 2. A null
 
 - [x] 2.1 A `ToString` declared to answer null, a null `dynamic`, a null constant and what a `Concat` converts
-- [x] 2.2 The rows of #2894 held in the conformance suite
+- [x] 2.2 A class held as one it derives from, and the conformance suite compiled with nullable on, as an app is
 
 ## 3. A record's own text
 

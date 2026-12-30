@@ -141,13 +141,37 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
             ("a deconstruction into a T that is an object or an interface", "(List<int>, (int, float)) Make() => (new() { 1 }, (1, 0.1f)); var bag = new Bag<object>(); (bag.At, bag.Kept) = Make(); var held = new Bag<IReadOnlyList<int>>(); (held.At, _) = Make(); held.Kept = new int[1]; return bag.Text() + held.Text();"),
             ("a deconstruction into a record's member", "(List<int>, int) Make() => (new() { 1 }, 2); var r = new Kept(); (r.Items, var n) = Make(); var s = r.ToString(); (r.Items, r.Field) = (new HashSet<int>(), new List<int>()); return s + r + n + new Filled(new List<int>(), 3);"),
             ("a deconstruction into a tuple's element", "(IReadOnlyList<int>? Items, int N) t = (null, 0); (t.Items, t.N) = (new List<int>(), 1); return t.ToString();"),
-            ("a deconstruction whose value is read", "var r = new Kept(); var t = ((r.Items, r.Field) = (new HashSet<int>(), new List<int>())); return r.ToString();"),
+            ("a deconstruction whose value is read", "var r = new Kept(); var t = ((r.Items, r.Field) = (new HashSet<int>(), new List<int>())); return r.ToString() + t;"),
             ("a record's computed member", "var a = new Cart(); return a.ToString() + $\"{a.Ids}{a.Later()().Count}\";"),
             ("an anonymous object's member", "var yes = true; return new { Items = (IReadOnlyList<int>)new List<int> { 1 }, Others = yes ? (IEnumerable<int>)new int[1] : new List<int>() }.ToString() + new { A = (IReadOnlyList<int>)new int[1] };"),
             ("a pair's halves", "return new KeyValuePair<string, IReadOnlyList<int>>(\"a\", new List<int>()).ToString() + new KeyValuePair<IEnumerable<int>, int>(new int[1], 1) + KeyValuePair.Create<string, IReadOnlyList<int>>(\"b\", new int[1]);"),
             ("in an invariant hole", "var r = new Kept(); r.Items = new List<int> { 1 }; return FormattableString.Invariant($\"{r.Items}|{r}\") + string.Create(System.Globalization.CultureInfo.InvariantCulture, $\"{r.Items}\");"),
             ("what an in reads", "return Shows.Read<IReadOnlyList<int>>(new List<int>()) + Shows.Read<IEnumerable<int>>(new int[1]) + Shows.Read<object>((1, 0.1f)) + Shows.Read<IReadOnlyList<int>>(null!);"),
             ("an in handed on to an in", "var xs = new List<int> { 1, 2 }; var ys = new int[1]; var t = (1, 0.1f); return Shows.Outer(in xs) + Shows.OuterRef(ref ys) + Shows.OuterColor(Color.White) + Shows.OuterOfT(in xs) + Shows.OuterOfT(in t);"));
+
+    /// <summary>What C# makes for a collection expression held as an interface is a type of its choice, whose name the text is.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACollectionExpression_IsTheNameOfWhatCSharpMakesForIt(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("none, one and more", "return new Named([], []).ToString() + new Named([1], [\"a\"]) + new Named([1, 2], [\"a\", \"b\"]);"),
+            ("a list where one can be added to", "var r = new Sized([]); r.Xs.Add(3); (ICollection<int> A, int N) t = ([1], 1); return r.ToString() + r.Xs.Count + new Sized([1, 2]) + t;"),
+            ("spread", "var xs = new List<int> { 1 }; IEnumerable<int> walked = xs.Where(x => x > 0); IReadOnlyList<int> held = xs; ICollection<int> face = xs; var arr = new int[2]; return new Named([.. xs], [.. walked.Select(x => \"\" + x)]).ToString() + new Named([1, .. arr], []) + new Named([1, .. walked], []) + new Named([.. held], []) + new Named([.. face], []) + new Named([.. walked], []);"),
+            ("a member's first value and a with", "return new Kept { Items = [1] }.ToString() + (new Kept() with { Items = [], Field = [1, 2] }) + new Blank { Items = [] };"),
+            ("in a tuple, a conditional, a cast and an anonymous object", "var yes = true; (IReadOnlyList<int> A, IList<string> B) t = ([1], []); return t.ToString() + new Named(yes ? [1, 2] : [], []) + new Named((IReadOnlyList<int>)[1], []) + new { A = (IEnumerable<int>)[1, 2] };"),
+            ("handed as a T", "return Shows.Show<IReadOnlyList<int>>([]) + Shows.Show<IReadOnlyList<(int, string)>>([(1, \"a\")]) + new Bag<IReadOnlyList<int>> { At = [1], Kept = [] }.Text();"),
+            ("the same collection after", "IReadOnlyList<int> xs = [1, 2]; var a = new Named([1, 2], []); return \"\" + a.Items.Count + a.Items[1] + (new Sized([1]).Xs is [1]) + xs.Count;"));
+
+    /// <summary>A choice between two is told each side's type, wherever a T takes what it answers.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AChoiceHandedAsATypeParameter_IsTheTextOfTheOneChosen(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("a conditional", "var yes = true; var arr = new int[1]; var list = new List<int>(); return Shows.Show<IReadOnlyList<int>>(yes ? arr : list) + Shows.Show<IReadOnlyList<int>>(!yes ? arr : list);"),
+            ("a coalesce", "List<int>? none = null; return Shows.Show<IReadOnlyList<int>>((IReadOnlyList<int>?)none ?? new int[1]) + Shows.Show<IEnumerable<int>>(none ?? (IEnumerable<int>)new int[1]);"),
+            ("a switch", "var n = 1; return Shows.Show<IReadOnlyList<int>>(n switch { 1 => new int[1], _ => new List<int>() }) + Shows.Show<IReadOnlyList<int>>(n switch { 2 => new int[1], _ => (new List<int>()) });"));
 
     /// <summary>A name told to an array takes nothing from what an array refuses: one behind an <c>IList</c> still has its size.</summary>
     [SkippableTheory]

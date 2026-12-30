@@ -224,7 +224,7 @@ export class CodeEditorController {
         this.diagnostics.reset();
         this.goTo.reset();
         this._revealVersion = this._revealVersion + 1 | 0;
-        this.raise(new CodeChange([], true), false);
+        this.raise(new CodeChange($eq.held([], 'eQuantic.UI.Code.CodeEdit[]'), true), false);
         this.jumpList.reset();
     }
 
@@ -1055,7 +1055,7 @@ export class CodeEditorController {
         let edit = new CodeEdit(ordered, removed, next.textIn(new CodeRange(ordered.start, caret)), before, this._selection, false);
         this.took(edit);
         if (this._others.length > 0) this.carryOthers(edit);
-        this.raise(new CodeChange([edit]));
+        this.raise(new CodeChange($eq.held([edit], '<>z__ReadOnlySingleElementList`1[eQuantic.UI.Code.CodeEdit]')));
         return new CodeRange(ordered.start, caret);
     }
 
@@ -1198,8 +1198,8 @@ export class CodeEditorController {
         let step: any; 
         if ((step = this._step) != null) $eq.collections.listAdd(step, edit); else {
             if (this._others.length > 0) this.carryOthers(edit);
-            this.history.record(new CodeStep([edit], found, this.selections));
-            this.raise(new CodeChange([edit]));
+            this.history.record(new CodeStep($eq.held([edit], '<>z__ReadOnlySingleElementList`1[eQuantic.UI.Code.CodeEdit]'), found, this.selections));
+            this.raise(new CodeChange($eq.held([edit], '<>z__ReadOnlySingleElementList`1[eQuantic.UI.Code.CodeEdit]')));
         }
         return true;
     }

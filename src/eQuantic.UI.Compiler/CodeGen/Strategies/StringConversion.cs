@@ -176,7 +176,7 @@ public static class StringConversion
             return JsExpr.Callish($"{Eq.Format}({text}, null{kind})");
         }
 
-        if (!NeedsFormatting(type) && !MayAnswerNoText(type)) return converted;
+        if (!NeedsFormatting(type) && !MayAnswerNoText(type, context)) return converted;
 
         context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Callish($"{Eq.Format}({text}, null)");
@@ -408,6 +408,31 @@ public static class StringConversion
             ? Printed(real, context)
             : null;
 
+    /// <summary>
+    /// The text of what C# makes for a collection expression held as an interface: a list where the interface can be added to, an
+    /// empty array for no elements, and a read-only class the compiler writes for the rest, by whether it is one element and
+    /// whether the length of all it spreads is known. Null for any other target, and where the element's type has no name here.
+    /// </summary>
+    internal static JsExpr? MadeText(ICollectionExpressionOperation list, ConversionContext context)
+    {
+        if (list.Type is not INamedTypeSymbol { TypeKind: TypeKind.Interface, TypeArguments: [var element] } face || !Nameable(element)) return null;
+        var name = ReflectionName.Of(element);
+        return JsExpr.Literal(JsStringLiteral.Quote(face.OriginalDefinition.SpecialType switch
+        {
+            SpecialType.System_Collections_Generic_ICollection_T or SpecialType.System_Collections_Generic_IList_T => $"System.Collections.Generic.List`1[{name}]",
+            _ when list.Elements.IsEmpty => $"{name}[]",
+            _ when list.Elements is [not ISpreadOperation] => $"<>z__ReadOnlySingleElementList`1[{name}]",
+            _ when list.Elements.OfType<ISpreadOperation>().All(SaysItsLength) => $"<>z__ReadOnlyArray`1[{name}]",
+            _ => $"<>z__ReadOnlyList`1[{name}]",
+        }));
+    }
+
+    /// <summary>Whether the type of what is spread says how many elements it holds, by a <c>Length</c> or a <c>Count</c>.</summary>
+    private static bool SaysItsLength(ISpreadOperation spread) =>
+        spread is { Operand.Type: { } type, SemanticModel: { } model }
+        && new[] { "Length", "Count" }.Any(name => model.LookupSymbols(spread.Syntax.SpanStart, type, name)
+            .Any(member => member is IPropertySymbol { IsStatic: false, IsIndexer: false, GetMethod: not null, Type.SpecialType: SpecialType.System_Int32 }));
+
     /// <summary>Whether a type whose text is its name is one the browser has a value of: a delegate, an array and a collection
     /// of .NET's. What else has such a text is refused where it is made.</summary>
     private static bool IsHeldInTheBrowser(ITypeSymbol type) =>
@@ -524,7 +549,7 @@ public static class StringConversion
             && !type.IsDate())
         {
             // What it answers may be a null, which `String()` would write.
-            if (MayAnswerNoText(type))
+            if (MayAnswerNoText(type, context))
             {
                 context.UsedHelpers.Add(Eq.Import);
                 return JsExpr.Call(JsExpr.Member(IsAlwaysNonNull(receiverSyntax, context) ? receiver
@@ -605,13 +630,22 @@ public static class StringConversion
         type is { SpecialType: SpecialType.System_Object } or { TypeKind: TypeKind.Dynamic or TypeKind.TypeParameter or TypeKind.Interface };
 
     /// <summary>Whether a <c>ToString</c> of the app's may answer a null, which .NET adds to a text as nothing: one declared to,
-    /// by the type or by what it derives from.</summary>
-    private static bool MayAnswerNoText(ITypeSymbol type)
+    /// by the type, by what it derives from, or by a class of the app's that derives from it, which a variable of the type may
+    /// hold.</summary>
+    private static bool MayAnswerNoText(ITypeSymbol type, ConversionContext context)
     {
-        for (var at = type.UnwrapNullable(); at is { SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType) }; at = at.BaseType)
-            if (at.GetMembers(nameof(ToString)).OfType<IMethodSymbol>().FirstOrDefault(method => !method.IsStatic && method.Parameters.Length == 0) is { } declared)
-                return declared.ReturnNullableAnnotation != NullableAnnotation.NotAnnotated;
-        return false;
+        var real = type.UnwrapNullable();
+        return SaysNone(real)
+            || real is INamedTypeSymbol { TypeKind: TypeKind.Class, IsSealed: false } open && context.SemanticModel is { Compilation: var compilation }
+                && DerivedClasses.Of(open, compilation).Any(SaysNone);
+
+        static bool SaysNone(ITypeSymbol? type)
+        {
+            for (var at = type; at is { SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType) }; at = at.BaseType)
+                if (at.GetMembers(nameof(ToString)).OfType<IMethodSymbol>().FirstOrDefault(method => !method.IsStatic && method.Parameters.Length == 0) is { } declared)
+                    return declared.ReturnNullableAnnotation != NullableAnnotation.NotAnnotated;
+            return false;
+        }
     }
 
     /// <summary>

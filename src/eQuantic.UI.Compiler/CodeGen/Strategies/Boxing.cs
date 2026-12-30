@@ -186,18 +186,18 @@ internal static class Boxing
     /// of a conditional, a switch and a <c>??</c>.</summary>
     private static bool IsPrintedByItsOwner(IOperation? value)
     {
-        var taker = value?.Parent;
+        var (given, taker) = (value, value?.Parent);
         while (taker is IConditionalOperation or ICoalesceOperation or ISwitchExpressionArmOperation or ISwitchExpressionOperation
                or IParenthesizedOperation or IConversionOperation { OperatorMethod: null })
-            taker = taker.Parent;
-        return value is not null && ValueCopies.TakenAs(value) is not null || taker switch
+            (given, taker) = (taker, taker.Parent);
+        return given is not null && ValueCopies.TakenAs(given) is not null || taker switch
         {
             ITupleOperation => true,
             IArgumentOperation { Parameter.ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor, ContainingType: var made } } => WritesItsMembers(made),
             // `KeyValuePair.Create(key, value)`, whose name is a class of its own.
             IArgumentOperation { Parameter.ContainingSymbol: IMethodSymbol { Name: "Create", IsStatic: true, ReturnType: var made } } => BoundaryShape.IsPair(made),
-            ISimpleAssignmentOperation { Target: var given } => IsPrintedOf(given),
-            ICoalesceAssignmentOperation { Target: var given } => IsPrintedOf(given),
+            ISimpleAssignmentOperation { Target: var target } => IsPrintedOf(target),
+            ICoalesceAssignmentOperation { Target: var target } => IsPrintedOf(target),
             IPropertyInitializerOperation initializer => initializer.InitializedProperties.Any(property => property.ContainingType.IsRecord),
             IFieldInitializerOperation initializer => initializer.InitializedFields.Any(field => field.ContainingType.IsRecord),
             IReturnOperation answer => IsARecordsMember(answer),
@@ -257,6 +257,15 @@ internal static class Boxing
             context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(helper), [value, .. told]);
         }
+    }
+
+    /// <summary>What the collection expression <paramref name="list"/> makes, told the text of the type C# makes for its interface
+    /// where that is written later (<see cref="IsPrintedByItsOwner"/>), as a conversion to one tells it: the bound tree shows none.</summary>
+    internal static JsExpr Made(ICollectionExpressionOperation list, JsExpr made, ConversionContext context)
+    {
+        if (!IsPrintedByItsOwner(list) || StringConversion.MadeText(list, context) is not { } text) return made;
+        context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(Eq.Held), made, text);
     }
 
     /// <summary>Whether a value of the type is a list, an array, or what an interface of the collections holds, which no tuple is.</summary>

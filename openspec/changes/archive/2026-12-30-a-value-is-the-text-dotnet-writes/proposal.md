@@ -1,6 +1,6 @@
 # A value is the text .NET writes
 
-Closes #2883, #2894, #2987, #2992 and #3176, bugs under #3142 and its earlier parts.
+Closes #2883, #2987, #2992 and #3176, bugs under #3142 and its earlier parts.
 
 ## Why
 
@@ -10,8 +10,7 @@ what the value is, eqc writes the text from it. Where C# stops saying it, the br
 - `object o = (1, "b"); o + "a"` wrote `1,ba`, and an `object` that holds a list wrote its items (#2883).
 - `record Named(IReadOnlyList<int> Items)` printed `Items = 1`, where .NET names the list's type (#2987).
 - `object held = Color.White` wrote `[object Object]` (#2992).
-- `string One => _v[0]; One + "a"` over a new array wrote `nulla`, because C#'s types say the text is there (#2894). So did a
-  `ToString` that answers null, and a `dynamic` that holds none.
+- A `ToString` that answers null and a `dynamic` that holds none wrote the word `null` (#2883).
 - A record that keeps a key out of its text by declaring `PrintMembers`, which is how C# does it, printed the key (#3176).
 
 ## What Changes
@@ -21,7 +20,7 @@ what the value is, eqc writes the text from it. Where C# stops saying it, the br
   their type, and a color, a curve and a frame's tick their record's text.
 - A collection held as an interface (`IReadOnlyList<int> xs`) never writes its items. A member of a record, a tuple, a pair or an
   anonymous object writes the name of the type it holds, as .NET does, and anywhere else its text is `System.Collections.IEnumerable`, the same on every page.
-- A null adds nothing to a text, wherever it comes from.
+- A null adds nothing to a text where C#'s types say one may arrive. A `string` declared to hold a text and given none is #2894's.
 - A record's text is written through the `PrintMembers` it declares, and so is the text of a record derived from it.
   `base.PrintMembers(builder)` is called as C# calls it, over a base that declares none too.
 - An `object` added to a `dynamic` fails the build with EQ1004. .NET binds it when it runs, and only a string there makes a sum.
