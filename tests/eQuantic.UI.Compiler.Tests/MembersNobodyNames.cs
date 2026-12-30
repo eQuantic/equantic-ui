@@ -352,6 +352,8 @@ internal static class MembersNobodyNames
         [
             new("a collection initializer over an override", "return new Bag { 1 }.All.Count;"),
             new("a target-typed one", "Bag all = new() { 1 }; return all.All.Count;"),
+            new("a collection expression", "Bag all = [1]; return all.All.Count;"),
+            new("a spread in one", "Bag all = [.. new[] { 1, 2 }]; return all.All.Count;"),
         ]),
         new("Bag.Add", "public class Bag : IEnumerable<int> { public List<int> All = []; @public void Add(int n, int m) => All.Add(n + m); public IEnumerator<int> GetEnumerator() { yield return All.Count; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }",
         [
