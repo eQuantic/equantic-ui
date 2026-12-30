@@ -534,7 +534,7 @@ internal sealed partial class WebLoweringVisitor
         // A panel is a layer of its own on Photon, so it is a scope here too: a dialog panel takes the parts inside it, as
         // a modal layer does, and any other panel drops them (#1916, TS twin).
         var mark = _naming.Begin();
-        if (Lower(layer, horizontalAxis: null, LoweringPath.Second) is { } content)
+        if (GivenItsWidth(false, () => Lower(layer, horizontalAxis: null, LoweringPath.Second)) is { } content)
             panel.Children.Add(content);
         if (anchored.PanelRole == AnchorPanelRole.Dialog) _naming.Container(mark, panel);
         else _naming.Boundary(mark);
@@ -647,9 +647,9 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>
     /// Whether a lowered element takes the width its parent gives it, as a block with no width of its own does: a
-    /// <c>div</c>, or a text, which is a block whatever its tag. A button, a link, a picture and a drawing are as wide
-    /// as what they hold. Read through every element that draws no box, as <see cref="AsksForAll"/> reads it. The
-    /// TypeScript twin is <c>takesTheWidthItIsGiven</c>.
+    /// <c>div</c>, a text, which is a block whatever its tag, or a link that states none (<see cref="LowerLink"/>). A
+    /// button, a picture and a drawing are as wide as what they hold. Read through every element that draws no box, as
+    /// <see cref="AsksForAll"/> reads it. The TypeScript twin is <c>takesTheWidthItIsGiven</c>.
     /// </summary>
     private static bool TakesTheWidthItIsGiven(HtmlElement element)
     {
@@ -659,7 +659,7 @@ internal sealed partial class WebLoweringVisitor
             return inner.Count > 0 && inner.All(TakesTheWidthItIsGiven);
         }
         return element.Style?.Width is null
-            && (element is RealizedElement { Tag: "div" }
+            && (element is RealizedElement { Tag: "div" or "a" }
                 || element.Style?.Display is Display.Block or Display.WebkitBox);
     }
 
@@ -810,7 +810,7 @@ internal sealed partial class WebLoweringVisitor
         // Content that FILLS the viewport is the item of the scroller's flex line, and so is each ARM of
         // an adaptive child, whose gates are display:contents (TS twin: lowerScrollView).
         var child = scroll.FillViewport
-            ? At(LoweringPath.Child, () => Place(scroll.Child, arm => FillsViewport(Lower(arm, horizontalAxis: null), horizontal)))
+            ? At(LoweringPath.Child, () => Place(scroll.Child, arm => FillsViewport(GivenItsWidth(true, () => Lower(arm, horizontalAxis: null)), horizontal)))
             : Lower(scroll.Child, horizontalAxis: null, LoweringPath.Child);
         if (child != null) element.Children.Add(child);
         // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, so a person without a pointer
@@ -1222,7 +1222,7 @@ internal sealed partial class WebLoweringVisitor
 
         if (box.Child is not null && LowerUnderItsLook(box, says) is { } child)
         {
-            if (BoundsItsHeight(style) && AnArmFillsTheHeight(child))
+            if (BoundsItsHeight(style) && AnArmFills(child, horizontal: false))
                 LayOutAFillingChild(element.Style, child, CapsItsChild(box) ? RoomUnderItsCap(style) : null);
             // A box with a DECIDED height hands that height to an auto-sized container child — the
             // native twin of this is the block stretch the layout engine applies on both axes. CSS
@@ -1304,15 +1304,15 @@ internal sealed partial class WebLoweringVisitor
         && (style.MinHeight > 0 || style.MaxHeight.Kind != SizeKind.Hug);
 
     /// <summary>
-    /// Whether a box's child fills its height, or an arm of the adaptive node it is does. A page is sent with every arm and
-    /// shows one, which the box cannot know, so one that fills is enough for the box to share its height, and each of the
-    /// others keeps its own (<see cref="KeepItsOwnSize"/>). Where every arm had to fill, the one shown stood at the top until
-    /// the browser held it alone. TS twin: <c>anArmFillsTheHeight</c>.
+    /// Whether what a box or a link holds fills it on an axis, or an arm of the adaptive node it is does. A page is sent with
+    /// every arm and shows one, which the box cannot know, so one that fills is enough for the box to share its height, and
+    /// each of the others keeps its own (<see cref="KeepItsOwnSize"/>). Where every arm had to fill, the one shown stood at
+    /// the top until the browser held it alone. TS twin: <c>anArmFills</c>.
     /// </summary>
-    private static bool AnArmFillsTheHeight(HtmlElement element) =>
+    private static bool AnArmFills(HtmlElement element, bool horizontal) =>
         DrawsNoBox(element)
-            ? element.Children.OfType<HtmlElement>().Any(AnArmFillsTheHeight)
-            : element.Style?.Height == "100%";
+            ? element.Children.OfType<HtmlElement>().Any(inner => AnArmFills(inner, horizontal))
+            : (horizontal ? element.Style?.Width : element.Style?.Height) == "100%";
 
     /// <summary>
     /// Lays out the child that fills a box whose height is only bounded (<see cref="BoundsItsHeight"/>), as the layout
@@ -1332,11 +1332,11 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>
     /// Gives an item of the grid the size the box gives it when it holds it alone, as the browser does once the page has
     /// hydrated. What fills is laid out by this grid then too, and it stretches over the column, where a block leaves a
-    /// button as wide as what it holds, and a link, which is a block, as wide as the box. What does not fill is laid out by
-    /// a block, or by the column a capped box is (<paramref name="room"/> says the height that box leaves it, and is null
-    /// for any other): it is as tall as what it holds, and a column stretches it over its width and shrinks what states a
-    /// height or cuts what it holds. A layer is held to the window, so none of this is said to it. Said by each element that
-    /// draws a box, so each arm of an adaptive node answers for its own size. TS twin: <c>keepItsOwnSize</c>.
+    /// button as wide as what it holds. What does not fill is laid out by a block, or by the column a capped box is
+    /// (<paramref name="room"/> says the height that box leaves it, and is null for any other): it is as tall as what it
+    /// holds, and a column stretches it over its width and shrinks what states a height or cuts what it holds. A layer is
+    /// held to the window, so none of this is said to it. Said by each element that draws a box, so each arm of an adaptive
+    /// node answers for its own size. TS twin: <c>keepItsOwnSize</c>.
     /// </summary>
     private static void KeepItsOwnSize(HtmlElement element, string? room)
     {
@@ -1348,7 +1348,7 @@ internal sealed partial class WebLoweringVisitor
         if (StandsOutOfTheFlow(element)) return;
         var style = element.Style ??= new HtmlStyle();
         var inAColumn = room is not null && style.Height != "100%";
-        if (!inAColumn && style.Width is null && !TakesTheWidthItIsGiven(element) && element is not RealizedElement { Tag: "a" })
+        if (!inAColumn && style.Width is null && !TakesTheWidthItIsGiven(element))
             style.JustifySelf = "start";
         if (style.Height is null) style.AlignSelf = "start";
         if (inAColumn && style.FlexShrink is null && (style.Height ?? style.Overflow) is not null)
@@ -1890,7 +1890,7 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>One cell of a grid: the child, spanning as many columns as it asks for (spec S4).</summary>
     private HtmlElement? LowerGridItem(VisualNode child, CrossAlign cross)
     {
-        if (Lower(child, horizontalAxis: null) is not { } lowered) return null;
+        if (GivenItsWidth(true, () => Lower(child, horizontalAxis: null)) is not { } lowered) return null;
         if (child.GridSpan > 1)
         {
             lowered.Style ??= new HtmlStyle();

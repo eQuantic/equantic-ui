@@ -249,7 +249,8 @@ internal sealed partial class WebLoweringVisitor
                 Height = TokenCss.Px((float)(rows.OffsetOf(endRow) - top)),
             },
         };
-        if (Lower(cell.Child, horizontalAxis: null, LoweringPath.Child) is { } child) wrapper.Children.Add(child);
+        if (GivenItsWidth(true, () => Lower(cell.Child, horizontalAxis: null, LoweringPath.Child)) is { } child)
+            wrapper.Children.Add(child);
         if (semantics is { } table) DescribeTableCell(wrapper, cell, table);
         return Decorate(cell, wrapper)!;
     }

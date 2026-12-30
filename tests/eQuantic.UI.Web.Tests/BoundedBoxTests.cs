@@ -68,7 +68,8 @@ public class BoundedBoxTests
         }
     }
 
-    /// <summary>A button is as wide as what it holds in a block too, and a grid would stretch it. A link is a block.</summary>
+    /// <summary>A button is as wide as what it holds in a block too, and a grid would stretch it. A link says its
+    /// own.</summary>
     [Fact]
     public void AControl_KeepsItsOwnWidth()
     {
@@ -79,7 +80,8 @@ public class BoundedBoxTests
         HeldIn(new Box(new BoxStyle { MinHeight = 60 }, fills)).Should().ContainSingle().Which!.JustifySelf.Should()
             .BeNull("it asks for the width itself");
         HeldIn(new Box(new BoxStyle { MinHeight = 60 }, new Link("/one", new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill }))))
-            .Should().ContainSingle().Which!.JustifySelf.Should().BeNull("a block of its own is as wide as the box");
+            .Should().ContainSingle().Which.Should().Match<HtmlStyle>(link => link.Width == "fit-content" && link.JustifySelf == null,
+                "it says how wide it is itself, which nothing stretches");
     }
 
     /// <summary>The server's page holds every arm, and each keeps the width it would have alone: the box said it for all of

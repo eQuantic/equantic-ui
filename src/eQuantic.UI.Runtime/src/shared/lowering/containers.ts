@@ -26,6 +26,7 @@ import { positionOf } from '../node-states';
 import { reachedInto, writesBelow, writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderSlotEntry, changesType, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, handsItsInk, isZeroRadii, laidOver, lentControlOf, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, typeEntries, typeTransition, variantsOf, type StyleEntries } from './styles';
+import { givenItsWidth } from './given-width';
 import { CELL, lowerArm, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
 import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
@@ -86,7 +87,7 @@ export function lowerScrollView(
   // adaptive child, whose gates are `display: contents` (C# twin: Place).
   const child = node.fillViewport
     ? placeChild(node.child, path + '/0', context, (arm, armPath) =>
-        fillsViewport(lowerNode(arm, context, null, armPath), horizontal),
+        fillsViewport(givenItsWidth(() => lowerNode(arm, context, null, armPath)), horizontal),
       )
     : lowerNode(node.child, context, null, path + '/0');
   if (child) children.push(child);
@@ -474,7 +475,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   const child = box.child ? lowerUnderItsType(box.child, style, inside, path + '/0') : null;
   // The C# `LayOutAFillingChild`: a box whose height is only bounded is a cell too, one row that shares it, which is a height
   // to the child that fills it and to what fills that one, where CSS reads neither bound as one (#3108).
-  const filled = child && boundsItsHeight(style) && anArmFillsTheHeight(child) ? CELL : null;
+  const filled = child && boundsItsHeight(style) && anArmFills(child, 'height') ? CELL : null;
   if (child && filled) keepItsOwnSize(child, capsItsChild(box) ? roomUnderItsCap(style) : undefined);
   // A CAP with no decided height bounds the child (the C# twin, CapsItsChild): as a flex column, a
   // child that may shrink takes the capped height, and any other keeps the content height a block gave it.
@@ -682,19 +683,22 @@ function boundsItsHeight(style: BoxStyleValue): boolean {
 }
 
 /**
- * The C# `AnArmFillsTheHeight`: whether a box's child fills its height, or an arm of the adaptive node it is does. While the
- * page holds every arm the box cannot know which one shows, so one that fills is enough, and the others keep their own.
+ * The C# `AnArmFills`: whether what a box or a link holds fills it on an axis, or an arm of the adaptive node it is does.
+ * While the page holds every arm neither can know which one shows, so one that fills is enough, and the others keep their
+ * own.
  */
-function anArmFillsTheHeight(node: HtmlNode): boolean {
-  return drawsNoBox(node) ? elementsIn(node).some(anArmFillsTheHeight) : atomicDeclaration(node, 'height') === '100%';
+export function anArmFills(node: HtmlNode, axis: 'width' | 'height'): boolean {
+  return drawsNoBox(node)
+    ? elementsIn(node).some((inner) => anArmFills(inner, axis))
+    : atomicDeclaration(node, axis) === '100%';
 }
 
 /**
  * The C# `KeepItsOwnSize`: gives an item of the grid the size the box gives it when it holds it alone. What fills is laid out
- * by this grid then too, and it stretches over the column, where a block leaves a button as wide as what it holds, and a
- * link, which is a block, as wide as the box. What does not fill is laid out by a block, or by the column a capped box is
- * (`room` says the height that box leaves it): it is as tall as what it holds, and a column stretches it over its width and
- * shrinks what states a height or cuts what it holds. A layer is held to the window, so none of this is said to it.
+ * by this grid then too, and it stretches over the column, where a block leaves a button as wide as what it holds. What does
+ * not fill is laid out by a block, or by the column a capped box is (`room` says the height that box leaves it): it is as
+ * tall as what it holds, and a column stretches it over its width and shrinks what states a height or cuts what it holds. A
+ * layer is held to the window, so none of this is said to it.
  */
 function keepItsOwnSize(node: HtmlNode, room: string | undefined): void {
   if (drawsNoBox(node)) {
@@ -705,7 +709,7 @@ function keepItsOwnSize(node: HtmlNode, room: string | undefined): void {
   const says = (prop: string) => atomicDeclaration(node, prop);
   const height = says('height');
   const inAColumn = room !== undefined && height !== '100%';
-  if (!inAColumn && !says('width') && !takesTheWidthItIsGiven(node) && node.tag !== 'a')
+  if (!inAColumn && !says('width') && !takesTheWidthItIsGiven(node))
     mergeAtomicDeclaration(node, 'justify-self', 'start');
   if (!height) mergeAtomicDeclaration(node, 'align-self', 'start');
   if (!inAColumn || says('flex-shrink') || !(height ?? says('overflow'))) return;
@@ -1088,7 +1092,9 @@ export function lowerFlexible(
     'min-width': horizontalAxis !== false ? '0' : undefined,
     'min-height': horizontalAxis === false ? '0' : undefined,
   });
-  const child = lowerSlotted(() => lowerNode(flexible.child, context, horizontalAxis, path + '/0'));
+  const child = lowerSlotted(() =>
+    givenItsWidth(() => lowerNode(flexible.child, context, horizontalAxis, path + '/0')),
+  );
   if (child) node.children.push(child);
   return node;
 }
@@ -1354,7 +1360,7 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
   const mark = beginParts();
   // A hover panel is shown by the page's rules alone, which tell nobody: what is in it is never on a screen.
   const stage = closed || node.openOnHover === true ? { ...context, offstage: true } : context;
-  const content = lowerNode(showLayer(node, node.panel, context), stage, null, path + '/1');
+  const content = givenItsWidth(() => lowerNode(showLayer(node, node.panel, context), stage, null, path + '/1'), false);
   if (content) panel.children.push(content);
   if (node.panelRole === 'dialog') containerLowered(mark, panel);
   else boundaryLowered(mark);
@@ -1451,8 +1457,9 @@ export function asksForAll(node: HtmlNode): { width: boolean; height: boolean; c
 
 /**
  * C# `TakesTheWidthItIsGiven`: whether a lowered element takes the width its parent gives it, as a block with no
- * width of its own does: a `div`, or a text, which is a block whatever its tag. A button, a link, a picture and a
- * drawing are as wide as what they hold. Read through every element that draws no box, as `asksForAll` reads it.
+ * width of its own does: a `div`, a text, which is a block whatever its tag, or a link that states none (`lowerLink`). A
+ * button, a picture and a drawing are as wide as what they hold. Read through every element that draws no box, as
+ * `asksForAll` reads it.
  */
 export function takesTheWidthItIsGiven(node: HtmlNode): boolean {
   reachedInto(node);
@@ -1462,7 +1469,7 @@ export function takesTheWidthItIsGiven(node: HtmlNode): boolean {
   }
   if (atomicDeclaration(node, 'width') !== undefined) return false;
   const display = atomicDeclaration(node, 'display');
-  return node.tag === 'div' || display === 'block' || display === '-webkit-box';
+  return node.tag === 'div' || node.tag === 'a' || display === 'block' || display === '-webkit-box';
 }
 
 /** Spec S7 mirror of the C# LowerPinned: CSS `position: sticky` at `offset` from the viewport start. */
@@ -1685,7 +1692,7 @@ function lowerGridItem(
   path: string,
   cross: CrossAlignValue = 'stretch',
 ): HtmlNode | null {
-  const lowered = lowerNode(child, context, null, path);
+  const lowered = givenItsWidth(() => lowerNode(child, context, null, path));
   if (!lowered) return null;
   const span = child.gridSpan;
   if (span && span > 1) mergeAtomicDeclaration(lowered, 'grid-column', `span ${span}`);

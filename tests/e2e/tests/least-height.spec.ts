@@ -166,7 +166,7 @@ test('each arm of an adaptive node is the size it would be alone, in the page as
   const names = ['widths', 'heights', 'under a cap', "a button, and the window's height, under a cap", 'a cap under a cap', 'in a box that fills'];
   const arms: [number, Stood[]][] = [
     [500, [middle, middle, capped, hugged, { box: 100, child: '8 8 224 84', drawn: '8 8 60 400' }, { box: 80, child: '0 0 240 300', drawn: '0 0 60 300' }]],
-    [700, [middle, top, capped, { ...capped, drawn: '0 0 60 24' }, { box: 66, child: '8 8 224 50', drawn: '8 8 60 400' }, { box: 80, child: '0 0 240 24', drawn: '0 0 60 24' }]],
+    [700, [middle, top, capped, { ...capped, drawn: '0 0 60 24' }, { box: 66, child: '8 8 224 50', drawn: '8 8 60 400' }, { box: 80, child: '0 0 60 24', drawn: '0 0 60 24' }]],
     [1000, [{ ...middle, child: '0 0 60 60' }, top, hugged, hugged, { box: 40, child: '8 8 224 24', drawn: '8 8 60 24' }, { box: 80, child: '0 0 240 80', drawn: '0 28 60 24' }]],
   ];
   await open(page, '/');

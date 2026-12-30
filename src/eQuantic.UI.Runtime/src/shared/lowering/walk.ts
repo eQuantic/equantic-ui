@@ -31,6 +31,7 @@ import type { VisualNodeValue } from '../nodes';
 import { collectBuilds, declarerAmong, doesNotStand, lowerRecorded, lowerWithin, openRecord, patchableAt, recordOf, replay, standing, writeByRule, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
 import { holdsServerData, takeServerData } from './server-data';
+import { givenItsWidth, handingItsWidth, isGivenItsWidth } from './given-width';
 import { inSlot, leaveInSlotAgain, leftInSlot, lowerSlotted, outgrows, standsInSlot, type DrawnInSlot } from './slot';
 
 /**
@@ -318,7 +319,7 @@ function lowerAlone<T>(ambients: WalkAmbients, lower: () => T): T {
   const outer = walkAmbients();
   setWalkAmbients(ambients);
   try {
-    return lowerSlotted(lower, ambients.inSlot);
+    return givenItsWidth(() => lowerSlotted(lower, ambients.inSlot), ambients.givenItsWidth);
   } finally {
     setWalkAmbients(outer);
   }
@@ -467,7 +468,9 @@ export function lowerNode(
   const lowered = stood
     ? stood.root
     : !position
-    ? inSlot(node, () => decorate(node, lowerNodeKind(node, context, horizontalAxis, path)))
+    ? handingItsWidth(node, horizontalAxis, () =>
+        inSlot(node, () => decorate(node, lowerNodeKind(node, context, horizontalAxis, path))),
+      )
     : lowerAtPosition(position, { ...inputsOf(context, horizontalAxis, path), node }, () =>
         decorate(node, lowerNodeKind(node, context, horizontalAxis, path)),
       );
@@ -534,6 +537,7 @@ function loweredWith(record: LoweredRecord, node: VisualNodeValue, context: Lowe
     was.ambients.inEnabledControl === walkState.inEnabledControl &&
     was.ambients.typeInherited === walkState.typeInherited &&
     was.ambients.inSlot === standsInSlot() &&
+    was.ambients.givenItsWidth === isGivenItsWidth() &&
     !was.context.underForeground === !context.underForeground &&
     sameSection(was.ambients.section, sectionInEffect())
   );
@@ -616,6 +620,8 @@ interface WalkAmbients {
   readonly section: Section;
   /** Whether it stands in a `Flexible`'s slot (slot.ts). */
   readonly inSlot: boolean;
+  /** Whether what holds it gives it a width (given-width.ts). */
+  readonly givenItsWidth: boolean;
 }
 
 /**
@@ -663,6 +669,7 @@ const ROOT_AMBIENTS: Omit<WalkAmbients, 'section'> = {
   typeInherited: false,
   enclosingGates: [],
   inSlot: false,
+  givenItsWidth: false,
 };
 
 export const walkState: WalkState = { ...ROOT_AMBIENTS };
@@ -677,7 +684,7 @@ function walkAmbients(): WalkAmbients {
   const inSlot = standsInSlot();
   const section = sectionInEffect();
   return { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, controlDepth,
-    typeInherited, enclosingGates, inSlot, section };
+    typeInherited, enclosingGates, inSlot, givenItsWidth: isGivenItsWidth(), section };
 }
 
 function setWalkAmbients(ambients: WalkAmbients): void {

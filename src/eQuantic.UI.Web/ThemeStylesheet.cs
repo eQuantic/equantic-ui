@@ -445,7 +445,7 @@ public static class ThemeStylesheet
         css.Line($"[{StyleSink.PinnedMarker}][{StyleSink.UnderMarker}] {{ z-index: max(10, calc({WebLoweringVisitor.PinnedLayer} - var({StyleSink.UnderVariable}))); }}");
 
         // Link mechanics: the anchor is pure semantics — the child owns every visual (the Pressable
-        // contract). display:block keeps flex/stack sizing natural.
+        // contract). A block, so no line of text holds it, whose width the lowering says (LowerLink).
         css.Line(".eq-link { display: block; text-decoration: none; color: inherit; }");
 
         // A themed IMAGE pair (Image.DarkSource): both artworks ship, CSS shows one.

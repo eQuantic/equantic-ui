@@ -31,8 +31,9 @@ import type { LoweringContext, LoweringStrategy } from './registry';
 import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, atomicAttrs, bezier, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { carryKey, liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
-import { asksForAll, capsAt, drawsNoBox, fills, fixedSize, takesTheWidthItIsGiven } from './containers';
+import { anArmFills, asksForAll, capsAt, drawsNoBox, fills, fixedSize, takesTheWidthItIsGiven } from './containers';
 import { keepTheKeyboard } from './focusables';
+import { isGivenItsWidth } from './given-width';
 
 /** Spec §06 mirror: enter motion — NO wrapper; the mount-playing animation class rides the lowered
  * child's own root (identical DOM to the C# SSR realizer, so hydration adopts it untouched). */
@@ -61,7 +62,9 @@ export function warmsOnHover(destination: string): boolean {
 }
 
 /** Navigation mirror: a real <a href> (the SPA router intercepts internal clicks) with UA chrome
- * neutralized by the generated .eq-link — the child owns all visuals (the Pressable contract). */
+ * neutralized by the generated .eq-link — the child owns all visuals (the Pressable contract). It is as wide as what it
+ * holds, and no wider than its room, unless what holds it gives it a width and what it holds takes the one it is given
+ * (C# twin: `LowerLink`, which says why, #3252). */
 export function lowerLink(node: LinkNode, context: LoweringContext, path: string): HtmlNode {
   // The active language rides the href (C# twin: RenderChannels.ResolveDestination). An author
   // writes `/pricing` once and the link is right in every language — including after a
@@ -73,7 +76,10 @@ export function lowerLink(node: LinkNode, context: LoweringContext, path: string
   // No fixture caught it because none composed the two; agreement is only proof when something
   // actually compares.
   const linkFill = fills(node.child as VisualNodeValue);
-  const linkCap = capsAt(node.child);
+  const child = lowerNode(node.child, context, null, path + '/0');
+  const fillsWidth = linkFill.width || (child !== null && anArmFills(child, 'width'));
+  const cap = sizeValue(capsAt(node.child)) ?? (child ? asksForAll(child).cap : undefined);
+  const hugs = !fillsWidth && !(isGivenItsWidth() && spans(node.child as VisualNodeValue, child));
   const anchor: HtmlNode = {
     tag: 'a',
     attributes: destination === null ? { class: 'eq-link' } : { class: 'eq-link', href: destination },
@@ -82,8 +88,8 @@ export function lowerLink(node: LinkNode, context: LoweringContext, path: string
   };
   const linkStyle = atomicAttrs({
     'pointer-events': 'auto',
-    width: linkFill.width ? '100%' : undefined,
-    'max-width': sizeValue(linkCap),
+    width: fillsWidth ? '100%' : hugs ? 'fit-content' : undefined,
+    'max-width': !hugs ? cap : !cap || cap === '100%' ? '100%' : `min(${cap}, 100%)`,
     height: linkFill.height ? '100%' : undefined,
   });
   if (linkStyle.class) anchor.attributes.class = `eq-link ${linkStyle.class}`;
@@ -101,7 +107,6 @@ export function lowerLink(node: LinkNode, context: LoweringContext, path: string
     anchor.attributes['target'] = '_blank';
     anchor.attributes['rel'] = 'noopener noreferrer';
   }
-  const child = lowerNode(node.child, context, null, path + '/0');
   if (child) anchor.children.push(child);
   return anchor;
 }
@@ -237,12 +242,17 @@ function opacityGradientCss(gradient: LinearOpacityGradient | RadialOpacityGradi
  */
 function inPlaceOf(child: VisualNodeValue, lowered: HtmlNode | null): Record<string, string | undefined> {
   const asked = lowered ? asksForAll(lowered) : undefined;
-  const given = lowered !== null && !fixedSize(child).width && takesTheWidthItIsGiven(lowered);
   return {
-    width: asked?.width ? '100%' : given ? undefined : 'fit-content',
+    width: asked?.width ? '100%' : spans(child, lowered) ? undefined : 'fit-content',
     'max-width': asked?.cap,
     height: asked?.height ? '100%' : undefined,
   };
+}
+
+/** Whether `child` takes the width it is given, read off what it lowered to: a child that states its own does not
+ * (C# twin: `Spans`). */
+function spans(child: VisualNodeValue, lowered: HtmlNode | null): boolean {
+  return lowered !== null && !fixedSize(child).width && takesTheWidthItIsGiven(lowered);
 }
 
 /** Spec §06 mirror (#713): the generated keyframes of the loop's effect animate the wrapper; the endpoints ride

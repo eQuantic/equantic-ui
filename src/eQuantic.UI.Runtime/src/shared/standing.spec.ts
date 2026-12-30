@@ -42,6 +42,7 @@ import {
   Group,
   Image,
   LabelPart,
+  Link,
   MergeSemantics,
   Navigable,
   Pinned,
@@ -1092,6 +1093,58 @@ describe('a component that stands in the share of a line', () => {
     float = true;
     expect(await changed(page, container)).toBe(1);
     expect(styleOf(container.querySelector('button'))).not.toContain('display: grid');
+  });
+});
+
+describe("a component that stands around a link, whose width is what holds it's to give (#3252)", () => {
+  /** A link around a row of its own, which another word makes anew. */
+  class Linked extends StatefulComponent {
+    private words = 'one';
+
+    say(words: string): void {
+      this.setState(() => (this.words = words));
+    }
+
+    build(): VisualNodeValue {
+      return new Link('/one', row(text(this.words)) as never) as unknown as VisualNodeValue;
+    }
+  }
+  const widthOf = (container: HTMLElement) =>
+    /(?:^|; )width: ([^;]+)/.exec(
+      effectiveStyle({ attributes: { class: container.querySelector('a')!.className } }),
+    )?.[1] ?? 'what it is given';
+
+  it('is lowered again where what is around it stops giving one', async () => {
+    let float = false;
+    const line = new Line('one', (at) => new Link('/one', row(text(at.words)) as never));
+    const { page, container } = mount(() => {
+      const pinned = new Pinned(line as never);
+      (pinned as unknown as { float: boolean }).float = float;
+      return column(pinned);
+    });
+    expect(widthOf(container)).toBe('what it is given');
+    expect(await changed(page, container)).toBe(0);
+
+    float = true;
+    expect(await changed(page, container)).toBe(1);
+    expect(widthOf(container)).toBe('fit-content');
+  });
+
+  it.each<[string, (child: unknown) => unknown, string]>([
+    ['a column', (child) => column(child), 'what it is given'],
+    ['a box', (child) => new Box(undefined, child as never), 'fit-content'],
+  ])('is lowered alone as %s holds it', async (_, held, width) => {
+    const linked = new Linked();
+    const { page, container } = mount(() => held(linked));
+    expect(widthOf(container)).toBe(width);
+
+    linked.say('two');
+    await nextFrame();
+    const drawn = [container.innerHTML, markup(page)];
+    expect(container.textContent).toContain('two');
+    expect(widthOf(container)).toBe(width);
+    await page.whole();
+    expect(drawn).toEqual([container.innerHTML, markup(page)]);
   });
 });
 

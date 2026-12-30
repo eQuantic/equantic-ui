@@ -42,7 +42,7 @@ internal sealed partial class WebLoweringVisitor
         (_inSlot, _slotted) = (true, Empty);
         try
         {
-            return Lower(child, horizontalAxis, LoweringPath.Child);
+            return GivenItsWidth(true, () => Lower(child, horizontalAxis, LoweringPath.Child));
         }
         finally
         {

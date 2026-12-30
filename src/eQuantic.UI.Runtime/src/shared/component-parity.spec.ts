@@ -591,6 +591,26 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new Box(new BoxStyle({ height: SizeValue.fill }), new ScrollView(new Text('one', 'bodyM', photonTheme.textPrimary))),
       ),
     ),
+    'links-where-they-stand': still(
+      column(
+        8,
+        new Box(new BoxStyle({}), new Link('/one', new Text('one', 'bodyM', photonTheme.textPrimary))),
+        new Box(new BoxStyle({}), new Link('/one', new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: 180 })))),
+        new Box(new BoxStyle({}), new Link('/one', new Box(new BoxStyle({ maxWidth: 180 })))),
+        new Link('/one', new Text('one', 'bodyM', photonTheme.textPrimary)),
+        new Link('/one', new Box(new BoxStyle({ width: 40, height: 20 }))),
+        new Group(new Link('/one', new Text('one', 'bodyM', photonTheme.textPrimary)), { label: 'Trip' }),
+        new Anchored(
+          new Link('/one', new Text('one', 'bodyM', photonTheme.textPrimary)),
+          new Link('/two', new Text('two', 'bodyM', photonTheme.textPrimary)),
+          'bottomStart',
+          null,
+          4,
+          true,
+        ),
+        filling(new Flexible(new Link('/one', new Text('one', 'bodyM', photonTheme.textPrimary)))),
+      ),
+    ),
     'filled-scrollers': still(
       new ScrollView(
         new ScrollView(new Box(new BoxStyle({ width: 40 })), 'horizontal', { fillViewport: true }),

@@ -185,7 +185,9 @@ internal sealed partial class WebLoweringVisitor(
             if (node is not UiComponent) _placing = null;
         }
         var mark = _naming.Begin();
-        var lowered = InSlot(node, () => Decorate(node, node.Accept(this, horizontalAxis)));
+        // An item of a line is given its width by it, across a column's or its share of a row's.
+        var hands = (_givenItsWidth || horizontalAxis is not null) && HandsItsWidthOn(node);
+        var lowered = GivenItsWidth(hands, () => InSlot(node, () => Decorate(node, node.Accept(this, horizontalAxis))));
         if (lowered is not null) Settle(node, lowered, mark);
         return lowered;
     }

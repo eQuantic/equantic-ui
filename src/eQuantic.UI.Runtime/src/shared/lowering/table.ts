@@ -7,6 +7,7 @@ import type { TableViewCellNode, TableViewportNode, VisualNodeValue } from '../n
 import { declareTableViewport, tableCellPlace } from '../table-viewports';
 import { positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
+import { givenItsWidth } from './given-width';
 import { element, px, sizeValue } from './styles';
 import { decorate, lowerNode, pathScope } from './walk';
 
@@ -237,7 +238,7 @@ function lowerTableCell(
   const place = tableCellPlace(node, cell);
   const x = inPinnedColumn ? place.x : place.x - pinnedAcross - offset.across;
   const y = inPinnedRow ? place.y : place.y - pinnedDown - offset.down;
-  const child = lowerNode(cell.child, context, null, path + '/0');
+  const child = givenItsWidth(() => lowerNode(cell.child, context, null, path + '/0'));
   const wrapper = element('div', {
     display: 'grid',
     position: 'absolute',

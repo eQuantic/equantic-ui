@@ -504,14 +504,18 @@ internal sealed partial class WebLoweringVisitor
     private HtmlStyle InPlaceOf(VisualNode child, HtmlElement? lowered)
     {
         var (fillsWidth, fillsHeight, cap) = lowered is null ? default : AsksForAll(lowered);
-        var given = lowered is not null && !FixedSize(child).Width && TakesTheWidthItIsGiven(lowered);
         return new HtmlStyle
         {
-            Width = fillsWidth ? "100%" : given ? null : "fit-content",
+            Width = fillsWidth ? "100%" : Spans(child, lowered) ? null : "fit-content",
             MaxWidth = cap,
             Height = fillsHeight ? "100%" : null,
         };
     }
+
+    /// <summary>Whether <paramref name="child"/> takes the width it is given, read off what it lowered to: a child that
+    /// states its own does not (TS twin: <c>spans</c>).</summary>
+    private static bool Spans(VisualNode child, HtmlElement? lowered) =>
+        lowered is not null && !FixedSize(child).Width && TakesTheWidthItIsGiven(lowered);
 
     /// <summary>
     /// Spec §06 loop motion (#713): a div with its child's own bounds (<see cref="InPlaceOf"/>) carrying the
@@ -985,11 +989,22 @@ internal sealed partial class WebLoweringVisitor
     /// Navigation semantics: a REAL <c>&lt;a href&gt;</c> (SSR-crawlable, router-intercepted) whose
     /// UA chrome is neutralized — the child owns all visuals, exactly the Pressable contract. A Fill
     /// child gets the 100% pass-through chain the same way.
+    /// <para>
+    /// It is as wide as what it holds, as on Photon, where an anchor is a block, as wide as whatever holds it, and
+    /// answered the pointer far past what it drew (#3252). Where what holds it gives it a width
+    /// (<see cref="GivenItsWidth"/>) and what it holds takes the one it is given, it says none and is stretched. One that
+    /// hugs is no wider than its room, as Photon lays it out: a one-line text cannot wrap, so <c>fit-content</c> alone grows
+    /// to the whole of it and its ellipsis never shows. Whether what it holds fills the width, and up to where, is read off
+    /// what it lowered to as well, because a component says neither before it has built.
+    /// </para>
     /// </summary>
     private HtmlElement LowerLink(Link link)
     {
-        var fills = Fills(link.Child);
-        var cap = CapsAt(link.Child);
+        var child = Lower(link.Child, horizontalAxis: null, LoweringPath.Child);
+        var (fillsWidth, fillsHeight) = Fills(link.Child);
+        fillsWidth |= child is not null && AnArmFills(child, horizontal: true);
+        var cap = Size(CapsAt(link.Child)) ?? (child is null ? null : AsksForAll(child).Cap);
+        var hugs = !fillsWidth && !(_givenItsWidth && Spans(link.Child, child));
         // The render's link policy — the language prefix, when the app asked for one. Applied HERE
         // so an author writes `/pricing` once and the href is right in every language.
         var destination = RenderChannels.Resolve(link.Destination, _channels?.LinkPolicy);
@@ -998,12 +1013,12 @@ internal sealed partial class WebLoweringVisitor
             ClassName = "eq-link",
             Style = new HtmlStyle
             {
-                Width = fills.Width ? "100%" : null,
-                MaxWidth = Size(cap),
+                Width = fillsWidth ? "100%" : hugs ? "fit-content" : null,
+                MaxWidth = !hugs ? cap : cap is null or "100%" ? "100%" : $"min({cap}, 100%)",
                 // A control is a target by definition, and says so because `none` inherits from
                 // any transparent row above it.
                 PointerEvents = "auto",
-                Height = fills.Height ? "100%" : null,
+                Height = fillsHeight ? "100%" : null,
             },
             AriaLabel = Name(link.Label),
             // A destination whose scheme an href never carries is no href (#1286).
@@ -1031,8 +1046,7 @@ internal sealed partial class WebLoweringVisitor
             element.RawAttributes["target"] = "_blank";
             element.RawAttributes["rel"] = "noopener noreferrer";
         }
-        if (Lower(link.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
-            element.Children.Add(child);
+        if (child is not null) element.Children.Add(child);
         return element;
     }
 

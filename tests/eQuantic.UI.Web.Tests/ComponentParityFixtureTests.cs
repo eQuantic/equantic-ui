@@ -99,6 +99,18 @@ public class ComponentParityFixtureTests
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
         ("capped-box-that-is-filled", new Box(new BoxStyle { MaxHeight = 120 }, new Box(new BoxStyle { Height = SizeValue.Fill },
             new ScrollView(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        // A link says its width where nothing gives it one, and says none where its column, its share or what wraps it in
+        // them does (#3252).
+        ("links-where-they-stand", Stack(Space.S2,
+            new Box(new BoxStyle(), new Link("/one", new Text("one", TypeRole.BodyM, Theme.TextPrimary))),
+            new Box(new BoxStyle(), new Link("/one", new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 180 }))),
+            new Box(new BoxStyle(), new Link("/one", new Box(new BoxStyle { MaxWidth = 180 }))),
+            new Link("/one", new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            new Link("/one", new Box(new BoxStyle { Width = 40, Height = 20 })),
+            new Group(new Link("/one", new Text("one", TypeRole.BodyM, Theme.TextPrimary))) { Label = "Trip" },
+            new Anchored(new Link("/one", new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+                new Link("/two", new Text("two", TypeRole.BodyM, Theme.TextPrimary)), open: true),
+            Filling(new Flexible(new Link("/one", new Text("one", TypeRole.BodyM, Theme.TextPrimary))))), NoPresses),
         // Content that FILLS its viewport (#1143), sideways inside a vertical one as a bounded code editor
         // nests them: each scroller is a flex line on its axis and its child grows and never shrinks. The
         // inner child is rigid, so its own `flex-shrink: 0` must stay one declaration on both sides.
