@@ -113,7 +113,7 @@ public class MethodGroupTests
         const string parts = "public record Pair(int A, int B); public delegate void Parts(out int a, out int b); ";
         var (group, none) = Convert(parts + "public class Sample { public object Run() { Parts take = new Pair(1, 2).Deconstruct; take(out var a, out _); return a; } }");
         none.Should().BeEmpty();
-        group.Should().Contain("($p1.v = $o.a, $p2.v = $o.b))(__target, A, B))(new Pair(1, 2));").And.NotContain("deconstruct");
+        group.Should().Contain("($p1.v = $o.a, $p2.v = $o.b))(__target, A$, B$))(new Pair(1, 2));").And.NotContain("deconstruct");
         var (js, diagnostics) = Convert(parts + "public class Sample { public object Run() { new Pair(1, 2).Deconstruct(out var a, out _); return a; } }");
         diagnostics.Should().BeEmpty();
         js.Should().Contain("(($o) => (a = $o.a, $o.b))(new Pair(1, 2))").And.NotContain("deconstruct");

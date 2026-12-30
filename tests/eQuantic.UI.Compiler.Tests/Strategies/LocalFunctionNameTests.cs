@@ -95,7 +95,7 @@ public class LocalFunctionNameTests
 
         var js = new CSharpToJsConverter().Convert(method.Body!);
 
-        js.Should().Contain("(Component) => Component + 1").And.Contain("return this.component");
+        js.Should().Contain("(Component$) => Component$ + 1").And.Contain("return this.component");
     }
 
     [Fact]

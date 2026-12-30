@@ -9,7 +9,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// looking for it. Only a type of the global namespace is written so on its own, since any other is a member of its
 /// namespace (<c>global::App.Kid</c>), and it was refused as a construct with no translation (#2986).
 /// </summary>
-internal sealed class AliasQualifiedNameStrategy : IExpressionIrStrategy
+public sealed class AliasQualifiedNameStrategy : IExpressionIrStrategy
 {
     public bool CanConvert(SyntaxNode node, ConversionContext context) => node is AliasQualifiedNameSyntax;
 

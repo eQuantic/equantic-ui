@@ -78,7 +78,8 @@ internal static class JsNames
     /// reads the class, and JavaScript has one name for both: the variable was found where the class was meant (#2919).
     /// So the two are spelled apart by the first letter alone, which every place that writes one reads the same: a type is
     /// written as it is when it starts with a capital, a variable when it does not, and each takes a <c>$</c> of its own
-    /// otherwise (<see cref="OfType"/>).
+    /// otherwise (<see cref="OfType"/>). One of its own beside the one a taken name has already: beside a class <c>Math</c>,
+    /// written <c>Math$</c>, a variable <c>Math</c> is <c>Math$$</c>.
     /// </summary>
     public static string OfVariable(string name) => Untaken(name) + (StartsWithACapital(name) ? "$" : "");
 

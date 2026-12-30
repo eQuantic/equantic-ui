@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Statements;
 
@@ -59,7 +60,7 @@ internal sealed class LocalFunctionScopes
             .OfType<SimpleNameSyntax>()
             .Select(name => context.SemanticHelper.GetSymbol(name))
             .Where(symbol => symbol is ILocalSymbol or IMethodSymbol { MethodKind: MethodKind.LocalFunction })
-            .SelectMany(symbol => symbol!.OriginalDefinition.DeclaringSyntaxReferences)
+            .SelectMany(symbol => symbol!.OriginalDefinition.ReadDeclarations())
             .Select(reference => reference.GetSyntax());
 
     /// <summary>How many resources are held where <paramref name="declaration"/> declares its variable: those of every
