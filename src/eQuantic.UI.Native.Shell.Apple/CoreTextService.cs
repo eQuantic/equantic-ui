@@ -11,9 +11,10 @@ namespace eQuantic.UI.Native.Shell.Apple;
 /// on the STYLE's line-height grid (the layout contract), not the font's; the raster draws through
 /// a scaled CTM, so wrapping happens in dp (identical to measuring) while pixels come out at
 /// device scale. A weight is asked for as CoreText's own weight trait, so every one of the nine
-/// draws as named (#1082). v1 fence: a per-process CTFont cache.
+/// draws as named (#1082). The glyphs of a color font, an emoji above all, keep their colours in pages
+/// of their own (<see cref="ColorGlyphs"/>, #1073). v1 fence: a per-process CTFont cache.
 /// </summary>
-public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
+public sealed unsafe partial class CoreTextService : ITextMeasurer, ITextRasterizer
 {
     private const string CoreFoundation = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
     private const string CoreTextLib = "/System/Library/Frameworks/CoreText.framework/CoreText";
@@ -207,6 +208,24 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
     [LibraryImport(CoreTextLib)]
     private static partial IntPtr CTLineCreateWithAttributedString(IntPtr attributed);
 
+    /// <summary>A line's runs, one font each: a character the text's own font has no glyph for is in a run of the font
+    /// CoreText found it in, which is how an emoji reaches Apple Color Emoji.</summary>
+    [LibraryImport(CoreTextLib)]
+    private static partial IntPtr CTLineGetGlyphRuns(IntPtr line);
+
+    [LibraryImport(CoreTextLib)]
+    private static partial IntPtr CTRunGetAttributes(IntPtr run);
+
+    /// <summary>Draws a run where its line puts it, from the context's text position; an empty range is all of it.</summary>
+    [LibraryImport(CoreTextLib)]
+    private static partial void CTRunDraw(IntPtr run, IntPtr context, CFRange range);
+
+    [LibraryImport(CoreTextLib)]
+    private static partial uint CTFontGetSymbolicTraits(IntPtr font);
+
+    [LibraryImport(CoreFoundation)]
+    private static partial IntPtr CFDictionaryGetValue(IntPtr dictionary, IntPtr key);
+
     /// <summary>Where in the source string a laid-out line begins — the only way to know what the
     /// frame put on the lines BELOW the last one shown.</summary>
     [LibraryImport(CoreTextLib)]
@@ -242,6 +261,15 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
     [LibraryImport(CoreGraphics)]
     private static partial void CGContextSetTextPosition(IntPtr context, double x, double y);
 
+    [LibraryImport(CoreGraphics)]
+    private static partial void CGContextSetRGBFillColor(IntPtr context, double red, double green, double blue, double alpha);
+
+    [LibraryImport(CoreGraphics)]
+    private static partial void CGContextSetShouldSmoothFonts(IntPtr context, [MarshalAs(UnmanagedType.I1)] bool smooth);
+
+    [LibraryImport(CoreGraphics)]
+    private static partial IntPtr CGColorSpaceCreateWithName(IntPtr name);
+
     [LibraryImport("/usr/lib/libSystem.B.dylib", StringMarshalling = StringMarshalling.Utf8)]
     private static partial IntPtr dlopen(string path, int mode);
 
@@ -255,6 +283,11 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
     // them joined. Measured on "office" in Helvetica Neue at 2 points: the kern kept its ligature and added 8, for 4
     // glyphs, and the tracking drew six letters and added 12.
     private static readonly IntPtr TrackingAttributeName = LoadGlobal(CoreTextLib, "kCTTrackingAttributeName");
+    // The ink is the CONTEXT's fill colour, so a glyph can be drawn in white and in black and what it draws in the ink
+    // told from the colours it has of its own (#1073). An alpha-only context keeps coverage whatever the colour.
+    private static readonly IntPtr ForegroundFromContextAttributeName = LoadGlobal(CoreTextLib, "kCTForegroundColorFromContextAttributeName");
+    private static readonly IntPtr BooleanTrue = LoadGlobal(CoreFoundation, "kCFBooleanTrue");
+    private static readonly IntPtr Srgb = CGColorSpaceCreateWithName(LoadGlobal(CoreGraphics, "kCGColorSpaceSRGB"));
     private static readonly IntPtr FontFamilyNameAttribute = LoadGlobal(CoreTextLib, "kCTFontFamilyNameAttribute");
     private static readonly IntPtr FontTraitsAttribute = LoadGlobal(CoreTextLib, "kCTFontTraitsAttribute");
     private static readonly IntPtr FontWeightTrait = LoadGlobal(CoreTextLib, "kCTFontWeightTrait");
@@ -397,8 +430,9 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
             FontFamily? family, float tracking)
     {
         var cfText = CFStringCreateWithCString(IntPtr.Zero, content.Length == 0 ? " " : content, Utf8);
-        var dict = CFDictionaryCreateMutable(IntPtr.Zero, 2, KeyCallbacks, ValueCallbacks);
+        var dict = CFDictionaryCreateMutable(IntPtr.Zero, 3, KeyCallbacks, ValueCallbacks);
         CFDictionarySetValue(dict, FontAttributeName, FontFor(fontSize, weight, mono, italic, family));
+        CFDictionarySetValue(dict, ForegroundFromContextAttributeName, BooleanTrue);
         if (tracking != 0)
         {
             double points = tracking;
@@ -608,6 +642,8 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
 
             var widthDp = 0f;
             var metrics = new (IntPtr Line, float Ascent, float Descent, float Width)[shown];
+            // Where each line's ink reaches, in dp from the block's top: the room its colours are drawn in.
+            var reach = new (float Top, float Bottom)[shown];
             for (var i = 0; i < shown; i++)
             {
                 var (line, owned) = LineAt(content, ctLines, i, shown, count, maxWidth, layout.Dict);
@@ -643,6 +679,7 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
                 var below = MathF.Max(metrics[i].Descent, (float)-image.Y);
                 var baseline = i * lineHeight
                     + (lineHeight - (metrics[i].Ascent + metrics[i].Descent)) / 2 + metrics[i].Ascent;
+                reach[i] = (baseline - above, baseline + below);
                 inkTop = MathF.Min(inkTop, baseline - above);
                 inkBottom = MathF.Max(inkBottom, baseline + below);
                 // Past the advance too: a "k" leans over the letter after it, and a negative tracking takes the room after
@@ -672,16 +709,21 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
             var context = CGBitmapContextCreate(IntPtr.Zero, (nuint)pxWidth, (nuint)pxHeight,
                 8, (nuint)pxWidth, IntPtr.Zero, 7 /* kCGImageAlphaOnly */);
             if (context == IntPtr.Zero) return null;
+            List<int>? colored = null;
             try
             {
                 CGContextScaleCTM(context, scale, scale);
                 for (var i = 0; i < shown; i++)
                 {
-                    // Center the glyph run on OUR line-height grid; CG is bottom-up.
-                    var baselineFromTop = padDp + i * lineHeight
-                        + (lineHeight - (metrics[i].Ascent + metrics[i].Descent)) / 2 + metrics[i].Ascent;
-                    CGContextSetTextPosition(context, align.Offset(blockDp, metrics[i].Width),
-                        pxHeight / scale - baselineFromTop);
+                    var (x, baseline) = (align.Offset(blockDp, metrics[i].Width), pxHeight / scale - BaselineFromTop(i));
+                    if (HasColorGlyphs(metrics[i].Line))
+                    {
+                        // Its letters are drawn here as any others are, so they weigh the same beside an emoji.
+                        DrawRuns(metrics[i].Line, context, x, baseline, colored: false);
+                        (colored ??= []).Add(i);
+                        continue;
+                    }
+                    CGContextSetTextPosition(context, x, baseline);
                     CTLineDraw(metrics[i].Line, context);
                 }
 
@@ -689,17 +731,109 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
                 if (data == IntPtr.Zero) return null;
                 var alpha = new byte[pxWidth * pxHeight];
                 Marshal.Copy(data, alpha, 0, alpha.Length);
-                return new TextRaster(pxWidth, pxHeight, alpha, padTopPx, padRightPx);
+                if (colored is null) return new TextRaster(pxWidth, pxHeight, alpha, padTopPx, padRightPx);
+
+                // The glyphs with colours of their own, a line at a time, in a bitmap no taller than its ink.
+                var pages = new List<ColorGlyphPage>(colored.Count);
+                foreach (var i in colored)
+                {
+                    var top = Math.Max(0, (int)MathF.Floor((padDp + reach[i].Top) * scale) - guardPx);
+                    var bottom = Math.Min(pxHeight, (int)MathF.Ceiling((padDp + reach[i].Bottom) * scale) + guardPx);
+                    if (!DrawInColors(metrics[i].Line, pxWidth, top, bottom - top, scale,
+                            align.Offset(blockDp, metrics[i].Width), bottom / scale - BaselineFromTop(i), alpha, pages))
+                        return null;
+                }
+                return new TextRaster(pxWidth, pxHeight, alpha, padTopPx, padRightPx, pages.Count > 0 ? pages : null);
             }
             finally
             {
                 CGContextRelease(context);
             }
+
+            // Center the glyph run on OUR line-height grid; CG is bottom-up.
+            float BaselineFromTop(int i) => padDp + i * lineHeight
+                + (lineHeight - (metrics[i].Ascent + metrics[i].Descent)) / 2 + metrics[i].Ascent;
         }
         finally
         {
             foreach (var line in truncated) CFRelease(line);
             ReleaseLayout(layout);
         }
+    }
+
+    /// <summary>Whether a line holds a run of a color font, whose glyphs may have colours of their own (#1073).</summary>
+    private static bool HasColorGlyphs(IntPtr line)
+    {
+        var runs = CTLineGetGlyphRuns(line);
+        for (long i = 0, count = CFArrayGetCount(runs); i < count; i++)
+            if (IsColored(CFArrayGetValueAtIndex(runs, i)))
+                return true;
+        return false;
+    }
+
+    private static bool IsColored(IntPtr run)
+    {
+        const uint colorGlyphs = 1u << 13; // kCTFontTraitColorGlyphs
+        var font = CFDictionaryGetValue(CTRunGetAttributes(run), FontAttributeName);
+        return font != IntPtr.Zero && (CTFontGetSymbolicTraits(font) & colorGlyphs) != 0;
+    }
+
+    /// <summary>Draws a line's runs of a color font, or the others.</summary>
+    private static void DrawRuns(IntPtr line, IntPtr context, float x, float baseline, bool colored)
+    {
+        var runs = CTLineGetGlyphRuns(line);
+        for (long i = 0, count = CFArrayGetCount(runs); i < count; i++)
+        {
+            var run = CFArrayGetValueAtIndex(runs, i);
+            if (IsColored(run) != colored) continue;
+            CGContextSetTextPosition(context, x, baseline);
+            CTRunDraw(run, context, default);
+        }
+    }
+
+    /// <summary>
+    /// A line's glyphs of a color font: drawn in white and in black over nothing, and split into what they draw in the ink,
+    /// laid over <paramref name="coverage"/>, and the pages of their colours (<see cref="ColorGlyphs"/>). The bitmaps hold
+    /// the raster's rows from <paramref name="top"/>, <paramref name="height"/> of them, so a paragraph with one emoji holds
+    /// two lines of pixels while it is made and not two paragraphs. False when the platform gave no bitmap.
+    /// </summary>
+    private static bool DrawInColors(IntPtr line, int width, int top, int height, float scale, float x, float baseline,
+        byte[] coverage, List<ColorGlyphPage> pages)
+    {
+        if (height <= 0) return true;
+        var inWhite = ColorContext(line, width, height, scale, x, baseline, 1);
+        var inBlack = ColorContext(line, width, height, scale, x, baseline, 0);
+        try
+        {
+            if (inWhite == IntPtr.Zero || inBlack == IntPtr.Zero) return false;
+            var white = CGBitmapContextGetData(inWhite);
+            var black = CGBitmapContextGetData(inBlack);
+            if (white == IntPtr.Zero || black == IntPtr.Zero) return false;
+            var length = width * height * 4;
+            ColorGlyphs.Separate(new ReadOnlySpan<byte>((void*)white, length), new ReadOnlySpan<byte>((void*)black, length),
+                width, height, 0, top, coverage, width, pages);
+            return true;
+        }
+        finally
+        {
+            if (inWhite != IntPtr.Zero) CGContextRelease(inWhite);
+            if (inBlack != IntPtr.Zero) CGContextRelease(inBlack);
+        }
+    }
+
+    /// <summary>A premultiplied RGBA bitmap with the line's glyphs of a color font drawn in an ink of
+    /// <paramref name="shade"/>, 1 white and 0 black (caller releases), its baseline <paramref name="baseline"/> dp from the
+    /// bottom.</summary>
+    private static IntPtr ColorContext(IntPtr line, int width, int height, float scale, float x, float baseline, double shade)
+    {
+        var context = CGBitmapContextCreate(IntPtr.Zero, (nuint)width, (nuint)height, 8, (nuint)width * 4, Srgb,
+            1 /* kCGImageAlphaPremultipliedLast */);
+        if (context == IntPtr.Zero) return context;
+        // The Mac thickens a glyph by how light its ink is, and the two drawings are compared pixel by pixel.
+        CGContextSetShouldSmoothFonts(context, false);
+        CGContextSetRGBFillColor(context, shade, shade, shade, 1);
+        CGContextScaleCTM(context, scale, scale);
+        DrawRuns(line, context, x, baseline, colored: true);
+        return context;
     }
 }

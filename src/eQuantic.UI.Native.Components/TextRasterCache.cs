@@ -28,7 +28,8 @@ public sealed class TextRasterCache
     /// <param name="PadTop">Device pixels of ink ABOVE the line box (see <see cref="TextRaster"/>)
     /// — the draw rect rises by this much so the line box lands where layout put it.</param>
     /// <param name="PadRight">Device pixels of ink past the block's right edge (see <see cref="TextRaster"/>).</param>
-    public sealed record Entry(TextureData Texture, int PadTop = 0, int PadRight = 0)
+    /// <param name="Colors">The pages of the glyphs with colours of their own; null for a text with none (#1073).</param>
+    public sealed record Entry(TextureData Texture, int PadTop = 0, int PadRight = 0, IReadOnlyList<ColorGlyphTexture>? Colors = null)
     {
         /// <summary>The text's own width in device pixels, without the ink past it: what a caret after it is placed by.</summary>
         internal int TextWidth => Texture.Width - PadRight;
@@ -73,7 +74,8 @@ public sealed class TextRasterCache
         var raster = rasterizer.Rasterize(content, style, typeScale, maxWidth, maxLines, scale, align);
         var entry = raster is null || raster.Width <= 0 || raster.Height <= 0
             ? null
-            : new Entry(new TextureData(raster.Width, raster.Height, raster.Alpha), raster.PadTop, raster.PadRight);
+            : new Entry(new TextureData(raster.Width, raster.Height, raster.Alpha), raster.PadTop, raster.PadRight,
+                raster.ColorPages is { Count: > 0 } pages ? pages.Select(page => new ColorGlyphTexture(page)).ToArray() : null);
         _entries[key] = _recency.AddFirst((key, entry));
         return entry;
     }

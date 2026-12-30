@@ -1,0 +1,12 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Entry.Deconstruct(out eQuantic.UI.Native.Engine.TextureData! Texture, out int PadTop, out int PadRight) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Entry.Entry(eQuantic.UI.Native.Engine.TextureData! Texture, int PadTop = 0, int PadRight = 0) -> void
+[EQX0001]eQuantic.UI.Native.Components.ColorGlyphTexture.ColorGlyphTexture(eQuantic.UI.Native.Framework.ColorGlyphPage! page) -> void
+[EQX0001]eQuantic.UI.Native.Components.ColorGlyphTexture.X.get -> int
+[EQX0001]eQuantic.UI.Native.Components.ColorGlyphTexture.Y.get -> int
+[EQX0001]eQuantic.UI.Native.Components.ColorGlyphTexture.Texture.get -> eQuantic.UI.Native.Engine.TextureData!
+[EQX0001]eQuantic.UI.Native.Components.ColorGlyphTexture
+[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Entry.Colors.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Components.ColorGlyphTexture!>?
+[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Entry.Colors.init -> void
+[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Entry.Deconstruct(out eQuantic.UI.Native.Engine.TextureData! Texture, out int PadTop, out int PadRight, out System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Components.ColorGlyphTexture!>? Colors) -> void
+[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Entry.Entry(eQuantic.UI.Native.Engine.TextureData! Texture, int PadTop = 0, int PadRight = 0, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Components.ColorGlyphTexture!>? Colors = null) -> void

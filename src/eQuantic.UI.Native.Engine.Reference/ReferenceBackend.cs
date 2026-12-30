@@ -250,11 +250,12 @@ public sealed class ReferenceBackend : IRenderBackend
                 var texel = gradientTint ? command.Paint.ColorAt(local) : tint;
                 if (texture.Format == TextureFormat.Rgba8)
                 {
-                    // W4 images: the texel IS the color (straight sRGB); coverage rides its alpha.
+                    // W4 images: the texel IS the color (straight sRGB); coverage rides its alpha. A flat tint
+                    // gives it its opacity alone, as a half-transparent ink gives a color emoji (#1073).
                     var i4 = (ty * texture.Width + tx) * 4;
                     texel = new Color(texture.Alpha[i4], texture.Alpha[i4 + 1], texture.Alpha[i4 + 2], texture.Alpha[i4 + 3]);
-                    coverage = 1f;
-                    if (texel.A == 0) continue;
+                    coverage = gradientTint ? 1f : tint.A / 255f;
+                    if (texel.A == 0 || coverage <= 0) continue;
                 }
                 else
                 {

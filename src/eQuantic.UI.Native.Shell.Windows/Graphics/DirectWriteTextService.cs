@@ -668,7 +668,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             var drawn = layout;
             var drawnCut = cut;
             var cutTop = padDp + above * lineHeight;
-            var raster = CoverageCanvas.Draw(_d2d, _wic, pxWidth, pxHeight, padTopPx, (target, brush) =>
+            var raster = CoverageCanvas.DrawText(_d2d, _wic, pxWidth, pxHeight, padTopPx, content, lineHeight * scale, (target, brush) =>
             {
                 var t = (void*)target;
                 D2D.SetTextAntialiasMode(t, D2D.TextAntialiasModeGrayscale);
@@ -676,9 +676,9 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
                 var transform = D2D.Matrix3x2.Scale(scale, scale);
                 D2D.SetTransform(t, &transform);
                 if (drawn is not null)
-                    D2D.DrawTextLayout(t, new D2D.Point2F(0, padDp), drawn, (void*)brush, D2D.DrawTextOptionsNone);
+                    D2D.DrawTextLayout(t, new D2D.Point2F(0, padDp), drawn, (void*)brush, D2D.DrawTextOptionsEnableColorFont);
                 if (drawnCut is not null)
-                    D2D.DrawTextLayout(t, new D2D.Point2F(0, cutTop), drawnCut, (void*)brush, D2D.DrawTextOptionsNone);
+                    D2D.DrawTextLayout(t, new D2D.Point2F(0, cutTop), drawnCut, (void*)brush, D2D.DrawTextOptionsEnableColorFont);
             });
             return raster is null ? null : raster with { PadRight = padRightPx };
         }

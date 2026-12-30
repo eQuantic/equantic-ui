@@ -282,6 +282,21 @@ public static class GoldenScenes
             b.PopClip();
         },
 
+        // #1073 — glyphs with colours of their own, beside coverage in the ink: the same page in an opaque ink, in one of
+        // another colour at half its opacity (the page fades and takes none of the colour), and cut by a rounded clip.
+        ["color-glyphs"] = b =>
+        {
+            var letter = new TextureData(4, 4, [255, 255, 255, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 255, 255, 255]);
+            var face = TextureData.Rgba(4, 4, Face());
+            b.Glyphs(new Rect(10, 14, 40, 40), Color.White, letter);
+            b.Glyphs(new Rect(56, 14, 40, 40), Color.White, face);
+            b.Glyphs(new Rect(10, 66, 40, 40), Accent.WithOpacity(0.5f), letter);
+            b.Glyphs(new Rect(56, 66, 40, 40), Accent.WithOpacity(0.5f), face);
+            b.PushClip(new RRect(new Rect(106, 14, 40, 40), new CornerRadii(20)));
+            b.Glyphs(new Rect(106, 14, 40, 40), Color.White, face);
+            b.PopClip();
+        },
+
         // #1937 — a tile layer: one Rgba8 tile repeated over its area in ONE command, at a fractional
         // period and phase under a scale, filtered linearly in premultiplied light (the translucent
         // texel lends its neighbour no colour), wrapping across the seam, inside a rounded clip, at an
@@ -564,6 +579,19 @@ public static class GoldenScenes
                 new BorderEdge(4, Mint));
         },
     };
+
+    /// <summary>A face of 4 by 4 texels: yellow, with black eyes, a red mouth and translucent corners.</summary>
+    private static byte[] Face()
+    {
+        byte[] skin = [255, 200, 40, 255], corner = [255, 200, 40, 96], eye = [0, 0, 0, 255], mouth = [220, 40, 40, 255];
+        return
+        [
+            .. corner, .. skin, .. skin, .. corner,
+            .. eye, .. skin, .. skin, .. eye,
+            .. skin, .. mouth, .. mouth, .. skin,
+            .. corner, .. skin, .. skin, .. corner,
+        ];
+    }
 
     /// <summary>A 4 × 3 tile: four opaque colours, a translucent one, and a transparent texel.</summary>
     private static TextureData TiledTile() => TextureData.Rgba(4, 3,

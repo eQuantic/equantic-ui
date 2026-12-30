@@ -734,8 +734,9 @@ float4 layer_composite(float4 position: SV_Position) : SV_Target
     return texel * alpha;
 }
 
-// W4 images — DrawCommandKind.Texture with an Rgba8 texture: the texel IS the color (the paint
-// tint is ignored); NEAREST via Load like the coverage path. The _sRGB texture view hands the
+// W4 images — DrawCommandKind.Texture with an Rgba8 texture: the texel IS the color, and a flat
+// tint gives it its OPACITY alone (colorA.a, #1073), so a color emoji in a half-transparent ink is
+// half-transparent; NEAREST via Load like the coverage path. The _sRGB texture view hands the
 // sample back LINEAR; it is encoded, then premultiplied by its alpha (× clip coverage) for the src-over
 // blend, which runs on encoded values (#1953).
 [shader("fragment")]
@@ -754,11 +755,11 @@ float4 textured_rgba_fragment(float4 position: SV_Position) : SV_Target
     int ty = min(int(u.gradient.y) - 1, int(uv.y * u.gradient.y));
     float4 texel = colorTexture.Load(int3(tx, ty, 0));
 
-    float coverage = 1.0;
+    float coverage = u.flags.y > 0.5 ? 1.0 : u.colorA.a;
     if (u.flags.z > 0.5)
     {
         float cd = sdRoundedRect(pixel - u.clipRect.xy, u.clipRect.zw, u.clipRadii);
-        coverage = clamp(0.5 - cd, 0.0, 1.0);
+        coverage *= clamp(0.5 - cd, 0.0, 1.0);
     }
 
     float a = texel.a * coverage;
