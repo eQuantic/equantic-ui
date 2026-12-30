@@ -33,7 +33,7 @@ export type { ServerActionOptions, ServerActionResponse } from './core/server-ac
 
 // Utils
 export { format, stringFormat } from './utils/format';
-export { round } from './utils/dotnet-math';
+export { round } from './utils/rounding';
 export { dec } from './utils/decimal';
 export { long } from './utils/long';
 export { dateTime, timeSpan, dateOnly, timeOnly, dateTimeOffset } from './utils/datetime';

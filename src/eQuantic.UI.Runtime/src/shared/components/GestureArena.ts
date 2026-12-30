@@ -15,7 +15,7 @@ export class GestureArena {
             arena = new GestureArenaPointer(pointer);
             $eq.mapSet(this._arenas, pointer, arena);
         } else if (arena.phase !== 'open') {
-            throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `The arena of pointer ${$eq.text.format(pointer, null, undefined, undefined, 'int32')} is closed: no member joins it any more.`);
+            throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `The arena of pointer ${$eq.text.plain(pointer, 'int32')} is closed: no member joins it any more.`);
         }
         $eq.collections.listAdd(arena.members, member);
         return new GestureArenaEntry(this, arena, member);

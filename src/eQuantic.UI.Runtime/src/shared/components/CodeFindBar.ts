@@ -104,7 +104,7 @@ export class CodeFindBar {
         let count = $eq.collections.count(find.matches);
         if (count === 0) return SdkStrings.noMatches;
         let current = find.current;
-        return SdkStrings.matchPosition(current < 0 ? '?' : `${$eq.text.format(current + 1 | 0, null, undefined, undefined, 'int32')}`, `${$eq.text.format(count, null, undefined, undefined, 'int32')}`);
+        return SdkStrings.matchPosition(current < 0 ? '?' : `${$eq.text.plain(current + 1 | 0, 'int32')}`, `${$eq.text.plain(count, 'int32')}`);
     }
 
     static press(icon: $IconsValue, label: string, pressed: () => void) {
