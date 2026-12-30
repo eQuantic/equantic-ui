@@ -51,6 +51,10 @@ public sealed class TableScroll : ITableScrollModel
     private double _down;
     private double? _targetAcross;
     private double? _targetDown;
+
+    /// <summary>Whether what glides was sent by an ask (<see cref="GoTo"/>), and not by the person.</summary>
+    private bool _sent;
+
     private double _lastTime = double.NaN;
 
     private Size _viewport;
@@ -81,6 +85,8 @@ public sealed class TableScroll : ITableScrollModel
     private Point? _autoScroll;
 
     public TableOffset Offset => new(_across, _down);
+
+    public TableOffset Reach => new(MaxAcross, MaxDown);
 
     public Size Viewport => _viewport;
 
@@ -119,6 +125,8 @@ public sealed class TableScroll : ITableScrollModel
     public TableOffset Wheel(double across, double down, bool stepped, KeyModifiers modifiers)
     {
         LetGo();
+        // The notches of a wheel add up, and the first one takes the grid from an ask where it stands.
+        if (_sent) StopGliding();
         // Shift turns a wheel that only moves vertically into a horizontal one; a platform that already
         // turned it (macOS) hands a horizontal movement, which is left as it is.
         var turned = (modifiers & KeyModifiers.Shift) != 0 && across == 0 && down != 0;
@@ -315,29 +323,54 @@ public sealed class TableScroll : ITableScrollModel
         return true;
     }
 
+    public void GoTo(TableOffset offset, bool animated)
+    {
+        LetGo();
+        StopGliding();
+        var across = Math.Clamp(offset.Across, 0, MaxAcross);
+        var down = Math.Clamp(offset.Down, 0, MaxDown);
+        if (!animated || _reduceMotion)
+        {
+            _across = across;
+            _down = down;
+            return;
+        }
+        if (across != _across) GlideAcross(across);
+        if (down != _down) GlideDown(down);
+        _sent = true;
+    }
+
     /// <summary>What an arrow moves the grid by, in points: a browser's own step for a scroller.</summary>
     private const double ArrowStep = 40;
 
     public bool Key(string key, KeyModifiers modifiers)
     {
         var both = (modifiers & (KeyModifiers.Control | KeyModifiers.Command)) != 0;
+        // The ends are a jump, as a browser's are, and a step and a page glide, as a wheel's notch does.
+        if (key == "Home") return Jump(both ? 0 : _across, 0);
+        if (key == "End") return Jump(both ? MaxAcross : _across, MaxDown);
         var pageDown = Math.Max(ArrowStep, _viewport.Height - _pinnedDown);
-        // A step and a page glide, as a wheel's notch does; the ends are a jump, as a browser's are.
-        var (across, down, stepped) = key switch
+        var (across, down) = key switch
         {
-            "ArrowDown" => (0.0, ArrowStep, true),
-            "ArrowUp" => (0.0, -ArrowStep, true),
-            "ArrowRight" => (ArrowStep, 0.0, true),
-            "ArrowLeft" => (-ArrowStep, 0.0, true),
-            "PageDown" => (0.0, pageDown, true),
-            "PageUp" => (0.0, -pageDown, true),
-            "Home" => (both ? -(_targetAcross ?? _across) : 0.0, -(_targetDown ?? _down), false),
-            "End" => (both ? MaxAcross - (_targetAcross ?? _across) : 0.0, MaxDown - (_targetDown ?? _down), false),
-            _ => (0.0, 0.0, false),
+            "ArrowDown" => (0.0, ArrowStep),
+            "ArrowUp" => (0.0, -ArrowStep),
+            "ArrowRight" => (ArrowStep, 0.0),
+            "ArrowLeft" => (-ArrowStep, 0.0),
+            "PageDown" => (0.0, pageDown),
+            "PageUp" => (0.0, -pageDown),
+            _ => (0.0, 0.0),
         };
         if (across == 0 && down == 0) return false;
-        var left = Wheel(across, down, stepped, KeyModifiers.None);
+        var left = Wheel(across, down, stepped: true, KeyModifiers.None);
         return left.Across != across || left.Down != down;
+    }
+
+    /// <summary>Puts the grid at an end, from wherever a glide has brought it. Answers whether there was anywhere to go.</summary>
+    private bool Jump(double across, double down)
+    {
+        if (across == _across && down == _down && _targetAcross is null && _targetDown is null) return false;
+        GoTo(new TableOffset(across, down), animated: false);
+        return true;
     }
 
     /// <summary>How far to move so a run from <paramref name="start"/> to <paramref name="end"/> lies
@@ -478,12 +511,22 @@ public sealed class TableScroll : ITableScrollModel
     {
         if (_targetAcross is null && _targetDown is null) _lastTime = double.NaN;
         _targetAcross = target;
+        _sent = false;
     }
 
     private void GlideDown(double target)
     {
         if (_targetAcross is null && _targetDown is null) _lastTime = double.NaN;
         _targetDown = target;
+        _sent = false;
+    }
+
+    /// <summary>The grid stays where a glide has brought it.</summary>
+    private void StopGliding()
+    {
+        _targetAcross = null;
+        _targetDown = null;
+        _sent = false;
     }
 
     /// <summary>Whatever a glide was heading for, now. The clock stops with it, unless a held drag is

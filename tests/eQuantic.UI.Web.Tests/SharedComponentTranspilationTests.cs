@@ -50,7 +50,7 @@ public class SharedComponentTranspilationTests
     /// configuration their constructors drop (#1993). The forms' model, the element tree (docs/ELEMENT-TREE-PLAN.md 3.9),
     /// the arithmetic of a sort (#1537), the gesture arena an app's recognizer joins (#1563), the simulations an
     /// animated value runs on (#1559), the focus object with the manager that walks it (#1897), where an anchored panel
-    /// stands (#2696) and how much of a child an InView asks for (#3351).
+    /// stands (#2696), how much of a child an InView asks for (#3351) and how far a view scrolls to show a node (#676).
     /// </summary>
     internal static readonly IReadOnlyList<string> TranspiledPrimitivesFolders = RuntimeTwins.TranspiledPrimitivesFolders;
 

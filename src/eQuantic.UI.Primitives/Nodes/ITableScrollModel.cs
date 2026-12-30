@@ -19,6 +19,9 @@ public interface ITableScrollModel
     /// <summary>How far the grid has scrolled under the window, across and down.</summary>
     TableOffset Offset { get; }
 
+    /// <summary>How far the grid scrolls, across and down: where <see cref="Offset"/> stands at its end.</summary>
+    TableOffset Reach { get; }
+
     /// <summary>The part of the window the cells scroll in, as the latest <see cref="Arrange"/> answered:
     /// the window less the scrollbars' strips.</summary>
     Size Viewport { get; }
@@ -75,6 +78,14 @@ public interface ITableScrollModel
     /// control in a cell out of view. Answers whether it moved the offset.
     /// </summary>
     bool Reveal(Rect area, bool across, bool down);
+
+    /// <summary>
+    /// Sends the grid to <paramref name="offset"/>, as far as <see cref="Reach"/>: what a host does to bring a cell's node
+    /// into view where a component asked for it (<see cref="GlobalKey.EnsureVisible"/>, #676). It glides there when it is
+    /// <paramref name="animated"/> and the person did not ask for less motion. A glide on its way ends, though the grid
+    /// stands there already, and a person who scrolls takes the grid from this one where it stands.
+    /// </summary>
+    void GoTo(TableOffset offset, bool animated);
 
     /// <summary>
     /// A key pressed while the viewport itself has the focus, in the DOM's names: the arrows move a step,
