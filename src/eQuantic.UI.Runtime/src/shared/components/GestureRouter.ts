@@ -111,12 +111,12 @@ export class GestureRouter {
     }
 
     startDeadline(recognizer: GestureRecognizer, pointer: number, milliseconds: number) {
-        $eq.collections.removeAll(this._deadlines, (deadline) => (deadline.recognizer === recognizer));
+        $eq.collections.removeAll(this._deadlines, (deadline: GestureDeadline) => (deadline.recognizer === recognizer));
         $eq.collections.listAdd(this._deadlines, new GestureDeadline(recognizer, pointer, milliseconds));
     }
 
     dropDeadline(recognizer: GestureRecognizer, pointer: number) {
-        return $eq.collections.removeAll(this._deadlines, (deadline) => (deadline.recognizer === recognizer) && deadline.pointer === pointer);
+        return $eq.collections.removeAll(this._deadlines, (deadline: GestureDeadline) => (deadline.recognizer === recognizer) && deadline.pointer === pointer);
     }
 
     startCounting(nowMs: number) {
@@ -146,7 +146,7 @@ export class GestureRouter {
 
     retire(recognizer: GestureRecognizer) {
         recognizer.retire();
-        $eq.collections.removeAll(this._deadlines, (deadline) => (deadline.recognizer === recognizer));
+        $eq.collections.removeAll(this._deadlines, (deadline: GestureDeadline) => (deadline.recognizer === recognizer));
         for (const routed of this._routes.values()) $eq.collections.remove(routed, recognizer, 'item');
     }
 

@@ -24,6 +24,7 @@ public sealed class MaterialTheme : IAppTheme
         _colors = colors;
         Values = ThemeValues.Of(colors.Roles, Scale);
         IconButton = MaterialIconButtons.Slot(colors.Roles);
+        Input = MaterialFields.Slot(colors.Roles);
         SelectionControls = MaterialSelectionControls.Slot(colors.Roles);
     }
 
@@ -225,30 +226,12 @@ public sealed class MaterialTheme : IAppTheme
     public IconButtonTheme? IconButton { get; }
 
     /// <summary>
-    /// M3's text field (Text fields, Specs): a 56dp container with an extra-small (4dp) corner, a 1dp
-    /// outline that grows to 2dp while focused, 16dp of padding and of gap to a 24dp icon, and the
-    /// supporting text 4dp below. The search field is M3's search bar, 56dp and fully rounded, and a
-    /// picker's field is the text field its menu anchors to, whose items are 48dp (Menus, Specs). M3
-    /// gives a field one height, so every rung of the ladder is 56, at either density.
+    /// M3's filled text field, its search bar for the search field, and the menu's field for a picker, as
+    /// <see cref="MaterialFields"/> states them from Material's token files; its outlined field is a style an instance takes
+    /// (<see cref="MaterialFields.Outlined"/>). M3 gives a field one height, so every rung of the ladder is 56, at either
+    /// density.
     /// </summary>
-    public InputTheme? Input { get; } = new()
-    {
-        Controls = new ControlsTheme
-        {
-            Height = OneSize(56),
-        },
-        PaddingX = 16,
-        PickerPaddingX = 16,
-        Gap = 16,
-        PickerGap = 16,
-        BorderWidth = 1,
-        FocusBorderWidth = 2,
-        Radius = 4,
-        SearchRadius = 999,
-        IconSize = 24,
-        CaptionGap = 4,
-        PanelRowHeight = 48,
-    };
+    public InputTheme? Input { get; }
 
     /// <summary>M3's checkbox, radio button, switch and slider, from their token files
     /// (<see cref="MaterialSelectionControls"/>). Material 3 does not shrink them for a dense layout, so a compact target

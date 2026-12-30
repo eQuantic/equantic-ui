@@ -33,6 +33,7 @@ interface Pending {
 interface Candidate extends OpenControl {
   target: HtmlNode;
   claimed: boolean;
+  described: boolean;
   /** The root of the component it was met in, when that component stood: what a part writes on the control, it writes on
    * a node of this render's own (`ownIn`). */
   readonly stoodIn: HtmlNode | null;
@@ -90,13 +91,13 @@ export function leftOpen(at: PartsMark): string {
   const parts = pending.slice(at.parts).map((part) => (part.describes ? 'd' : 'l') + (part.containerOnly ? '-' : ''));
   const met = controls
     .slice(at.controls)
-    .map((control) => (control.claimed ? 'x' : 'c') + (control.named ? 'n' : ''));
+    .map((control) => (control.claimed ? 'x' : 'c') + (control.named ? 'n' : '') + (control.described ? 'e' : ''));
   return `${parts.join()}|${met.join()}`;
 }
 
 /** The controls past the mark, as they are now: what a component that stands leaves again (`leaveAgain`). */
 export function controlsLeft(at: PartsMark): readonly OpenControl[] {
-  return controls.slice(at.controls).map(({ target, within, claimed, named }) => ({ target, within, claimed, named }));
+  return controls.slice(at.controls).map(({ target, within, claimed, named, described }) => ({ target, within, claimed, named, described }));
 }
 
 /** A component that stood leaves the controls it left when it was lowered. */
@@ -130,9 +131,10 @@ export function containerLowered(at: PartsMark, target: HtmlNode): void {
  */
 export function controlLowered(at: PartsMark, target: HtmlNode, named: boolean): void {
   const claimed = pending.length > at.parts;
+  const described = describing(at);
   reach(at, target, null);
   controls.length = at.controls;
-  controls.push({ target, within: openRecord(), claimed, named, stoodIn: null });
+  controls.push({ target, within: openRecord(), claimed, named, described, stoodIn: null });
 }
 
 /** A layer that is no dialog: a part inside it names nothing, and what it holds is no candidate outside it. */
@@ -144,9 +146,11 @@ export function boundaryLowered(at: PartsMark): void {
 /**
  * Any other node: the parts past the mark that may still name a control reach the one candidate past it, which is then
  * claimed; two are refused. A node holding a control, claimed or not, leaves the parts still waiting to a container
- * alone: the controls beside them named themselves, and a control in another branch further up is not theirs.
+ * alone: the controls beside them named themselves, and a control in another branch further up is not theirs. Inside a
+ * `Control` (`inControl`), the one control a part already named is still described by the description parts beside it
+ * when nothing described it yet: there, a name and a description are two channels (#815).
  */
-export function otherLowered(at: PartsMark, kind: string): void {
+export function otherLowered(at: PartsMark, kind: string, inControl = false): void {
   if (pending.length === at.parts) return;
   let only: Candidate | null = null;
   let count = 0;
@@ -158,17 +162,30 @@ export function otherLowered(at: PartsMark, kind: string): void {
   const seeking = pending.slice(at.parts).find((part) => !part.containerOnly);
   if (count > 1 && seeking) throw new Error(refusal(seeking.describes, kind, count));
   if (count === 1 && seeking) {
+    only!.described ||= describing(at);
     reach(at, only!.target, only);
     only!.claimed = true;
   } else if (count === 0 && controls.length - at.controls === 1) {
     // A control that names itself, the node's one control, is described by the description parts beside it.
     const sole = controls[at.controls];
-    if (sole.named && !sole.claimed && pending.slice(at.parts).some((part) => part.describes && !part.containerOnly)) {
+    if (sole.named && !sole.claimed && describing(at)) {
       reach(at, sole.target, sole, true);
-      sole.claimed = true;
+      sole.claimed = sole.described = true;
+    }
+  }
+  if (count === 0 && inControl && describing(at)) {
+    const undescribed = controls.slice(at.controls).filter((control) => control.claimed && !control.described);
+    if (undescribed.length === 1) {
+      reach(at, undescribed[0].target, undescribed[0], true);
+      undescribed[0].described = true;
     }
   }
   if (controls.length > at.controls) for (let i = at.parts; i < pending.length; i++) pending[i].containerOnly = true;
+}
+
+/** Whether a description part past the mark may still describe a control. */
+function describing(at: PartsMark): boolean {
+  return pending.slice(at.parts).some((part) => part.describes && !part.containerOnly);
 }
 
 /** The words every producer refuses two candidates with (C# twin: `NamingParts.Refusal`). */

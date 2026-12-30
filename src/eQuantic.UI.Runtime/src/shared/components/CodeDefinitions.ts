@@ -1,4 +1,5 @@
 import { $CodeDefinitionKindValue, $eq, CancellationToken, CancellationTokenSource } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeLocation } from "./CodeLocation";
@@ -18,7 +19,7 @@ export class CodeDefinitions {
         this.failed = null;
         this.changed = null;
         this._editor = editor;
-        editor.changed = $eq.delegates.combine(editor.changed, (_) => this.clearLink());
+        editor.changed = $eq.delegates.combine(editor.changed, (_: CodeChange) => this.clearLink());
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, $eq.delegates.bound(this, this.selected));
     }
 

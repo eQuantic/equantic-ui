@@ -43,7 +43,7 @@ import type { SheetSurface } from './sheet-surface-node';
 import type { SheetTheme } from './sheet-theme';
 import type { Sortable, SortableItem } from './sortable-nodes';
 import type { TableViewCell, TableViewport } from './table-nodes';
-import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, CheckboxParts, CheckboxTheme, ChipStyles, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, IconButtonStyles, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, RadioParts, RadioTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SizeStyles, SliderTheme, SortableTheme, StepperParts, SwitchParts, SwitchTheme, TableTheme, ThemeBorder, ThemeBorderSide, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
+import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, CheckboxParts, CheckboxTheme, ChipStyles, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, FieldParts, IconButtonStyles, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, RadioParts, RadioTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SizeStyles, SliderTheme, SortableTheme, StepperParts, SwitchParts, SwitchTheme, TableTheme, ThemeBorder, ThemeBorderSide, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
 import type { TransitionSpec } from './transition-spec';
 import type { Upload } from './upload';
 import type { Border, BorderSide, BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, ImageSource, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, SurfaceRoom, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeScale, TypeScaling, TypeStop, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
@@ -395,6 +395,11 @@ export type FaceNameMembers = [
     Calls<typeof FaceName, 'isWellFormed'>,
 ];
 
+export type FieldPartsMembers = [
+    MayRead<FieldParts, 'container' | 'counter' | 'indicator' | 'input' | 'label' | 'leading' | 'placeholder' | 'prefix' | 'suffix' | 'supporting' | 'trailing'>,
+    Calls<typeof FieldParts, 'merge'>,
+];
+
 export type FileFilterMembers = [
     Reads<FileFilter, 'extensions' | 'label'>,
 ];
@@ -558,7 +563,8 @@ export type InheritedComponentMembers = [
 ];
 
 export type InputThemeMembers = [
-    MayRead<InputTheme, 'borderColor' | 'borderWidth' | 'captionGap' | 'captionRole' | 'controls' | 'disabledFill' | 'fill' | 'focusBorderWidth' | 'gap' | 'iconSize' | 'labelGap' | 'labelRole' | 'paddingX' | 'panelBorderColor' | 'panelElevation' | 'panelRowHeight' | 'pickerGap' | 'pickerPaddingX' | 'radius' | 'searchFill' | 'searchRadius'>,
+    MayRead<InputTheme, 'controls' | 'cutoutPadding' | 'error' | 'gap' | 'labelAlwaysRaised' | 'labelGap' | 'labelPlacement' | 'multilinePadding' | 'panelBorderColor' | 'panelElevation' | 'panelRowHeight' | 'picker' | 'readOnly' | 'rest' | 'search' | 'supportingGap' | 'unlabelledPadding' | 'upload'>,
+    Reads<typeof InputTheme, 'default'>,
     Calls<typeof InputTheme, 'merge'>,
 ];
 

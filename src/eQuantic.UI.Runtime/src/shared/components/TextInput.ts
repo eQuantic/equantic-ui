@@ -1,12 +1,10 @@
-import { $eq, $SizeVariantValue, $TextEntryKindValue, Border, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DescriptionPart, EdgeInsets, Flexible, InputTheme, LabelPart, LiveRegion, Row, SizeValue, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
-import { ControlMetrics$defaultSize } from "./ControlMetrics$defaultSize";
-import { ControlMetrics$height } from "./ControlMetrics$height";
+import { $eq, $TextEntryKindValue, BuildContext, StatefulComponent, Text, TextEntry, UiComponent } from "../runtime-exports";
+import { Field } from "./Field";
 import { SdkStrings } from "./SdkStrings";
 import { Focus } from "../focus-nodes";
 
 export class TextInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TextInput';
-    _focused: boolean = false;
     _titleHidden: boolean = false;
     declare value: string;
     declare onChanged: ((string: string) => void) | null;
@@ -37,14 +35,17 @@ export class TextInput extends StatefulComponent {
     declare obscure: boolean;
     declare focusNode: any;
     declare lines: number;
+    declare readOnly: boolean;
+    declare counter: any;
 
-    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = null, trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, focusNode: any = null, formatter: any = null, lines: any = 1, props?: any) {
+    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = null, trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, focusNode: any = null, formatter: any = null, lines: any = 1, readOnly: any = false, counter: any = null, props?: any) {
         super();
         if (this.kind === undefined) this.kind = 'text';
         if (this.disabled === undefined) this.disabled = false;
         if (this.autofocus === undefined) this.autofocus = false;
         if (this.obscure === undefined) this.obscure = false;
         if (this.lines === undefined) this.lines = 0;
+        if (this.readOnly === undefined) this.readOnly = false;
         this.value = value;
         this.onChanged = onChanged;
         this.title = title;
@@ -64,71 +65,27 @@ export class TextInput extends StatefulComponent {
         this.obscure = obscure;
         this.focusNode = focusNode;
         this.formatter = formatter;
-        this.lines = TextInput.linesOf(lines, obscure);
+        this.lines = lines;
+        this.readOnly = readOnly;
+        this.counter = counter;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
-    build(context: BuildContext) {
+    build(_context: BuildContext) {
         let named = !(!$eq.text.hasNonWhiteSpace(this.semanticLabel));
         if (this.titleHidden && !named) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A field whose title is hidden is named by its semanticLabel (a DateTimePicker\'s dateSemanticLabel): ' + 'give it one, with the words the form draws beside it, or show the title (#1609).');
-        let theme = context.theme;
-        let slot = InputTheme.merge(theme.input, this.style);
-        let size: $SizeVariantValue = this.size ?? ControlMetrics$defaultSize(context, 'large', (slot?.controls ?? null));
-        if ((size === 'small' || size === 'xSmall')) size = 'medium';
-        let height = ControlMetrics$height(context, size, (slot?.controls ?? null));
-        let title = TextInput.drawn(this.title);
-        let error = TextInput.drawn(this.error);
-        let hasError = !(error == null);
-        let borderColor = hasError ? theme.colors('destructive').base : this._focused ? theme.colors('primary').base : slot?.borderColor ?? theme.borderStrong;
-        let restBorder = slot?.borderWidth ?? 1;
-        let focusBorder = slot?.focusBorderWidth ?? 2;
-        let borderWidth = this._focused ? focusBorder : restBorder;
-        let restPadding = slot?.paddingX ?? 14;
-        let paddingX = this._focused ? Math.fround(restPadding - Math.fround(focusBorder - restBorder)) : restPadding;
-        let caption = error ?? (TextInput.drawn(this.helper) ?? new Text(''));
-        let several = this.lines > 1;
-        let line = theme.type('bodyL').scaledLineHeight(context.typeScale);
-        let cell = Math.max(Math.fround(height - Math.fround(2 * borderWidth)), Math.fround(line + Math.fround(2 * Math.fround(Math.max(restBorder, focusBorder) - borderWidth))));
-        let row = several ? new Row(slot?.gap ?? 10, 'start', 'center', false, null, null, { cross: 'start' }) : new Row(slot?.gap ?? 10, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
-        let leading: any; 
-        if ((leading = this.leading) != null) {
-            row.add(TextInput.beside(new Box(new BoxStyle({ foreground: theme.textMuted, content: new ContentStyle({ iconSize: slot?.iconSize ?? 20 }) }), leading), several, cell));
-        }
-        let prefix: any; 
-        if ((($0) => (($0 != null && $0.length > 0) && (prefix = $0, true)))(this.prefix)) row.add(TextInput.beside(TextInput.affix(prefix, theme), several, cell));
         let entry = new TextEntry(this.value, this.onChanged == null ? null : (value: string) => {
             this.value = value;
             this.onChanged?.(value);
-        }, named ? this.accessibleName(this.semanticLabel!) : null, this.placeholder, this.disabled, this.obscure, null, hasError, null, this.kind, this.formatter, 'bodyL', false, this.lines);
-        let focusable = new Focus(several ? new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.symmetric(0, Math.fround(Math.fround(cell - line) / 2)) }), entry) : entry, this.focusNode, this.autofocus, (focused: boolean) => this.setState(() => this._focused = focused), !this.disabled);
-        row.add(new Flexible(focusable, 1));
-        let suffix: any; 
-        if ((($0) => (($0 != null && $0.length > 0) && (suffix = $0, true)))(this.suffix)) row.add(TextInput.beside(TextInput.affix(suffix, theme), several, cell));
-        let trailing: any; 
-        if ((trailing = this.trailing) != null) {
-            row.add(TextInput.beside(trailing, several, cell));
-        }
-        let container = new Box(new BoxStyle({ width: SizeValue.fill, height: several ? SizeValue.hug : SizeValue.fromFloat(height), minHeight: several ? height : 0, background: this.disabled ? slot?.disabledFill ?? theme.surfaceSubtle : slot?.fill ?? theme.surface, foreground: theme.textPrimary, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('medium')), border: new Border(borderWidth, borderColor), padding: EdgeInsets.symmetric(paddingX, 0) }), row);
-        let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        if (!(title == null) && !this.titleHidden) {
-            let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: slot?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, slot?.labelGap ?? 6) }), title);
-            column.add(named ? drawn : new LabelPart(drawn));
-        }
-        column.add(container);
-        let captionColor = hasError ? theme.colors('destructive').base : theme.textMuted;
-        column.add(new DescriptionPart(new LiveRegion(new Box(new BoxStyle({ foreground: captionColor, content: new ContentStyle({ role: slot?.captionRole ?? 'caption', maxLines: 1 }), padding: new EdgeInsets(0, slot?.captionGap ?? 5, 0, 0) }), caption))));
-        return column;
+        }, named ? this.accessibleName(this.semanticLabel!) : null, this.placeholder, this.disabled, this.obscure, null, !(TextInput.drawn(this.error) == null), null, this.kind, this.formatter, null, false, this.lines, false, this.readOnly);
+        let focused = new Focus(entry, this.focusNode, this.autofocus, null, !this.disabled);
+        let hint: any; 
+        return new Field(focused, this.title, TextInput.drawn(this.helper) ?? new Text(''), this.error, this.leading, this.trailing, TextInput.affix(this.prefix), TextInput.affix(this.suffix), (($0) => (($0 != null && $0.length > 0) && (hint = $0, true)))(this.placeholder) ? new Text(hint) : null, this.counter, null, this.disabled, this.readOnly, this.titleHidden, this.size, this.style, !named, this.lines > 1);
     }
 
     static fieldSize(size: any) {
         if ((size === 'small' || size === 'xSmall')) throw (($0, $1) => $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], $1, { paramName: $0 }))('size', `A text field has no Small or XSmall size: text and padding cannot fit 32dp or less (spec B9), and ${$eq.enums.text(size, { names: ['Small', 'Medium', 'Large', 'XLarge', 'XSmall'], keys: ['small', 'medium', 'large', 'xLarge', 'xSmall'], values: [0, 1, 2, 3, 4], flags: false, digits: 2, unsigned: true })} was asked for.`);
         return size;
-    }
-
-    static linesOf(lines: number, obscure: boolean) {
-        if (lines < 1) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A text field has one line at least.', { paramName: 'lines' });
-        if (lines > 1 && obscure) throw $eq.exceptions.create(['System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A field that hides what is typed has one line: no target hides several.', { paramName: 'lines' });
-        return lines;
     }
 
     adoptConfig(next: UiComponent) {
@@ -155,6 +112,8 @@ export class TextInput extends StatefulComponent {
         this.obscure = fresh.obscure;
         this.focusNode = fresh.focusNode;
         this.lines = fresh.lines;
+        this.readOnly = fresh.readOnly;
+        this.counter = fresh.counter;
     }
 
     static drawn(node: any) {
@@ -162,15 +121,8 @@ export class TextInput extends StatefulComponent {
         return (node instanceof Text && (text = node, true)) && (!$eq.text.hasNonWhiteSpace(text.plainContent)) ? null : node;
     }
 
-    static beside(node: VisualNode, several: boolean, cell: number) {
-        if (!several) return node;
-        let beside = new Row(0, 'start', 'center', false, null, null, { height: cell, cross: 'center' });
-        beside.add(node);
-        return beside;
-    }
-
-    static affix(text: string, theme: any) {
-        return new Text(text, 'bodyL', theme.textMuted, 1);
+    static affix(text: any) {
+        return (text != null && text.length > 0) ? new Text(text) : null;
     }
 
     accessibleName(label: string) {

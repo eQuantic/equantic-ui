@@ -112,9 +112,12 @@ public sealed class FileUpload : StatefulComponent
         var config = _config;
         var picker = context.GetService<IFilePicker>();
         var uploads = context.GetService<IUploads>();
-        // The instance's style over the theme's Input slot: what the area draws that the slot names is read
-        // from it first, and from the theme's tokens after.
-        var slot = InputTheme.Merge(theme.Input, config.Style);
+        // The fields' slot with the upload area's look over it, and this instance's over both (§3.10): the area takes its
+        // fill, its border and its corners from the container that states them.
+        var themed = InputTheme.Merge(InputTheme.Default, theme.Input)!;
+        var style = InputTheme.Merge(InputTheme.Merge(themed.Upload, config.Style), config.Style?.Upload);
+        var container = InputTheme.Merge(themed, style)!.Rest?.Container ?? new PartStyle();
+        var look = container.ApplyTo(new BoxStyle { Width = SizeValue.Fill }, theme);
         var enabled = _live && picker is { IsAvailable: true } && uploads is { IsAvailable: true };
 
         var invitation = new Column(gap: Space.S2, cross: CrossAlign.Center);
@@ -131,10 +134,9 @@ public sealed class FileUpload : StatefulComponent
         {
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S6),
-            Background = _over && enabled ? theme.Colors(Variant.Primary).Subtle : slot?.Fill ?? theme.SurfaceSubtle,
-            Border = new Border(_over && enabled ? 2 : slot?.BorderWidth ?? 1,
-                _over && enabled ? theme.Colors(Variant.Primary).Base : slot?.BorderColor ?? theme.BorderStrong),
-            CornerRadius = new CornerRadii(slot?.Radius ?? theme.Shape(ShapeScale.Large)),
+            Background = _over && enabled ? theme.Colors(Variant.Primary).Subtle : look.Background,
+            Border = _over && enabled ? new Border(2, theme.Colors(Variant.Primary).Base) : look.Border,
+            CornerRadius = look.CornerRadius,
             Opacity = enabled ? null : 0.6f,
         }, invitation);
 

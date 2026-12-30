@@ -1,4 +1,5 @@
 import { $eq } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeFormatting$Answer } from "./CodeFormatting$Answer";
 import { CodeFormattingRequest } from "./CodeFormattingRequest";
@@ -17,7 +18,7 @@ export class CodeFormatting {
         this.failed = null;
         this._editor = editor;
         this._question = new ProviderQuestion((error) => this.failed?.(error));
-        editor.changed = $eq.delegates.combine(editor.changed, (_) => this.drop());
+        editor.changed = $eq.delegates.combine(editor.changed, (_: CodeChange) => this.drop());
     }
 
     _editor!: CodeEditorController;
@@ -84,7 +85,7 @@ export class CodeFormatting {
             let asked = new CodeFormattingRequest(this._editor.document, ranges[answers.length], rules.indentWidth, rules.insertSpaces);
             this._question.first(number, providers, (provider, cancellation) => provider.formatAsync(asked, cancellation), (answer, _: number) => {
                 CodeFormatting.take(answer ?? [], ranges, answers);
-                if (answers.length === ranges.length) this.write([...$eq.query.selectMany(answers, (one) => one.edits)]); else if (asking) answered = true; else this.ask(number, providers, ranges, answers);
+                if (answers.length === ranges.length) this.write([...$eq.query.selectMany(answers, (one: CodeFormatting$Answer) => one.edits)]); else if (asking) answered = true; else this.ask(number, providers, ranges, answers);
             });
             asking = false;
         }
@@ -93,7 +94,7 @@ export class CodeFormatting {
     static take(edits: CodeTextEdit[], ranges: (CodeRange | null)[], answers: CodeFormatting$Answer[]) {
         let at = answers.length;
         let reach = at === 0 ? CodePosition.start : answers[at - 1 | 0].reach;
-        let met = $eq.query.any(edits, (edit) => CodePosition.opLessOrEqual(edit.range.start, reach)) ? answers.findIndex((before) => CodeFormatting.meet(before.edits, edits)) : -1;
+        let met = $eq.query.any(edits, (edit) => CodePosition.opLessOrEqual(edit.range.start, reach)) ? answers.findIndex((before: CodeFormatting$Answer) => CodeFormatting.meet(before.edits, edits)) : -1;
         if (met < 0) {
             for (const edit of $eq.collections.sequenceWalk(edits)) if (CodePosition.opGreaterThan(edit.range.end, reach)) reach = edit.range.end;
             $eq.collections.listAdd(answers, new CodeFormatting$Answer(edits, reach));

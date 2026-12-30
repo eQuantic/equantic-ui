@@ -50,6 +50,9 @@ Components.Drawer: no SizeVariant  it fills the width it is given and grows with
 Components.Drawer: no Variant  a surface: it is drawn in the theme's roles, and no variant chooses its colours
 Components.EmptyState: no SizeVariant  it fills the width it is given and grows with what it holds, so the control ladder has no rung for it
 Components.EmptyState: no Variant  a surface: it is drawn in the theme's roles, and no variant chooses its colours; its actions carry their own variants
+Components.Field · Small: refused (ArgumentOutOfRangeException)  a text field has no small size: its text and padding cannot fit 32dp (spec B9)
+Components.Field · XSmall: refused (ArgumentOutOfRangeException)  a text field has no extra small size, as it has no small one (spec B9)
+Components.Field: no Variant  a field: its colours follow its state (primary while focused, destructive on an error), never a variant
 Components.FileUpload: no SizeVariant  a drop zone that fills its width
 Components.FileUpload: no Variant  a field: its colours follow its state (primary while focused, destructive on an error), never a variant
 Components.FormInput: no Variant  a field: its colours follow its state (primary while focused, destructive on an error), never a variant

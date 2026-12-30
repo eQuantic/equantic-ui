@@ -28,6 +28,7 @@ internal sealed class NamedByParts
     private readonly List<Pending> _pending = [];
     private readonly List<Candidate> _controls = [];
     private readonly IReadOnlyDictionary<Element, LayoutNode> _panels;
+    private int _controlDepth;
 
     private NamedByParts(IReadOnlyDictionary<Element, LayoutNode> panels) => _panels = panels;
 
@@ -67,6 +68,7 @@ internal sealed class NamedByParts
     private void Walk(LayoutNode node)
     {
         var mark = Begin();
+        if (node.Source is Control) _controlDepth++;
         if (node.Source is Anchored anchored && node.Element is { } at && _panels.TryGetValue(at, out var layer))
         {
             foreach (var anchor in node) Walk(anchor);
@@ -85,6 +87,7 @@ internal sealed class NamedByParts
             foreach (var child in node) Walk(child);
         }
         Settle(node, mark);
+        if (node.Source is Control) _controlDepth--;
     }
 
     /// <summary>What <paramref name="node"/> is to the parts laid out under it, in the web's terms (<c>Settle</c>).</summary>
@@ -151,9 +154,10 @@ internal sealed class NamedByParts
     private void Control(Mark at, LayoutNode target, bool named)
     {
         var claimed = _pending.Count > at.Parts;
+        var described = Describing(at);
         Reach(at, target);
         _controls.RemoveRange(at.Controls, _controls.Count - at.Controls);
-        _controls.Add(new Candidate(target) { Claimed = claimed, Named = named });
+        _controls.Add(new Candidate(target) { Claimed = claimed, Named = named, Described = described });
     }
 
     private void Boundary(Mark at)
@@ -181,7 +185,8 @@ internal sealed class NamedByParts
             throw new InvalidOperationException(Refusal(seeking.Describes, kind, count));
         if (count == 1 && seeking is not null)
         {
-            Reach(at, only!.Target, byCandidate: true);
+            only!.Described |= Describing(at);
+            Reach(at, only.Target, byCandidate: true);
             only.Claimed = true;
         }
         // A control that names itself, the node's one control, is described by the description parts beside it
@@ -190,7 +195,13 @@ internal sealed class NamedByParts
                  && Describing(at))
         {
             Reach(at, named.Target, byCandidate: true, describesOnly: true);
-            named.Claimed = true;
+            named.Claimed = named.Described = true;
+        }
+        // Inside a control, a name and a description are two channels (web twin: NamingParts.Other, #815).
+        else if (count == 0 && _controlDepth > 0 && Describing(at) && Undescribed(at) is { } claimed)
+        {
+            Reach(at, claimed.Target, byCandidate: true, describesOnly: true);
+            claimed.Described = true;
         }
         // A node holding a control, claimed or not, leaves what still waits to a container alone: the controls beside
         // those parts named themselves, and a control in another branch further up is not theirs.
@@ -204,6 +215,18 @@ internal sealed class NamedByParts
         $"A {(describes ? "DescriptionPart" : "LabelPart")} reaches a {kind} holding {count} controls it could "
         + $"{(describes ? "describe" : "name")}, and it {(describes ? "describes" : "names")} none of them: give each "
         + "field its own Column or Group, with its label and its control inside (#1916).";
+
+    private Candidate? Undescribed(Mark at)
+    {
+        Candidate? only = null;
+        for (var i = at.Controls; i < _controls.Count; i++)
+        {
+            if (!_controls[i].Claimed || _controls[i].Described) continue;
+            if (only is not null) return null;
+            only = _controls[i];
+        }
+        return only;
+    }
 
     private bool Describing(Mark at)
     {
@@ -244,6 +267,8 @@ internal sealed class NamedByParts
         public bool Claimed { get; set; }
 
         public bool Named { get; init; }
+
+        public bool Described { get; set; }
     }
 
     private sealed class Names

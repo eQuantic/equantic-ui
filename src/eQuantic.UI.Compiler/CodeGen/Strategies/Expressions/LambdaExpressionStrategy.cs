@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
@@ -155,6 +156,14 @@ public class LambdaExpressionStrategy : IExpressionIrStrategy
             TypeKind.Interface or TypeKind.TypeParameter => "any",
             _ => TypeScriptEmitter.CSharpTypeToTypeScript(declared.Name),
         };
+        // A class the runtime provides is named by its twin and imported, as a local of one is: handed to a transpiled
+        // component's constructor, whose parameters are `any`, a lambda has nothing else to infer from (#815).
+        if (ts == declared.Name && declared is INamedTypeSymbol { TypeKind: TypeKind.Class, IsGenericType: false } provided
+            && provided.IsRuntimeProvided())
+        {
+            var twin = provided.IntroduceTwin(context);
+            return $"{name}: {(declared.NullableAnnotation == NullableAnnotation.Annotated ? TypeScriptEmitter.OrNull(twin) : twin)}";
+        }
         // `any` is worse than nothing: an unannotated parameter INFERS from what it is passed, and
         // only says nothing where there was nothing to say. Nor is a C# name the mapper handed back
         // as it came, which names nothing in TypeScript.

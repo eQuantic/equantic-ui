@@ -15,7 +15,12 @@ public class InputStyleAdoptConfigTests
     private static readonly ColorToken Ink = new(Color.FromRgb(0x12, 0x34, 0x56));
     private static readonly ColorToken Other = new(Color.FromRgb(0x65, 0x43, 0x21));
 
-    private static InputTheme Field(ColorToken color) => new() { BorderColor = color, Fill = color, SearchFill = color };
+    /// <summary>Fields whose container is <paramref name="color"/>, fill and border, the search field's fill included.</summary>
+    private static InputTheme Field(ColorToken color) => new()
+    {
+        Rest = new FieldParts { Container = new PartStyle { Background = color, Border = new ThemeBorder(1, color) } },
+        Search = new InputTheme { Rest = new FieldParts { Container = new PartStyle { Background = color } } },
+    };
 
     /// <summary>One stateful component, built twice: the first configuration and the second a parent hands the
     /// kept instance, and the word each writes into the page.</summary>

@@ -183,6 +183,8 @@ export type InsertKeyModeValue = 'default' | 'insert' | 'overwrite';
 
 export type KeyboardConventionValue = 'standard' | 'apple';
 
+export type LabelPlacementValue = 'above' | 'inside' | 'cutout';
+
 export type LiveRegionUrgencyValue = 'polite' | 'assertive';
 
 export type LoopEffectValue = 'slideX' | 'scale' | 'fade';
@@ -390,6 +392,7 @@ export type {
     ImageFitValue as $ImageFitValue,
     InsertKeyModeValue as $InsertKeyModeValue,
     KeyboardConventionValue as $KeyboardConventionValue,
+    LabelPlacementValue as $LabelPlacementValue,
     LiveRegionUrgencyValue as $LiveRegionUrgencyValue,
     LoopEffectValue as $LoopEffectValue,
     MainAlignValue as $MainAlignValue,

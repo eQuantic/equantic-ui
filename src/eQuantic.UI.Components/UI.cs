@@ -832,12 +832,26 @@ public static class UI
         VisualNode? leading = null, SizeVariant? size = null, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
-        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null, int lines = 1,
-        bool titleHidden = false, string? key = null) =>
+        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null,
+        int lines = 1, bool readOnly = false, VisualNode? counter = null, bool titleHidden = false, string? key = null) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, disabled, autofocus, obscure, focusNode, formatter, lines)
+            style, semanticLabel, disabled, autofocus, obscure, focusNode, formatter, lines, readOnly, counter)
         {
             TitleHidden = titleHidden, Key = key,
+        };
+
+    /// <summary>The decoration of a field around a control of the app's own: its title, container, affixes and supporting
+    /// line, drawn from the theme's fields.</summary>
+    public static Field Field(VisualNode child, VisualNode? title = null, VisualNode? helper = null, VisualNode? error = null,
+        VisualNode? leading = null, VisualNode? trailing = null, VisualNode? prefix = null, VisualNode? suffix = null,
+        VisualNode? placeholder = null, VisualNode? counter = null, bool? populated = null, bool disabled = false,
+        bool readOnly = false, bool titleHidden = false, SizeVariant? size = null, InputTheme? style = null,
+        bool titleNames = true, bool multiline = false, Func<VisualNode, VisualNode>? containerBuilder = null,
+        string? key = null) =>
+        new Field(child, title, helper, error, leading, trailing, prefix, suffix, placeholder, counter, populated, disabled,
+            readOnly, titleHidden, size, style, titleNames, multiline, containerBuilder)
+        {
+            Key = key,
         };
 
     /// <summary>The search entry. Null placeholder = the SDK's localized default.</summary>

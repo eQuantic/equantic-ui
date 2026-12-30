@@ -278,10 +278,11 @@ public class TextInputRealizerTests
     public void SearchField_IsTheBorderlessPill_WithClearOnlyWhenNonEmpty()
     {
         var empty = Render(new SearchField(""));
-        empty.Attributes["style"].Should().Contain("height: 40px");
-        empty.Attributes["style"].Should().Contain($"background-color: {TokenCss.Value(Theme.SurfaceSubtle)}");
-        empty.Attributes["style"].Should().Contain("border-radius: 999px");
-        empty.Attributes["style"].Should().NotContain("border:", "no border (E0)");
+        // The control draws no box of its own: the pill is the container in it.
+        var pill = Find(empty, n => n.Attributes.GetValueOrDefault("style")?.Contains("border-radius: 999px") == true)!;
+        pill.Attributes["style"].Should().Contain("height: 40px");
+        pill.Attributes["style"].Should().Contain($"background-color: {TokenCss.Value(Theme.SurfaceSubtle)}");
+        pill.Attributes["style"].Should().NotContain("border:", "no border (E0)");
 
         var buttons = 0;
         void Count(HtmlNode n) { if (n.Tag == "button") buttons++; foreach (var c in n.Children) Count(c); }

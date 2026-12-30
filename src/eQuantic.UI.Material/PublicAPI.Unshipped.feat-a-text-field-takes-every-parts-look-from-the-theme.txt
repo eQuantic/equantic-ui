@@ -1,0 +1,5 @@
+#nullable enable
+eQuantic.UI.Material.MaterialColorRoles.SurfaceContainerHigh.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.SurfaceContainerHigh.init -> void
+eQuantic.UI.Material.MaterialFields
+static eQuantic.UI.Material.MaterialFields.Outlined.get -> eQuantic.UI.Primitives.InputTheme!

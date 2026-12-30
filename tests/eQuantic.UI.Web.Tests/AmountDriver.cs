@@ -167,6 +167,7 @@ public sealed class AmountDriver
             Flexible flexible => [flexible.Child],
             LiveRegion region => [region.Child],
             Focus focus => [focus.Child],
+            Primitives.Control control => [control.Child],
             UiComponent component => [component.BuildContainedAlone(new ComponentContext(Theme))],
             _ => Array.Empty<VisualNode>(),
         };

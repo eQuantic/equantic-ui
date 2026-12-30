@@ -274,7 +274,7 @@ export class TreeView extends StatefulComponent {
         let item: VisualNode = new Pressable(($n0 = surface, $n1 = busy || renaming ? null : () => this.press(row, false), $n2 = label, $n3 = node == null ? null : selected, $n4 = chevron ? open : null, $n5 = new TreePlace(row.level, row.position, row.count), $n0), $n1, $n2, $n3, busy, $n4, 'treeItem', true, false, $n5, { key: key });
         if (node == null) return item;
         if (!(this.onMoved == null)) item = new SortableItem(item, node.key, { key: key, enabled: !busy && this._editKey == null, depth: row.level - 1 | 0 });
-        if (!(this.menuBuilder == null)) item = new ContextTarget(item, (request) => this.requestMenu(node, request), { key: key, enabled: !busy && !renaming });
+        if (!(this.menuBuilder == null)) item = new ContextTarget(item, (request: ContextRequest) => this.requestMenu(node, request), { key: key, enabled: !busy && !renaming });
         if (this._menuKey === node.key) {
             item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq.delegates.bound(this, this.chooseMenu), null, null), 'bottomStart', this._menuAt, 4, true, $eq.delegates.bound(this, this.closeMenu), false, false, 'menu', this._menuHighlight, false, null, null, { key: key });
         }

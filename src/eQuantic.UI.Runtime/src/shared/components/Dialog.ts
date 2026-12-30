@@ -36,7 +36,7 @@ export class Dialog extends StatelessComponent {
         texts.add(title);
         texts.add(new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: 'bodyM', maxLines: 6 }) }), this.content));
         let actions = new Row(slot?.dialogActionGap ?? 8, 'start', 'center', false, null, null, { main: 'end' });
-        let safe = context.inFlow ? null : (this.actions.find((action) => action.variant === 'ghost') ?? null);
+        let safe = context.inFlow ? null : (this.actions.find((action: DialogAction) => action.variant === 'ghost') ?? null);
         for (const action of this.actions) {
             let button = new Button(action.child, action.variant, 'medium', action.onPressed);
             actions.add((action === safe) ? new Focus(button, null, true) : button);
@@ -53,7 +53,7 @@ export class Dialog extends StatelessComponent {
         let layers = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
         layers.add(scrim);
         layers.add(centering);
-        let layer = new Overlay(new Presence(layers), true, null, $eq.query.any(this.actions, (action) => action.variant === 'destructive'));
+        let layer = new Overlay(new Presence(layers), true, null, $eq.query.any(this.actions, (action: DialogAction) => action.variant === 'destructive'));
         let escape: any; 
         return this.dismissible && (escape = this.onDismiss) != null ? new Shortcut(layer, KeyChord.escape, escape) : layer;
     }

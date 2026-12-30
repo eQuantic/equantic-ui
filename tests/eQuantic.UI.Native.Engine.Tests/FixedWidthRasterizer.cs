@@ -15,7 +15,7 @@ internal sealed class FixedWidthRasterizer : ITextRasterizer
     {
         if (string.IsNullOrEmpty(content)) return null;
         var width = Math.Max(1, (int)Math.Min(content.Length * 8 * scale, maxWidth * scale));
-        var height = Math.Max(1, (int)(style.LineHeight * scale));
+        var height = Math.Max(1, (int)(typeScale.SizeOf(style.LineHeight) * scale));
         return new TextRaster(width, height, new byte[width * height]);
     }
 }

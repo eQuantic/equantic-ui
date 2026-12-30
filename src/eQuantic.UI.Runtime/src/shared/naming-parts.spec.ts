@@ -10,11 +10,14 @@ import { Overlay } from './overlay-nodes';
 import {
   Anchored,
   Column,
+  Control,
   DescriptionPart,
   Group,
   LabelPart,
+  Positioned,
   Pressable,
   Row,
+  Stack,
   Text,
   TextEntry,
 } from './vocabulary';
@@ -410,5 +413,28 @@ describe('a component a part writes into from above', () => {
       return lowered;
     });
     expect(part.attributes['id']).toBeUndefined();
+  });
+});
+
+describe('a label inside its field', () => {
+  const inside = () => {
+    const stack = new Stack();
+    stack.add(new Positioned(new LabelPart(text('Email')), 0, null, null, 0));
+    stack.add(new TextEntry('', () => {}));
+    return column(line(stack, new Pressable(text('x'), () => {}, 'Clear')), new DescriptionPart(text('We never share it')));
+  };
+
+  it('inside a control, the line under the field still describes the entry the label named', () => {
+    const tree = lower(new Control(inside()));
+    const entry = input(tree);
+    expect(referenced(entry, tree, 'aria-labelledby')).toBe('Email');
+    expect(referenced(entry, tree, 'aria-describedby')).toBe('We never share it');
+  });
+
+  it('outside a control the rule stays: the claimed entry takes no description from further up', () => {
+    const tree = lower(inside());
+    const entry = input(tree);
+    expect(referenced(entry, tree, 'aria-labelledby')).toBe('Email');
+    expect(referenced(entry, tree, 'aria-describedby')).toBeNull();
   });
 });

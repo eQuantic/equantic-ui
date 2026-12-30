@@ -1,0 +1,91 @@
+text plain
+  TextField "" (value "")
+  Group "" (live Polite)
+text titled with a helper
+  StaticText "Email"
+  TextField "Email" (value ""), "We never share it"
+  Group "" (live Polite)
+  StaticText "We never share it"
+text titled with an error
+  StaticText "Email"
+  TextField "Email" (value "ana", invalid), "Enter an address"
+  Group "" (live Polite)
+  StaticText "Enter an address"
+text disabled with a placeholder
+  StaticText "Email"
+  TextField "Email" (value "", placeholder "name@example.com", disabled)
+  Group "" (live Polite)
+text holding a value
+  StaticText "Email"
+  TextField "Email" (value "ana@equantic.tech", placeholder "name@example.com")
+  Group "" (live Polite)
+text named, hidden title, affixes
+  StaticText "R$"
+  TextField "Price (R$ each)" (value "12")
+  StaticText "each"
+  Group "" (live Polite)
+text titled with affixes
+  StaticText "Price"
+  StaticText "R$"
+  TextField "Price" (value "12")
+  StaticText "each"
+  Group "" (live Polite)
+text with glyph and a trailing button
+  StaticText "Email"
+  TextField "Email" (value "ana"), "Work address"
+  Button "Clear"
+  Group "" (live Polite)
+  StaticText "Work address"
+text obscured
+  StaticText "Password"
+  TextField "Password" (value "••••••", obscured)
+  Group "" (live Polite)
+search empty
+  TextField "Search…" (value "")
+search with a query
+  TextField "Find people" (value "ana")
+  Button "Clear search"
+select titled with a choice
+  StaticText "Country"
+  ComboBox "Country" (value "Portugal", collapsed)
+select named, no choice
+  ComboBox "Country" (value "Select…", collapsed)
+select disabled
+  StaticText "Country"
+  ComboBox "Country" (value "Brazil", disabled, collapsed)
+time titled with a choice
+  StaticText "Starts"
+  ComboBox "Starts" (value "09:30", collapsed)
+time untitled
+  ComboBox "Choose a time" (value "Choose a time", collapsed)
+time disabled
+  StaticText "Starts"
+  ComboBox "Starts" (value "Choose a time", disabled, collapsed)
+number
+  StaticText "Lead time"
+  TextField "Lead time" (value "3"), "Whole days"
+  StaticText "days"
+  Group "" (live Polite)
+  StaticText "Whole days"
+money
+  StaticText "Price"
+  StaticText "€"
+  TextField "Price" (value "12,50")
+  Group "" (live Polite)
+form
+  StaticText "Email"
+  TextField "Email" (value "", placeholder "name@example.com"), "We never share it"
+  Group "" (live Polite)
+  StaticText "We never share it"
+date
+  StaticText "Arrival"
+  TextField "Arrival" (value "14/03/2026", placeholder "DD/MM/YYYY")
+  Button "Choose a date" (collapsed)
+  Group "" (live Polite)
+date and time
+  StaticText "Date"
+  TextField "Date" (value "14/03/2026", placeholder "DD/MM/YYYY")
+  Button "Choose a date" (collapsed)
+  Group "" (live Polite)
+  StaticText "Time"
+  ComboBox "Time" (value "09:30", collapsed)

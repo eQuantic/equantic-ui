@@ -16,6 +16,11 @@ namespace eQuantic.UI.Primitives;
 /// press and that focus are the control's too. A <c>Control</c> nested inside it is a control of its own, so its
 /// focus and its press are not the outer's. A hover is where the pointer is, so it reaches every control around it.
 /// </para>
+///
+/// <para>
+/// A press on a part of it that nothing inside takes focuses the one text entry it holds, so the whole container of a field
+/// is the field, its padding and its supporting line included, as in Compose's and Material Web's text fields (#815).
+/// </para>
 /// </summary>
 public sealed class Control : SingleChildNode
 {

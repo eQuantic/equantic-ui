@@ -103,7 +103,7 @@ export abstract class Element {
         this.underInFlow = !(parent == null) && (parent.underInFlow || parent.configuration instanceof InFlow);
         this.nearestInherited = (($as: any) => $as instanceof InheritedElement ? $as : null)(parent) ?? (parent?.nearestInherited ?? null);
         this.onRebased();
-        this.visitChildren((child) => child.rebase());
+        this.visitChildren((child: Element) => child.rebase());
     }
 
     onRebased() {}

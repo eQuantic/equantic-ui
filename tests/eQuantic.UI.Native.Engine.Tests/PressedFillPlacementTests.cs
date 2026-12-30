@@ -31,8 +31,10 @@ public class PressedFillPlacementTests
     /// <summary>Where the fill belongs: the control's own bounds, or a pill of a known size.</summary>
     public enum Place { Control, Pill }
 
+    /// <summary>One control and where a press fills it. A nested one sits inside a control of several nodes, a field, so a
+    /// picture is the outer one's (<see cref="Primitives.Simulated"/>) and only a real press fills it (#815).</summary>
     public sealed record Case(string Name, Func<VisualNode> Build, ColorToken Fill, Place Where,
-        float PillWidth = 0, float PillHeight = 0)
+        float PillWidth = 0, float PillHeight = 0, bool Nested = false)
     {
         public override string ToString() => Name;
     }
@@ -50,7 +52,8 @@ public class PressedFillPlacementTests
         new Case("unselected filter chip", () => new Chip("Expenses", ChipKind.Filter,
             onPressed: () => { }), Theme.SurfaceSubtle, Place.Control),
         new Case("list item", () => new ListItem("Wallet", onPressed: () => { }), Theme.SurfaceSubtle, Place.Control),
-        new Case("search field's clear button", () => new SearchField("query", _ => { }), Theme.Border, Place.Control),
+        new Case("search field's clear button", () => new SearchField("query", _ => { }), Theme.Border, Place.Control,
+            Nested: true),
         new Case("tab", () => new Tabs(["Overview", "Activity", "Settings"], 1, _ => { }), Theme.SurfaceSubtle, Place.Control),
         new Case("navigation bar item", () => new BottomNavigation(Items(), 0, _ => { }), Primary.Subtle.WithOpacity(0.4f),
             Place.Pill, 56, 26),
@@ -102,6 +105,12 @@ public class PressedFillPlacementTests
         controls.Should().NotBeEmpty("the component is pressable");
 
         var fills = Painted(pressed, c.Fill);
+        if (c.Nested)
+        {
+            fills.Should().BeEmpty($"a picture of the field is the field's, not its {c.Name}'s");
+            return;
+        }
+
         fills.Should().NotBeEmpty($"a pressed {c.Name} paints its pressed fill");
 
         if (c.Where == Place.Control)
@@ -149,6 +158,7 @@ public class PressedFillPlacementTests
             .Where(r => target.Contains(new Point(r.X + r.Width / 2, r.Y + r.Height / 2))).ToList();
 
         held.Should().ContainSingle($"the held {c.Name} paints one pressed fill");
+        if (c.Nested) expected = [target];
         Same(held[0], expected.Single()).Should().BeTrue(
             $"held, the {c.Name} fills {held[0].Width}x{held[0].Height}, pictured {expected.Single().Width}x{expected.Single().Height}");
     }

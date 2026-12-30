@@ -420,7 +420,7 @@ export class CodeFolding {
             $eq.collections.listAdd(blocked, selection.anchor.line);
             $eq.collections.listAdd(blocked, selection.focus.line);
         }
-        $eq.collections.listSortBy(all, (a, b) => a.startLine !== b.startLine ? Math.sign(a.startLine - b.startLine) : Math.sign(b.endLine - a.endLine), 'System.Comparison`1[eQuantic.UI.Code.CodeFold]');
+        $eq.collections.listSortBy(all, (a: CodeFold, b: CodeFold) => a.startLine !== b.startLine ? Math.sign(a.startLine - b.startLine) : Math.sign(b.endLine - a.endLine), 'System.Comparison`1[eQuantic.UI.Code.CodeFold]');
         let regions: CodeFold[] = [];
         let folded: boolean[] = [];
         let open: CodeFold[] = [];

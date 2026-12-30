@@ -98,6 +98,7 @@ export interface OpenControl {
   readonly within: LoweredRecord | null;
   readonly claimed: boolean;
   readonly named: boolean;
+  readonly described: boolean;
 }
 
 /** What a lowering left in the slot it stands in, by what a wrapper around it reads there (slot.ts). */

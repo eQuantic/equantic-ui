@@ -105,18 +105,21 @@ public class CatalogLookTests(ITestOutputHelper output)
         // 1. Every public property of every record type is a leaf the census moves, a record it descends into, or a failure.
         var reflected = new List<string>();
         var skipped = new List<string>();
-        void Walk(Type record, string path)
+        // A kind of a slot, a record of the slot's own type, is walked once, as the census walks it (ThemeSlot).
+        void Walk(Type record, string path, Type slot, bool kind)
         {
             foreach (var property in record.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 var core = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
                 if (property.SetMethod is not { IsPublic: true }) { skipped.Add($"{path}.{property.Name}: no public setter"); continue; }
                 if (core.IsClass && core != typeof(string) && core.Assembly == typeof(IAppTheme).Assembly && core.GetProperties().Any(inner => inner.SetMethod is { IsPublic: true }))
-                    Walk(core, $"{path}.{property.Name}");
+                {
+                    if (core != slot || !kind) Walk(core, $"{path}.{property.Name}", slot, kind || core == slot);
+                }
                 else reflected.Add($"{path}.{property.Name}");
             }
         }
-        foreach (var slot in slots) Walk(slot.Record, slot.Record.Name);
+        foreach (var slot in slots) Walk(slot.Record, slot.Record.Name, slot.Record, false);
         skipped.Should().BeEmpty("a member the census cannot set is a member it cannot move");
         slots.SelectMany(slot => slot.Leaves).Select(leaf => leaf.Path).Should().BeEquivalentTo(reflected,
             "every property of every record is a leaf the census moves");
@@ -281,7 +284,7 @@ public class CatalogLookTests(ITestOutputHelper output)
         typeof(WritesBesideItsSlot), typeof(ReadsItsSlot), typeof(ShowsWhatItIsHanded), typeof(LeavesAMemberUnread),
         typeof(BuildsAnother), typeof(ReadsInOneVariantOnly), typeof(WritesAFoundationColour), typeof(ClampsItsSlot), typeof(RefusesMostSizes),
         typeof(ChangesShapeWithItsSlot), typeof(ReadsFromTheSecondItem), typeof(PlacesByItsData), typeof(RefusesItsFilledForm),
-        typeof(RefusesEverySize), typeof(WritesZeros), typeof(WrapsWithItsSlot), typeof(ReadsAtAnIntegersDefault), typeof(ReadsOneRung),
+        typeof(RefusesEverySize), typeof(WritesZeros), typeof(WrapsWithItsSlot), typeof(LaysALayerWithItsSlot), typeof(ReadsAtAnIntegersDefault), typeof(ReadsOneRung), typeof(TakesOneFromAnother),
     ];
 
     private static readonly LookProbeSlot StatedByTheProbeTheme = new() { Gap = 8, Clamped = 5, IconSize = 24 };
@@ -444,6 +447,14 @@ public class CatalogLookTests(ITestOutputHelper output)
         finally { Directory.Delete(root, true); }
     }
 
+    /// <summary>
+    /// Two members that undo each other when they move together are both read, and neither is dead: the census moves many at
+    /// once, and asks again in groups that part every two of them. (A/B: without the second asking both are named.)
+    /// </summary>
+    [Fact]
+    public void TwoMembersThatUndoEachOther_AreNotDead() =>
+        Probe.Value.Dead.Select(dead => dead.Leaf).Should().NotContain(["LookProbeSlot.Added", "LookProbeSlot.TakenOff"]);
+
     /// <summary>What the clock says is no look: a calendar rings another day once midnight passes, under the probe theme and under
     /// every moved one. A form is compared with one drawn earlier, so the earlier one is drawn again before a member is said to have
     /// moved it. (A/B: without that second drawing, every member asked after the day turned is said to move the form.)</summary>
@@ -575,6 +586,15 @@ public class CatalogLookTests(ITestOutputHelper output)
     {
         Probe.Value.Unmoved.Where(entry => entry.StartsWith("WrapsWithItsSlot  ", StringComparison.Ordinal))
             .Should().NotContain(entry => entry.Contains("Box.Height"), "the height is the slot's gap, in a box or not");
+    }
+
+    /// <summary>A slot that lays a node over a layer of its own leaves the node the same node too (a field's row over its
+    /// indicator, #815). (A/B: aligning a node with nothing when the other tree stacks it over another lists the height.)</summary>
+    [Fact]
+    public void ASlotThatLaysALayerUnderANode_StillMovesWhatItSetsOnIt()
+    {
+        Probe.Value.Unmoved.Where(entry => entry.StartsWith("LaysALayerWithItsSlot  ", StringComparison.Ordinal))
+            .Should().NotContain(entry => entry.Contains("Box.Height"), "the height is the slot's gap, over a layer or not");
     }
 
     // ---- the baseline files ----------------------------------------------------------------------
