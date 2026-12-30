@@ -32,6 +32,9 @@
     <!-- How a test starts a program: one deadline over the exit and both streams (#971). -->
     <Compile Include="..\Shared\ChildProcess.cs" Link="Shared\ChildProcess.cs" />
     <Compile Include="..\Shared\TestReferences.cs" Link="Shared\TestReferences.cs" />
+    <!-- The bun a build bundles with, which runs the script a preview loads (PreviewScript). -->
+    <Compile Include="..\Shared\EmbeddedBun.cs" Link="Shared\EmbeddedBun.cs" />
+    <ProjectReference Include="..\..\src\eQuantic.UI.Sdk.Tasks\eQuantic.UI.Sdk.Tasks.csproj" />
         <!-- Puts eqphoton.dll beside the test assembly — the same place it sits beside eqdesign in a
              publish, so RenderNative's "next to my own assembly" rule is exercised, not bypassed. -->
         <ProjectReference Include="..\..\src\eQuantic.UI.Design.Photon\eQuantic.UI.Design.Photon.csproj" />

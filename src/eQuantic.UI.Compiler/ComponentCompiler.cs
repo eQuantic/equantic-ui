@@ -297,6 +297,11 @@ public class ComponentCompiler
     internal Services.FileCompile CompileTypeRecorded(ReferencedType type, string text) =>
         Recorded(type.File, () => CompileType(type, _parser.ParseSource(text, type.File)));
 
+    /// <summary>Every type of a referenced project's file that holds <paramref name="text"/>, each compiled alone, as a build compiles the
+    /// one a page reaches: a class beside it of the same name in another namespace is no clash of its.</summary>
+    internal IEnumerable<CompilationResult> CompileEach(string text, string filePath) =>
+        _parser.ParseSource(text, filePath).ToList().GroupBy(component => (component.Name, IdentityOf(component))).SelectMany(CompileAll);
+
     private Services.FileCompile Recorded(string filePath, Func<IEnumerable<CompilationResult>> compile)
     {
         using var reads = Services.SourceReads.Begin();
@@ -350,6 +355,10 @@ public class ComponentCompiler
         };
     }
 
+    /// <summary>The CLR name of the type a definition is of, or its own name where it is none's.</summary>
+    private static string IdentityOf(ComponentDefinition component) =>
+        DeclarationOf(component) is { } declaration ? ComponentParser.ClrIdentity(declaration) : component.Name;
+
     /// <summary>The name a definition's twin is written under: its owners' twin names and its own.</summary>
     private static string TwinNameOf(ComponentDefinition component) =>
         !component.IsStaticFunction && DeclarationOf(component) is { } declaration
@@ -359,7 +368,7 @@ public class ComponentCompiler
     private static string Duplicated(ComponentDefinition component, List<ComponentDefinition> namesakes, out string code)
     {
         var identities = namesakes
-            .Select(namesake => DeclarationOf(namesake) is { } declaration ? ComponentParser.ClrIdentity(declaration) : namesake.Name)
+            .Select(IdentityOf)
             .Distinct(StringComparer.Ordinal)
             .ToList();
         if (identities.Count > 1)
@@ -396,6 +405,7 @@ public class ComponentCompiler
         foreach (var component in list)
         {
             var result = Compile(component);
+            result.Identity = IdentityOf(component);
             result.IsComponent = !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction && !component.IsUnionType
                 && !component.IsInterfaceTwin;
             // Two functions of one name are two overloads, which the class's own checks refuse (EQ1007).
@@ -1111,6 +1121,9 @@ public class CompilationResult
     public bool Success { get; set; }
     public string ComponentName { get; set; } = string.Empty;
     public string Namespace { get; set; } = string.Empty;
+
+    /// <summary>What the type is, whatever others share its name: its CLR name (<see cref="ComponentParser.ClrIdentity"/>).</summary>
+    internal string Identity { get; set; } = string.Empty;
 
     /// <summary>
     /// Carries a <c>[Page]</c> route, so the bundler must give it an ENTRY POINT: the server loads a

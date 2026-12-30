@@ -9,8 +9,8 @@ namespace eQuantic.UI.Design;
 /// components through each name a module imports, to the one type the import means and no other of the file that declares it (#3308).
 /// What nothing reaches runs on the server, so what the build would refuse of it is not said.
 /// <para>
-/// A type's file is compiled once and kept by the build's own rule: an edit of bodies alone leaves what read none of them, and one
-/// of a declaration leaves nothing, since it may change what any file's code means.
+/// A type's file is compiled once and kept by the build's own rule: an edit of what no other file reads (<see cref="QuietEdit"/>)
+/// leaves what read none of its file, and one of a declaration leaves nothing, since it may change what any file's code means.
 /// </para>
 /// </summary>
 internal sealed class ReachedModules(ComponentCompiler compiler)
@@ -22,8 +22,11 @@ internal sealed class ReachedModules(ComponentCompiler compiler)
     /// <param name="Result">Its module, or what the build refuses of it.</param>
     /// <param name="File">The file it was compiled from.</param>
     /// <param name="Project">The project the app references that declares it, or null for the app's own.</param>
-    /// <param name="Identity">What makes two claims of its name one type.</param>
-    private sealed record Module(CompilationResult Result, string File, ReferencedProject? Project, string Identity);
+    private sealed record Module(CompilationResult Result, string File, ReferencedProject? Project)
+    {
+        /// <summary>What makes two claims of its name one type.</summary>
+        public string Identity => $"{Project?.AssemblyName}:{Result.Identity}";
+    }
 
     /// <summary>Forgets every compile: another app is opened.</summary>
     public void Clear()
@@ -32,10 +35,10 @@ internal sealed class ReachedModules(ComponentCompiler compiler)
         _types.Clear();
     }
 
-    /// <summary>Forgets each compile <paramref name="edits"/> may have changed.</summary>
-    public void Follow(IReadOnlyList<(SyntaxTree? Before, SyntaxTree? After)> edits)
+    /// <summary>Forgets each compile <paramref name="edits"/>, which made <paramref name="app"/> what it is, may have changed.</summary>
+    public void Follow(IReadOnlyList<SourceEdit> edits, HandedSources app)
     {
-        if (edits.Any(edit => edit is not { Before: { } before, After: { } after } || !BodyOnlyEdit.Is(before, after)))
+        if (edits.Any(edit => edit is not { Before: { } before, After: { } after } || !QuietEdit.Is(before, after, app)))
         {
             Clear();
             return;
@@ -48,12 +51,12 @@ internal sealed class ReachedModules(ComponentCompiler compiler)
     }
 
     /// <summary>
-    /// What <paramref name="shown"/>, the types of the file at <paramref name="path"/> as its text is now, reaches in
-    /// <paramref name="app"/>: the modules, each after those it imports, the one of them to mount, or null for a file that declares no
-    /// type, and what the build refuses among them, each naming its file.
+    /// What the types of the file at <paramref name="path"/>, whose <paramref name="text"/> is as it is now, reach in
+    /// <paramref name="app"/>: the modules, each after those it imports, the one of them to mount, or null for a file that declares none
+    /// the browser can hold, and what the build refuses among them, each naming its file.
     /// </summary>
     public (IReadOnlyList<CompilationResult> Modules, CompilationResult? Mounted, IReadOnlyList<CompilationError> Refused) From(
-        string path, IReadOnlyList<CompilationResult> shown, HandedSources app)
+        string path, string text, HandedSources app)
     {
         var modules = new List<CompilationResult>();
         var refused = new List<CompilationError>();
@@ -62,11 +65,14 @@ internal sealed class ReachedModules(ComponentCompiler compiler)
         var mistakes = new HashSet<string>(StringComparer.Ordinal);
         var files = new Dictionary<string, IReadOnlyList<Module>>(StringComparer.Ordinal);
         var types = new Dictionary<ReferencedType, IReadOnlyList<Module>>();
-        var own = Of(shown, path, app.ProjectThatHolds(path));
+        // A build writes a module of each type of the app's files, and one of a project's only where it is reached, alone.
+        var holder = app.ProjectThatHolds(path);
+        var own = (holder is null ? compiler.CompileSource(text, path) : compiler.CompileEach(text, path)).Select(result => new Module(result, path, holder)).ToList();
 
-        // A page, a component and a layout are what a build starts from. A file that holds none is shown for the types it has.
+        // A page, a component and a layout are what a build starts from. A file that holds none is shown for the types it has, and one the
+        // browser cannot hold is the server's, which no build refuses.
         var roots = own.Where(module => module.Result.IsPage || module.Result.IsComponent).ToList();
-        if (roots.Count == 0) roots = [.. own];
+        if (roots.Count == 0) roots = own.Where(module => module.Result.Success).ToList();
         // One FILE yields one module per TYPE, so a page beside a record comes back as several. The one to mount is the page, then the
         // last class that extends something, never simply the first, which is how a page declaring `record Row` mounted `Row` and
         // reported ".mount is not a function" while the page itself never loaded.
@@ -132,14 +138,16 @@ internal sealed class ReachedModules(ComponentCompiler compiler)
                 compiled = compiler.CompileRecorded(tree.FilePath, tree.GetText().ToString());
                 if (compiled.Succeeded) _files[file] = compiled;
             }
-            return files[file] = Of(compiled.Results, tree.FilePath, null);
+            return files[file] = compiled.Results.Select(result => new Module(result, tree.FilePath, null)).ToList();
         }
 
         IReadOnlyList<Module> OfAProject(ReferencedType type)
         {
-            if (HandedSources.SamePath(type.File, path)) return own.Where(module => module.Result.ComponentName == type.Name).ToList();
+            if (HandedSources.SamePath(type.File, path)) return own.Where(module => module.Result.ComponentName == type.Name && module.Result.Identity == type.Identity).ToList();
             if (types.TryGetValue(type, out var known)) return known;
-            if (app.Projects.Keys.FirstOrDefault(each => each.Holds(type.File)) is not { } project) return [];
+            // The one that compiles the file: a project's folder may hold another project's.
+            var (project, tree) = app.Projects.Select(each => (each.Key, each.Value.SyntaxTrees.FirstOrDefault(tree => tree.FilePath == type.File))).FirstOrDefault(each => each.Item2 is not null);
+            if (tree is null) return [];
             if (!_types.TryGetValue(type, out var compiled))
             {
                 // What a package's component draws is its author's, as what the framework's draws is: it carries no origin, so a click on it
@@ -147,7 +155,7 @@ internal sealed class ReachedModules(ComponentCompiler compiler)
                 compiler.DesignMode = !HandedSources.IsAPackage(project);
                 try
                 {
-                    compiled = compiler.CompileTypeRecorded(type, app.Projects[project].SyntaxTrees.First(tree => tree.FilePath == type.File).GetText().ToString());
+                    compiled = compiler.CompileTypeRecorded(type, tree.GetText().ToString());
                 }
                 finally
                 {
@@ -155,13 +163,10 @@ internal sealed class ReachedModules(ComponentCompiler compiler)
                 }
                 if (compiled.Succeeded) _types[type] = compiled;
             }
-            return types[type] = compiled.Results.Select(result => new Module(result, type.File, project, $"{project.AssemblyName}:{type.Identity}")).ToList();
+            return types[type] = compiled.Results.Select(result => new Module(result, type.File, project)).ToList();
         }
 
         static CompilationError Refusal(string code, string message, string file, int line = 1, int column = 1) =>
             new() { Code = code, Message = message, SourcePath = file, Line = line, Column = column };
-
-        static IReadOnlyList<Module> Of(IEnumerable<CompilationResult> results, string file, ReferencedProject? project) =>
-            results.Select(result => new Module(result, file, project, $"{project?.AssemblyName}:{result.Namespace}.{result.ComponentName}")).ToList();
     }
 }

@@ -46,6 +46,10 @@ internal sealed class ProjectSources
     /// <summary>Whether <paramref name="file"/> is one the project compiled.</summary>
     public bool Compiles(string file) => _files.Contains(Path.GetFullPath(file));
 
+    /// <summary>Takes <paramref name="file"/> for one the project compiles: it was made after the build that wrote the list, and the next one
+    /// will list it.</summary>
+    internal void Take(string file) => _files.Add(Path.GetFullPath(file));
+
     /// <summary>The symbols a <c>DefineConstants</c> value defines: separated by <c>;</c> or <c>,</c>, as csc
     /// reads them, with the space around each dropped and an empty one none.</summary>
     public static IReadOnlyList<string> SymbolsOf(string? defineConstants) =>

@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Emit;
 
 namespace eQuantic.UI.Design.Tests;
 
@@ -32,7 +33,7 @@ internal sealed class BuiltApp : IDisposable
     /// list alone.</param>
     /// <param name="library">The folder of the class library, from the one that holds the app's.</param>
     /// <param name="beside">The class library's other files, by name.</param>
-    /// <param name="generated">What a source generator of the class library writes: in its assembly, and in no list.</param>
+    /// <param name="generated">What a source generator of the class library writes: in its assembly, in no list, and in no file.</param>
     /// <param name="name">What the app's project calls its assembly.</param>
     public BuiltApp(bool web = true, string library = "lib", IReadOnlyDictionary<string, string>? beside = null, string? generated = null, string name = "Acme.App")
     {
@@ -73,18 +74,25 @@ internal sealed class BuiltApp : IDisposable
             }
             """);
 
-        string AssemblyOf(string at, params string[] sources)
+        string AssemblyOf(string at, params string[] sources) => Emitted(at, sources.Select(System.IO.File.ReadAllText), new EmitOptions());
+
+        string Emitted(string at, IEnumerable<string> sources, EmitOptions options)
         {
             var file = Path.Combine(_root, at);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            var emitted = CSharpCompilation.Create(Path.GetFileNameWithoutExtension(at), [CSharpSyntaxTree.ParseText("global using System.Linq;"), .. sources.Select(source => CSharpSyntaxTree.ParseText(System.IO.File.ReadAllText(source)))],
-                platform.Select(TestReferences.Of), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).Emit(file);
+            using var assembly = System.IO.File.Create(file);
+            var emitted = CSharpCompilation.Create(Path.GetFileNameWithoutExtension(at),
+                    [CSharpSyntaxTree.ParseText("global using System.Linq;"), .. sources.Select(source => CSharpSyntaxTree.ParseText(source))],
+                    platform.Select(TestReferences.Of), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).Emit(assembly, options: options);
             return emitted.Success ? file : throw new InvalidOperationException(string.Join('\n', emitted.Diagnostics));
         }
 
         PackAssembly = AssemblyOf("packages/acme.icons/1.0.0/lib/net10.0/Acme.Icons.dll", PackSource, PackNames);
         PackageAssembly = AssemblyOf("packages/acme.crates/1.0.0/lib/net10.0/Acme.Crates.dll", PackageSource);
-        LibraryAssembly = AssemblyOf($"{library}/obj/Debug/net10.0/ref/Common.dll", [LibrarySource, .. others, .. generated is null ? Array.Empty<string>() : [Write("generated.cs", generated)]]);
+        // What a build writes of a project: its assembly, and the one the others compile over, which says what they may name and runs nothing.
+        string[] written = [.. new[] { LibrarySource }.Concat(others).Select(System.IO.File.ReadAllText), .. generated is null ? Array.Empty<string>() : [generated]];
+        foreach (var at in new[] { "obj", "bin" }) Emitted($"{library}/{at}/Debug/net10.0/Common.dll", written, new EmitOptions());
+        LibraryAssembly = Emitted($"{library}/obj/Debug/net10.0/ref/Common.dll", written, new EmitOptions(metadataOnly: true, includePrivateMembers: false));
         _references = [.. platform, PackAssembly, PackageAssembly, LibraryAssembly];
 
         var inTheGraph = Path.GetRelativePath(Folder, project);
@@ -142,6 +150,31 @@ internal sealed class BuiltApp : IDisposable
 
     /// <summary>Each path the lists hold, one a place it is written.</summary>
     public IReadOnlyList<string> Listed { get; }
+
+    /// <summary>One more class library of the solution, in the folder <paramref name="at"/>, whose build compiled <paramref name="files"/>, each named
+    /// from the one that holds the app's folder.</summary>
+    public void References(string name, string at, params string[] files)
+    {
+        var project = Write($"{at}/{name}.csproj", "<Project />");
+        var references = System.IO.File.ReadAllLines(RefsFile);
+        var assembly = Path.Combine(_root, Path.Combine(at.Split('/')), "obj", "Debug", "net10.0", "ref", $"{name}.dll");
+        Directory.CreateDirectory(Path.GetDirectoryName(assembly)!);
+        var compiled = files.Select(file => Path.GetFullPath(Path.Combine([_root, .. file.Split('/')]))).ToList();
+        var emitted = CSharpCompilation.Create(name, compiled.Select(file => CSharpSyntaxTree.ParseText(System.IO.File.ReadAllText(file))),
+            references.Select(TestReferences.Of), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).Emit(assembly);
+        if (!emitted.Success) throw new InvalidOperationException(string.Join('\n', emitted.Diagnostics));
+
+        System.IO.File.AppendAllLines(RefsFile, ["", assembly]);
+        var lists = Path.GetDirectoryName(RefsFile)!;
+        System.IO.File.AppendAllText(Path.Combine(lists, "equantic.projects.txt"), $"\n{assembly}\n{project}");
+        System.IO.File.AppendAllText(Path.Combine(lists, "equantic.sources.txt"), $"project: {project}\nsymbols: \n{string.Join('\n', compiled)}\n");
+        var assets = Path.Combine(Folder, "obj", "project.assets.json");
+        var graph = System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(assets))!;
+        var inTheGraph = Path.GetRelativePath(Folder, project);
+        graph["libraries"]![$"{name}/1.0.0"] = new System.Text.Json.Nodes.JsonObject { ["type"] = "project", ["path"] = inTheGraph, ["msbuildProject"] = inTheGraph };
+        graph["targets"]!["net10.0"]![$"{name}/1.0.0"] = new System.Text.Json.Nodes.JsonObject { ["type"] = "project" };
+        System.IO.File.WriteAllText(assets, graph.ToJsonString());
+    }
 
     /// <summary>The page with <paramref name="node"/> in it.</summary>
     public static string PageOf(string node) => Page.Replace("WHAT", node, StringComparison.Ordinal);

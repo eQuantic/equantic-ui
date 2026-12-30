@@ -57,6 +57,9 @@ internal sealed class ReferencedProject
         ? sources.Compiles(file)
         : Path.GetFullPath(file).StartsWith(Directory, StringComparison.Ordinal);
 
+    /// <summary>Takes <paramref name="file"/>, made since the project was built, for one of its own.</summary>
+    internal void Take(string file) => Sources?.Take(file);
+
     /// <summary>
     /// The projects a <c>--projects</c> file lists, each as two lines: the path of the assembly MSBuild
     /// resolved for it, then the path of its project file, or of its marker where it is a package that carries

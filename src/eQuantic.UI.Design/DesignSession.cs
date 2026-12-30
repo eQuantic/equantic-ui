@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using eQuantic.UI.Compiler;
@@ -88,21 +87,15 @@ public sealed class DesignSession
     /// <summary>What the page being shown reaches in other files.</summary>
     private readonly ReachedModules _reached;
 
-    /// <summary>
-    /// Files the editor holds UNSAVED, by full path. A screen is rarely one file — a shell, a row, a
-    /// data helper — and reading a page's neighbours from disk showed the last saved version of
-    /// everything except the one file being typed in, which is the confusing half of a stale preview.
-    /// </summary>
-    private readonly Dictionary<string, string> _open = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>When each file was last written, as of the time it was read.</summary>
-    private readonly Dictionary<string, DateTime> _read = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Each file of the app as its author sees it.</summary>
+    private readonly WrittenFiles _files = new();
 
     /// <summary>
     /// Installs the editor's unsaved buffers and rebuilds the compilation on top of them, so the
     /// SEMANTIC MODEL agrees with what the author is looking at across every open file — not only the
     /// one being previewed. Anything previously open and now absent is forgotten, so a file closed
-    /// without saving goes back to what is on disk, and one saved, by this editor or by anything else, is read as it was saved.
+    /// without saving goes back to what is on disk, and one saved, made, renamed or deleted, by this editor or by anything else, is as
+    /// the disk has it.
     /// </summary>
     public void SyncBuffers(IEnumerable<OpenBuffer>? buffers)
     {
@@ -111,74 +104,15 @@ public sealed class DesignSession
         foreach (var buffer in given ?? [])
             if (!_access.Allows(buffer.Path)) throw PathAccess.Refusal("buffers", buffer.Path);
 
-        var next = given is null ? _open : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var buffer in given ?? [])
-            if (!string.IsNullOrEmpty(buffer.Path)) next[Path.GetFullPath(buffer.Path)] = buffer.Text ?? "";
-        var edits = EditsTo(next).ToList();
-
-        // Taken together, once every buffer has been read: one that cannot be leaves the session as it was.
-        if (next != _open)
-        {
-            _open.Clear();
-            foreach (var entry in next) _open[entry.Key] = entry.Value;
-        }
+        var edits = _files.Follow(_app, given);
         if (edits.Count == 0) return;
 
         var projects = _app.Projects;
         _app = _app.With(edits);
         _compiler.SetProjectCompilation(_app.Compilation);
         if (_app.Projects != projects) _compiler.SetReferencedModules(new ReferencedModules(_app.Projects, _projectDir));
-        _reached.Follow(edits);
+        _reached.Follow(edits, _app);
     }
-
-    /// <summary>What changes in the app once the editor holds <paramref name="open"/> unsaved, and every other file is what the disk holds.</summary>
-    private IEnumerable<(SyntaxTree? Before, SyntaxTree? After)> EditsTo(Dictionary<string, string> open)
-    {
-        var unmet = open.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var tree in _app!.Written)
-        {
-            var file = Path.GetFullPath(tree.FilePath);
-            unmet.Remove(file);
-            var closed = !open.TryGetValue(file, out var text) && _open.ContainsKey(file);
-            if (text is null && !WasSaved(file, closed, out text))
-            {
-                // One the editor made and never saved is gone with its buffer.
-                if (closed && !File.Exists(file)) yield return (tree, null);
-                continue;
-            }
-            if (tree.GetText().ToString() != text)
-                yield return (tree, _app.Read(tree.FilePath, SourceText.From(text)));
-        }
-        // One the app does not hold is a file of its own the author has just made. Any other is of another project, or of a package,
-        // whose files are its author's: open in the editor, it declares nothing here.
-        foreach (var file in unmet)
-            if (PathAccess.Inside(_projectDir, file) && !_app.PackFiles.Contains(file) && _app.ProjectThatHolds(file) is null)
-                yield return (null, _app.Read(file, SourceText.From(open[file])));
-    }
-
-    /// <summary>Whether <paramref name="file"/> was written since it was read, or was closed, and what it holds now. One that is not there, or
-    /// that another program holds for a moment, is as it was read.</summary>
-    private bool WasSaved(string file, bool closed, [NotNullWhen(true)] out string? text)
-    {
-        text = null;
-        try
-        {
-            var written = File.GetLastWriteTimeUtc(file);
-            if (!closed && _read.TryGetValue(file, out var read) && read == written || !File.Exists(file)) return false;
-            text = File.ReadAllText(file);
-            _read[file] = written;
-            return true;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>The file as the AUTHOR currently sees it: their unsaved buffer if there is one, and
-    /// what is on disk otherwise.</summary>
-    private string ReadAsOpen(string path) =>
-        _open.TryGetValue(Path.GetFullPath(path), out var text) ? text : File.ReadAllText(path);
 
     /// <summary>The C# a build of the project generated: what is in the folder the request names, and what the Photon SDK
     /// writes beside it on Android, where the first is the Java bindings' and nothing else is safe in it (#2762). The
@@ -266,11 +200,7 @@ public sealed class DesignSession
         _compiler.RuntimeModules = modules;
         _compiler.SetProjectCompilation(app.Compilation);
         _reached.Clear();
-        _open.Clear();
-        _read.Clear();
-        // One written while the app was being read is read again.
-        foreach (var file in app.Written.Select(tree => Path.GetFullPath(tree.FilePath)))
-            if (File.GetLastWriteTimeUtc(file) is var written && written < opened) _read[file] = written;
+        _files.Start(app, projectDir, opened);
 
         watch.Stop();
         return new InitializeResult(app.Compilation.AssemblyName!, sources.Count, references.Count, (int)watch.ElapsedMilliseconds);
@@ -367,8 +297,43 @@ public sealed class DesignSession
         return marks.ToArray();
     }
 
+    /// <summary>
+    /// <paramref name="compilation"/> in DESIGN MODE: every node construction the developer wrote, in the app or in a project it references,
+    /// is rewritten to stamp the C# span that built it — the same identity the web canvas runs on, which is what lets a click on the
+    /// rendered frame land on a file and a selection.
+    /// </summary>
+    private Compilation InDesignMode(Compilation compilation)
+    {
+        // Spans are computed against the PRISTINE compilation before any tree is replaced, so a rewritten neighbour can never shift them.
+        var folders = _app!.Projects.Keys.Where(project => !HandedSources.IsAPackage(project)).Select(project => project.Directory).Append(_projectDir).ToList();
+        var rewritten = new List<(SyntaxTree Old, SyntaxTree New)>();
+        foreach (var candidate in compilation.SyntaxTrees)
+        {
+            if (string.IsNullOrEmpty(candidate.FilePath) || !folders.Exists(folder => PathAccess.Inside(folder, candidate.FilePath))) continue;
+            if (candidate.FilePath.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}",
+                    StringComparison.OrdinalIgnoreCase)) continue;
+
+            var root = OriginRewriter.Rewrite(candidate, compilation.GetSemanticModel(candidate));
+            if (root != candidate.GetRoot()) rewritten.Add((candidate, candidate.WithRootAndOptions(root, candidate.Options)));
+        }
+        foreach (var (oldTree, newTree) in rewritten) compilation = compilation.ReplaceSyntaxTree(oldTree, newTree);
+
+        // A Program.cs of top-level statements, which is what the web template writes, compiles into a program and
+        // never into a library. The renderer loads the page out of it and runs no entry point.
+        if (compilation.SyntaxTrees.Any(candidate => candidate.GetRoot() is CompilationUnitSyntax unit
+                && unit.Members.Any(member => member is GlobalStatementSyntax)))
+            compilation = compilation.WithOptions(compilation.Options.WithOutputKind(OutputKind.ConsoleApplication));
+
+        // What a project allows itself is its build's to say, and the build has said it: the unsafe code a generator
+        // writes, [LibraryImport]'s above all, and the warnings it silences. An [Experimental] API is one of those, a
+        // warning that stops a compilation until the project says it means to, and every Photon app's Program.cs uses
+        // one, which its SDK says for it. No warning stops a frame, so none is asked for.
+        return compilation.WithOptions(
+            ((CSharpCompilationOptions)compilation.Options).WithAllowUnsafe(true).WithWarningLevel(0));
+    }
+
     /// <summary>What C# says of a document as its text is now.</summary>
-    private IEnumerable<Diagnostic> Said(string path, string text) => _app!.Said(_app.Read(path, SourceText.From(text)), _assemblies);
+    private IReadOnlyList<Diagnostic> Said(string path, string text) => DocumentDiagnostics.Of(_app!.Read(path, SourceText.From(text)), _app, _assemblies);
 
     /// <summary>What of it is an error.</summary>
     private IReadOnlyList<CompilationError> LanguageErrors(string path, string text) =>
@@ -903,8 +868,7 @@ public sealed class DesignSession
         if (_app is null) throw new InvalidOperationException("initialize first");
 
         var tree = _app.Read(path, SourceText.From(text));
-        var compilation = _app.With(tree);
-        var model = compilation.GetSemanticModel(tree);
+        var model = _app.With(tree).GetSemanticModel(tree);
 
         // The page: the first non-abstract class in THIS file whose base chain reaches VisualNode.
         // Same question the web compile answers, asked of the semantic model rather than of eqc.
@@ -926,47 +890,17 @@ public sealed class DesignSession
             // Emit FIRST, even when no page was found: a buffer with a broken base clause has no
             // resolvable component either, and "no component here" about a file that merely does not
             // compile sends the author hunting for the wrong problem.
-            //
-            // Emitted in DESIGN MODE: every node construction in the project's own sources is
-            // rewritten to stamp the C# span that built it — the same identity the web canvas runs
-            // on, which is what lets a click on the rendered frame land on a file and a selection.
-            // Spans are computed against the PRISTINE compilation before any tree is replaced, so a
-            // rewritten neighbour can never shift them.
-            var rewritten = new List<(SyntaxTree Old, SyntaxTree New)>();
-            foreach (var candidate in compilation.SyntaxTrees)
-            {
-                if (string.IsNullOrEmpty(candidate.FilePath)) continue;
-                if (!candidate.FilePath.StartsWith(_projectDir, StringComparison.OrdinalIgnoreCase)) continue;
-                if (candidate.FilePath.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}",
-                        StringComparison.OrdinalIgnoreCase)) continue;
-
-                var root = OriginRewriter.Rewrite(candidate, compilation.GetSemanticModel(candidate));
-                if (root != candidate.GetRoot()) rewritten.Add((candidate, candidate.WithRootAndOptions(root, candidate.Options)));
-            }
-            foreach (var (oldTree, newTree) in rewritten) compilation = compilation.ReplaceSyntaxTree(oldTree, newTree);
-
-            // The renderer loads the packs and the projects from the assemblies the app references, so the page is compiled
-            // against those, and holds none of their source.
-            compilation = _app.OverAssemblies(compilation, _assemblies);
-
-            // A Program.cs of top-level statements, which is what the web template writes, compiles into a program and
-            // never into a library. The renderer loads the page out of it and runs no entry point.
-            if (compilation.SyntaxTrees.Any(candidate => candidate.GetRoot() is CompilationUnitSyntax unit
-                    && unit.Members.Any(member => member is GlobalStatementSyntax)))
-                compilation = compilation.WithOptions(compilation.Options.WithOutputKind(OutputKind.ConsoleApplication));
-
-            // What a project allows itself is its build's to say, and the build has said it: the unsafe code a generator
-            // writes, [LibraryImport]'s above all, and the warnings it silences. An [Experimental] API is one of those, a
-            // warning that stops a compilation until the project says it means to, and every Photon app's Program.cs uses
-            // one, which its SDK says for it. No warning stops a frame, so none is asked for.
-            compilation = compilation.WithOptions(
-                ((CSharpCompilationOptions)compilation.Options).WithAllowUnsafe(true).WithWarningLevel(0));
-
             var assemblyPath = Path.Combine(work, "page.dll");
-            var emitted = compilation.Emit(assemblyPath);
-            if (!emitted.Success)
+            Microsoft.CodeAnalysis.Emit.EmitResult? emitted = null;
+            foreach (var compilation in _app.Drawing(tree, _assemblies))
             {
-                var error = emitted.Diagnostics.FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error);
+                emitted = InDesignMode(compilation).Emit(assemblyPath);
+                if (emitted.Success) break;
+            }
+            if (emitted is not { Success: true })
+            {
+                // What is wrong with the file shown, before what stops one beside it.
+                var error = Said(path, text).Concat(emitted?.Diagnostics ?? []).FirstOrDefault(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
                 return NativeFrameResult.Refused(error is null
                     ? "The project did not compile."
                     : $"The project did not compile: {error.Id} {error.GetMessage()}");
@@ -2177,7 +2111,7 @@ public sealed class DesignSession
 
         // What the build refuses of the page is what is wrong with it: a type of a library the editor was handed no source of, an API
         // the browser has none of. Its page read as no component at all, or as a script that stops at a name nothing defines.
-        var reached = _reached.From(path, _compiler.CompileSource(text, path).ToList(), _app);
+        var reached = _reached.From(path, text, _app);
         if (reached.Refused.Count > 0)
         {
             watch.Stop();
@@ -2215,6 +2149,9 @@ public sealed class DesignSession
     /// <summary>What a module imports: names of the runtime, from its core or from an entry of its set, or of another module of the app.</summary>
     private static readonly Regex Import = new(@"^import\s*\{([^}]*)\}\s*from\s*""([^""]+)"";?\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
 
+    /// <summary>What a module exports, as it declares it.</summary>
+    private static readonly Regex Export = new(@"^export (?=(?:default )?(?:abstract )?(?:async )?(?:class|function\*?|const|let) ([\w$]+))", RegexOptions.Compiled | RegexOptions.Multiline);
+
     /// <summary>
     /// The modules as ONE inline script. There is no server behind the preview to resolve <c>./StatTile</c> from, so what a module
     /// imports of another is there already, ahead of it: a class must be declared before the line that constructs it, since
@@ -2224,17 +2161,26 @@ public sealed class DesignSession
     /// <param name="modules">Each after those it imports.</param>
     private static string Bundle(IReadOnlyList<CompilationResult> modules)
     {
+        var declared = modules.Select(module => module.ComponentName).ToHashSet(StringComparer.Ordinal);
         var ofTheRuntime = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
         var bodies = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var module in modules)
-            bodies[module.ComponentName] = Import.Replace(module.TypeScript, import =>
+        {
+            var taken = new SortedSet<string>(StringComparer.Ordinal);
+            var body = Import.Replace(module.TypeScript, import =>
             {
                 var from = import.Groups[2].Value;
                 if (from.StartsWith("./", StringComparison.Ordinal)) return "";
                 if (!ofTheRuntime.TryGetValue(from, out var names)) ofTheRuntime[from] = names = new SortedSet<string>(StringComparer.Ordinal);
-                names.UnionWith(import.Groups[1].Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+                foreach (var name in import.Groups[1].Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                {
+                    names.Add(declared.Contains(name) ? $"{name} as {OfTheRuntime(name)}" : name);
+                    if (declared.Contains(name)) taken.Add(name);
+                }
                 return "";
             }).Trim();
+            bodies[module.ComponentName] = taken.Count == 0 ? body : Apart(body, taken);
+        }
 
         // A base whose own code makes a class that extends it was reached first and took that class ahead of itself, so what a
         // class extends is put before it, as the app's build puts it (#2915).
@@ -2242,4 +2188,20 @@ public sealed class DesignSession
         return string.Join("\n\n", ofTheRuntime.Select(from => $"import {{ {string.Join(", ", from.Value)} }} from \"{from.Key}\";")
             .Concat(ModuleFiles.BasesFirst(modules.Select(module => module.ComponentName).ToList(), name => bases[name]).Select(name => bodies[name]))) + "\n";
     }
+
+    /// <summary>A module in a scope of its own, where each name in <paramref name="taken"/> is the runtime's: another module of the script declares a
+    /// type of that name, which a build keeps apart by the module each is in.</summary>
+    private static string Apart(string body, IReadOnlyCollection<string> taken)
+    {
+        var exported = new List<string>();
+        var inside = Export.Replace(body, export =>
+        {
+            exported.Add(export.Groups[1].Value);
+            return "";
+        });
+        return $"export const {{ {string.Join(", ", exported)} }} = (({string.Join(", ", taken)}) => {{\n{inside}\nreturn {{ {string.Join(", ", exported)} }};\n}})({string.Join(", ", taken.Select(OfTheRuntime))});";
+    }
+
+    /// <summary>What the script calls the runtime's <paramref name="name"/> where a type of the app has it.</summary>
+    private static string OfTheRuntime(string name) => $"{name}$OfTheRuntime";
 }

@@ -178,6 +178,30 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
         session.Compile(app.File, BuiltApp.PageOf(Icon)).Js.Should().Contain("M1 1H23V23H1Z");
     }
 
+    /// <summary>A package keeps its assembly in <c>lib/net10.0</c> and its sources in <c>tools/source</c>, wherever NuGet keeps the package. An assembly inside
+    /// the roots names nothing outside them, whatever stands where a package's sources would.</summary>
+    [Theory]
+    [InlineData("app/libs/Extra.dll", "tools/source")]
+    [InlineData("app/lib/net10.0/Extra.dll", "app/tools/source", true)]
+    [InlineData("app/lib/Extra.dll", "tools/source")]
+    [InlineData("lib/app/Extra.dll", "tools/source", false, "lib/app")]
+    public void AnAssemblyInTheRoots_LeadsToNothingOutsideThem(string assembly, string sources, bool read = false, string root = "app")
+    {
+        using var app = new BuiltApp();
+        app.Write($"{sources}/Outside.cs", "namespace Outside; public static class Marks { public static eQuantic.UI.Primitives.IconGlyph One => new(\"one\", \"M1 1H2V2H1Z\"); }");
+        app.Write($"{sources}/EqIconPack.marker", "");
+        File.Copy(app.PackAssembly, app.Write(assembly, ""), overwrite: true);
+        var folder = Path.GetDirectoryName(app.Folder)!;
+        File.AppendAllLines(app.RefsFile, ["", Path.GetFullPath(Path.Combine([folder, .. assembly.Split('/')]))]);
+        var session = Sessions.With(options =>
+        {
+            options.Roots.Add(app.Folder);
+            options.Roots.Add(Path.GetFullPath(Path.Combine([folder, .. root.Split('/')])));
+        });
+
+        Opened(app, session).Compile(app.File, BuiltApp.PageOf("new Icon(Outside.Marks.One)")).Js.Contains("M1 1H2V2H1Z", StringComparison.Ordinal).Should().Be(read);
+    }
+
     /// <summary>Each path a list holds is asked about before the disk is: a server refuses one on another machine by its spelling,
     /// since to look for it, or to make it absolute, already asks that machine.</summary>
     [Theory]
@@ -226,7 +250,7 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
     /// <summary>A source another program holds for a moment stops nothing but what it says.</summary>
     [Theory]
     [InlineData(true, Icon, Greeting, "EQ2004")]
-    [InlineData(false, Greeting, Icon, "EQ2006")]
+    [InlineData(false, Greeting, Icon, "CS0433")]
     public void ASourceThatCannotBeRead_LeavesTheAppOpen(bool library, string read, string missed, string code)
     {
         using var app = new BuiltApp();

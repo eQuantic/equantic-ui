@@ -37,7 +37,8 @@ internal static class BodyOnlyEdit
         return outside.Append(text, at, text.Length - at).ToString();
     }
 
-    private static bool IsBody(SyntaxNode node) => node switch
+    /// <summary>Whether <paramref name="node"/> is one.</summary>
+    internal static bool IsBody(SyntaxNode node) => node switch
     {
         BlockSyntax block => block.Parent is BaseMethodDeclarationSyntax or AccessorDeclarationSyntax,
         ArrowExpressionClauseSyntax arrow => arrow.Parent is BaseMethodDeclarationSyntax or AccessorDeclarationSyntax

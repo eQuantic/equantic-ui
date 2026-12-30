@@ -44,6 +44,7 @@ public sealed class APageHoldsWhatItReachesTests
 
         compiled.Marks.Should().BeEmpty();
         compiled.Js.Should().Contain(held);
+        PreviewScript.Stops(compiled.Js, compiled.ClassName).Should().BeEmpty();
     }
 
     /// <summary>What the build refuses of a type in another file is said, with its file, and no script is answered: the page
@@ -266,6 +267,98 @@ public sealed class APageHoldsWhatItReachesTests
         compiled.Marks.Should().BeEmpty();
         compiled.Js.Split('\n').Count(line => line.Contains("\"@equantic/runtime/Button.js\"", StringComparison.Ordinal)).Should().Be(1);
         compiled.Js.Split('\n').Count(line => line.Contains("\"@equantic/runtime\"", StringComparison.Ordinal)).Should().Be(1);
+    }
+
+    /// <summary>A type of the app's that has the name of one of the runtime's is the app's where the app names it and the runtime's where a module
+    /// means that one, in one script. The page itself may have the name.</summary>
+    [Theory]
+    [InlineData("Home", "new eQuantic.UI.Primitives.Row()", "new Acme.Row()")]
+    [InlineData("Home", "new eQuantic.UI.Primitives.Row()", "new Text(new Acme.Badge().Says())")]
+    [InlineData("Badge", "new Kard()", "new eQuantic.UI.Components.Badge(3)")]
+    public void ATypeWithANameOfTheRuntimes_IsOneOfTwoInTheScript(string page, string node, string beside)
+    {
+        using var app = new BuiltApp();
+        app.Write("app/Row.cs", "namespace Acme; public sealed class Row : eQuantic.UI.Primitives.StatelessComponent { public override eQuantic.UI.Primitives.VisualNode Build(eQuantic.UI.Primitives.ComponentContext context) => new eQuantic.UI.Primitives.Text(\"mine\"); }");
+        if (page != "Badge") app.Write("app/Badge.cs", "namespace Acme; public sealed class Badge { public string Says() => \"mine\"; }");
+        app.Write("app/Card.cs", $"using eQuantic.UI.Primitives; public sealed class Kard : eQuantic.UI.Primitives.StatelessComponent {{ public override VisualNode Build(ComponentContext context) => {beside}; }}");
+
+        var compiled = Opened(app).Compile(app.File, BuiltApp.PageOf(node).Replace("return page;", "page.Add(new Kard()); page.Add(new eQuantic.UI.Components.Badge(4)); return page;", StringComparison.Ordinal)
+            .Replace("class Home", $"class {page}", StringComparison.Ordinal).Replace(page == "Badge" ? "page.Add(new eQuantic.UI.Components.Badge(4)); " : "\0", "", StringComparison.Ordinal));
+
+        compiled.Marks.Should().BeEmpty();
+        PreviewScript.Stops(compiled.Js, compiled.ClassName).Should().BeEmpty();
+    }
+
+    /// <summary>A module the script sets apart keeps every line of its own: text of the page that reads as code is text.</summary>
+    [Fact]
+    public void TextThatReadsAsAModule_IsText()
+    {
+        using var app = new BuiltApp();
+        const string Text = "\nimport { Row } from \\\"./Row\\\";\nexport class Row { }\n";
+        app.Write("app/Row.cs", "namespace Acme; public sealed class Row { public string Says() => \"mine\"; }");
+        app.Write("app/Card.cs", "using eQuantic.UI.Primitives; public sealed class Kard : eQuantic.UI.Primitives.StatelessComponent { public override VisualNode Build(ComponentContext context) => new Text(new Acme.Row().Says()); }");
+
+        var compiled = Opened(app).Compile(app.File, BuiltApp.PageOf("new eQuantic.UI.Primitives.Row()").Replace("return page;", $"page.Add(new Kard()); page.Add(new Text(\"{Text.Replace("\n", "\\n", StringComparison.Ordinal)}\")); return page;", StringComparison.Ordinal));
+
+        compiled.Marks.Should().BeEmpty();
+        compiled.Js.Should().Contain("export class Row { }");
+        PreviewScript.Stops(compiled.Js, compiled.ClassName).Should().BeEmpty();
+    }
+
+    /// <summary>A file of a library is shown with each of its types, two of one name in two namespaces among them, which the page of a build never
+    /// reaches together.</summary>
+    [Fact]
+    public void AFileOfALibraryWithTwoTypesOfOneName_IsShown()
+    {
+        using var app = new BuiltApp(beside: new Dictionary<string, string>
+        {
+            ["Sheet.cs"] = "namespace Common.Orders { public sealed class Status { public string Says() => \"Orders\"; } }\nnamespace Common.Billing { public sealed class Status { public string Says() => \"Billing\"; } }\n"
+                + "namespace Common { public sealed class Sheet : eQuantic.UI.Primitives.StatelessComponent { public override eQuantic.UI.Primitives.VisualNode Build(eQuantic.UI.Primitives.ComponentContext context) => new eQuantic.UI.Primitives.Text(new Billing.Status().Says()); } }",
+        });
+        var file = Path.Combine(Path.GetDirectoryName(app.LibrarySource)!, "Sheet.cs");
+        var session = Opened(app);
+
+        var alone = session.Compile(file, File.ReadAllText(file));
+        alone.Marks.Should().BeEmpty();
+        alone.ClassName.Should().Be("Sheet");
+        alone.Js.Should().Contain("'Billing'").And.NotContain("'Orders'");
+        PreviewScript.Stops(alone.Js, alone.ClassName).Should().BeEmpty();
+        session.Compile(app.File, BuiltApp.PageOf("new Common.Sheet()")).Marks.Should().BeEmpty();
+    }
+
+    /// <summary>A file that holds no component is shown for the types the browser can hold, and one of the server's is a file with no component in it,
+    /// which is what a build makes of it.</summary>
+    [Theory]
+    [InlineData("public sealed class Disk { public string Read() => System.IO.File.ReadAllText(\"disk\"); }", null)]
+    [InlineData("public enum Kind { One }", null)]
+    [InlineData("public sealed class Disk { public string Read() => System.IO.File.ReadAllText(\"disk\"); } public sealed record Item(string Name);", "Item")]
+    public void AFileWithNoComponent_IsShownForWhatTheBrowserHolds(string text, string? held)
+    {
+        using var app = new BuiltApp();
+        var file = app.Write("app/Disk.cs", text);
+
+        var compiled = Opened(app).Compile(file, text);
+
+        compiled.ClassName.Should().Be(held ?? "");
+        compiled.Marks.Select(mark => mark.Code).Should().Equal(held is null ? ["EQD001"] : []);
+    }
+
+    /// <summary>A project's folder may hold another project's, and each type is the one's whose compilation has it, whether the build says what each
+    /// compiled or leaves their folders to be read.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AProjectInAnothersFolder_HoldsItsOwn(bool listed)
+    {
+        using var app = new BuiltApp();
+        app.Write("lib/inner/Inner.cs", "namespace Inner; public sealed class Deep { public string Says() => \"deep\"; }");
+        app.References("Inner", "lib/inner", "lib/inner/Inner.cs");
+        if (!listed) app.SaysNoSources();
+
+        var compiled = Opened(app).Compile(app.File, BuiltApp.PageOf("new Text(new Inner.Deep().Says())"));
+
+        compiled.Marks.Should().BeEmpty();
+        compiled.Js.Should().Contain("deep");
     }
 
     private static void Saved(string file, string text)
