@@ -1097,7 +1097,7 @@ export class InFlow extends VisualNode {
  * Tells you when its child is ON SCREEN (the C# `InView`). An IntersectionObserver, not a scroll
  * listener — see in-view.ts for why that matters on a page watching thirty headings.
  */
-export class InView extends VisualNode {
+export class InView extends VisualNode implements Settled {
   readonly nodeKind = 'inView';
   child: VisualChild;
   onChanged: (visible: boolean) => void;
@@ -1107,7 +1107,15 @@ export class InView extends VisualNode {
     super();
     this.child = child;
     this.onChanged = onChanged;
-    if (config) Object.assign(this, config);
+    initialize(this, config);
+  }
+
+  $settle(): void {
+    // The C# `Threshold` init accessor's refusal, NaN's included: a browser's observer throws at any other, in the commit that
+    // attaches every InView of the page.
+    if (!(this.threshold >= 0 && this.threshold <= 1)) {
+      throw refusedSingle('Threshold', this.threshold, 'A threshold is the part of the child that has to show, from 0, any sliver of it, to 1, all of it.');
+    }
   }
 }
 
