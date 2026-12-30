@@ -28,6 +28,7 @@ import type { HeroShuttle } from './components/HeroShuttle';
 import type { VisualNodeValue } from './nodes';
 import { COLOR_SCOPE } from './markers';
 import { blockClass } from './style-atomizer';
+import { TestMatrix } from './test-matrix';
 import { colorsOf } from './theme-colors';
 import type { AppTheme } from './value-types';
 import { Overlay } from './overlay-nodes';
@@ -69,45 +70,6 @@ let boxes: Record<string, Rect> = {};
 let laid: Record<string, readonly [width: number, height: number]> = {};
 /** The texts whose box was read, in order. */
 let read: string[] = [];
-
-/** The browser's matrix, as far as the lowering's transforms go: this DOM has none. */
-class Matrix {
-  a = 1;
-  b = 0;
-  c = 0;
-  d = 1;
-  e = 0;
-  f = 0;
-
-  constructor(from: string | number[]) {
-    if (typeof from !== 'string') [this.a, this.b, this.c, this.d, this.e, this.f] = from;
-    else {
-      const [, scale] = /scale\(([-0-9.]+)\)/.exec(from) ?? [];
-      const [, x, y] = /translate\(([-0-9.]+)px, ([-0-9.]+)px\)/.exec(from) ?? [];
-      if (scale) this.a = this.d = Number(scale);
-      if (x) [this.e, this.f] = [Number(x), Number(y)];
-    }
-  }
-
-  multiply(by: Matrix): Matrix {
-    return new Matrix([
-      this.a * by.a,
-      0,
-      0,
-      this.d * by.d,
-      this.a * by.e + this.e,
-      this.d * by.f + this.f,
-    ]);
-  }
-
-  inverse(): Matrix {
-    return new Matrix([1 / this.a, 0, 0, 1 / this.d, -this.e / this.a, -this.f / this.d]);
-  }
-
-  transformPoint({ x, y }: { x: number; y: number }): { x: number; y: number } {
-    return { x: this.a * x + this.e, y: this.d * y + this.f };
-  }
-}
 
 function frame(now: number): void {
   clock = now;
@@ -159,7 +121,7 @@ beforeEach(() => {
       const box = boxes[shows];
       return laid[shows]?.[side] ?? (side === 0 ? box?.width : box?.height) ?? 0;
     });
-  vi.stubGlobal('DOMMatrixReadOnly', Matrix);
+  vi.stubGlobal('DOMMatrixReadOnly', TestMatrix);
   motion = settledUnder(false);
   getRootServiceProvider().registerInstance('IFrameTicker', new WebFrameTicker());
 });

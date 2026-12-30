@@ -481,6 +481,75 @@ public class ANodeBroughtIntoViewTests
         Landed(host, row).Y.Should().BeApproximately(0, 0.01f);
     }
 
+    public static TheoryData<Transform2D, ScrollAlignment, float> Turned => new()
+    {
+        // The start of a page upside down is the foot of the window, and its end the top.
+        { Transform2D.Rotate(180), ScrollAlignment.Start, Height - 40 },
+        { Transform2D.Rotate(180), ScrollAlignment.Center, Height / 2 - 20 },
+        { Transform2D.Rotate(180), ScrollAlignment.End, 0 },
+        { Transform2D.Rotate(180), ScrollAlignment.Nearest, 0 },
+        { Transform2D.Scale(1, -1), ScrollAlignment.Start, Height - 40 },
+        { Transform2D.Scale(1, -1), ScrollAlignment.End, 0 },
+        // Mirrored from side to side, it goes down as it did.
+        { Transform2D.Scale(-1, 1), ScrollAlignment.Start, 0 },
+    };
+
+    [Theory]
+    [MemberData(nameof(Turned))]
+    public void APageDrawnTurned_ShowsTheNodeInItsOwnDirection(Transform2D turn, ScrollAlignment at, float lands)
+    {
+        var row = new GlobalKey();
+        var host = Mount(Turning(turn, Filling(Lines(Sized(900), Sized(40, row), Sized(900)))));
+
+        row.EnsureVisible(at);
+
+        Landed(host, row).Y.Should().BeApproximately(lands, 0.01f);
+    }
+
+    [Fact]
+    public void AFloatingBar_CoversTheEndOfAPageDrawnUpsideDownUnderIt()
+    {
+        var row = new GlobalKey();
+        var page = Turning(Transform2D.Rotate(180), Filling(Lines(Sized(900), Sized(40, row), Sized(900))));
+        var host = Mount(Under(new Pinned(Sized(70)) { Float = true }, page));
+
+        row.EnsureVisible(ScrollAlignment.End);
+
+        Landed(host, row).Y.Should().BeApproximately(70, 0.01f);
+    }
+
+    [Theory]
+    [InlineData(ScrollAlignment.Start, 250 - 40)]
+    [InlineData(ScrollAlignment.End, 50)]
+    public void APageOnItsSide_MeetsNeitherEdgeOfTheWindow(ScrollAlignment at, float lands)
+    {
+        var row = new GlobalKey();
+        // 300 by 200, on its side about its middle: across from 50 to 250, and 50 past the window's top and its foot. Its start
+        // is its right edge.
+        var host = Mount(Turning(Transform2D.Rotate(90), Filling(Lines(Sized(900), Sized(40, row), Sized(900)))));
+
+        row.EnsureVisible(at);
+
+        Landed(host, row).X.Should().BeApproximately(lands, 0.01f);
+    }
+
+    [Fact]
+    public void APanelDrawnUpsideDown_HandsThePageWhatItShowsWhereItIsDrawn()
+    {
+        var row = new GlobalKey();
+        var panel = new ScrollView(Lines(Sized(900), Sized(40, row), Sized(900))) { Width = SizeValue.Fill, Height = 100 };
+        var turned = new Box(new BoxStyle { Width = SizeValue.Fill, Height = 100, Transform = Transform2D.Rotate(180) }, panel);
+        var host = Mount(Filling(Lines(Sized(600), turned, Sized(900))));
+
+        row.EnsureVisible(ScrollAlignment.Start);
+
+        // At the panel's start, which is its foot on screen, and there at the page's.
+        Landed(host, row).Y.Should().BeApproximately(0, 0.01f);
+    }
+
+    private static Box Turning(Transform2D turn, VisualNode page) =>
+        new(new BoxStyle { Width = SizeValue.Fill, Height = Height, Transform = turn }, page);
+
     [Fact]
     public void AWheelDuringTheGlide_TakesThePageWhereItStands()
     {

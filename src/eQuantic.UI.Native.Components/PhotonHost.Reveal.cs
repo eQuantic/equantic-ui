@@ -92,10 +92,11 @@ public sealed partial class PhotonHost
                 var from = own.X - room.X;
                 var top = room.Y + (view.Table is null
                     ? PinnedHeaders.Over(node, view.Element, from, from + own.Width) : view.Pinned.Height);
+                var bottom = room.Y + room.Height;
                 // The outermost view that moves down is the page, which what floats over the window covers.
                 if (!MovesDownAround(at, view.Element.Depth, above))
-                    top = MathF.Max(top, FromTheWindow(view, PinnedHeaders.FloatingOver(node)));
-                var distance = ScrollReveal.Distance(stands.Y, stands.Y + stands.Height, top, room.Y + room.Height, request.Vertical);
+                    (top, bottom) = InTheWindow(view, PinnedHeaders.FloatingOver(node), top, bottom);
+                var distance = ScrollReveal.Distance(stands.Y, stands.Y + stands.Height, top, bottom, request.Vertical);
                 down += held is { } header ? ScrollReveal.UntilPinned(distance, view.TopOf(header), header.Line) : distance;
             }
 
@@ -154,9 +155,20 @@ public sealed partial class PhotonHost
         return false;
     }
 
-    /// <summary>A height in the window, <paramref name="y"/>, in the space <paramref name="view"/> was laid out in.</summary>
-    private float FromTheWindow(RevealView view, float y) =>
-        TransformedAt(view.Regions, view.Index) is { } drawn ? drawn.Inverse.Transform(new Point(view.Bounds.X, y)).Y : y;
+    /// <summary>
+    /// What the window leaves of a room from <paramref name="top"/> to <paramref name="bottom"/>, in the space
+    /// <paramref name="view"/> was laid out in, where the window shows nothing above <paramref name="y"/>. That cuts the room's
+    /// start, or its end in a view drawn upside down, and neither in one on its side, whose down is the window's across.
+    /// </summary>
+    private (float Top, float Bottom) InTheWindow(RevealView view, float y, float top, float bottom)
+    {
+        if (TransformedAt(view.Regions, view.Index) is not { } drawn) return (MathF.Max(top, y), bottom);
+        var x = view.Bounds.X + view.Bounds.Width / 2;
+        var cut = drawn.Inverse.Transform(new Point(x, y)).Y;
+        var down = drawn.Inverse.Transform(new Point(x, y + 1)).Y - cut;
+        if (MathF.Abs(down) < 1e-3f) return (top, bottom);
+        return down > 0 ? (MathF.Max(top, cut), bottom) : (top, MathF.Min(bottom, cut));
+    }
 
     /// <summary>The part of <paramref name="box"/> that <paramref name="room"/> shows, or the edge of the room it stands
     /// past.</summary>

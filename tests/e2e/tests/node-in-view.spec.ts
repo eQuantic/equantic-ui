@@ -5,10 +5,11 @@ import { hydration, open } from '../support/pages';
  * A handler brings a node into view (#676): the page, every scroll view around the node, and what is pinned over each one.
  * Only a browser lays the boxes out, scrolls them and glides. The page is the hydration site's `/in-view`, whose bar floats
  * 56 over it and whose panel pins a header of 40, `/in-view/filled`, where a view fills the window, `/in-view/held`,
- * where a header, a table and a scaled list hold the nodes, `/in-view/grown`, where what is above the node grows, and
- * `/in-view/beside`, where a bar as tall as the window is pinned beside it.
+ * where a header, a table and a scaled list hold the nodes, `/in-view/grown`, where what is above the node grows,
+ * `/in-view/beside`, where a bar as tall as the window is pinned beside it, and `/in-view/turned`, whose lists are drawn turned
+ * and mirrored.
  */
-// On the hydration site: /in-view, /in-view/filled, /in-view/held, /in-view/grown and /in-view/beside, whose nodes stand under bars, in strips and in a table.
+// On the hydration site: /in-view, /in-view/filled, /in-view/held, /in-view/grown, /in-view/beside and /in-view/turned, whose nodes stand under bars, in strips and in a table.
 // Firefox too: each engine rounds where a scroll ends and runs a glide in its own way (#676).
 
 const BAR = 56;
@@ -170,6 +171,21 @@ test('a bar pinned beside a chapter leaves it the window, below the header of it
   await press(page, 'Chapter');
   await lands(async () => (await box(page, 'Chapter 15')).top, HELD);
 });
+
+for (const [name, end] of [['Upside down', 'bottom'], ['Mirrored', 'bottom'], ['On its side', 'right']] as const) {
+  test(`a list drawn ${name.toLowerCase()} goes to its line, under the list's own header, and the page shows it`, async ({ page }) => {
+    await visit(page, '/in-view/turned');
+    await press(page, name);
+    // The line is 1500 down, and the header of 40 stands before it in the content and over it once it is there.
+    await lands(() => page.getByText(`${name} 30`, { exact: true }).evaluate((said) => said.closest('[data-eq-scroll]')!.scrollTop), 1500);
+    await settled(page);
+    const [line, list] = [await box(page, `${name} 30`), await viewOf(page, `${name} 30`)];
+    // Its start is the edge of the list its first line is at on screen.
+    expect(Math.abs(list[end] - HEADER - line[end])).toBeLessThanOrEqual(1);
+    expect(line.top).toBeGreaterThanOrEqual(-1);
+    expect(line.bottom).toBeLessThanOrEqual(await page.evaluate(() => innerHeight) + 1);
+  });
+}
 
 test('it glides, and goes there at once when the call says so', async ({ page }) => {
   await visit(page);
