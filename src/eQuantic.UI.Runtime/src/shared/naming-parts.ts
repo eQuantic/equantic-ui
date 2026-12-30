@@ -285,8 +285,11 @@ export function partMerged(host: HtmlNode): void {
   if (!reached) return;
   const ids = wordsOf(host, reached.id);
   if (ids === reached.ids) return;
-  const listed = ` ${reached.target.attributes[reached.attribute]} `;
-  reached.target.attributes[reached.attribute] = listed.split(` ${reached.ids} `).join(` ${ids} `).trim();
+  // The merge is about to write on what it holds, so a control below a component that stood was made anew since the part
+  // reached it: the one to list is the one the page draws.
+  const target = ownIn(null, reached.target);
+  const listed = ` ${target.attributes[reached.attribute]} `;
+  target.attributes[reached.attribute] = listed.split(` ${reached.ids} `).join(` ${ids} `).trim();
   reached.ids = ids;
 }
 

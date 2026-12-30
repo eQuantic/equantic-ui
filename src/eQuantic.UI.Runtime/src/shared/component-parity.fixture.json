@@ -61556,6 +61556,104 @@
       ]
     }
   ],
+  "merge-a-progress-whose-words-name-the-control": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1jixn86"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1uhnwvg eq-box eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "button",
+              "attrs": {
+                "aria-checked": "true",
+                "aria-labelledby": "eq-merge-ztntfp-0 eq-merge-ztntfp-1",
+                "class": "eq-press eq-pressable",
+                "role": "checkbox"
+              },
+              "events": [
+                "click"
+              ],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-1uhnwvg eq-box eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+                  },
+                  "events": [],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "aria-hidden": "true",
+                "class": "eq-1jixn86",
+                "id": "eq-merge-ztntfp-0",
+                "role": "progressbar"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-1jixn86",
+                    "id": "eq-label-3myyt9"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "#text",
+                          "text": "Uploading",
+                          "attrs": {},
+                          "events": [],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "aria-hidden": "true",
+                "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym",
+                "id": "eq-merge-ztntfp-1"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "now",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "merge-a-title": [
     {
       "tag": "div",

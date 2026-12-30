@@ -831,6 +831,8 @@ public class ComponentParityFixtureTests
             new Pressable(Body("Change"), () => { }))))), NoPresses),
         ("merge-a-consent-that-is-a-link", new MergeSemantics(Line(false, Ticked(), new LabelPart(new Text("", TypeRole.BodyM, Theme.TextPrimary,
             spans: [new TextRun("terms") { Destination = "/terms" }])), Body("today"))), NoPresses),
+        ("merge-a-progress-whose-words-name-the-control", new MergeSemantics(Line(false, Ticked(),
+            new Progress(new LabelPart(Body("Uploading"))), Body("now"))), NoPresses),
         ("merge-a-title", new MergeSemantics(Line(false, new MergeSemantics(Body("Backup"), 1), Body("today"))), NoPresses),
         // A LIST A POINTER SORTS (#1535): no element of its own, its column marked, and the reports the
         // browser's controller dispatches declared by the server. Its words (#1564) are attributes both sides

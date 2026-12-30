@@ -25,8 +25,8 @@ import { TAKES_KEY_FIRST } from '../dom/shortcuts';
 import { VisualNodeComponent } from './visual-node-component';
 import { Overlay } from './overlay-nodes';
 import {
-  Adjustable,
   AdaptiveNode,
+  Adjustable,
   Anchored,
   Box,
   BoxStyle,
@@ -68,6 +68,7 @@ import {
   Pinned,
   Positioned,
   Pressable,
+  Progress,
   Row,
   ScrollView,
   ShadowSpec, Border,
@@ -1646,6 +1647,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           body('today'),
         ),
       ),
+    ),
+    'merge-a-progress-whose-words-name-the-control': still(
+      new MergeSemantics(line(false, ticked(), new Progress(new LabelPart(body('Uploading'))), body('now'))),
     ),
     'merge-a-title': still(
       new MergeSemantics(line(false, new MergeSemantics(body('Backup'), 1), body('today'))),

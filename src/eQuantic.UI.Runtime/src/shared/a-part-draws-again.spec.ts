@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
-import { Column, DescriptionPart, Group, LabelPart, MergeSemantics, Row, Text, TextEntry } from './vocabulary';
+import { GlobalKey } from './components/GlobalKey';
+import { Box, BoxStyle, Column, DescriptionPart, Group, LabelPart, MergeSemantics, Pressable, Row, Text, TextEntry } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
 /**
  * What a part names is listed by the ids of the words a merge hid from the part (#2856), so a component inside the part
  * that draws again draws again with what the part names: alone, it left the list pointing at words that were gone, or
- * without the words it had gained.
+ * without the words it had gained. And one that stands holds the control the part names: what the merge reads is written
+ * on the control the page draws, and on no copy of it.
  */
 
 const drawn = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
@@ -112,5 +114,64 @@ describe('a component inside a part that draws again', () => {
     await drawn();
 
     expect(heard(selector, attribute)).toBe(after);
+  });
+});
+
+describe('a component that stands where a merge and a part arrive around it', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const check = () => new Pressable(text('') as never, () => {}, null, true, false, null, 'checkbox');
+
+  /** A component that builds the one node it holds every time, so it stands wherever its key carries it. */
+  class Kept extends StatefulComponent {
+    readonly globalKey = new GlobalKey('kept');
+    private readonly held = row(new Box(new BoxStyle({}), check() as never));
+    build(): VisualNodeValue {
+      return this.held;
+    }
+  }
+
+  class Moving extends StatefulComponent {
+    private moved = false;
+    constructor(private readonly before: unknown, private readonly after: unknown) {
+      super();
+    }
+    move(): void {
+      this.setState(() => (this.moved = true));
+    }
+    build(): VisualNodeValue {
+      return (this.moved ? this.after : this.before) as VisualNodeValue;
+    }
+  }
+
+  const second = (part: (words: unknown) => unknown) => (kept: Kept) =>
+    merged(row(new Pressable(text('First') as never, () => {}), column(part(text('Agree')), kept)));
+
+  it.each([
+    ['names a second control', second((words) => new LabelPart(words as never)), 'aria-labelledby', 'Agree'],
+    ['describes one', second((words) => new DescriptionPart(words as never)), 'aria-describedby', 'Agree'],
+    [
+      'names its only control',
+      (kept: Kept) => merged(column(new LabelPart(text('Agree') as never), kept, text('to the terms'))),
+      'aria-labelledby',
+      'Agree to the terms',
+    ],
+  ])('%s by the words the merge hid', async (_, after, attribute, name) => {
+    const kept = new Kept();
+    const page = new Moving(row(text('Agree'), kept), after(kept));
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    page.mount(host);
+
+    page.move();
+    await drawn();
+
+    expect(heard('[role=checkbox]', attribute)).toBe(name);
+    const once = host.innerHTML;
+    page.move();
+    await drawn();
+    expect(host.innerHTML, 'as the next render draws it').toBe(once);
   });
 });
