@@ -1,3 +1,4 @@
+using eQuantic.UI.Code;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Primitives;
@@ -299,6 +300,41 @@ public class ControlNodeNativeTests
 
     /// <summary>A layer that shows one part at the window's top, above a page whose first 40 are painted.</summary>
     private static Column WithALayer(VisualNode page) => Stacked(page, new Overlay(Stacked(Part()), modal: false));
+
+    /// <summary>A code surface 40 high that explains something right under itself, past its own edge.</summary>
+    private static CodeSurface Explaining(VisualNode note) =>
+        new(Painted(40), new CodeEditorController("x")) { Notes = [new Positioned(note, top: 40, start: 0)] };
+
+    /// <summary>What a surface offers and explains is painted after the page (#1024), and is as much a part of the control the
+    /// surface stands in as a layer is.</summary>
+    [Fact]
+    public void WhatASurfaceInAControlExplains_IsAPartOfIt()
+    {
+        var host = Host(new ControlNode(Explaining(Part())));
+        Frame(host);
+        At(Frame(host), 40).Should().Be(Of(Rest));
+        host.PointerMove(10, 10);
+        At(Frame(host), 40).Should().Be(Of(Hovered));
+        host.PressDown(10, 10);
+        At(Frame(host), 40).Should().Be(Of(Pressed));
+    }
+
+    [Fact]
+    public void WhatASurfaceExplainsOverAControl_TakesThePointerAndThePressFromIt()
+    {
+        static Column Over() => Stacked(Explaining(Painted(15)), new ControlNode(Part()));
+        var host = Host(Over());
+        Frame(host);
+        host.PointerMove(10, 45);
+        At(Frame(host), 40).Should().Be(Of(Rest), "the note is in front of it there");
+        host.PressDown(10, 45);
+        At(Frame(host), 40).Should().Be(Of(Rest));
+
+        host = Host(Over());
+        Frame(host);
+        host.PointerMove(10, 58);
+        At(Frame(host), 40).Should().Be(Of(Hovered), "and not where it ends");
+    }
 
     [Fact]
     public void ALayerInAControl_IsAPartOfIt()

@@ -49,7 +49,7 @@ public class AHeaderCollapsesVocabularyTests
             Opacity = 0,
             Background = Theme.Surface,
             Foreground = Theme.TextPrimary,
-            BorderColor = Theme.TextSecondary,
+            Border = new Border(1, Theme.TextSecondary),
             Elevation = 2,
             BackdropBlur = 12,
             Transform = Transform2D.Scale(1),
@@ -88,13 +88,17 @@ public class AHeaderCollapsesVocabularyTests
     }
 
     [Fact]
-    public void ACollapsedLookThatSetsABorderWidth_IsRefused_NamingBorderWidth()
+    public void ACollapsedLookThatWidensTheBorder_IsRefused_NamingBorder()
     {
-        var refuse = () => new BoxStyle { Collapsed = new StyleDiff { Opacity = 0, BorderWidth = 2 } };
+        var refuse = () => new BoxStyle
+        {
+            Border = new Border(1, Theme.Border),
+            Collapsed = new StyleDiff { Opacity = 0, Border = new Border(2, Theme.Border) },
+        };
 
         var thrown = refuse.Should().Throw<ArgumentException>().Which;
-        thrown.Message.Should().Contain("BorderWidth");
-        thrown.ParamName.Should().Be("Collapsed");
+        thrown.Message.Should().Contain("border");
+        thrown.ParamName.Should().Be("Border");
     }
 
     [Fact]

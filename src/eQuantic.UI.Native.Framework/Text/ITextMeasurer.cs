@@ -3,8 +3,19 @@ using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Native.Framework;
 
-/// <summary>One laid-out line of a measured paragraph.</summary>
-public readonly record struct MeasuredLine(float Width, bool Ellipsized);
+/// <summary>
+/// One laid-out line of a measured paragraph: how wide it is, and which stretch of the text it holds, from
+/// <paramref name="Start"/> up to <paramref name="End"/> in UTF-16 units. What stands on a line of a text (a caret, a
+/// selection, a press) is found by that stretch, and only what broke the lines can say it.
+/// </summary>
+/// <param name="Width">The line's width, dp, its mark included where it was cut.</param>
+/// <param name="Ellipsized">Whether the line was cut, and ends in the mark.</param>
+/// <param name="Start">Where its text starts in the content.</param>
+/// <param name="End">Where its text ends. The break that ends a line is on neither line, and the next one starts after it.
+/// The spaces a wrap falls on are this line's, and the next one starts where this one ends. A line that was cut ends with
+/// its paragraph, which its mark stands for. A text that ends in a break has one more line after it, with nothing on
+/// it.</param>
+public readonly record struct MeasuredLine(float Width, bool Ellipsized, int Start, int End);
 
 /// <summary>
 /// One piece of a RICH paragraph as the layout placed it: the text, the style it is drawn in, and
@@ -113,26 +124,28 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
         var lines = new List<MeasuredLine>();
         var maxLineWidth = 0f;
 
-        foreach (var paragraph in content.Split('\n'))
+        for (var from = 0; from <= content.Length;)
         {
-            WrapParagraph(paragraph, size, tracking, maxWidth, maxLines, lines);
+            var end = HardBreak.Next(content, from);
+            WrapParagraph(content, from, end, size, tracking, maxWidth, maxLines, lines);
             if (maxLines > 0 && lines.Count >= maxLines) break;
+            // Past the break, of which a CRLF is one, or past the end: a text that ends in a break has a line after it.
+            from = end + (content.AsSpan(end).StartsWith("\r\n") ? 2 : 1);
         }
-        if (lines.Count == 0) lines.Add(new MeasuredLine(0, false));
 
         foreach (var line in lines) maxLineWidth = MathF.Max(maxLineWidth, line.Width);
         return new TextMeasurement(maxLineWidth, lines.Count * lineHeight, lineHeight, lines);
     }
 
     /// <summary>
-    /// Lays one paragraph into lines. Every space takes its advance, as a shell's measurer charges it:
+    /// Lays one paragraph, <paramref name="content"/> from <paramref name="from"/> up to <paramref name="to"/>, into lines. Every space takes its advance, as a shell's measurer charges it:
     /// the ones between two words on a line, the ones the paragraph starts or ends with, and a run that
     /// is nothing but a space, which is how a rich paragraph asks for the gap between its words. A
     /// break drops the spaces it falls on. Split on spaces and emptied of them, a lone space measured
     /// zero, and every gap of a rich paragraph cost nothing (#285).
     /// </summary>
-    private static void WrapParagraph(string paragraph, float size, float tracking, float maxWidth, int maxLines,
-        List<MeasuredLine> lines)
+    private static void WrapParagraph(string content, int from, int to, float size, float tracking, float maxWidth,
+        int maxLines, List<MeasuredLine> lines)
     {
         var spaceWidth = Advance(' ', size) + tracking;
         var cap = maxWidth is float.PositiveInfinity ? float.MaxValue : maxWidth;
@@ -141,17 +154,19 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
         // The spaces since the last word, which the next word on this line or the paragraph's end
         // takes, and a break drops.
         var spaces = 0f;
+        var lineStart = from;
 
-        void CommitLine(bool ellipsized = false)
+        void CommitLine(int end, bool ellipsized = false)
         {
-            lines.Add(new MeasuredLine(lineWidth, ellipsized));
+            lines.Add(new MeasuredLine(lineWidth, ellipsized, lineStart, end));
             lineWidth = 0;
             lineHasContent = false;
+            lineStart = end;
         }
 
         // The word the line now ends with, broken inside it where the line is wider than the room, as every shell's
         // measurer breaks it: false where the line limit cut it there. A room of nothing breaks no word.
-        bool BreakWord(int from, int to, float word)
+        bool BreakWord(int first, int last, float word)
         {
             if (cap <= 0 || lineWidth <= cap + Rounding)
             {
@@ -159,20 +174,20 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
                 return true;
             }
             lineWidth -= word;
-            for (int i = from, next; i < to; i = next)
+            for (int i = first, next; i < last; i = next)
             {
                 // A letter as a reader sees it, an emoji of several code points or a letter and its accent.
-                next = Math.Min(to, i + StringInfo.GetNextTextElementLength(paragraph.AsSpan(i)));
-                var advance = WordWidth(paragraph.AsSpan(i, next - i), size, tracking);
-                if (i > from && lineWidth + advance > cap + Rounding)
+                next = Math.Min(last, i + StringInfo.GetNextTextElementLength(content.AsSpan(i, last - i)));
+                var advance = WordWidth(content.AsSpan(i, next - i), size, tracking);
+                if (i > first && lineWidth + advance > cap + Rounding)
                 {
                     if (maxLines > 0 && lines.Count + 1 >= maxLines)
                     {
                         lineWidth = cap;
-                        CommitLine(ellipsized: true);
+                        CommitLine(to, ellipsized: true);
                         return false;
                     }
-                    CommitLine();
+                    CommitLine(i);
                     lineHasContent = true;
                 }
                 lineWidth = MathF.Min(lineWidth + advance, cap);
@@ -180,13 +195,13 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
             return true;
         }
 
-        var start = 0;
-        for (var i = 0; i <= paragraph.Length; i++)
+        var start = from;
+        for (var i = from; i <= to; i++)
         {
-            if (i < paragraph.Length && paragraph[i] != ' ') continue;
+            if (i < to && content[i] != ' ') continue;
             if (i > start)
             {
-                var wordWidth = WordWidth(paragraph.AsSpan(start, i - start), size, tracking);
+                var wordWidth = WordWidth(content.AsSpan(start, i - start), size, tracking);
                 var candidate = lineWidth + spaces + wordWidth;
                 // The spaces a line opens with are something to break after too, but for the last line allowed.
                 var opensWithSpaces = !lineHasContent && spaces > 0 && cap > 0 && !(maxLines > 0 && lines.Count + 1 >= maxLines);
@@ -201,17 +216,17 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
                     if (maxLines > 0 && lines.Count + 1 >= maxLines)
                     {
                         lineWidth = MathF.Min(lineWidth + EllipsisAdvance * size, cap);
-                        CommitLine(ellipsized: true);
+                        CommitLine(to, ellipsized: true);
                         return;
                     }
-                    CommitLine();
+                    CommitLine(start);
                     lineWidth = wordWidth;
                     lineHasContent = true;
                 }
                 if (!BreakWord(start, i, wordWidth)) return;
                 spaces = 0;
             }
-            if (i < paragraph.Length) spaces += spaceWidth;
+            if (i < to) spaces += spaceWidth;
             start = i + 1;
         }
 
@@ -220,7 +235,7 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
             lineWidth = MathF.Min(lineWidth + spaces, cap);
             lineHasContent = true;
         }
-        if (lineHasContent || paragraph.Length == 0) CommitLine();
+        if (lineHasContent || from == to) CommitLine(to);
     }
 
     /// <summary>How far two sums of the same widths differ by rounding alone.</summary>

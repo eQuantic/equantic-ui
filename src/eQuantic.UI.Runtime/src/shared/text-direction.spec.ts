@@ -15,7 +15,7 @@ import { lowerVisualNode } from './lowering';
 import type { VisualNodeValue } from './nodes';
 import { ambientLoweringContext, ComponentContext } from './photon-context';
 import { effectiveStyle } from './style-atomizer';
-import { EdgeInsets } from './value-types';
+import { Border, EdgeInsets } from './value-types';
 import { UniformTableSpans } from './components/UniformTableSpans';
 import { Box, BoxStyle, Column, Directionality, Positioned, Stack, Text } from './vocabulary';
 import {
@@ -157,7 +157,7 @@ describe('the web under a direction', () => {
 
   it('writes a border at one inline side as logical widths', () => {
     const start = declarations(
-      lower(new Box(new BoxStyle({ borderWidth: 2, borderColor: photonTheme.border, borderSides: 8 }))),
+      lower(new Box(new BoxStyle({ border: Border.only(8, 2, photonTheme.border) }))),
     );
     expect(start).toContain('border-block-width: 0');
     expect(start).toContain('border-inline-width: 2px 0');

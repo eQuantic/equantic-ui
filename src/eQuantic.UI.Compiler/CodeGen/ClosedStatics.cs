@@ -103,7 +103,9 @@ internal static class ClosedStatics
         context.Report(context.SemanticHelper.Original(at), ConversionSeverity.Error, "EQ2018",
             $"'{member.ToDisplayString()}' is a static member reached through a type parameter. C# runs the one of the type "
             + "the type argument is, and the browser carries no type arguments at run time, so nothing can say whose it is. "
-            + "Reach it on the type that declares it, or pass in what it answers.");
+            + (member is IMethodSymbol { MethodKind: MethodKind.UserDefinedOperator or MethodKind.Conversion }
+                ? "Write the method for the type it computes with, or take the operation as a parameter, a Func the caller writes."
+                : "Reach it on the type that declares it, or pass in what it answers."));
         return true;
     }
 

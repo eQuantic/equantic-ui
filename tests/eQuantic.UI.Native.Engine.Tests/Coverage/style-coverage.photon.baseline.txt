@@ -11,8 +11,10 @@
 #
 # path  reason
 BoxStyle.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
+BoxStyle.Content.Caret  ladder: a caret is drawn in the entry that has the keyboard, and the frame of a stage gives it to none: PopulatedStateNativeTests.TheCaret_IsDrawnInTheColourItsBoxHandsDown draws one
 BoxStyle.Focus.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
 BoxStyle.Hover.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
+BoxStyle.Populated.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
 BoxStyle.Pressed.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
 BoxStyle.Scrolled.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
 Text.gradient:LinearGradient.Area.*  ladder: a text has no border, padding or content box to lay or clip a gradient in: Photon paints the glyphs with it

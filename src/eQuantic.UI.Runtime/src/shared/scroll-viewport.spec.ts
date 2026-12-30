@@ -11,7 +11,9 @@ import type { ScrollViewNode } from './nodes';
 import { commitScrollViewports, declareScrollViewport, scheduleScrollViewportCommit } from './scroll-viewports';
 import { photonTheme } from './design-system.generated';
 import { effectiveStyle } from './style-atomizer';
+import { registerSurface } from './surfaces';
 import type { HtmlNode } from '../core/types';
+import type { GlidingView } from '../dom/glide';
 import { positionsOf, rendersOfOnePage } from './test-positions';
 import { AdaptiveNode, Column, Drawing, Flexible, Image, Pinned, Row, Text } from './vocabulary';
 import { Canvas } from './canvas-node';
@@ -729,6 +731,52 @@ describe('a scroll view takes a correction of its offset', () => {
     for (let step = 1; step <= 10; step++) write(Math.fround(step * 0.4));
 
     expect(view.scrollTop).toBe(1004);
+  });
+
+  it('sends a glide of the runtime\'s own on by what the content grew, until a request takes the view elsewhere', () => {
+    const { view, write } = page();
+    const said: string[] = [];
+    const gliding = view as GlidingView;
+    gliding.__eqGlide = {
+      goOn: (grown, horizontal) => void said.push(`on ${grown} ${horizontal ? 'across' : 'down'} from ${view.scrollTop}`),
+      end: () => void said.push('ended'),
+    };
+    write(0);
+    write(200);
+    write(200);
+    write(150);
+    expect(said).toEqual(['on 200 down from 1200', 'on -50 down from 1150']);
+
+    write(150, { request: { version: 1, offset: 300 } });
+    expect(said).toEqual(['on 200 down from 1200', 'on -50 down from 1150', 'ended']);
+  });
+
+  it('ends that glide where another view takes its element', () => {
+    const { view, write } = page();
+    let ended = 0;
+    write(0);
+    (view as GlidingView).__eqGlide = { goOn: () => undefined, end: () => void ended++ };
+    const lowered = keptRenders()(scrollNode({ offset: 300 }));
+    view.setAttribute('data-eq-scroll', lowered.attributes['data-eq-scroll']!);
+    commitScrollViewports();
+
+    expect(ended).toBe(1);
+  });
+
+  it('counts no fraction of a pixel twice while the view is still on its way', async () => {
+    let drawn = false;
+    registerSurface('camera', { settle: () => undefined, owes: () => !drawn });
+    const { view, write } = page();
+    const content = endsAt(view, 1000, 1000);
+    write(0);
+    write(0.4);
+    write(10.4);
+    expect(view.scrollTop, 'as far as it goes for now').toBe(1000);
+
+    drawn = true;
+    content.is(2000);
+    await Promise.resolve();
+    expect(view.scrollTop).toBe(1010);
   });
 
   it('goes before a request, which wins', () => {

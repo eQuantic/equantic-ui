@@ -2,7 +2,10 @@
 # slots: SortableTheme
 Accordion  Box.Content.Role  Label  #813
 Card  Box.Background  Surface  #813
-Card  Box.BorderColor  Border  #813
+Card  Box.Border.Bottom.Color  Border  #813
+Card  Box.Border.End.Color  Border  #813
+Card  Box.Border.Start.Color  Border  #813
+Card  Box.Border.Top.Color  Border  #813
 Card  Box.Padding  16,16,16,16  #813
 CustomScrollView  Box.Height  40  #813
 CustomScrollView  Box.Height  56  #813
@@ -54,9 +57,18 @@ TableTheme.ResizeHandleColor  moves nothing  #813: read by DataTable.cs, in no c
 TableTheme.SelectionColumnWidth  moves nothing  #813: read by DataTable.cs, in no cell the census draws
 TableTheme.SortIconSize  moves nothing  #813: read by DataTable.cs, in no cell the census draws
 TableTheme.SortedHeaderColor  moves nothing  #813: read by DataTable.cs, in no cell the census draws
-TableView  Box.BorderWidth  0.5  #813
-TableView  Box.BorderWidth  1  #813
-TableView  Box.BorderWidth  2  #813
+TableView  Box.Border.Bottom.Width  0.5  #813
+TableView  Box.Border.End.Width  0.5  #813
+TableView  Box.Border.Start.Width  0.5  #813
+TableView  Box.Border.Top.Width  0.5  #813
+TableView  Box.Border.Bottom.Width  1  #813
+TableView  Box.Border.End.Width  1  #813
+TableView  Box.Border.Start.Width  1  #813
+TableView  Box.Border.Top.Width  1  #813
+TableView  Box.Border.Bottom.Width  2  #813
+TableView  Box.Border.End.Width  2  #813
+TableView  Box.Border.Start.Width  2  #813
+TableView  Box.Border.Top.Width  2  #813
 TableView  Box.Height  26  #813
 TableView  Box.Height  6  #813
 TableView  Box.Height  7  #813

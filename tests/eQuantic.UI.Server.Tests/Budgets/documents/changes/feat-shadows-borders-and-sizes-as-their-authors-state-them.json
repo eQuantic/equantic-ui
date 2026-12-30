@@ -1,0 +1,29 @@
+{
+  "deltaBytes": 252,
+  "routes": {
+    "/": 565,
+    "/404": 114,
+    "/charts": 114,
+    "/control-states": 7653,
+    "/declarative": 114,
+    "/desk": 653,
+    "/focus": 151,
+    "/focus/fields": 322,
+    "/focus/layers": 162,
+    "/form": 195,
+    "/frames": 114,
+    "/frames/inside": 114,
+    "/gestures": 114,
+    "/i18n": 427,
+    "/layout": 114,
+    "/markdown": 390,
+    "/passkeys": 114,
+    "/recovery-codes": 114,
+    "/server-data": 114,
+    "/sheet": 390,
+    "/sheet-goldens": 390,
+    "/trail-log": 289,
+    "/uploads": 114
+  },
+  "bought": "#2482, #712, #2570 and #3010: a list of shadows with two offsets, spread and inner, a border with a line and a width for each side, a size that states its whole look, and a control whose parts follow the text it holds"
+}

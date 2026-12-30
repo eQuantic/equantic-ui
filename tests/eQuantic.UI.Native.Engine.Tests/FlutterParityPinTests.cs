@@ -259,6 +259,9 @@ public class FlutterParityPinTests
             // Flutter's crossAxisExtent, which a grid counts its columns in (#2066).
             && HasMember("SliverConstraints", "CrossAxisExtent"),
         ["CustomScrollView"] = () => HasMember("CustomScrollView", "Slivers") && HasMember("CustomScrollView", "CacheExtent"),
+        // DIFFERENT: an alignment for each axis, the least move being the default (#676).
+        ["Scrollable.ensureVisible"] = () => HasMember("GlobalKey", "EnsureVisible") && HasMember("ScrollAlignment", "Nearest")
+            && HasMember("BuildOwner", "TakeReveals"),
         // PARTIAL: an extent the app states, never one a child measures.
         ["SliverList"] = () => HasMember("SliverList", "ItemExtent") && HasMember("SliverList", "ItemExtentBuilder"),
         // DIFFERENT: the extents are parameters and the look is declared, so there is no delegate and no builder of
@@ -336,7 +339,7 @@ public class FlutterParityPinTests
         // measurement the audit's row quotes; Box wraps one child too, and its is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 44 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 45 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -396,6 +399,10 @@ public class FlutterParityPinTests
         ["DecorationImage"] = () => HasMember("BoxStyle", "Background") && Has("Brush") && Has("DrawingPattern") && Has("ImagePattern")
             && HasMember("ArtworkPattern", "Anchor") && HasMember("ArtworkPattern", "HorizontalRepeat")
             && HasMember("Pattern", "Attachment") && HasMember("DrawingPattern", "Opacity"),
+        ["boxShadow"] = () => HasMember("BoxStyle", "Shadows") && HasMember("ShadowSpec", "Inner")
+            && HasMember("ShadowSpec", "Spread") && HasMember("IAppTheme", "Elevation"),
+        ["Border"] = () => HasMember("BoxStyle", "Border") && HasMember("Border", "Align") && HasMember("Border", "Overlay")
+            && HasMember("BorderSide", "Line") && Has("BorderAlign") && Has("BorderLine"),
         ["ShaderMask"] = () => HasMember("OpacityMask", "Gradient") && Has("LinearOpacityGradient")
             && Has("RadialOpacityGradient") && Has("RadialExtent") && HasMember("OpacityStop", "Opacity"),
         ["WidgetStateProperty"] = () => HasMember("BoxStyle", "Hover") && HasMember("BoxStyle", "Focus")
@@ -426,7 +433,10 @@ public class FlutterParityPinTests
         ["ScaleTransition"] = () => HasMember("LoopEffect", "Scale") && HasMember("LoopEffect", "Fade")
             && HasMember("LoopMotion", "Curve") && HasMember("LoopMotion", "Repeat") && HasMember("LoopMotion", "Phase")
             && Nothing("ScaleTransition", "FadeTransition", "AnimationController"),
-        ["Hero"] = () => Nothing("Hero", "SharedElement"),
+        // Flutter's name and its five knobs, and the rules of a flight written once for both targets (#1561).
+        ["Hero"] = () => HasMember("Hero", "Tag") && HasMember("Hero", "Motion") && HasMember("Hero", "Path")
+            && HasMember("Hero", "Shuttle") && HasMember("Hero", "Placeholder") && HasMember("HeroFlights", "Commit")
+            && HasMember("FlightPath", "Arc") && Nothing("SharedElement", "HeroController"),
         ["SpringSimulation"] = () => Has("SpringSpec") && HasMember("Simulation", "Dx") && Has("CurveSimulation")
             && Nothing("SpringSimulation", "FrictionSimulation", "GravitySimulation"),
 
@@ -537,6 +547,8 @@ public class FlutterParityPinTests
         ["MediaQuery.viewInsets"] = () => HasMember("PhotonHost", "ViewInsets"),
         ["TextField.keyboardType"] = () => HasMember("TextEntry", "Kind") && Has("TextEntryKind")
             && HasMember("TextEntryKind", "SignedNumber") && HasMember("TextEntryKind", "SignedDecimal"),
+        ["InputDecorator"] = () => HasMember("BoxStyle", "Populated") && HasMember("PartStyle", "Populated")
+            && HasMember("TextEntry", "ReadOnly") && HasMember("ContentStyle", "Caret") && HasMember("StyleDiff", "Type"),
         // DIFFERENT: one number for the height, refused where it hides what is typed, and no least and most (#2836).
         ["TextField.maxLines"] = () => HasMember("TextEntry", "Lines") && HasMember("TextInput", "Lines")
             && HasMember("FormInput", "Lines") && !HasMember("TextEntry", "MinLines"),

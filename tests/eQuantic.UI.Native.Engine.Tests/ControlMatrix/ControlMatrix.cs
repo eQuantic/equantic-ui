@@ -58,7 +58,8 @@ internal static class ControlMatrix
         var byProperty = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(property => Unwrap(property.PropertyType) == typeof(T) && property.SetMethod is { IsPublic: true })
             .ToList();
-        if (byParameter.Count == 1 && !overridden) return new(byParameter[0].Position, null);
+        if (byParameter.Count == 1 && !overridden)
+            return new(byParameter[0].Position, null, IsOptional(byParameter[0].ParameterType));
         if (byProperty.Count > 1)
         {
             why = $"{byProperty.Count} settable {typeof(T).Name} properties";
@@ -69,18 +70,26 @@ internal static class ControlMatrix
             why = $"its override shows it inside a page, where its {typeof(T).Name} cannot be set";
             return null;
         }
-        if (byProperty.Count == 1) return new(-1, byProperty[0]);
+        if (byProperty.Count == 1) return new(-1, byProperty[0], IsOptional(byProperty[0].PropertyType));
         if (byParameter.Count == 1) why = $"its {typeof(T).Name} is a constructor parameter its override does not pass";
         return null;
     }
 
     private static Type Unwrap(Type type) => Nullable.GetUnderlyingType(type) ?? type;
 
-    /// <summary>Every cell of a control: each variant, each size and each density it accepts.</summary>
+    private static bool IsOptional(Type type) => Nullable.GetUnderlyingType(type) is not null;
+
+    /// <summary>Every cell of a control: each variant, each size and each density it accepts, and the cell that states
+    /// no size where it may be left unstated.</summary>
     public static IEnumerable<Cell> CellsOf(Control control)
     {
         Variant?[] variants = control.Variant is null ? [null] : Enum.GetValues<Variant>().Select(v => (Variant?)v).ToArray();
-        SizeVariant?[] sizes = control.Size is null ? [null] : Enum.GetValues<SizeVariant>().Select(s => (SizeVariant?)s).ToArray();
+        SizeVariant?[] sizes = control.Size switch
+        {
+            null => [null],
+            { Optional: true } => [.. Enum.GetValues<SizeVariant>(), null],
+            _ => [.. Enum.GetValues<SizeVariant>()],
+        };
         foreach (var variant in variants)
             foreach (var size in sizes)
                 foreach (var density in Enum.GetValues<Density>())

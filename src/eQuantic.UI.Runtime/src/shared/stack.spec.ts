@@ -21,7 +21,7 @@ import {
   VectorShape,
   VisualNode,
 } from './vocabulary';
-import { CornerRadii, EdgeInsets, Point, SizeValue } from './value-types';
+import { Border, CornerRadii, EdgeInsets, NO_COLOR, Point, SizeValue } from './value-types';
 import { StatelessComponent } from '../core/component';
 import type { HtmlNode } from '../core/types';
 
@@ -50,7 +50,7 @@ describe('Stack (spec A3) client lowering', () => {
   // C# twin: TheElementsAroundALayer_AreNoTarget_AndWhatItHoldsStillIs (#2865).
   it('puts no target around a layer, and what the layer holds still is one', () => {
     const empty = () => new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }));
-    const painted = () => new Box(new BoxStyle({ width: 40, height: 40, borderWidth: 1 }));
+    const painted = () => new Box(new BoxStyle({ width: 40, height: 40, border: new Border(1, NO_COLOR) }));
     const mask = new LinearOpacityGradient(90, [new OpacityStop(0, 1), new OpacityStop(1, 0)]);
     const stack = new Stack();
     stack.add(painted());

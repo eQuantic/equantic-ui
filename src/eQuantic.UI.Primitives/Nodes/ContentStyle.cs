@@ -46,6 +46,10 @@ public sealed record ContentStyle
 
     private readonly float? _iconSize;
 
+    /// <summary>The colour of the caret of a <see cref="TextEntry"/> inside (#3010): a field's in an error. Null is the
+    /// caret the entry had.</summary>
+    public ColorToken? Caret { get; init; }
+
     /// <summary>
     /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s: what <paramref name="over"/> names
     /// wins, what it leaves null is <paramref name="under"/>'s. Null when both are. How a box's look meets the look
@@ -61,5 +65,6 @@ public sealed record ContentStyle
             MaxLines = over.MaxLines ?? under.MaxLines,
             Align = over.Align ?? under.Align,
             IconSize = over.IconSize ?? under.IconSize,
+            Caret = over.Caret ?? under.Caret,
         };
 }

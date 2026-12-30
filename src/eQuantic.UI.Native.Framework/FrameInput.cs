@@ -42,6 +42,14 @@ internal sealed class FrameInput
     public int CaretIndex { get; init; }
     public bool CaretVisible { get; init; } = true;
 
+    /// <summary>Whether the caret stands at the end of a wrapped line, and not at the start of the next, which is the same
+    /// index (<see cref="FieldLines.LineAt"/>).</summary>
+    public bool CaretUpstream { get; init; }
+
+    /// <summary>Whether the caret, or the text it stands in, moved since the last frame: a field of several lines scrolls to
+    /// it then, and otherwise stands where the person scrolled it.</summary>
+    public bool CaretMoved { get; init; }
+
     /// <summary>The selected range in the field under edit (equal = no selection).</summary>
     public int SelectionStart { get; init; }
     public int SelectionEnd { get; init; }

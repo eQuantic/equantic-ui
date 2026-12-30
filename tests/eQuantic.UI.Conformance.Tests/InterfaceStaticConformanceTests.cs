@@ -217,8 +217,6 @@ public class InterfaceStaticConformanceTests
             public class Counted : ICounted<int> { }
             public record CountedRow(int N) : ICounted<string>;
             public struct CountedCell : ICounted<int> { }
-            public interface ISum<T> where T : System.Numerics.INumber<T> { T Add(T a, T b) => a + b; bool Less(T a, T b) => a < b; }
-            public class Sum : ISum<int> { }
             public static class Cache<T> { public const int Size = 4; public static int Hits; public static int Free() => Size - Hits; }
         }
         namespace Shelf.Web
@@ -234,7 +232,6 @@ public class InterfaceStaticConformanceTests
             public static class InAStructsDefault { public static int Go() => ((ICounted<int>)new CountedCell()).Next(); }
             public static class NamedInADefault { public static int Go() => ((ICounted<int>)new Counted()).Named(); }
             public static class InADefaultsGetter { public static string Go() => ((ICounted<int>)new Counted()).Told; }
-            public static class ANumbersOperator { public static string Go() => ((ISum<int>)new Sum()).Add(2, 3) + "|" + ((ISum<int>)new Sum()).Less(2, 3); }
             public static class InItsOwnCode { public static int Go() => ICounted<int>.Room() + ICounted<int>.Later()(); }
             public static class FromOutside { public static int Go() => ICounted<int>.Max + Cache<int>.Size; }
             public static class Any { public static int Room<T>(T v) => ICounted<T>.Max + Cache<T>.Size; }
@@ -399,7 +396,7 @@ public class InterfaceStaticConformanceTests
     [
         "Plus", "PlusBoth", "PlusAssigned", "Minus", "PlusInside", "InADefault", "InARecordsDefault",
         "InAStructsDefault", "NamedInADefault", "InADefaultsGetter", "InItsOwnCode", "FromOutside", "WithAnOpenType",
-        "InAStaticClass", "ANumbersOperator"
+        "InAStaticClass"
     ];
 
     [SkippableTheory]

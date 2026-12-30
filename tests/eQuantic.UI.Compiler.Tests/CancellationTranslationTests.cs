@@ -111,7 +111,7 @@ public class CancellationTranslationTests
         Assert.Empty(namedErrors);
         Assert.Empty(madeErrors);
         // The delegate its call is, over the receiver it was made with (#839).
-        Assert.Contains("given.register(((__target) => () => __target.cancel())($eq.delegateTarget(inner)))", named);
+        Assert.Contains("given.register($eq.delegates.of($eq.delegateTarget(inner), 'void Cancel()', (__target) => () => __target.cancel()))", named);
         // A receiver that is a call is read once, as C# reads it when the delegate is made.
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(made, @"\bmake\(\)"));
         Assert.Contains("__target.cancel()", made);

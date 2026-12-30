@@ -35,7 +35,7 @@ public class ARingStaysOnItsControlTests
         host.RenderFrame(builder, 1000);
         return
         [
-            .. builder.Build().Commands.ToArray().Where(c => c.StrokeWidth > 0).Select(c => (Rect: OnScreen(c.Transform, c.Shape.Rect),
+            .. builder.Build().Commands.ToArray().Where(c => c.Kind == DrawCommandKind.StrokeRRect).Select(c => (Rect: OnScreen(c.Transform, c.Shape.Rect),
                 c.Shape.Radii, c.Paint.Color,
                 Seen: c.Clip is not { } clip || Holds(clip.Rect, OnScreen(c.Transform, c.Shape.Rect.Inflate(1))))),
         ];
@@ -124,8 +124,7 @@ public class ARingStaysOnItsControlTests
     {
         RingsOutside(Ring(new Tabs(["One", "Two", "Three"], 2, _ => { })), new Rect(20, 20, 460, 48));
 
-        var options = Ring(new RadioGroup(["One", "Two", "Three"], 2, _ => { })).Where(stroke => stroke.Rect.Width > 20).ToArray();
-        RingsOutside(options, new Rect(20, 20, 460, 140));
+        RingsOutside(Ring(new RadioGroup(["One", "Two", "Three"], 2, _ => { })), new Rect(20, 20, 460, 140));
 
         var table = new TableView(new UniformTableSpans(4, 28), new UniformTableSpans(4, 96), (_, _) => Filled(40, 20));
         RingsOutside(Ring(new Box(new BoxStyle { Width = 300, Height = 100 }) { Child = table }), new Rect(20, 20, 300, 100));
@@ -341,7 +340,7 @@ public class ARingStaysOnItsControlTests
             for (var i = 0; i < 60; i++) host.RenderFrame(new DisplayListBuilder(), 200 + i * 16);
             var builder = new DisplayListBuilder();
             host.RenderFrame(builder, 2000);
-            return [.. builder.Build().Commands.ToArray().Where(c => c.StrokeWidth > 0)
+            return [.. builder.Build().Commands.ToArray().Where(c => c.Kind == DrawCommandKind.StrokeRRect)
                 .Select(c => (OnScreen(c.Transform, c.Shape.Rect), c.Paint.Color))];
         }
 
@@ -376,7 +375,7 @@ public class ARingStaysOnItsControlTests
         for (var at = 100f; at < 5000 && host.WantsFrame(at); at += 16) host.RenderFrame(new DisplayListBuilder(), at);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, 5000);
-        var ring = builder.Build().Commands.ToArray().Where(c => c.StrokeWidth > 0).Select(c => (c.Shape.Rect, c.Paint.Color)).ToArray();
+        var ring = builder.Build().Commands.ToArray().Where(c => c.Kind == DrawCommandKind.StrokeRRect).Select(c => (c.Shape.Rect, c.Paint.Color)).ToArray();
 
         var first = host.LastFrame!.FocusStops.Single(stop => stop.Id == host.FocusedId).Bounds;
         first.Should().Be(new Rect(20, inside ? 34 : 64, 200, 48), "the first row, 30 up once the panel scrolls");
@@ -488,7 +487,7 @@ public class ARingStaysOnItsControlTests
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
 
-        builder.Build().Commands.ToArray().Where(c => c.StrokeWidth > 0).Select(c => c.Shape.Rect).Should()
+        builder.Build().Commands.ToArray().Where(c => c.Kind == DrawCommandKind.StrokeRRect).Select(c => c.Shape.Rect).Should()
             .Equal(new Rect(1, 1, 298, 198), new Rect(3, 3, 294, 194));
     }
 
@@ -500,6 +499,6 @@ public class ARingStaysOnItsControlTests
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
 
-        builder.Build().Commands.ToArray().Where(c => c.StrokeWidth > 0).Select(c => c.Paint.Color).Should().Equal(Gap, Focus);
+        builder.Build().Commands.ToArray().Where(c => c.Kind == DrawCommandKind.StrokeRRect).Select(c => c.Paint.Color).Should().Equal(Gap, Focus);
     }
 }

@@ -69,21 +69,25 @@ public sealed class Pinned : SingleChildNode
 
     /// <summary>
     /// SCROLL-LINKED style (the handoff's transparent-until-scrolled header, Flutter's
-    /// <c>scrolledUnderElevation</c>): every member of this diff applies, over
-    /// <see cref="ScrolledBase"/>, while the surface the header pins to has scrolled past
+    /// <c>scrolledUnderElevation</c>): every member of this diff applies, over a header that draws
+    /// nothing of its own, while the surface the header pins to has scrolled past
     /// <see cref="ScrolledThreshold"/>. That surface is the nearest <see cref="ScrollView"/> around
     /// the header, or the page when it is in none. <c>null</c> = none.
     /// </summary>
-    public StyleDiff? ScrolledStyle { get; init; }
+    /// <exception cref="ArgumentException">A diff that sets <see cref="StyleDiff.Type"/>: a header hands no type down, so
+    /// it would change no text. A box inside the header states it in its own <see cref="BoxStyle.Scrolled"/>.</exception>
+    public StyleDiff? ScrolledStyle
+    {
+        get;
+        init => field = value?.Type is null
+            ? value
+            : throw new ArgumentException(
+                "A header's scrolled style cannot set Type: a header hands no type down. "
+                + "A box inside it sets one in its own Scrolled look.", nameof(ScrolledStyle));
+    }
 
     /// <summary>How far, in dp, a header's surface scrolls before <see cref="ScrolledStyle"/> applies.</summary>
     public const float ScrolledThreshold = 8;
-
-    /// <summary>
-    /// What <see cref="ScrolledStyle"/> is laid over. A header draws nothing of its own, and its
-    /// border is the hairline along its BOTTOM edge, the edge the content scrolls under.
-    /// </summary>
-    public static BoxStyle ScrolledBase { get; } = new() { BorderSides = BorderSides.Bottom };
 
     /// <summary>Spec S6: animates the swap INTO and out of <see cref="ScrolledStyle"/> — without it
     /// the bar flips from transparent to veiled in one frame. <c>null</c> = snap.</summary>

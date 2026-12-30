@@ -407,7 +407,7 @@ public class RendererTargetPoolTests
                 Group(b, g => g.StrokeRRect(new RRect(new Rect(66, 0, 20, 20), new CornerRadii(0)), 8, Ink));
                 break;
             case "a group past the edge whose shadow's blur reaches in":
-                Group(b, g => g.ShadowRRect(new RRect(new Rect(70, 0, 20, 20), new CornerRadii(0)), 0, 16, 0, Color.Black));
+                Group(b, g => g.ShadowRRect(new RRect(new Rect(70, 0, 20, 20), new CornerRadii(0)), 0, 0, 16, 0, Color.Black));
                 break;
             case "a group past the edge but for part of the last column":
                 // Column 63's centre, 63.5, is 0.1 outside the fill, inside its half-pixel ramp: it paints that column at 40%.

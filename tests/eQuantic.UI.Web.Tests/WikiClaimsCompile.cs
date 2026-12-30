@@ -405,7 +405,10 @@ public class WikiClaimsCompile
             CollapseExtent = 144,
         };
 
-        Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { BorderWidth = 1 } });
+        Assert.Throws<ArgumentException>(() => new BoxStyle
+        {
+            Border = new Border(1, default), Collapsed = new StyleDiff { Border = new Border(2, default) },
+        });
         Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { Background = Brush.Linear(GradientDirection.ToRight, default(ColorToken), default(ColorToken)) } });
         Assert.Throws<ArgumentOutOfRangeException>(() => new Pinned(cover) { CollapseExtent = -1 });
     }
@@ -503,7 +506,7 @@ public class WikiClaimsCompile
             pinnedColumns: 1,
             width: SizeValue.Fill,
             height: SizeValue.Fill,
-            marks: [TableViewCell(row: 4, column: 2, Box(new BoxStyle { BorderWidth = 2, BorderColor = theme.FocusRing }),
+            marks: [TableViewCell(row: 4, column: 2, Box(new BoxStyle { Border = new Border(2, theme.FocusRing), }),
                 mark: true, rows: 3, columns: 2)],
             request: new TableScrollRequest(version) { Reveal = new TableRange(1_048_575, 0) },
             label: "Sheet");
@@ -561,15 +564,11 @@ public class WikiClaimsCompile
 
         _ = new BoxStyle
         {
-            BorderWidth = 1,
-            BorderColor = theme.Border,
-            BorderSides = BorderSides.Top,
+            Border = Border.Only(BorderSides.Top, 1, theme.Border),
         };
         _ = new BoxStyle
         {
-            BorderWidth = 3,
-            BorderColor = theme.Colors(Variant.Primary).Base,
-            BorderSides = BorderSides.Start,
+            Border = Border.Only(BorderSides.Start, 3, theme.Colors(Variant.Primary).Base),
         };
 
         // The claims added for preview.15–18.
@@ -609,13 +608,13 @@ public class WikiClaimsCompile
         {
             Background = theme.Surface,
             Elevation = 1,
-            Shadows = [new ShadowSpec(12, 30, -12, glow)],
+            Shadows = [new ShadowSpec(0, 12, 30, -12, glow)],
             Transition = new TransitionSpec(StyleChannels.Transform | StyleChannels.Shadow),
             Hover = new StyleDiff
             {
                 Transform = Transform2D.Translate(0, -2),
                 Elevation = 3,
-                Shadows = [new ShadowSpec(16, 36, -12, glow)],
+                Shadows = [new ShadowSpec(0, 16, 36, -12, glow)],
             },
         }, Text("content", TypeRole.BodyM));
         _ = new StyleDiff { Transform = Transform2D.Rotate(2).WithTranslate(0, -2) };
@@ -630,7 +629,7 @@ public class WikiClaimsCompile
             Elevation = 2,
             Transition = new TransitionSpec(StyleChannels.Transform, Motion.BaseMs),
             Pressed = new StyleDiff { Transform = Transform2D.Scale(0.985f) },
-            Focus = new StyleDiff { BorderColor = theme.FocusRing, BorderWidth = 2 },
+            Focus = new StyleDiff { Border = new Border(2, theme.FocusRing), },
         }, Text("label", TypeRole.BodyM)), onPressed: save);
 
         // Styling, "A header the content scrolls under" (preview.61): a floating header that frosts,
@@ -643,14 +642,12 @@ public class WikiClaimsCompile
             {
                 Background = theme.Surface,
                 Elevation = 2,
-                BorderWidth = 1,
-                BorderColor = theme.Border,
+                Border = Border.Only(BorderSides.Bottom, 1, theme.Border),
                 BackdropBlur = 24,
             },
             Transition = new TransitionSpec(StyleChannels.Colors | StyleChannels.Shadow),
         };
         _ = Primitives.Pinned.ScrolledThreshold;
-        _ = Primitives.Pinned.ScrolledBase;
 
         // Styling, "What is inside a header that scrolls" (preview.70): a large badge that gives way to
         // a small mark with the name once the page scrolls, both inside the one link.
@@ -978,7 +975,7 @@ public class WikiClaimsCompile
         public ColorToken Scrim => inner.Scrim;
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 
@@ -1011,7 +1008,7 @@ public class WikiClaimsCompile
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => inner.Type(role);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 
@@ -1225,7 +1222,7 @@ public class WikiClaimsCompile
     private static VisualNode OwnStylesAndOptionBuilder(bool accepted, Action onChanged, IReadOnlyList<string> plans,
         IReadOnlyList<string> prices, int selected, Action<int> onPicked, bool on, float value, Action<float> onSlid) =>
         Column(children: [
-            Button("Delete", Variant.Outline, style: new ButtonTheme { Container = new() { Outline = new() { BorderWidth = 2 } }, MinWidth = 120 }),
+            Button("Delete", Variant.Outline, style: new ButtonTheme { Container = new() { Outline = new() { Border = new ThemeBorder(2, ColorRole.BorderStrong) } }, MinWidth = 120 }),
             Checkbox(accepted, onChanged, "I agree",
                 style: new SelectionControlsTheme { Box = new DensityPair { Comfortable = 24 } }),
             RadioGroup(plans, selected, onPicked,

@@ -100,8 +100,13 @@ size on both targets.
 
 A pinned header SHALL be painted above its parent's other children, and SHALL take the presses on it over the
 content scrolled under it, on Photon as on the web, where it is sticky on a plane above the content. A floating
-header SHALL be a band above a pinned one. Its focus stops, its shortcuts and its live regions SHALL keep their place
-in the document: Tab SHALL reach the header where it stands among its siblings, of two bindings of one chord the later
+header SHALL be a band above a pinned one. What its parent's other children draw SHALL include the headers pinned
+inside them, at any depth, so a section's header that is pushed off SHALL go under the header it was pinned below. A
+header that components build, or that wrappers that draw no box hold, SHALL be a pinned header to its siblings, as one
+written there is. On the web a pinned header SHALL stay above what elevation lifts, however many it stands
+under, and what opens from inside it (a dialog, a menu, a tooltip) SHALL be over every pinned header, with the header it
+opened from kept in its place among them. Its focus stops, its shortcuts and its live regions SHALL keep
+their place in the document: Tab SHALL reach the header where it stands among its siblings, of two bindings of one chord the later
 in the document SHALL answer, and two live regions that change together SHALL be said in the document's order.
 
 #### Scenario: Rows scrolled under a header
@@ -121,6 +126,30 @@ in the document SHALL answer, and two live regions that change together SHALL be
 - **WHEN** a floating header and a pinned one lie at one place, the floating one first among its siblings
 - **THEN** the floating one is drawn on top and takes the press
 
+#### Scenario: A section's header is pushed off under the bar
+
+- **WHEN** a scroll view holds an app bar whose toolbar is 56 tall and then sections that pin a 40-tall header, and a
+  section's end pushes its header up to 32, in chromium, in firefox and on Photon
+- **THEN** what is drawn at 44, across the whole view, is the bar
+
+#### Scenario: A menu opened from a section's header
+
+- **WHEN** a section's header stands under an app bar and a menu written inside that header is open over the bar, in
+  chromium and in firefox
+- **THEN** the menu is what is drawn at its points and takes the presses there, and beside it the bar is over the header
+
+#### Scenario: A tooltip dismissed in a section's header
+
+- **WHEN** a tooltip opens from a section's header that stands under the bar, and Escape hides it while its control keeps
+  the focus or the pointer, in chromium and in firefox
+- **THEN** the tooltip is over the bar while it shows, and the bar is what is drawn there once it is hidden
+
+#### Scenario: A header a component builds
+
+- **WHEN** the first child of a scrolled column is a component that builds a pinned header, or an `InView` around one, on
+  the web and on Photon
+- **THEN** the header is what is drawn at its point and a press there is the header's
+
 ### Requirement: A scroll view is composed of slivers
 
 `CustomScrollView` SHALL lay its slivers out in order along its axis, each from a `SliverConstraints` stating how far
@@ -130,7 +159,8 @@ ACROSS the axis (`CrossAxisExtent`, Flutter's `crossAxisExtent`) and the oversca
 SHALL place each after the scroll extents the slivers before it answered in their `SliverGeometry`. A
 `SliverMainAxisGroup` SHALL hand each of its slivers the cross-axis extent it was handed. Before the scroll view's
 viewport is reported, the cross-axis extent SHALL be the view's width when the view states a fixed one, and the
-view's cross-axis guess of 800 points otherwise, as its main-axis extent is its viewport guess. Each sliver SHALL build only what its constraints show, and the rest of its extent SHALL be a spacer, so
+view's cross-axis guess of 800 points otherwise, and its main-axis extent SHALL be the view's height when the view states
+a fixed one, and its viewport guess otherwise. Each sliver SHALL build only what its constraints show, and the rest of its extent SHALL be a spacer, so
 the content's extent is the whole of every sliver's. The view SHALL build again only when a sliver's built range
 moves, by a scroll or by a box measured, when the viewport's size changes, or when its offset has to be corrected. When
 the content ends before the offset, as a grid's does when it is made wider at its end, the slivers SHALL be laid out at
@@ -173,6 +203,13 @@ run on every target as the catalog's do.
 - **WHEN** a `SliverGrid` of 600 tiles of a maximum of 150 points, spacings of 10 and an aspect ratio of 4 to 3 stands in a
   view 590 points wide and 400 tall, scrolled to its end, and the view is made 680 points wide, on the web and on Photon
 - **THEN** the build that knows the new width holds the tiles from 565 to 599, before the offset is brought back
+
+#### Scenario: Before the height is reported, a view of a fixed height builds against it
+
+- **WHEN** a `CustomScrollView` of a fixed height of 1400 points, or of 300, builds before its viewport is reported, on
+  the web and on Photon
+- **THEN** its slivers are handed a viewport of that height, and those of a view that states no height are handed the
+  guess of 800
 
 ### Requirement: A list builds only what is visible, of a fixed extent or an extent builder
 
@@ -1075,3 +1112,350 @@ In a `ScrollView` that scrolls sideways and whose content fills its viewport (`F
 
 - **WHEN** Photon lays out a table of five rows, each taller than the least height a row states, in a room 314 wide and in one 980 wide
 - **THEN** the text of each cell is measured once
+
+### Requirement: What moves in the page stands where it was scrolled to
+
+When a list reorders its keyed items, every scroller in an item that moves SHALL stand where it stood, on the web as on
+Photon, on both axes and whichever way the page reads. A windowed list that moves SHALL show the rows at its offset, with no
+scroll from the reader. It SHALL hold in a browser that moves an element whole and in one that takes it out and puts it in
+again. A layer that fades out as it leaves SHALL stand where it was scrolled to while it does.
+
+#### Scenario: Lists that change places
+
+- **WHEN** three keyed `ListView`s of 500 rows are scrolled to 1000, 1100 and 1200, and the last becomes the first
+- **THEN** each stands where it stood and shows the rows it showed, in Chromium, Firefox and WebKit
+
+#### Scenario: A view inside the item that moves
+
+- **WHEN** each keyed item is a box that holds a title and a scroll view, and the items change order
+- **THEN** each view stands where it stood
+
+#### Scenario: Sideways, where the page reads right to left
+
+- **WHEN** three keyed views that scroll sideways are scrolled in a page that reads right to left, and change order
+- **THEN** each stands where it stood
+
+#### Scenario: A page around the list
+
+- **WHEN** a page scrolled to 1500 holds a list that, in one build, replaces an item 2400 high and moves another whose own
+  view is scrolled to 300
+- **THEN** the page stands at 1500 and the view at 300
+
+#### Scenario: A scroller shown as the list is reordered
+
+- **WHEN** a scroller at 300 is in an element that is not shown, and one build shows it and reorders a list elsewhere
+- **THEN** the scroller stands at 300
+
+#### Scenario: Lines above what a reader looks at
+
+- **WHEN** a build adds a line above what is in view in a scroller of the app's own, and reorders a list elsewhere
+- **THEN** the scroller stands where the browser puts it when no list is reordered
+
+#### Scenario: A reader who did not wait for the code
+
+- **WHEN** a reader scrolls a view of the server's page before the runtime runs, and the list reorders after
+- **THEN** the view stands where the reader left it
+
+#### Scenario: A dialog scrolled to its foot
+
+- **WHEN** a dialog whose content is scrolled to 320 is closed
+- **THEN** the content stands at 320 while the dialog fades out
+
+### Requirement: A scroll view stands where it is asked to once what it holds is there
+
+A scroll view whose `Offset`, or whose `Request`, is past the end of what it holds SHALL stand there as soon as what it holds
+reaches it, while a `LayoutBuilder` inside it has not built or a custom layout inside it was not laid out, on the web as on
+Photon. A reader who scrolls it before that SHALL be left where they went. Once everything it holds is there it SHALL
+stand at the end, and stay there when more comes.
+
+#### Scenario: A view over what a builder builds
+
+- **WHEN** a scroll view 200 high with an `Offset` of 500 holds a `LayoutBuilder` that builds a box 2400 high
+- **THEN** it opens at 500
+
+#### Scenario: The first request of a view over what a builder builds
+
+- **WHEN** the same view has no `Offset` and a `Request` for 500
+- **THEN** it stands at 500
+
+#### Scenario: A builder inside a builder
+
+- **WHEN** what the builder builds is a box 300 high over a second builder, which builds one 2400 high
+- **THEN** the view opens at 500
+
+#### Scenario: A custom layout
+
+- **WHEN** the view holds a `CustomMultiChildLayout` that takes the height of its one child, 2400
+- **THEN** the view opens at 500
+
+#### Scenario: A request for the end of what grows with it
+
+- **WHEN** a custom layout grows from 300 to 2400 in the build that asks its view for 2200
+- **THEN** the view stands at 2200
+
+#### Scenario: Everything is there and it is not enough
+
+- **WHEN** the builder builds a box 400 high, and one 2400 high at the next build
+- **THEN** the view stands at 200 after both
+
+#### Scenario: A reader who does not wait
+
+- **WHEN** the view holds a box 300 high over the builder, and the reader scrolls to 40 before the builder built
+- **THEN** it stands at 40
+
+### Requirement: A node reports when its child is on screen
+
+An `InView` SHALL report its child as on screen when the part of the child's area that shows is at least its `Threshold`,
+and SHALL report each transition once. A child SHALL be taken for not on screen until it is, so one that mounts off screen
+SHALL report nothing, and what was last reported SHALL stand while the child becomes another node. With a `Threshold` of 0 any
+part that shows SHALL count, and a child that only touches what it is seen through SHALL NOT. A child that shows whole SHALL
+reach a `Threshold` of 1. A child with no area SHALL be on screen where it stands, the edge included, whatever the `Threshold`
+is. A child SHALL be seen where it is drawn, through its own transform and every one around it, and one that draws no box of
+its own SHALL be what is drawn inside it. A `Threshold` under 0, over 1 or NaN SHALL be refused where it is written. The room of a child SHALL
+be the window, and no more than any scroll view around the child, and each of them and the child SHALL be measured at the
+size it is laid out at. A child larger than
+its room SHALL be asked for that part of the most of itself the room can show, on each axis, so one taller than its room
+SHALL count once it fills that part of the room's height, whatever part of the room's width it takes. A child that fits its
+room SHALL be asked for its own part. A box that clips its content and does not scroll it SHALL leave the room as it is.
+The answer SHALL follow the child's size, the size of each scroll view around it, the window's size and the `Threshold` as
+each changes, and a change that leaves the answer as it was SHALL report nothing.
+
+#### Scenario: A child that fits
+
+- **WHEN** a child 200 tall enters a window 600 tall under an `InView` with a `Threshold` of 0.5, on the web and on Photon
+- **THEN** it is not on screen with 90 of its pixels showing, and is with 110
+
+#### Scenario: A child taller than two windows
+
+- **WHEN** a child 1800 tall and 400 wide is scrolled through a window 1000 wide and 600 tall under an `InView` with a
+  `Threshold` of 0.5, on the web and on Photon
+- **THEN** it is not on screen with 290 pixels of it showing and is with 310, and scrolled to its end it is reported gone
+  once, when less than half of the window shows it
+
+#### Scenario: A threshold of one
+
+- **WHEN** the same child is under a `Threshold` of 1
+- **THEN** it is on screen when it fills the window
+
+#### Scenario: A picture that loads
+
+- **WHEN** a child is on screen and a picture in it loads and makes it 1800 tall, with 350 of its pixels in a window of 600
+- **THEN** nothing is reported, and it is reported gone once when it fills less than half of the window
+
+#### Scenario: An entrance around it
+
+- **WHEN** a child 1800 tall is mounted under a `Threshold` of 1 inside an entrance that draws it smaller, at nothing or
+  turned, and the entrance ends
+- **THEN** it is on screen when it fills the window
+
+#### Scenario: A window that is resized
+
+- **WHEN** a child 1800 tall starts at 600 in a window 600 tall, and the window is made 1000 tall
+- **THEN** it is not on screen with the 400 pixels that show, and is once 520 of them do
+
+#### Scenario: A list in the page
+
+- **WHEN** a child 900 tall is scrolled in a scroll view 300 tall
+- **THEN** it is not on screen with 140 of its pixels showing, and is with 160
+
+#### Scenario: A card in a list half out of the window
+
+- **WHEN** a card 60 tall stands first in a scroll view 100 tall of which the window shows 30, under a `Threshold` of 0.8
+- **THEN** it is not on screen, since half of it shows and its list has room for all of it
+
+#### Scenario: A child that mounts off screen
+
+- **WHEN** an `InView` mounts with its child under the window, on the web and on Photon
+- **THEN** nothing is reported, `true` is reported once when it comes into the window, and `false` once when it leaves
+
+#### Scenario: A child that becomes another node
+
+- **WHEN** a child that was reported on screen becomes another node, there and then out of the window
+- **THEN** nothing is reported the first time, and `false` once the second
+
+#### Scenario: A section under one that fills the window
+
+- **WHEN** a child starts where the window ends, under a `Threshold` of 0
+- **THEN** nothing is reported until a part of it shows
+
+#### Scenario: A mark at the end of a list
+
+- **WHEN** a child with no height stands after the last row of a list
+- **THEN** it is on screen once the list is scrolled to it, at any `Threshold`, and not while the list hides it
+
+#### Scenario: A child drawn beside the window
+
+- **WHEN** a transform draws a child out of the window that its layout is in, and is then taken away
+- **THEN** nothing is reported before it is taken away, and `true` once after
+
+#### Scenario: A child with no box of its own
+
+- **WHEN** the child is another `InView` or an adaptive node, and a window crosses the width at which the node draws another arm
+- **THEN** each is on screen as what is drawn inside it is, and another arm in the same place reports nothing
+
+#### Scenario: A component inside that draws itself alone
+
+- **WHEN** a component under an `InView` draws itself again as another element, with nothing around it drawn, and is scrolled away
+- **THEN** `false` is reported once
+
+#### Scenario: A percentage for a threshold
+
+- **WHEN** an `InView` is written with a `Threshold` of 50
+- **THEN** it is refused with the reason, and every other `InView` reports as it would
+
+### Requirement: A handler brings a node into view
+
+`GlobalKey.EnsureVisible` SHALL bring the node that carries the key into view, on the web and on Photon, moving every scroll view around
+it, the innermost first, and the page. Each axis SHALL follow its own `ScrollAlignment`: `Start`, `Center` and `End` put the node there in
+the room, as far as the content can scroll, and `Nearest`, which holds where the call names none, SHALL move the least that shows it and
+nothing when it is in view. A horizontal `Start` is the reading start. A node larger than the room SHALL show its start for `Start` and
+its end for `End`. A view SHALL move only along an axis a person can scroll it on, by its own points and in its own direction,
+whichever way the boxes around it draw it: at another scale, turned or mirrored. A panel open over the page SHALL be read as it is drawn
+there, and not as the boxes it was opened in are. A view drawn at no size SHALL stay. A table SHALL scroll its grid to a cell that holds
+the node, and a cell of a pinned row or column SHALL move it on the other axis alone. The page's room SHALL end above the on-screen
+keyboard, and SHALL hold nothing the window cuts, at the end of a page drawn upside down as at the start of an upright one.
+
+#### Scenario: The next step of a form
+
+- **WHEN** a handler shows a step 900 down a page in a window 600 high, and asks for its key with `vertical: ScrollAlignment.Start`
+- **THEN** the step's top is at the top of the window, or as near as the page's end lets it be
+
+#### Scenario: A node in view
+
+- **WHEN** a handler asks for the key of a node that is whole in the window, with no alignment
+- **THEN** nothing moves
+
+#### Scenario: A tab in a strip
+
+- **WHEN** a handler asks for a tab hidden by a horizontal scroll view that is itself in the window, with `horizontal: ScrollAlignment.Center`
+- **THEN** the tab is in the middle of the strip, and the page around it has not moved
+
+#### Scenario: A panel in a page
+
+- **WHEN** the node is hidden by a vertical scroll view that is itself below the window
+- **THEN** both move, and the node is in the window
+
+#### Scenario: A row cut by a view that scrolls down
+
+- **WHEN** the node starts past the right edge of a vertical scroll view, which cuts its content across
+- **THEN** the view does not move across, since nobody could scroll it back
+
+#### Scenario: A cell its table has scrolled past
+
+- **WHEN** the node is in a cell the table built below the end of its window, and the table is whole on screen
+- **THEN** the table scrolls until the cell is clear of its pinned bands, and the page does not move
+
+#### Scenario: A scroll view drawn at half its size
+
+- **WHEN** a node 2000 down a list drawn at half its size is asked for with `vertical: ScrollAlignment.Start`
+- **THEN** the list scrolls by 2000 of its own points, and the node is at its start
+
+#### Scenario: A scroll view drawn upside down
+
+- **WHEN** a node 900 down a scroll view that a box around it turns by 180 degrees is asked for with `vertical: ScrollAlignment.Start`
+- **THEN** the view scrolls by 900 and the node is at its start, which is its foot on screen, and the page shows it there
+
+#### Scenario: A list in a panel opened from a box drawn at half its size
+
+- **WHEN** a menu opened from a card drawn at half its size holds a list, and an option 900 down it is asked for with
+  `vertical: ScrollAlignment.Start`
+- **THEN** the list scrolls by 900, as one opened from an upright card does
+
+#### Scenario: A page drawn upside down under a floating bar
+
+- **WHEN** the scroll view that fills the window is turned by 180 degrees under a bar 70 high, and a node is asked for with
+  `vertical: ScrollAlignment.End`
+- **THEN** the node's top is 70 below the top of the window
+
+#### Scenario: The keyboard is up
+
+- **WHEN** a person types on a phone, and a handler asks for a node past the end of the window
+- **THEN** the node is above the keyboard
+
+### Requirement: What is pinned covers nothing of a node brought into view
+
+The room a node is brought into SHALL start after the headers pinned over it: the bar that floats over the window for the outermost view that moves down, the page or a scroll view that fills it, and in each view
+the pinned headers whose section holds the node, at the extent they keep once collapsed. A header pinned beside the node, in no
+column the node is in, SHALL cover none of it. A node that stands in a pinned header SHALL move
+the view until the header is pinned and no further, and one in a header that floats SHALL move only the views inside that header.
+
+#### Scenario: A tab in a floating header
+
+- **WHEN** a handler asks for a tab in a strip inside the page's floating header, with `vertical: ScrollAlignment.Center`
+- **THEN** the strip shows the tab, and the page does not move
+
+#### Scenario: Under a floating header
+
+- **WHEN** a page with a floating header 64 high brings a node to its start
+- **THEN** the node's top is 64 below the top of the window
+
+#### Scenario: A scroll view that fills the window
+
+- **WHEN** the same page is held by a scroll view as tall as the window, under the same floating header
+- **THEN** the node's top is 64 below the top of the window
+
+#### Scenario: Under a panel's own header
+
+- **WHEN** a scroll view with a pinned header 40 high, in a page with that floating header, brings a node to its start
+- **THEN** the node's top is 40 below the top of the scroll view
+
+#### Scenario: Beside a bar as tall as the window
+
+- **WHEN** a row holds a side bar pinned as tall as the window and a column with a pinned header 48 high, and a chapter of the
+  column is brought to its start
+- **THEN** the chapter's top is 48 below the top of the window
+
+### Requirement: An ask to bring a node into view follows the write
+
+The ask SHALL take effect after the write that follows it, so a node the same handler adds is the one shown, and at once when no write is
+on its way. One made for a key no node carries yet SHALL wait for the write that places it. Of two asks of one key before a write the later
+SHALL stand, and asks of different keys SHALL be answered in the order they were made, whichever tree of the page holds each, each from
+where the ones before it leave the views. A key that two trees hold SHALL be answered while either holds it. The ask SHALL be answered
+after the focus has moved. A scroll view that shows the node SHALL stay there, and not go on to an offset it was still to open at.
+
+#### Scenario: Two nodes of one handler
+
+- **WHEN** a handler asks for a step 900 down the page with `vertical: ScrollAlignment.Start`, and then for a tab in the page's pinned header
+- **THEN** the page glides to the step, and the strip shows the tab
+
+#### Scenario: A node the handler adds
+
+- **WHEN** a handler asks for the key of a step that is not in the tree, and sets the state that adds it
+- **THEN** the step is in view once it is written
+
+#### Scenario: Nothing to write
+
+- **WHEN** a handler asks for a node that is in the tree, and changes no state
+- **THEN** it is brought into view
+
+#### Scenario: A view that has not opened yet
+
+- **WHEN** a scroll view waits for its content to open at 2000, and a handler asks for a row at 800 that is there
+- **THEN** the view shows the row, and stays there once the rest of its content came
+
+### Requirement: A node brought into view glides, unless motion is reduced
+
+The move SHALL glide, and a person's own scrolling or a later ask SHALL interrupt it, one whose node is in view included. It SHALL go there at once when the person asked for less motion or the
+call says `animated: false`. When what stands before the view's offset changes its size on the way, the glide SHALL go on to the
+node, where it stands by then. So SHALL it when a reorder moves the view on the way.
+
+#### Scenario: What is above the node grows on the way
+
+- **WHEN** a scroll view that takes a correction of its offset glides from its start to a row 2100 points down, and what is above
+  the row grows by 80 on the way
+- **THEN** the glide goes on and comes to rest with the row at the view's start, at 2180, on the web and on Photon
+
+#### Scenario: The view is reordered on the way
+
+- **WHEN** a scroll view in a list glides to a node, and the list reorders its items
+- **THEN** the view goes on to the node from where it was, in Safari and Firefox too, which forget the offset of what they move
+
+#### Scenario: A wheel during the glide
+
+- **WHEN** the page glides to a node further down, and the person turns the wheel up
+- **THEN** the page goes up from where it stands, and not on to the node
+
+#### Scenario: Reduced motion
+
+- **WHEN** the person asked their system for less motion, and a handler brings a node into view
+- **THEN** the node is there in the next frame, with none in between

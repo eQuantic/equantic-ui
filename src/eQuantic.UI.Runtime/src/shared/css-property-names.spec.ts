@@ -20,7 +20,7 @@ import { effectiveStyle } from './style-atomizer';
 import { lowerVisualNode } from './lowering';
 import { ambientLoweringContext } from './photon-context';
 import { Box, BoxStyle, Column, Text } from './vocabulary';
-import { CornerRadii } from './value-types';
+import { Border, CornerRadii } from './value-types';
 import { getPhotonTheme } from './photon-context';
 
 /** A CSS property is lowercase, hyphen-separated — or a custom property, which is inline anyway. */
@@ -47,14 +47,11 @@ describe('emitted CSS property names', () => {
     const tree = new Column(8, 'start', 'stretch', false, null, null, {
       padding: undefined,
     });
-    // A partial border is the case that broke it: it is the only place the lowering writes
-    // border-width / border-style / border-color as separate declarations.
+    // A partial border is the case that broke it: its widths, styles and colours are separate declarations.
     tree.add(
       new Box(
         new BoxStyle({
-          borderWidth: 1,
-          borderColor: theme.border,
-          borderSides: 1, // Top
+          border: Border.only(1, 1, theme.border), // BorderSides.Top
           cornerRadius: new CornerRadii(4),
         }),
         new Text('x', 'bodyM'),
@@ -62,7 +59,7 @@ describe('emitted CSS property names', () => {
     );
     tree.add(
       new Box(
-        new BoxStyle({ borderWidth: 1, borderColor: theme.border, borderSides: 15 }),
+        new BoxStyle({ border: new Border(1, theme.border) }),
         new Text('y', 'bodyM'),
       ),
     );
