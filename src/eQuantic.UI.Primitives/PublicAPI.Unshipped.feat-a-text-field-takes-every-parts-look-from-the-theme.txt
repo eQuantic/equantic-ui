@@ -63,6 +63,8 @@ static eQuantic.UI.Primitives.FieldParts.operator !=(eQuantic.UI.Primitives.Fiel
 static eQuantic.UI.Primitives.FieldParts.operator ==(eQuantic.UI.Primitives.FieldParts? left, eQuantic.UI.Primitives.FieldParts? right) -> bool
 eQuantic.UI.Primitives.InputTheme.LabelPlacement.get -> eQuantic.UI.Primitives.LabelPlacement?
 eQuantic.UI.Primitives.InputTheme.LabelPlacement.init -> void
+eQuantic.UI.Primitives.InputTheme.IconInset.get -> float?
+eQuantic.UI.Primitives.InputTheme.IconInset.init -> void
 eQuantic.UI.Primitives.InputTheme.LabelAlwaysRaised.get -> bool?
 eQuantic.UI.Primitives.InputTheme.LabelAlwaysRaised.init -> void
 eQuantic.UI.Primitives.InputTheme.Rest.get -> eQuantic.UI.Primitives.FieldParts?

@@ -142,6 +142,19 @@ height alone.
   size of 18
 - **THEN** the clear button is 52 high and its glyph 18
 
+#### Scenario: An instance's sides where the theme states a case
+
+- **WHEN** a theme states a padding for a field with no label, one for several lines and an inset for its icons, and an
+  instance states a side padding of 30 for its container
+- **THEN** the field's sides are 30 with a label, with none, over several lines and beside an icon, and its several lines
+  keep the top and the bottom the theme states for them
+
+#### Scenario: Material's icons
+
+- **WHEN** a field under `MaterialTheme`, filled or outlined, has a leading and a trailing icon
+- **THEN** each icon is 12 from the container's edge and 16 from the text, an end with no icon keeps its 16, and an
+  outlined field's label rises to 16 from the start
+
 #### Scenario: Material's room around the label and the supporting line
 
 - **WHEN** a theme states `Label.Padding` of 4 at each side and `Supporting.Padding` of 16 at each side and 4 above
