@@ -33,7 +33,7 @@ public class CodeLongLineTests
             var natural = content.Length * Advance;
             var cut = natural > maxWidth;
             var width = cut ? MathF.Max(Advance, MathF.Floor(maxWidth / Advance) * Advance) : natural;
-            return new TextMeasurement(width, style.LineHeight, style.LineHeight, [new MeasuredLine(width, cut)]);
+            return new TextMeasurement(width, style.LineHeight, style.LineHeight, [new MeasuredLine(width, cut, 0, content.Length)]);
         }
     }
 

@@ -677,6 +677,8 @@ internal static class ValueCopies
                     && !HeldValues.IsReachedByItsCall(value, context),
             IArgumentOperation { Parameter.RefKind: RefKind.None or RefKind.In or RefKind.RefReadOnlyParameter } => true,
             IReturnOperation or IArrayInitializerOperation or ICollectionExpressionOperation => true,
+            // `using (this)` holds the value it was handed until it disposes it.
+            IUsingOperation held => ReferenceEquals(held.Resources, value),
             // A delegate made from one of its methods is made over a box of it.
             IMethodReferenceOperation { Method.IsStatic: false } => true,
             ITupleOperation tuple => !IsAssigned(tuple),

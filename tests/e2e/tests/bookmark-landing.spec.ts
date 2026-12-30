@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { hydration, open } from '../support/pages';
 
-// On the hydration site: /chapters, a pinned bar and three chapters taller than the window, each a bookmark.
+// On the hydration site: /chapters, a pinned bar and three chapters taller than the window, each a bookmark, and
+// /chapters/beside, the same ones beside a side bar pinned as tall as the window.
 
 /**
  * A link to the middle of a page stops with its target in view, under the chrome that stays and never behind it (#100, #115,
@@ -24,7 +25,8 @@ async function atRest(page: Page, chapter: string): Promise<{ chapter: number; b
     }
     return {
       chapter: document.getElementById(name)!.getBoundingClientRect().top,
-      bar: document.querySelector('[data-eq-pinned]')!.getBoundingClientRect().bottom,
+      // The chapters' own bar, which comes after the side bar where the page has one.
+      bar: [...document.querySelectorAll('[data-eq-pinned]')].at(-1)!.getBoundingClientRect().bottom,
       scrolled: window.scrollY,
     };
   }, chapter);
@@ -39,8 +41,8 @@ function landed(rest: { chapter: number; bar: number; scrolled: number }): void 
 }
 
 /** Serves the page with a root that scrolls smoothly, as a page that writes it in a stylesheet of its own does. */
-async function smooth(page: Page): Promise<void> {
-  await page.route('**/chapters', async (route) => {
+async function smooth(page: Page, address: string): Promise<void> {
+  await page.route(`**${address}`, async (route) => {
     // The page's data is asked for at the same address, and is no document to write in.
     if (route.request().resourceType() !== 'document') return route.fallback();
     const answer = await route.fetch();
@@ -53,21 +55,26 @@ async function smooth(page: Page): Promise<void> {
 
 test.use({ viewport: WINDOW });
 
-for (const how of ['at once', 'smoothly'] as const) {
-  test(`a page opened at a chapter stops with it under the bar, where the page scrolls ${how}`, async ({ page }) => {
-    if (how === 'smoothly') await smooth(page);
-    await open(page, '/chapters#two');
-    expect((await hydration(page)).hydrated).toBe(true);
-    landed(await atRest(page, 'two'));
-  });
+for (const [address, shown] of [
+  ['/chapters', 'under a bar'],
+  ['/chapters/beside', 'beside a side bar'],
+] as const) {
+  for (const how of ['at once', 'smoothly'] as const) {
+    test(`a page opened at a chapter ${shown} stops with it under the bar, where the page scrolls ${how}`, async ({ page }) => {
+      if (how === 'smoothly') await smooth(page, address);
+      await open(page, `${address}#two`);
+      expect((await hydration(page)).hydrated).toBe(true);
+      landed(await atRest(page, 'two'));
+    });
 
-  test(`a link pressed on the page stops with its chapter under the bar, where the page scrolls ${how}`, async ({ page }) => {
-    if (how === 'smoothly') await smooth(page);
-    await open(page, '/chapters');
-    expect((await hydration(page)).hydrated).toBe(true);
-    await page.getByRole('link', { name: 'Go to three' }).click();
-    // A smooth scroll starts on a later frame, so the page is still where it was for a moment.
-    await page.waitForFunction(() => window.scrollY > 0);
-    landed(await atRest(page, 'three'));
-  });
+    test(`a link pressed on a page ${shown} stops with its chapter under the bar, where the page scrolls ${how}`, async ({ page }) => {
+      if (how === 'smoothly') await smooth(page, address);
+      await open(page, address);
+      expect((await hydration(page)).hydrated).toBe(true);
+      await page.getByRole('link', { name: 'Go to three' }).click();
+      // A smooth scroll starts on a later frame, so the page is still where it was for a moment.
+      await page.waitForFunction(() => window.scrollY > 0);
+      landed(await atRest(page, 'three'));
+    });
+  }
 }

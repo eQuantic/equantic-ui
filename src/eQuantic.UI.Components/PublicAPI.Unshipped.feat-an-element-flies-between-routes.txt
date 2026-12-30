@@ -1,0 +1,2 @@
+#nullable enable
+static eQuantic.UI.Components.UI.Hero(string! tag, eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.MotionSpec? motion = null, eQuantic.UI.Primitives.FlightPath? path = null, System.Func<eQuantic.UI.Primitives.HeroShuttle, eQuantic.UI.Primitives.VisualNode!>? shuttle = null, System.Func<eQuantic.UI.Primitives.HeroPlaceholder, eQuantic.UI.Primitives.VisualNode!>? placeholder = null, string? key = null) -> eQuantic.UI.Primitives.Hero!

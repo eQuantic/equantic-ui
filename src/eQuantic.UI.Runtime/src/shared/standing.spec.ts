@@ -11,8 +11,10 @@ import type { HtmlNode } from '../core/types';
 import { activeShortcuts } from '../dom/shortcuts';
 import './sheet-surface-node';
 import { componentLowerings } from './lowered-records';
+import { GlobalKey } from './components/GlobalKey';
 import { SheetController } from './components/SheetController';
 import { photonTheme } from './design-system.generated';
+import { Hero } from './hero-node';
 import type { VisualNodeValue } from './nodes';
 import { effectiveStyle } from './style-atomizer';
 import {
@@ -35,7 +37,6 @@ import {
   Column,
   Control,
   Flexible,
-  GlobalKey,
   Group,
   Image,
   LabelPart,
@@ -534,6 +535,17 @@ describe('a component nothing built in since it was lowered', () => {
     expect(container.querySelector('[data-eq-shortcut]')).toBeNull();
   });
 
+  it('stands in a Hero, which marks it once at every render', async () => {
+    const line = new Line('words');
+    const { page, container } = mount(() => column(new Hero('photo', line as never)));
+    const mark = () => container.querySelector('[data-eq-hero]')?.getAttribute('data-eq-hero');
+    const first = mark();
+    expect(first).toMatch(/^\S+$/);
+
+    expect(await changed(page, container)).toBe(0);
+    expect(mark()).toBe(first);
+  });
+
   it.each<[string, (line: Line) => unknown]>([
     [
       'a shortcut',
@@ -553,6 +565,7 @@ describe('a component nothing built in since it was lowered', () => {
         ),
     ],
     ['a part of a name', (line) => new LabelPart(text(line.words) as never)],
+    ['a Hero', (line) => new Hero('photo', text(line.words))],
   ])(
     'does not stand with %s in it, however deep, which its lowering says beyond its element',
     async (_, draws) => {

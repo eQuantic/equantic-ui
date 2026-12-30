@@ -737,6 +737,17 @@ function populatedControl(depth: number): string {
   return `${host}:is(.${POPULATED_MARKER}, :not(.${UNPOPULATED_MARKER}):has(${SHOWN_VALUE}:not(${deeper} *)))`;
 }
 
+/**
+ * The classes under which a copy of `drawn` stays populated away from its control, or none where the nearest is not: those
+ * of a host at that control's depth, which is all a box in `drawn` reads. A disabled one, which no hover, focus or press
+ * reads.
+ */
+export function populatedAround(drawn: Element): readonly string[] {
+  const host = drawn.parentElement?.closest(ANY_CONTROL);
+  const depth = Number(/\beq-control-(\d+)/.exec(host?.className ?? '')?.[1] ?? 1);
+  return host?.matches(populatedControl(depth)) ? controlClasses(true, depth, true).split(' ') : [];
+}
+
 const FOCUSED_NODE = `.${CONTROL_MARKER}:has(:focus-visible):not(:has(${ANY_CONTROL} :focus-visible))`;
 const PRESSED_NODE = `.${CONTROL_MARKER}:active:not(:has(${ANY_CONTROL}:active))`;
 

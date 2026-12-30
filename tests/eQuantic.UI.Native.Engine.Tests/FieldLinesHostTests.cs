@@ -13,7 +13,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// The dashboard's <see cref="FieldLinesScreen"/> on Photon (#2836), compiled in from the sample: a field of several lines is
 /// a field of one and the lines below its first. The browser holds the same places on the same screen
-/// (<c>tests/e2e/tests/field-lines.spec.ts</c>). What is typed in one on Photon is #2925's.
+/// (<c>tests/e2e/tests/field-lines.spec.ts</c>). What is typed in one is
+/// <see cref="EntryLinesTests"/>'s.
 /// </summary>
 public class FieldLinesHostTests
 {

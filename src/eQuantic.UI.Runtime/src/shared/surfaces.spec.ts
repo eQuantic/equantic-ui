@@ -18,6 +18,7 @@ const BROUGHT_BY: Record<SurfaceName, () => Promise<unknown>> = {
   canvas: () => import('./canvas-node'),
   layoutBuilder: () => import('./layout-builder-node'),
   customLayout: () => import('./custom-layout-nodes'),
+  surfaceRoom: () => import('./code-surface-node'),
 };
 
 const names = Object.keys(BROUGHT_BY) as SurfaceName[];
