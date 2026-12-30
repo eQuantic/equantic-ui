@@ -48,7 +48,8 @@ The indicator takes the track's height where it states none, so a theme that say
 ### D4. The sweep and the shimmer are motions
 
 `ProgressTheme.Sweep` and `.Shimmer` are `MotionSpec`s, handed to the `LoopMotion` the two already build. The straight
-curve is written as a loop with no curve, which is the markup Photon's theme has today. Reduce Motion stays the
+curve, which the vocabulary now names (`Curve.Linear`, beside the three it had), is handed on as a loop with no curve,
+which is the markup Photon's theme has today. Reduce Motion stays the
 realizers' rule: the bar's segment stands still and the skeleton's glint is not drawn, whatever the theme states. A slot
 holds a motion for the first time: `ThemeBridge` writes it as it writes a motion role, and the twin reads it.
 
