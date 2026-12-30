@@ -352,6 +352,51 @@ describe('an InView and a filling canvas keep their observers on their position'
     expect(seenBefore).toEqual([true]);
   });
 
+  it('keeps what an InView last reported when its child becomes another element', () => {
+    const [position] = positionsOf(new Text('watched', 'bodyM'));
+    const seen: boolean[] = [];
+    /** A pass whose child is written as an element of its own, which the browser then answers for. */
+    const becomes = (isIntersecting: boolean) => {
+      const element = document.createElement('div');
+      document.body.replaceChildren(element);
+      element.setAttribute('data-eq-inview', declareInView(position, { threshold: 0, onChanged: (v) => seen.push(v) }));
+      commitInViewObservers();
+      const [made] = FakeObserver.made.slice(-1);
+      made.callback([{ target: element, isIntersecting }]);
+    };
+
+    becomes(true);
+    becomes(true);
+    expect(seen, 'the child was on screen, and is').toEqual([true]);
+    becomes(false);
+    expect(seen, 'the component was told it is on screen, and it is not (#3353)').toEqual([true, false]);
+    becomes(false);
+    expect(seen).toEqual([true, false]);
+    expect(FakeObserver.made.map((observer) => observer.connected)).toEqual([false, false, false, true]);
+  });
+
+  it('keeps what each of two InViews last reported when they take each other\'s element', () => {
+    const [first, second] = positionsOf(new Text('first', 'bodyM'), new Text('second', 'bodyM'));
+    const [above, below] = [document.createElement('div'), document.createElement('div')];
+    document.body.append(above, below);
+    const [seenFirst, seenSecond]: boolean[][] = [[], []];
+    /** Gives `above`, which is on screen, and `below`, which is not, to one InView each. */
+    const stand = (atTheTop: Position, underIt: Position) => {
+      for (const [element, position] of [[above, atTheTop], [below, underIt]] as const) {
+        const seen = position === first ? seenFirst : seenSecond;
+        element.setAttribute('data-eq-inview', declareInView(position, { threshold: 0, onChanged: (v) => seen.push(v) }));
+      }
+      commitInViewObservers();
+      for (const observer of FakeObserver.made.filter((made) => made.connected))
+        observer.callback([{ target: observer.target!, isIntersecting: observer.target === above }]);
+    };
+
+    stand(first, second);
+    expect([seenFirst, seenSecond]).toEqual([[true], []]);
+    stand(second, first);
+    expect([seenFirst, seenSecond]).toEqual([[true, false], [true]]);
+  });
+
   it("measures a filling canvas's element again when another position takes it, and lets the other go", () => {
     const [before, after] = positionsOf(new Text('before', 'bodyM'), new Text('after', 'bodyM'));
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
