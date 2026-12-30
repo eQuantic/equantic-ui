@@ -1,3 +1,5 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import {
   addToEvent,
@@ -189,14 +191,17 @@ describe('a delegate of a method no twin carries (#3329)', () => {
 });
 
 describe('what the tables of delegates hold', () => {
-  const { gc } = (globalThis as unknown as { Bun: { gc(force: boolean): void } }).Bun;
+  /** The collector of whichever runs the suite: bun, or the Node a machine has, which hands its own out by a flag. */
+  const { Bun } = globalThis as { Bun?: { gc(force: boolean): void } };
+  if (!Bun) setFlagsFromString('--expose-gc');
+  const collect = Bun ? () => Bun.gc(true) : (runInNewContext('gc') as () => void);
   /** How many of `count` delegates are left once nothing holds what `make` answered. */
   const left = async (count: number, make: (i: number) => object) => {
     const held = Array.from({ length: count }, (_, i) => new WeakRef(make(i)));
     // A turn of its own: a weak reference keeps what it was made over until the turn that made it ends.
     for (let turn = 0; turn < 3; turn++) {
       await new Promise((resolve) => setTimeout(resolve, 5));
-      gc(true);
+      collect();
     }
     return held.filter((one) => one.deref() !== undefined).length;
   };

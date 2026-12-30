@@ -105,6 +105,17 @@ public class AHandlerIsOneDelegateConformanceTests
             public Action OtherBare() => OnOther;
         }
 
+        public class Keyed
+        {
+            public override int GetHashCode() => 7;
+            public override bool Equals(object? other) => ReferenceEquals(this, other);
+            public override string ToString() => "keyed";
+            public Func<int> HashOfBase() => base.GetHashCode;
+            public Func<string> TextOfBase() => base.ToString;
+            public Func<int> Hash() => GetHashCode;
+            public Func<string> Text() => ToString;
+        }
+
         public static class Reach
         {
             public static int Twice(this Base target) => target.Seen * 2;
@@ -258,6 +269,9 @@ public class AHandlerIsOneDelegateConformanceTests
             ("a record's text", "var one = new Person(\"Ada\"); Func<string> x = one.ToString, y = one.ToString; return $\"{x == y}|{x()}\";"),
             ("a record's hash", "var one = new Person(\"Ada\"); Func<int> x = one.GetHashCode, y = one.GetHashCode; return x == y;"),
             ("a record's equality", "var one = new Person(\"Ada\"); Func<object?, bool> x = one.Equals, y = one.Equals; return $\"{x == y}|{x(new Person(\"Ada\"))}\";"),
+            ("the hash of a base, beside the one over it", "var one = new Keyed(); object face = one; Func<int> x = one.HashOfBase(), y = face.GetHashCode; return $\"{x == y}|{x == one.HashOfBase()}|{x() == y()}|{y()}\";"),
+            ("the text of a base, beside the one over it", "var one = new Keyed(); object face = one; Func<string> x = one.TextOfBase(), y = face.ToString; return $\"{x == y}|{x == one.TextOfBase()}|{x() == y()}|{y()}\";"),
+            ("an object's own hash and text", "var one = new Keyed(); return $\"{one.Hash() == one.Hash()}|{one.Hash() == one.GetHashCode}|{one.Text() == one.Text()}|{one.Text() == one.ToString}|{one.Hash()()}|{one.Text()()}\";"),
             ("an object's equality", "var one = new Base(); Func<object?, bool> x = one.Equals, y = one.Equals; return $\"{x == y}|{x(one)}\";"),
             ("a list's equality", "var one = new List<int>(); Func<object?, bool> x = one.Equals, y = one.Equals; return $\"{x == y}|{x(one)}\";"));
     }
