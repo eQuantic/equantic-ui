@@ -22,8 +22,9 @@ eQuantic.UI.Web.ChangeEventArgs.Value.init -> void
 eQuantic.UI.Web.ComponentExpansionScope
 eQuantic.UI.Web.ComponentExpansionScope.ComponentExpansionScope() -> void
 eQuantic.UI.Web.ComponentExpansionScope.Expanded.get -> System.Collections.Generic.IReadOnlyDictionary<string!, eQuantic.UI.Primitives.UiComponent!>!
+eQuantic.UI.Web.ComponentExpansionScope.LoadsFirst.get -> bool
+eQuantic.UI.Web.ComponentExpansionScope.LoadsFirst.init -> void
 eQuantic.UI.Web.ComponentExpansionScope.Name(eQuantic.UI.Primitives.UiComponent! component, string! key) -> void
-eQuantic.UI.Web.ComponentExpansionScope.PutBack(eQuantic.UI.Primitives.UiComponent! component, string! key) -> void
 eQuantic.UI.Web.ComponentExpansionScope.Replaced.get -> System.Collections.Generic.IReadOnlySet<string!>!
 eQuantic.UI.Web.ComponentExpansionScope.Restore.get -> System.Collections.Generic.IReadOnlyDictionary<string!, eQuantic.UI.Web.LoadedComponentState!>!
 eQuantic.UI.Web.ComponentExpansionScope.Restore.init -> void
@@ -447,10 +448,18 @@ eQuantic.UI.Web.HtmlStyle.BackgroundSize.get -> string?
 eQuantic.UI.Web.HtmlStyle.BackgroundSize.set -> void
 eQuantic.UI.Web.HtmlStyle.Border.get -> string?
 eQuantic.UI.Web.HtmlStyle.Border.set -> void
+eQuantic.UI.Web.HtmlStyle.BorderBlockColor.get -> string?
+eQuantic.UI.Web.HtmlStyle.BorderBlockColor.set -> void
+eQuantic.UI.Web.HtmlStyle.BorderBlockStyle.get -> string?
+eQuantic.UI.Web.HtmlStyle.BorderBlockStyle.set -> void
 eQuantic.UI.Web.HtmlStyle.BorderBlockWidth.get -> string?
 eQuantic.UI.Web.HtmlStyle.BorderBlockWidth.set -> void
 eQuantic.UI.Web.HtmlStyle.BorderColor.get -> string?
 eQuantic.UI.Web.HtmlStyle.BorderColor.set -> void
+eQuantic.UI.Web.HtmlStyle.BorderInlineColor.get -> string?
+eQuantic.UI.Web.HtmlStyle.BorderInlineColor.set -> void
+eQuantic.UI.Web.HtmlStyle.BorderInlineStyle.get -> string?
+eQuantic.UI.Web.HtmlStyle.BorderInlineStyle.set -> void
 eQuantic.UI.Web.HtmlStyle.BorderInlineWidth.get -> string?
 eQuantic.UI.Web.HtmlStyle.BorderInlineWidth.set -> void
 eQuantic.UI.Web.HtmlStyle.BorderRadius.get -> string?
@@ -465,8 +474,14 @@ eQuantic.UI.Web.HtmlStyle.BoxShadow.get -> string?
 eQuantic.UI.Web.HtmlStyle.BoxShadow.set -> void
 eQuantic.UI.Web.HtmlStyle.BoxSizing.get -> string?
 eQuantic.UI.Web.HtmlStyle.BoxSizing.set -> void
+eQuantic.UI.Web.HtmlStyle.CaretColor.get -> string?
+eQuantic.UI.Web.HtmlStyle.CaretColor.set -> void
 eQuantic.UI.Web.HtmlStyle.Color.get -> string?
 eQuantic.UI.Web.HtmlStyle.Color.set -> void
+eQuantic.UI.Web.HtmlStyle.Contain.get -> string?
+eQuantic.UI.Web.HtmlStyle.Contain.set -> void
+eQuantic.UI.Web.HtmlStyle.ContainIntrinsicSize.get -> string?
+eQuantic.UI.Web.HtmlStyle.ContainIntrinsicSize.set -> void
 eQuantic.UI.Web.HtmlStyle.Cursor.get -> string?
 eQuantic.UI.Web.HtmlStyle.Cursor.set -> void
 eQuantic.UI.Web.HtmlStyle.CustomProperties.get -> System.Collections.Generic.Dictionary<string!, string!>?
@@ -523,6 +538,8 @@ eQuantic.UI.Web.HtmlStyle.JustifyContent.get -> eQuantic.UI.Web.JustifyContent?
 eQuantic.UI.Web.HtmlStyle.JustifyContent.set -> void
 eQuantic.UI.Web.HtmlStyle.JustifyItems.get -> eQuantic.UI.Web.JustifyContent?
 eQuantic.UI.Web.HtmlStyle.JustifyItems.set -> void
+eQuantic.UI.Web.HtmlStyle.JustifySelf.get -> string?
+eQuantic.UI.Web.HtmlStyle.JustifySelf.set -> void
 eQuantic.UI.Web.HtmlStyle.Left.get -> string?
 eQuantic.UI.Web.HtmlStyle.Left.set -> void
 eQuantic.UI.Web.HtmlStyle.LetterSpacing.get -> string?
@@ -557,6 +574,8 @@ eQuantic.UI.Web.HtmlStyle.Opacity.get -> string?
 eQuantic.UI.Web.HtmlStyle.Opacity.set -> void
 eQuantic.UI.Web.HtmlStyle.Outline.get -> string?
 eQuantic.UI.Web.HtmlStyle.Outline.set -> void
+eQuantic.UI.Web.HtmlStyle.OutlineOffset.get -> string?
+eQuantic.UI.Web.HtmlStyle.OutlineOffset.set -> void
 eQuantic.UI.Web.HtmlStyle.Overflow.get -> string?
 eQuantic.UI.Web.HtmlStyle.Overflow.set -> void
 eQuantic.UI.Web.HtmlStyle.OverflowAnchor.get -> string?
@@ -743,10 +762,7 @@ eQuantic.UI.Web.RenderContext.GetService<T>() -> T?
 eQuantic.UI.Web.RenderContext.RenderContext(eQuantic.UI.Primitives.RouteValues? route = null) -> void
 eQuantic.UI.Web.RenderContext.Route.get -> eQuantic.UI.Primitives.RouteValues!
 eQuantic.UI.Web.ServerDataRounds
-eQuantic.UI.Web.ServerDataRounds.Loaded(eQuantic.UI.Primitives.IServerPrefetch! component) -> void
-eQuantic.UI.Web.ServerDataRounds.Next(eQuantic.UI.Web.ComponentExpansionScope! scope) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.IServerPrefetch!>!
 eQuantic.UI.Web.ServerDataRounds.Pending.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.IServerPrefetch!>!
-eQuantic.UI.Web.ServerDataRounds.ReachedNew.get -> bool
 eQuantic.UI.Web.ServerDataRounds.RunAsync(System.Func<eQuantic.UI.Web.ComponentExpansionScope!>! frame, System.Func<eQuantic.UI.Primitives.IServerPrefetch!, System.Threading.Tasks.Task!>! load, int maxRounds) -> System.Threading.Tasks.Task<bool>!
 eQuantic.UI.Web.ServerDataRounds.ServerDataRounds(eQuantic.UI.Web.MarkupHost! host) -> void
 eQuantic.UI.Web.StyleAtomizer
@@ -849,8 +865,6 @@ static eQuantic.UI.Web.TokenCss.Cursor(eQuantic.UI.Primitives.PointerCursor curs
 static eQuantic.UI.Web.TokenCss.Edge(float? point, float? fraction) -> string?
 static eQuantic.UI.Web.TokenCss.Face(string! family, bool mono) -> string!
 static eQuantic.UI.Web.TokenCss.FontSize(eQuantic.UI.Primitives.TypeStyle style) -> string!
-static eQuantic.UI.Web.TokenCss.Glow(eQuantic.UI.Primitives.RadialGradient glow) -> string!
-static eQuantic.UI.Web.TokenCss.Gradient(eQuantic.UI.Primitives.LinearGradient gradient) -> string!
 static eQuantic.UI.Web.TokenCss.Hex(eQuantic.UI.Primitives.Color color) -> string!
 static eQuantic.UI.Web.TokenCss.LetterSpacing(eQuantic.UI.Primitives.TypeStyle style) -> string!
 static eQuantic.UI.Web.TokenCss.LineHeight(eQuantic.UI.Primitives.TypeStyle style) -> string!

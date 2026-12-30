@@ -1,4 +1,0 @@
-{
-  "deltaBytes": -4,
-  "bought": "#2932, #3114: nothing of the core, whose code is the same: the code block's own module, which the core does not load, changes the chunk names the bundler writes"
-}

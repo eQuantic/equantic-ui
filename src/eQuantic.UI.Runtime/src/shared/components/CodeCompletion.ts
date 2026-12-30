@@ -339,7 +339,7 @@ export class CodeCompletion {
 
     static entryOf(item: CodeCompletionItem) {
         let snippet: any; 
-        return $eq.text.format(item.label.length, null, undefined, undefined, 'int32') + ':' + item.label + ((snippet = item.snippet) != null ? 's' + snippet.body : 't' + (item.insertText ?? item.label));
+        return $eq.text.plain(item.label.length, 'int32') + ':' + item.label + ((snippet = item.snippet) != null ? 's' + snippet.body : 't' + (item.insertText ?? item.label));
     }
 
     move(delta: number) {
@@ -420,7 +420,7 @@ export class CodeCompletion {
         let characters: any; 
         if (!((characters = offer.item.commitCharacters) != null) || !characters.includes(typed)) return false;
         if (this.isAskedFor(offer.item)) return true;
-        return offer.typed.length > 1 && $eq.query.any(offer.typed, (c: string) => (/^[\p{L}\p{Nd}]$/u.test(c))) && (CodeFuzzyMatch.of(offer.typed, offer.filter)?.isShort(offer.typed, offer.filter) ?? null) === true;
+        return offer.typed.length > 1 && $eq.query.any(offer.typed, $eq.delegates.ofStatic('bool char.IsLetterOrDigit(char)', (c: string) => (/^[\p{L}\p{Nd}]$/u.test(c)))) && (CodeFuzzyMatch.of(offer.typed, offer.filter)?.isShort(offer.typed, offer.filter) ?? null) === true;
     }
 
     isAskedFor(item: CodeCompletionItem) {

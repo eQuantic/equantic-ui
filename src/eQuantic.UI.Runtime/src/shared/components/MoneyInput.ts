@@ -83,7 +83,7 @@ export class MoneyInput extends StatefulComponent {
     }
 
     write(amount: bigint) {
-        return $eq.text.format(this.currency.toMajor(amount), 'N' + $eq.text.format(this.currency.minorDigits, null, undefined, undefined, 'int32'));
+        return $eq.text.format(this.currency.toMajor(amount), 'N' + $eq.text.plain(this.currency.minorDigits, 'int32'));
     }
 
     expected() {
@@ -96,13 +96,13 @@ export class MoneyInput extends StatefulComponent {
 
     read(typed: string) {
         let text = $eq.text.trim(typed);
-        let Plain = 1 | 2 | 4 | 32;
+        let Plain$ = 1 | 2 | 4 | 32;
         let value: any; let read: any; 
-        if (((value = $eq.num.decTryParse(text, Plain)) !== undefined || ((value = $eq.num.dec(0)), false)) && (read = this.currency.toMinor(value)) != null) return read;
+        if (((value = $eq.num.decTryParse(text, Plain$)) !== undefined || ((value = $eq.num.dec(0)), false)) && (read = this.currency.toMinor(value)) != null) return read;
         let point = $eq.text.numberFormat(false).numberDecimalSeparator;
         let other = point === ',' ? '.' : point === '.' ? ',' : null;
         let swapped: any; let readSwapped: any; 
-        if (!(other == null) && ((swapped = $eq.num.decTryParse($eq.text.replace(text, other, point, 'ordinal'), Plain)) !== undefined || ((swapped = $eq.num.dec(0)), false)) && (readSwapped = this.currency.toMinor(swapped)) != null) return readSwapped;
+        if (!(other == null) && ((swapped = $eq.num.decTryParse($eq.text.replace(text, other, point, 'ordinal'), Plain$)) !== undefined || ((swapped = $eq.num.dec(0)), false)) && (readSwapped = this.currency.toMinor(swapped)) != null) return readSwapped;
         let grouped: any; 
         return ((grouped = $eq.num.decTryParse(text, 111)) !== undefined || ((grouped = $eq.num.dec(0)), false)) ? this.currency.toMinor(grouped) : null;
     }
