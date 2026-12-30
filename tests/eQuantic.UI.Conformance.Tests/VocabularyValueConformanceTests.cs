@@ -59,11 +59,11 @@ public class VocabularyValueConformanceTests
     /// (<c>ThemeColor.fromColorToken</c>, <c>fromColorRole</c>), as <c>IconGlyph.fromIcons</c> is.
     /// </summary>
     [SkippableTheory]
-    [InlineData("var brand = new ColorToken(Color.FromRgb(0x12, 0xAB, 0x34)); var box = new PartStyle { Background = brand, BorderColor = ColorRole.BorderStrong, BorderWidth = 1 }.ApplyTo(new BoxStyle(), PhotonTheme.Instance); return ((SolidBrush)box.Background!).Color.Light.G + \" \" + box.BorderColor.Light.B + \" \" + box.BorderWidth;")]
+    [InlineData("var brand = new ColorToken(Color.FromRgb(0x12, 0xAB, 0x34)); var box = new PartStyle { Background = brand, Border = new ThemeBorder(1, ColorRole.BorderStrong) }.ApplyTo(new BoxStyle(), PhotonTheme.Instance); return ((SolidBrush)box.Background!).Color.Light.G + \" \" + box.Border.Start.Color.Light.B + \" \" + box.Border.Start.Width;")]
     [InlineData("var look = new PartStyle { Background = ColorRole.Base, Hover = new PartDiff { Background = ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base) } }; var box = look.ApplyTo(new BoxStyle(), PhotonTheme.Instance, Variant.Success); return ((SolidBrush)box.Background!).Color.Dark.R + \" \" + ((SolidBrush)box.Hover!.Background!).Color.Dark.R + \" \" + ((SolidBrush)box.Hover.Background!).Color.Light.A;")]
     // The theme's own Button slot is the SDK's default, in the browser as on the server (#2568's review).
     [InlineData("return PhotonTheme.Instance.Button!.MinWidth;")]
-    [InlineData("return PhotonTheme.Instance.Button!.Container!.Of(Variant.Outline).BorderWidth;")]
+    [InlineData("return PhotonTheme.Instance.Button!.Container!.Of(Variant.Outline).Border!.Value.Start.Width;")]
     [InlineData("ThemeColor none = ThemeColor.None; var box = new PartStyle { Background = none }.ApplyTo(new BoxStyle { Background = new ColorToken(Color.White) }, PhotonTheme.Instance); return box.Background is null;")]
     // The constructor, by position, as a page writes it: the twin took one object of parts, and the colour was none (#2568's review).
     [InlineData("var brand = new ColorToken(Color.FromRgb(0x12, 0xAB, 0x34)); var box = new PartStyle { Background = new ThemeColor(brand, null, null, null) }.ApplyTo(new BoxStyle(), PhotonTheme.Instance); return box.Background is null ? -1 : ((SolidBrush)box.Background!).Color.Light.G;")]
@@ -71,6 +71,14 @@ public class VocabularyValueConformanceTests
     [InlineData("var look = PartStyle.Merge(new PartStyle { CornerRadius = new CornerRadii(4) }, new PartStyle { Shape = ShapeScale.Large })!; return look.ApplyTo(new BoxStyle(), PhotonTheme.Instance).CornerRadius.TopLeft;")]
     // A look's fill is built by position too (#2528): the shape, its colours, the opacity.
     [InlineData("var brand = new ColorToken(Color.FromRgb(0x12, 0xAB, 0x34)); var white = new ColorToken(Color.White); var fill = new ThemeBrush(Brush.Linear(GradientDirection.ToRight, brand, brand), new ThemeColor[] { white, brand }, 0.5f); var box = new PartStyle { Background = fill }.ApplyTo(new BoxStyle(), PhotonTheme.Instance); var line = (LinearGradient)box.Background!; return line.Stops.Count + \" \" + line.Stops[0].Color.Light.A + \" \" + line.Stops[1].Color.Light.G;")]
+    // A size's look and numbers (#2570): the tables and ladders answer by the size, the nearest layer winning whole.
+    [InlineData("var t = new SizeStyles { All = new PartStyle { IconSize = 16, Padding = EdgeInsets.All(1) }, Large = new PartStyle { IconSize = 24 } }; var l = t.Of(SizeVariant.Large); var s = t.Of(SizeVariant.XSmall); return l.IconSize + \" \" + l.Padding!.Value.Start + \" \" + s.IconSize;")]
+    [InlineData("var under = new SizeStyles { All = new PartStyle { IconSize = 1 }, Small = new PartStyle { Elevation = 2 } }; var over = new SizeStyles { All = new PartStyle { Elevation = 3 } }; var m = SizeStyles.Merge(under, over)!; var k = SizeStyles.LookOf(under, over, SizeVariant.Small); return m.Of(SizeVariant.Small).Elevation + \" \" + m.Of(SizeVariant.Medium).IconSize + \" \" + k.Elevation + \" \" + k.IconSize;")]
+    [InlineData("var ladder = new SizeLadder { XSmall = 1, Large = 3 }; return ladder.Of(SizeVariant.XSmall) + \" \" + (ladder.Of(SizeVariant.Small) == null) + \" \" + new DensityLadder { Compact = ladder }.Of(SizeVariant.Large, Density.Compact);")]
+    [InlineData("var look = new PartStyle { Border = new ThemeBorder(1, ColorRole.Border), Hover = new PartDiff { Border = new ThemeBorder(1, ColorRole.Border) }, Populated = new PartDiff { Border = new ThemeBorder(1, ColorRole.Border) } }.WithOutlineWidth(3); return look.Border!.Value.Start.Width + \" \" + look.Hover!.Border!.Value.Top.Width + \" \" + look.Populated!.Border!.Value.Top.Width;")]
+    [InlineData("var m = ControlsTheme.Merge(new ControlsTheme { DefaultSize = SizeVariant.Small }, new ControlsTheme { OutlineWidth = new SizeLadder { Large = 2 } })!; return (m.DefaultSize == SizeVariant.Small) + \" \" + m.OutlineWidth!.Of(SizeVariant.Large);")]
+    [InlineData("return Sizing.Height(SizeVariant.XSmall, Density.Compact) + \" \" + Sizing.LabelSize(SizeVariant.XSmall) + \" \" + Sizing.HitTarget(SizeVariant.XSmall, Density.Compact);")]
+    [InlineData("return PhotonTheme.Instance.Controls!.Container!.Of(SizeVariant.XSmall).Type!.Value.Size + \" \" + PhotonTheme.Instance.Controls.CompactContainer!.Of(SizeVariant.Medium).Type!.Value.Size;")]
     public void AnAppsPartLookAnswersAsInDotNet(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");

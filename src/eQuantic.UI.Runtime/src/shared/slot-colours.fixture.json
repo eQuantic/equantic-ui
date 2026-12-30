@@ -240,18 +240,16 @@
   "lookColours": [
     "background",
     "foreground",
-    "borderColor",
     "hover.background",
     "hover.foreground",
-    "hover.borderColor",
     "focus.background",
     "focus.foreground",
-    "focus.borderColor",
     "pressed.background",
     "pressed.foreground",
-    "pressed.borderColor",
+    "populated.background",
+    "populated.foreground",
+    "caret",
     "disabled.background",
-    "disabled.foreground",
-    "disabled.borderColor"
+    "disabled.foreground"
   ]
 }

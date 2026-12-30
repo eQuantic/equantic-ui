@@ -70,7 +70,7 @@ import {
   Pressable,
   Row,
   ScrollView,
-  ShadowSpec,
+  ShadowSpec, Border,
   Simulated,
   Spacer,
   Stack,
@@ -85,6 +85,7 @@ import {
   VectorShape,
 } from './vocabulary';
 import { AnimatedBuilder } from './animated-builder-node';
+import { Hero } from './hero-node';
 import { CameraPreview } from './camera-preview-node';
 import { CustomMultiChildLayout } from './custom-layout-nodes';
 import { Focus, FocusScope } from './focus-nodes';
@@ -356,16 +357,17 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             opacity: 0.8,
             background: photonTheme.surface,
             transition: new TransitionSpec(StyleChannels.colors | StyleChannels.opacity | StyleChannels.transform),
-            shadows: [new ShadowSpec(2, 4, 0, photonTheme.border)],
+            shadows: [new ShadowSpec(0, 2, 4, 0, photonTheme.border)],
+            border: new Border(1, photonTheme.border),
             scrolled: new StyleDiff({ opacity: 0.3 }),
             collapsed: new StyleDiff({
               opacity: 0,
               background: photonTheme.surfaceSubtle,
               foreground: photonTheme.textPrimary,
-              borderColor: photonTheme.border,
+              border: new Border(1, photonTheme.focusRing),
               backdropBlur: 12,
               transform: new Transform2D(0, -8, 90, 0.5, 0.5),
-              shadows: [new ShadowSpec(4, 8, 0, photonTheme.focusRing), new ShadowSpec(1, 2, 3, photonTheme.border)],
+              shadows: [new ShadowSpec(0, 4, 8, 0, photonTheme.focusRing), new ShadowSpec(0, 1, 2, 3, photonTheme.border)],
             }),
           }),
         ),
@@ -394,7 +396,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           background: photonTheme.surface,
           elevation: 2,
           hover: new StyleDiff({ elevation: 3 }),
-          focus: new StyleDiff({ borderColor: photonTheme.focusRing, borderWidth: 2, opacity: 0.95 }),
+          focus: new StyleDiff({ border: new Border(2, photonTheme.focusRing), opacity: 0.95 }),
           pressed: new StyleDiff({
             transform: Transform2D.scale(0.985),
             elevation: 1,
@@ -431,13 +433,16 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         height: 40,
         background: Brush.layered([Brush.solid(photonTheme.surface), new GridPattern(16, photonTheme.border)]),
         elevation: 1,
-        shadow: new ShadowSpec(0, 24, 0, photonTheme.focusRing),
-        shadows: [new ShadowSpec(2, 4, 0, photonTheme.border), new ShadowSpec(0, 0, 0, photonTheme.border)],
-        insetHighlight: photonTheme.surfaceSubtle,
+        shadows: [
+          new ShadowSpec(-6, 0, 24, 0, photonTheme.focusRing),
+          new ShadowSpec(0, 2, 4, 0, photonTheme.border),
+          new ShadowSpec(0, 0, 0, 0, photonTheme.border),
+          withPatch(new ShadowSpec(0, 1, 0, 0, photonTheme.surfaceSubtle), { inner: true }),
+        ],
         transform: Transform2D.rotate(2),
         hover: new StyleDiff({
           elevation: 3,
-          shadows: [new ShadowSpec(4, 32, 2, photonTheme.focusRing)],
+          shadows: [new ShadowSpec(0, 4, 32, 2, photonTheme.focusRing)],
           transform: Transform2D.translate(0, -2),
           background: Brush.layered([
             Brush.solid(photonTheme.surface),
@@ -476,8 +481,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new BoxStyle({
         width: 320,
         height: 200,
-        borderWidth: 2,
-        borderColor: photonTheme.border,
+        border: new Border(2, photonTheme.border),
         background: Brush.layered([
           withPatch(new GridPattern(24, photonTheme.border, 2), { area: 'border', clipTo: 'padding', attachment: 'window' }),
           withPatch(new DrawingPattern(tileArt, TileLength.fraction(0.25), 40, new ColorToken(Color.fromRgb(0x33, 0x44, 0x55))), {
@@ -579,7 +583,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     ),
     'capped-arms': still(
       new Box(
-        new BoxStyle({ maxHeight: 120, padding: EdgeInsets.all(8), borderWidth: 1 }),
+        new BoxStyle({ maxHeight: 120, padding: EdgeInsets.all(8), border: new Border(1, photonTheme.border) }),
         new AdaptiveNode(
           new Pressable(new Text('one', 'bodyM', photonTheme.textPrimary), () => {}, 'Press'),
           new Box(new BoxStyle({ clip: true, maxHeight: 300 }), new Text('one', 'bodyM', photonTheme.textPrimary)),
@@ -778,13 +782,12 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             Brush.solid(photonTheme.surface),
             toRight(photonTheme.surface, photonTheme.surfaceSubtle),
           ]),
-          borderWidth: 1,
-          borderColor: photonTheme.border,
+          border: Border.only(4, 1, photonTheme.border),
           elevation: 2,
           opacity: 0.9,
           backdropBlur: 24,
           transform: Transform2D.translate(0, -2),
-          shadows: [new ShadowSpec(0, 12, 0, photonTheme.focusRing)],
+          shadows: [new ShadowSpec(0, 0, 12, 0, photonTheme.focusRing)],
         }),
         transition: new TransitionSpec(StyleChannels.colors),
       }),
@@ -823,11 +826,45 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new BoxStyle({
           width: 40,
           height: 40,
-          borderWidth: 1,
-          borderColor: photonTheme.border,
-          borderSides: 4, // BorderSides.Bottom
-          hover: new StyleDiff({ borderWidth: 2 }),
+          border: Border.only(4, 1, photonTheme.border), // BorderSides.Bottom
+          hover: new StyleDiff({ border: Border.only(4, 2, photonTheme.border) }),
         }),
+      ),
+    ),
+    'box-hover-border-padded': still(
+      new Box(
+        new BoxStyle({
+          width: 40,
+          height: 40,
+          padding: new EdgeInsets(8, 4, 8, 4),
+          border: new Border(1, photonTheme.border),
+          hover: new StyleDiff({ border: new Border(3, photonTheme.textPrimary) }),
+          focus: new StyleDiff({ border: Border.only(8, 4, photonTheme.focusRing, 'dashed') }),
+        }),
+      ),
+    ),
+    'box-outline-border': still(
+      column(
+        0,
+        new Box(
+          new BoxStyle({
+            width: 40,
+            height: 40,
+            border: withPatch(new Border(1, photonTheme.border), { overlay: true }),
+            transition: new TransitionSpec(StyleChannels.colors),
+            hover: new StyleDiff({ border: withPatch(new Border(3, photonTheme.textPrimary), { overlay: true }) }),
+            pressed: new StyleDiff({ border: new Border(2, photonTheme.focusRing) }),
+          }),
+        ),
+        new Box(
+          new BoxStyle({
+            width: 40,
+            height: 40,
+            padding: EdgeInsets.all(8),
+            border: withPatch(new Border(4, photonTheme.border, 'dotted'), { align: 'center' }),
+            hover: new StyleDiff({ border: new Border() }),
+          }),
+        ),
       ),
     ),
     'image-two-numbers': still(new Image('/a.png', 320, 200)),
@@ -883,6 +920,11 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new AnimatedBuilder(1, () => new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: 640, height: 40 })), null, 0),
         () => {},
       ),
+    ),
+    // A Hero is its child (#1561): no element of its own, and a control around it reads the fill and the cap of what it holds.
+    hero: still(new Hero('photo', new Text('shown', 'bodyM', photonTheme.textPrimary))),
+    'pressable-around-capped-hero': still(
+      new Pressable(new Hero('photo', new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: 640, height: 40 }))), () => {}),
     ),
     'box-hover-drops-shadow': still(
       new Box(
@@ -1210,7 +1252,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           pinnedColumns: 1,
           label: 'grid',
           marks: [
-            new TableViewCell(0, 0, new Box(new BoxStyle({ borderWidth: 2, borderColor: photonTheme.focusRing })), true, 2, 2),
+            new TableViewCell(0, 0, new Box(new BoxStyle({ border: new Border(2, photonTheme.focusRing) })), true, 2, 2),
           ],
         },
       ),
@@ -1795,8 +1837,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
               selected: true,
               hover: new StyleDiff({
                 background: photonTheme.surfaceSubtle,
-                borderColor: photonTheme.border,
-                borderWidth: 2,
+                border: new Border(2, photonTheme.border),
                 opacity: 0.9,
               }),
             }),
@@ -2046,9 +2087,7 @@ function startAndEnd(): Stack {
           width: 200,
           height: 100,
           padding: new EdgeInsets(24, 8, 8, 4),
-          borderWidth: 2,
-          borderColor: photonTheme.border,
-          borderSides: 8, // BorderSides.Start
+          border: Border.only(8, 2, photonTheme.border), // BorderSides.Start
         }),
         new Box(new BoxStyle({ width: 40, height: 40, padding: new EdgeInsets(8, 4, 8, 4) })),
       ),
@@ -2171,11 +2210,12 @@ function canonical(node: HtmlNode): unknown {
     // layout builder's box is an eighth: the pass's commit measures the box by it (#1555), and the server
     // has no room to measure. An animated builder's wrapper is a ninth (#1559): a frame finds the wrapper by it
     // to draw the child again, and the server draws once. A custom layout's box is a tenth (#1556): the commit finds
-    // it by the key to run the app's delegate, which the server never runs.
+    // it by the key to run the app's delegate, which the server never runs. A Hero's is an eleventh (#1561), on its
+    // child's own element: a flight finds the element by it, and the server's page flies nothing.
     if (key === 'data-eq-scroll' || key === 'data-eq-inview' || key === 'data-eq-measured' || key === 'data-eq-table' || key === 'data-eq-cell'
       || key === 'data-eq-sheet' || key === 'data-eq-code' || key === 'data-eq-glide'
       || key === 'data-eq-focus-scope' || key === 'data-eq-layout-builder' || key === 'data-eq-animated-builder'
-      || key === 'data-eq-custom-layout')
+      || key === 'data-eq-custom-layout' || key === 'data-eq-hero')
       continue;
     const value = node.attributes[key];
     if (value !== undefined && value !== null) attrs[key] = normalize(key, value);

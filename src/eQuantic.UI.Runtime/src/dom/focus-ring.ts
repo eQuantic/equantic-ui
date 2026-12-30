@@ -13,6 +13,7 @@
  */
 
 import { STATE_SLOT } from '../shared/layout-box';
+import { firstBoxIn } from './first-box';
 import { isInTopLayer } from './top-layer';
 
 const PRESSABLE = 'eq-pressable';
@@ -98,7 +99,7 @@ function ring(control: HTMLElement): void {
   const own = control.getBoundingClientRect();
   // A ring is drawn in the control's own units, and a transform makes them larger or smaller on screen.
   const scale = scaleOf(control);
-  const held = (pressable && boxOf(control)) || control;
+  const held = (pressable && firstBoxIn(control)) || control;
   // A box a state resizes stands in a slot of its resting size, and the ring is around the box as it is drawn (#2569).
   const around = (held.classList.contains(STATE_SLOT) && held.firstElementChild) || held;
   const reach = REACH * scale;
@@ -124,17 +125,6 @@ function ring(control: HTMLElement): void {
     Math.max(0, corners[3] / scale - Math.max(bottom, left)),
   ]));
   ringed = control;
-}
-
-/** The first box a pressable holds, through what draws none: a picture that follows the theme's mode, or what watches
- * whether it is in view, is a `display: contents` around it. */
-function boxOf(holder: Element): Element | null {
-  for (const child of Array.from(holder.children)) {
-    const display = getComputedStyle(child).display;
-    const found = display === 'contents' ? boxOf(child) : display === 'none' ? null : child;
-    if (found) return found;
-  }
-  return null;
 }
 
 /**

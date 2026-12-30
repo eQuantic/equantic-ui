@@ -2,7 +2,7 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>
 /// The whole look of one part of a component, at rest and in each state, as one value (#2568): its padding, fill, ink,
-/// outline, shape, size, elevation, opacity, the type and the icon size of what it holds, its transition, and what a hover, a
+/// border, shape, size, elevation, opacity, shadows, the type and the icon size of what it holds, its transition, and what a hover, a
 /// focus, a press and the disabled condition change, each of those four a <see cref="PartDiff"/>. Every member is optional:
 /// a member left null is the next step of the slot order, <see cref="Merge"/> lays one look over another member by member,
 /// and <see cref="ApplyTo"/> lays a look over the box a component built.
@@ -31,11 +31,9 @@ public sealed record PartStyle
     /// <summary>The ink of the text and icons inside the part that name none.</summary>
     public ThemeColor? Foreground { get; init; }
 
-    /// <summary>The colour of the part's outline.</summary>
-    public ThemeColor? BorderColor { get; init; }
-
-    /// <summary>The width of the part's outline: 0 is none.</summary>
-    public float? BorderWidth { get; init; }
+    /// <summary>The part's border, its sides' colours by role (<see cref="BoxStyle.Border"/>). A look that states one
+    /// replaces the one beneath it whole.</summary>
+    public ThemeBorder? Border { get; init; }
 
     /// <summary>The part's corners, of its own. Wins over <see cref="Shape"/>.</summary>
     public CornerRadii? CornerRadius { get; init; }
@@ -56,6 +54,10 @@ public sealed record PartStyle
 
     /// <summary>The part's opacity.</summary>
     public float? Opacity { get; init; }
+
+    /// <summary>The part's own shadows by role, the first on top (<see cref="BoxStyle.Shadows"/>). A look that states a
+    /// list replaces the one beneath it whole, an empty one with no shadow.</summary>
+    public IReadOnlyList<ThemeShadow>? Shadows { get; init; }
 
     /// <summary>The role a <see cref="Text"/> inside the part that names none is set in.</summary>
     public TypeRole? Role { get; init; }
@@ -78,10 +80,17 @@ public sealed record PartStyle
     /// <summary>What a press on the part's control changes.</summary>
     public PartDiff? Pressed { get; init; }
 
+    /// <summary>What a populated control changes (<see cref="BoxStyle.Populated"/>): a label that rises once its field
+    /// holds text (#3010). A disabled control still shows it, in the disabled condition's colours.</summary>
+    public PartDiff? Populated { get; init; }
+
+    /// <summary>The colour of the caret of an entry inside the part (<see cref="ContentStyle.Caret"/>).</summary>
+    public ThemeColor? Caret { get; init; }
+
     /// <summary>
     /// What the disabled condition changes. A condition, not a state the part is in: a disabled control has no hover, no
     /// focus and no press, so this is laid over the look at rest and the three are left out. A look that states none is
-    /// dimmed as every control is, its fill, ink and outline at <see cref="IAppTheme.DisabledOpacity"/>.
+    /// dimmed as every control is, its fill, ink and border colours at <see cref="IAppTheme.DisabledOpacity"/>.
     /// </summary>
     public PartDiff? Disabled { get; init; }
 
@@ -103,8 +112,7 @@ public sealed record PartStyle
             Padding = over.Padding ?? under.Padding,
             Background = over.Background ?? under.Background,
             Foreground = over.Foreground ?? under.Foreground,
-            BorderColor = over.BorderColor ?? under.BorderColor,
-            BorderWidth = over.BorderWidth ?? under.BorderWidth,
+            Border = over.Border ?? under.Border,
             // Corners of its own win over a step of the scale WITHIN a look, so a nearer look that names a step must not
             // inherit the corners a look beneath it states: the farther layer would draw the shape.
             CornerRadius = PartDiff.NearerCorners(under.CornerRadius, over.CornerRadius, over.Shape),
@@ -113,17 +121,44 @@ public sealed record PartStyle
             Height = over.Height ?? under.Height,
             Elevation = over.Elevation ?? under.Elevation,
             Opacity = over.Opacity ?? under.Opacity,
+            Shadows = over.Shadows ?? under.Shadows,
             Role = over.Role ?? under.Role,
             // A style rides the role it was written for: a look that names a role without a style must not inherit a
             // style cut for the role under it.
             Type = over.Type ?? (over.Role is null ? under.Type : null),
             IconSize = over.IconSize ?? under.IconSize,
+            Caret = over.Caret ?? under.Caret,
             Transition = over.Transition ?? under.Transition,
             Hover = PartDiff.Merge(under.Hover, over.Hover),
             Focus = PartDiff.Merge(under.Focus, over.Focus),
             Pressed = PartDiff.Merge(under.Pressed, over.Pressed),
+            Populated = PartDiff.Merge(under.Populated, over.Populated),
             Disabled = PartDiff.Merge(under.Disabled, over.Disabled),
         };
+
+    /// <summary>
+    /// This look with its outline drawn <paramref name="width"/> wide: its <see cref="Border"/>, and the border of its
+    /// <see cref="Hover"/>, <see cref="Focus"/>, <see cref="Pressed"/>, <see cref="Populated"/> and <see cref="Disabled"/>,
+    /// each through <see cref="ThemeBorder.WithWidth"/>. A look that states no border is itself.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A width below zero or not a number, naming <c>Width</c>.</exception>
+    public PartStyle WithOutlineWidth(float width)
+    {
+        // Refused by a look that states no border too, as a side with no width refuses it.
+        _ = new BorderSide(width, default);
+        return this with
+        {
+            Border = Border?.WithWidth(width),
+            Hover = Widened(Hover, width),
+            Focus = Widened(Focus, width),
+            Pressed = Widened(Pressed, width),
+            Populated = Widened(Populated, width),
+            Disabled = Widened(Disabled, width),
+        };
+    }
+
+    private static PartDiff? Widened(PartDiff? diff, float width) =>
+        diff?.Border is { } border ? diff with { Border = border.WithWidth(width) } : diff;
 
     /// <summary>
     /// The box a component built with this look laid over it: every member the look states set on the box, colours read
@@ -134,7 +169,7 @@ public sealed record PartStyle
     /// web and Photon draw the same box.
     /// <para>
     /// With <paramref name="disabled"/>, the look's <see cref="Disabled"/> diff is laid over the look at rest, or, where it
-    /// states none, the fill, ink and outline are taken at <see cref="IAppTheme.DisabledOpacity"/>; and no hover, focus or
+    /// states none, the fill, ink and border colours are taken at <see cref="IAppTheme.DisabledOpacity"/>; and no hover, focus or
     /// pressed look is applied either way.
     /// </para>
     /// </summary>
@@ -142,63 +177,108 @@ public sealed record PartStyle
     {
         var background = Background;
         var foreground = Foreground;
-        var borderColor = BorderColor;
-        var borderWidth = BorderWidth;
+        var border = Border;
         var elevation = Elevation;
         var opacity = Opacity;
+        var shadows = Shadows;
         var cornerRadius = CornerRadius;
         var shape = Shape;
         var width = Width;
         var height = Height;
+        var (role, type) = (Role, Type);
         if (disabled)
         {
             if (Disabled is { } dimmed)
             {
                 background = dimmed.Background ?? background;
                 foreground = dimmed.Foreground ?? foreground;
-                borderColor = dimmed.BorderColor ?? borderColor;
-                borderWidth = dimmed.BorderWidth ?? borderWidth;
+                border = dimmed.Border ?? border;
                 elevation = dimmed.Elevation ?? elevation;
                 opacity = dimmed.Opacity ?? opacity;
+                shadows = dimmed.Shadows ?? shadows;
                 // The condition's corners, of its own or a step, replace the look's, whichever way the look states them.
                 if (dimmed.CornerRadius is not null || dimmed.Shape is not null)
                     (cornerRadius, shape) = (dimmed.CornerRadius, dimmed.Shape);
                 if (dimmed.Width is { } dimmedWidth) width = dimmedWidth;
                 if (dimmed.Height is { } dimmedHeight) height = dimmedHeight;
+                // A style rides the role it was written for, as Merge has it.
+                if (dimmed.Role is not null || dimmed.Type is not null) (role, type) = (dimmed.Role ?? role, dimmed.Type);
             }
             else
             {
                 var dim = theme.DisabledOpacity;
                 background = background?.WithOpacity(dim);
                 foreground = foreground?.WithOpacity(dim);
-                borderColor = borderColor?.WithOpacity(dim);
+                border = border?.WithOpacity(dim);
             }
         }
 
-        // An outline stated as none has no line to draw, whatever width the look or the box holds: a width beside no colour was
-        // a transparent line on the server and no line on the web, where a border is written only with its colour.
-        var noOutline = borderColor is { } stated && stated.Resolve(theme, variant) is null;
         var corners = cornerRadius ?? (shape is { } step ? new CornerRadii(theme.Shape(step)) : box.CornerRadius);
-        var content = Role is null && Type is null && IconSize is null
+        var content = role is null && type is null && IconSize is null && Caret is null
             ? box.Content
-            : ContentStyle.Merge(box.Content, new ContentStyle { Role = Role, Type = Type, IconSize = IconSize });
+            : ContentStyle.Merge(box.Content, new ContentStyle
+            {
+                Role = role, Type = type, IconSize = IconSize, Caret = Caret?.Resolve(theme, variant),
+            });
         return box with
         {
             Padding = Padding ?? box.Padding,
             Background = background is { } fill ? fill.Resolve(theme, variant) : box.Background,
             Foreground = foreground is { } ink ? ink.Resolve(theme, variant) : box.Foreground,
-            BorderColor = borderColor is { } outline ? outline.Resolve(theme, variant) ?? default : box.BorderColor,
-            BorderWidth = noOutline ? 0 : borderWidth ?? box.BorderWidth,
+            Border = border is { } outline ? outline.Resolve(theme, variant) : box.Border,
             CornerRadius = corners,
             Width = width ?? box.Width,
             Height = height ?? box.Height,
             Elevation = elevation ?? box.Elevation,
             Opacity = opacity ?? box.Opacity,
+            Shadows = ThemeShadow.Resolve(shadows, theme, variant) ?? box.Shadows,
             Content = content,
             Transition = Transition ?? box.Transition,
             Hover = disabled ? box.Hover : Applied(Hover, box.Hover, theme, variant),
             Focus = disabled ? box.Focus : Applied(Focus, box.Focus, theme, variant),
             Pressed = disabled ? box.Pressed : Applied(Pressed, box.Pressed, theme, variant),
+            // A condition of the field's text and not an interaction, so a disabled control shows it too.
+            Populated = Applied(disabled ? Dimmed(Populated, theme) : Populated, box.Populated, theme, variant),
+        };
+    }
+
+    /// <summary>
+    /// The populated diff as a disabled control shows it: the diff lies over the resting look, so a colour it states would
+    /// undo the disabled one. A member both state is the condition's, the corners and the type each as one member however
+    /// they are stated; where the look states no condition,
+    /// its colours are dimmed as the look's are.
+    /// </summary>
+    private PartDiff? Dimmed(PartDiff? populated, IAppTheme theme)
+    {
+        if (populated is null) return null;
+        if (Disabled is { } stated)
+        {
+            var cornered = (populated.CornerRadius is not null || populated.Shape is not null)
+                && (stated.CornerRadius is not null || stated.Shape is not null) ? stated : populated;
+            var lettered = (populated.Role is not null || populated.Type is not null)
+                && (stated.Role is not null || stated.Type is not null) ? stated : populated;
+            return populated with
+            {
+                Background = populated.Background is null ? null : stated.Background ?? populated.Background,
+                Foreground = populated.Foreground is null ? null : stated.Foreground ?? populated.Foreground,
+                Border = populated.Border is null ? null : stated.Border ?? populated.Border,
+                Elevation = populated.Elevation is null ? null : stated.Elevation ?? populated.Elevation,
+                Opacity = populated.Opacity is null ? null : stated.Opacity ?? populated.Opacity,
+                Shadows = populated.Shadows is null ? null : stated.Shadows ?? populated.Shadows,
+                CornerRadius = cornered.CornerRadius,
+                Shape = cornered.Shape,
+                Width = populated.Width is null ? null : stated.Width ?? populated.Width,
+                Height = populated.Height is null ? null : stated.Height ?? populated.Height,
+                Role = lettered.Role,
+                Type = lettered.Type,
+            };
+        }
+        var dim = theme.DisabledOpacity;
+        return populated with
+        {
+            Background = populated.Background?.WithOpacity(dim),
+            Foreground = populated.Foreground?.WithOpacity(dim),
+            Border = populated.Border?.WithOpacity(dim),
         };
     }
 

@@ -13,7 +13,7 @@
  * listed by the ids of those words (`wordsOf`), whichever of the two came first (#2856).
  */
 import type { HtmlNode } from '../core/types';
-import { openRecord, reachedFrom, reachedInto, type LoweredRecord } from './lowered-records';
+import { openRecord, ownIn, reachedInto, wroteFrom, type LoweredRecord, type OpenControl } from './lowered-records';
 
 /**
  * A part that reached nothing yet, and the component whose lowering it was lowered in (`within`). A part that has
@@ -32,11 +32,12 @@ interface Pending {
  * A nameable control the walk met, whether a nearer part already reached it, whether it carries a label of its own, and
  * the component it was lowered in.
  */
-interface Candidate {
-  readonly target: HtmlNode;
-  readonly within: LoweredRecord | null;
+interface Candidate extends OpenControl {
+  target: HtmlNode;
   claimed: boolean;
-  readonly named: boolean;
+  /** The root of the component it was met in, when that component stood: what a part writes on the control, it writes on
+   * a node of this render's own (`ownIn`). */
+  readonly stoodIn: HtmlNode | null;
 }
 
 /** Where a node's subtree starts in the two lists. */
@@ -114,6 +115,16 @@ export function leftOpen(at: PartsMark): string {
   return `${parts.join()}|${met.join()}`;
 }
 
+/** The controls past the mark, as they are now: what a component that stands leaves again (`leaveAgain`). */
+export function controlsLeft(at: PartsMark): readonly OpenControl[] {
+  return controls.slice(at.controls).map(({ target, within, claimed, named }) => ({ target, within, claimed, named }));
+}
+
+/** A component that stood leaves the controls it left when it was lowered. */
+export function leaveAgain(record: LoweredRecord): void {
+  for (const control of record.controls) controls.push({ ...control, stoodIn: record.root });
+}
+
 /**
  * A part lowered to `host`: it waits for the nameable it reaches. A part inside it is already among its words, so it
  * waits no more, and a control inside it is no candidate. A part that names a container only (`containerOnly`, the
@@ -142,7 +153,7 @@ export function controlLowered(at: PartsMark, target: HtmlNode, named: boolean):
   const claimed = pending.length > at.parts;
   reach(at, target, null);
   controls.length = at.controls;
-  controls.push({ target, within: openRecord(), claimed, named });
+  controls.push({ target, within: openRecord(), claimed, named, stoodIn: null });
 }
 
 /** A layer that is no dialog: a part inside it names nothing, and what it holds is no candidate outside it. */
@@ -194,28 +205,30 @@ export function refusal(describes: boolean, kind: string, count: number): string
  * The parts past the mark reach `target`, in reading order, and leave the list: every one of them for a container or a
  * control they stand inside (`only` null), and, for the one candidate a node holds (`only`), those that may still name
  * a control, the description parts alone for a control that names itself (`describesOnly`). A part, or a candidate, lowered inside a component that is not the one settling this node is written into
- * from above, so that component's lowering is no longer its own (`reachedFrom`): it draws again with its ancestor.
+ * from above, so that component's lowering is no longer its own (`wroteFrom`): it draws again with its ancestor.
  */
 function reach(at: PartsMark, target: HtmlNode, only: Candidate | null, describesOnly = false): void {
   const reacher = openRecord();
   const kept: Pending[] = [];
   let reached = false;
+  let written = target;
   for (let i = at.parts; i < pending.length; i++) {
     const part = pending[i];
     if (only && (part.containerOnly || (describesOnly && !part.describes))) {
       kept.push(part);
       continue;
     }
+    if (!reached && only) written = only.target = ownIn(only.stoodIn, target);
     part.host.attributes['id'] = part.id;
-    reachedFrom(part.within, reacher);
+    wroteFrom(part.within, reacher);
     const attribute = part.describes ? 'aria-describedby' : 'aria-labelledby';
     const ids = wordsOf(part.host, part.id);
-    const listed = target.attributes[attribute];
-    target.attributes[attribute] = listed ? `${listed} ${ids}` : ids;
-    reachedBy.set(part.host, { target, attribute, id: part.id, ids });
+    const listed = written.attributes[attribute];
+    written.attributes[attribute] = listed ? `${listed} ${ids}` : ids;
+    reachedBy.set(part.host, { target: written, attribute, id: part.id, ids });
     reached = true;
   }
-  if (only && reached) reachedFrom(only.within, reacher);
+  if (only && reached) wroteFrom(only.within, reacher);
   pending.length = at.parts;
   pending.push(...kept);
 }

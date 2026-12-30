@@ -113,7 +113,7 @@ public class QueueStackStrategy : IExpressionIrStrategy
                 // reads it when the delegate is made: `items.ForEach(queue.Enqueue)` lost it, and each
                 // call threw a TypeError on `this`. A take answers through an out, which no group can.
                 if (Takes.Contains(method.Name)) return Refused(access, method, context);
-                return JsExpr.Template($"{{0}}.{TwinName(method)}.bind({{0}})", [receiver]);
+                return DelegateIdentity.Bound(context.SemanticHelper.GetType(access.Expression), receiver, TwinName(method), context);
             }
         }
         return JsExpr.Opaque(context.Unhandled(node, "Queue/Stack"));

@@ -367,4 +367,135 @@ public class GlobalKeyTests
             return new Text("reader", TypeRole.BodyM);
         }
     }
+
+    /// <summary>An owner whose realizer answers what is asked of a key (#676), counting how often it is told.</summary>
+    private static (BuildOwner Owner, Func<int> Told) Answering(bool holdsEveryArm = false)
+    {
+        var owner = Owner(holdsEveryArm);
+        var told = 0;
+        owner.RevealAsked += () => told++;
+        return (owner, () => told);
+    }
+
+    private static Text Line(GlobalKey? key) => new("a line", TypeRole.BodyM) { GlobalKey = key };
+
+    [Fact]
+    public void AnAskForANodeInTheTree_IsHandedOverOnce()
+    {
+        var key = new GlobalKey();
+        var (owner, told) = Answering();
+        Frame(owner, Line(key));
+
+        key.EnsureVisible(ScrollAlignment.Start, ScrollAlignment.Center, animated: false);
+
+        told().Should().Be(1);
+        var request = owner.TakeReveals().Should().ContainSingle().Which;
+        request.Should().Be(new RevealRequest(key, ScrollAlignment.Start, ScrollAlignment.Center, false, request.Order));
+        owner.TakeReveals().Should().BeEmpty("it was answered");
+    }
+
+    [Fact]
+    public void AnAskMadeBeforeTheNodeIsInTheTree_WaitsForTheBuildThatPlacesIt()
+    {
+        var key = new GlobalKey();
+        var (owner, told) = Answering();
+        Frame(owner, Line(null));
+
+        key.EnsureVisible();
+        told().Should().Be(0);
+        owner.TakeReveals().Should().BeEmpty("no node carries the key");
+
+        Frame(owner, new Column { Line(null), Line(key) });
+        told().Should().Be(1, "the build that placed the node tells the realizer");
+        owner.TakeReveals().Should().ContainSingle().Which.Key.Should().BeSameAs(key);
+    }
+
+    [Fact]
+    public void AnAskWhoseNodeLeavesBeforeTheWrite_WaitsForTheNextOne()
+    {
+        var key = new GlobalKey();
+        var (owner, _) = Answering();
+        Frame(owner, new Column { Line(key) });
+
+        key.EnsureVisible();
+        Frame(owner, new Column());
+        owner.TakeReveals().Should().BeEmpty();
+
+        Frame(owner, new Column { Line(key) });
+        owner.TakeReveals().Should().ContainSingle();
+    }
+
+    [Fact]
+    public void AsksAreHandedOverInTheOrderTheyWereMade_AndTheLaterOfOneKeyStands()
+    {
+        var (first, second) = (new GlobalKey("first"), new GlobalKey("second"));
+        var (owner, _) = Answering();
+        Frame(owner, new Column { Line(first), Line(second) });
+
+        first.EnsureVisible(ScrollAlignment.Start);
+        second.EnsureVisible();
+        first.EnsureVisible(ScrollAlignment.End);
+
+        var asks = owner.TakeReveals();
+        asks.Select(ask => (ask.Key, ask.Vertical)).Should().Equal((second, ScrollAlignment.Nearest), (first, ScrollAlignment.End));
+        asks.Should().BeInAscendingOrder(ask => ask.Order);
+    }
+
+    [Fact]
+    public void AnAskMadeBeforeItsNodeIsInTheTree_KeepsItsPlaceAmongTheOthers()
+    {
+        var (added, there) = (new GlobalKey(), new GlobalKey());
+        var (owner, _) = Answering();
+        Frame(owner, new Column { Line(there) });
+
+        added.EnsureVisible();
+        there.EnsureVisible();
+        Frame(owner, new Column { Line(there), Line(added) });
+
+        owner.TakeReveals().Select(ask => ask.Key).Should().Equal(added, there);
+    }
+
+    [Fact]
+    public void AKeyTwoTreesHold_AnswersWhereOneLetItGo()
+    {
+        var key = new GlobalKey();
+        var ((first, toldFirst), (second, toldSecond)) = (Answering(), Answering());
+        Frame(first, new Column { Line(key) });
+        Frame(second, new Column { Line(key) });
+
+        key.EnsureVisible();
+        (toldFirst(), toldSecond()).Should().Be((1, 1), "either may answer");
+        first.TakeReveals().Should().ContainSingle();
+        second.TakeReveals().Should().BeEmpty("the other did");
+
+        Frame(second, new Column());
+        key.EnsureVisible();
+        first.TakeReveals().Should().ContainSingle();
+    }
+
+    [Fact]
+    public void ATreeNobodyAnswersFor_LeavesTheKeyAlone()
+    {
+        // The server builds with every arm and answers nothing: a key kept beyond a request would hold its tree.
+        var key = new GlobalKey();
+        var owner = Owner(holdsEveryArm: true);
+        Frame(owner, Line(key));
+
+        key.EnsureVisible();
+
+        key.Owners.Should().BeEmpty();
+        owner.TakeReveals().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AKeyWhoseNodeLeft_HoldsNoTree()
+    {
+        var key = new GlobalKey();
+        var (owner, _) = Answering();
+        Frame(owner, new Column { Line(key) });
+        key.Owners.Should().Equal(owner);
+
+        Frame(owner, new Column());
+        key.Owners.Should().BeEmpty();
+    }
 }

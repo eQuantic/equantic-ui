@@ -94,8 +94,7 @@ public class TreeGpuParityTests : IClassFixture<MetalFixture>
                     Width = SizeValue.Fill,
                     Background = theme.Surface,
                     CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Large)),
-                    BorderWidth = 1,
-                    BorderColor = theme.Border,
+                    Border = new Border(1, theme.Border),
                     Padding = EdgeInsets.All(Space.S3),
                 }, card));
             }

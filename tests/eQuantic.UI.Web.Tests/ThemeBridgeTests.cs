@@ -263,7 +263,8 @@ public class ThemeBridgeTests
             using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme, Record));
 
             var values = json.RootElement.GetProperty("values");
-            values.EnumerateObject().Select(member => member.Name).Should().Equal(typeof(MaterialColorRoles).FullName);
+            values.EnumerateObject().Select(member => member.Name)
+                .Should().Equal(typeof(MaterialColorRoles).FullName, typeof(MaterialTypeScale).FullName);
             values.GetProperty(typeof(MaterialColorRoles).FullName!).GetRawText()
                 .Should().Be(Record(theme.Value<MaterialColorRoles>()));
 

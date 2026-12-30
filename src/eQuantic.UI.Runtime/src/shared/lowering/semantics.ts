@@ -19,7 +19,7 @@ import {
   type PartsMark,
 } from '../naming-parts';
 import type { DescriptionPartNode, ExcludeSemanticsNode, LabelPartNode, MergeSemanticsNode, SemanticsNode, VisualNodeValue } from '../nodes';
-import { reachedInto } from '../lowered-records';
+import { writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { element, sizeValue } from './styles';
 import { lowerNode, pathScope } from './walk';
@@ -180,14 +180,15 @@ const mergedHosts = new WeakSet<HtmlNode>();
  * The subtree is cut into the parts a reader would have stopped on, a layout element walked into, so the
  * parts of a row are named apart; each part with something to say is named by an id and hidden, and the first
  * control names itself by them in reading order. With no control the host is the stop, and this answers the ids
- * that name it, or null when the host is no stop: a control is, or nothing says anything. Every element walked is
- * REACHED INTO, so a component inside is never lowered again without the merge around it. A container is walked into
+ * that name it, or null when the host is no stop: a control is, or nothing says anything. The subtree is
+ * WRITTEN INTO, so a component inside is never lowered again without the merge around it. A container is walked into
  * after its label, and hidden when it holds no control, so it is heard once (#2905). A part that names or describes the
  * control is read where it stands, and the control says it no more. What stands over the page is no part. A merge that is a
  * `heading` is the one difference: the host is the stop, whatever is inside, named by the parts it hides, and a
  * control inside is left as it is and is no part of the name.
  */
 function mergeReading(child: HtmlNode, prefix: string, heading = false): string | null {
+  writesInto(child);
   const control = heading ? null : firstMergeControl(child, true);
   const ids: string[] = [];
   const walked: HtmlNode[] = [];
@@ -209,7 +210,6 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
   // `again`: inside a heading an inner merge made, which holds a control, what that merge read and hid is read again, so the
   // control says its own among those words.
   const collect = (node: HtmlNode, again = false): void => {
-    reachedInto(node);
     const read = again ? readByMerge(node) : undefined;
     if (read) {
       if (read !== 'into') ids.push(idOf(node, `${prefix}-${next++}`));

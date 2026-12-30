@@ -1,4 +1,4 @@
-import { $SizeVariantValue, $VariantValue, BuildContext, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $VariantValue, BuildContext, StatelessComponent, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { FormController } from "./FormController";
 
@@ -8,14 +8,13 @@ export class FormSubmit extends StatelessComponent {
     declare child: VisualNode;
     declare onSubmit: () => void;
     declare variant: $VariantValue;
-    declare size: $SizeVariantValue;
+    declare size: any;
     declare wide: boolean;
     declare style: any;
 
-    constructor(form?: any, child?: any, onSubmit?: any, variant: any = 'primary', size: any = 'medium', style: any = null, props?: any) {
+    constructor(form?: any, child?: any, onSubmit?: any, variant: any = 'primary', size: any = null, style: any = null, props?: any) {
         super();
         if (this.variant === undefined) this.variant = 'primary';
-        if (this.size === undefined) this.size = 'small';
         if (this.wide === undefined) this.wide = false;
         this.form = form;
         this.child = child;

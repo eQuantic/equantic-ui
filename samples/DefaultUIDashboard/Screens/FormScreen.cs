@@ -156,8 +156,7 @@ public sealed class FormScreen : StatefulComponent
             Padding = EdgeInsets.All(Space.S4),
             Background = theme.Surface,
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Large)),
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         }, card));
 
         return new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(Space.S5) }, column);

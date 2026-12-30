@@ -107,8 +107,9 @@ new BoxStyle
 }
 ```
 
-Per-side borders stay OUT for now (the Photon SDF border is uniform-inside by design); a `Divider`
-or a nested Box expresses the same visuals. Revisit only if a real screen can't be built.
+Per-side borders were out when this was planned, the Photon SDF border being uniform and inside.
+**Lifted by #712**: `BoxStyle.Border` states each side's width, colour and line, where it sits and
+whether it takes room, and both targets draw it.
 
 ### S-C · Type axis — unchanged
 
@@ -334,7 +335,8 @@ Order rationale: S1 is a fast additive win; S2 lands the engine early so S3–S7
 ## 4. Fences & honesty
 
 - S2 re-pins every web realizer/lowering test once — planned churn, one slice, never again.
-- Per-side borders, arbitrary clip paths, backdrop filters: out until a real screen demands them.
+- Arbitrary clip paths, backdrop filters: out until a real screen demands them. Per-side borders
+  were here too, and arrived with #712.
 - The size-class thresholds ship with Material defaults; custom thresholds are a theme-level knob,
   not a per-component one.
 - Photon Grid/Wrap must match CSS behavior where both exist — conformance via shared golden

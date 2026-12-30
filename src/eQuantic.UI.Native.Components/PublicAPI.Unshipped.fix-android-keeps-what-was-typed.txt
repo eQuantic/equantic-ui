@@ -1,0 +1,4 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Carry(eQuantic.UI.Primitives.TextEditingValue holds) -> bool
+[EQX0001]eQuantic.UI.Native.Components.TextInputSession.KeepsKeyboard.get -> bool
+[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Leave(eQuantic.UI.Primitives.TextEditingValue holds) -> bool

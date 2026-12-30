@@ -6,8 +6,9 @@ import { Component, HtmlNode, RenderContext } from './types';
 import type { VisualNodeValue } from '../shared/nodes';
 import type { CrossAlignValue } from '../shared/enums.generated';
 import type { ComponentElement } from '../shared/components/ComponentElement';
-import type { GlobalKey } from '../shared/vocabulary';
+import type { GlobalKey } from '../shared/components/GlobalKey';
 import { RenderManager } from '../dom/renderer';
+import { sayWhatWasUsed } from '../dom/used-fields';
 import type { HydrationResult } from '../dom/reconciler';
 import { getRootServiceProvider, ServiceProvider } from './service-provider';
 import { hydrateValue } from '../utils/hydrate-value';
@@ -408,11 +409,12 @@ function renderPage(
   build: () => Component | VisualNodeValue,
 ): HtmlNode {
   const reuse = roots.takeReuse();
+  const all = roots.takeRebuildAll();
   // AROUND THE WHOLE RENDER, because what `build()` returns is rendered through this same walk:
   // outside it that child would restart the count and claim `#0` for itself, which for a component
   // that builds another of its own type gave every level of a recursive tree the ROOT's data.
   return runComponentWalk(root, !mounted, () => {
-    enterPass(roots, invalidate, !reuse);
+    enterPass(roots, invalidate, !reuse && all);
     try {
       if (!reuse) roots.beginPageBuild();
       const built = reuse ? (roots.last as Component | VisualNodeValue) : build();
@@ -521,14 +523,11 @@ export abstract class StatelessComponent extends UiComponent {
 
   mount(container: HTMLElement): void {
     // Check if we should hydrate (SSR content exists)
-    if (this._renderManager.canHydrate(container)) {
-      const node = this.render();
-      this._renderManager.hydrate(node, container);
-    } else {
-      const node = this.render();
-      this._renderManager.mount(node, container);
+    if (this._renderManager.canHydrate(container)) this.hydrate(container);
+    else {
+      this._renderManager.mount(this.render(), container);
+      this._mounted = true;
     }
-    this._mounted = true;
   }
 
   /**
@@ -538,10 +537,9 @@ export abstract class StatelessComponent extends UiComponent {
    * `data-ssr` gate that {@link mount} uses.
    */
   hydrate(container: HTMLElement): HydrationResult {
-    const node = this.render();
-    const result = this._renderManager.hydrate(node, container);
+    const result = this._renderManager.hydrate(this.render(), container);
     this._mounted = true;
-    return result;
+    return sayWhatWasUsed(result);
   }
 
   /**
@@ -550,8 +548,7 @@ export abstract class StatelessComponent extends UiComponent {
    * — the host tracks it as the new "current" tree for the next navigation's diff.
    */
   mountReconcile(container: HTMLElement, previousNode: HtmlNode | null): HtmlNode {
-    const node = this.render();
-    this._renderManager.adopt(node, container, previousNode);
+    const node = this._renderManager.adopt(this.render(), container, previousNode);
     this._mounted = true;
     return node;
   }
@@ -690,7 +687,8 @@ export abstract class StatefulComponent extends UiComponent {
     fn();
     const at = this.mountedAt;
     if (at === null) {
-      this._scheduleRender();
+      this._instances.requestOwnBuild();
+      this._scheduleRender(true);
       return;
     }
     at.markNeedsBuild();
@@ -752,15 +750,13 @@ export abstract class StatefulComponent extends UiComponent {
   }
 
   mount(container: HTMLElement): void {
-    const node = this.render();
-    if (this._renderManager.canHydrate(container)) {
-      this._renderManager.hydrate(node, container);
-    } else {
-      this._renderManager.mount(node, container);
+    if (this._renderManager.canHydrate(container)) this.hydrate(container);
+    else {
+      this._renderManager.mount(this.render(), container);
+      this._mounted = true;
+      // The root has no parent to mount it — see notifyMounted.
+      this.notifyMounted();
     }
-    this._mounted = true;
-    // The root has no parent to mount it — see notifyMounted.
-    this.notifyMounted();
   }
 
   hydrate(container: HTMLElement): HydrationResult {
@@ -768,12 +764,12 @@ export abstract class StatefulComponent extends UiComponent {
     this._mounted = true;
     // The root has no parent to mount it — see notifyMounted.
     this.notifyMounted();
-    return result;
+    // Last, so what the person did is the later word over what the page wrote as it mounted, as a gesture made now would be.
+    return sayWhatWasUsed(result);
   }
 
   mountReconcile(container: HTMLElement, previousNode: HtmlNode | null): HtmlNode {
-    const node = this.render();
-    this._renderManager.adopt(node, container, previousNode);
+    const node = this._renderManager.adopt(this.render(), container, previousNode);
     this._mounted = true;
     // The root has no parent to mount it — see notifyMounted.
     this.notifyMounted();

@@ -227,8 +227,7 @@ public class AGradientRunsAsTheBrowserDrawsItTests
         var pixels = Render(target, 200, 60, Frame(200, 60, new BoxStyle
         {
             Background = Brush.Linear(GradientDirection.ToRight, Black, White),
-            BorderWidth = 20,
-            BorderColor = new ColorToken(Color.Transparent),
+            Border = new Border(20, new ColorToken(Color.Transparent)),
         }));
 
         Gray(pixels, 200, 5, 30).Should().BeInRange(7 - Tolerance, 7 + Tolerance, "under the left border");
@@ -245,8 +244,7 @@ public class AGradientRunsAsTheBrowserDrawsItTests
         byte[] Bordered(BoxArea clip) => Render(target, 40, 40, Frame(40, 40, new BoxStyle
         {
             Background = new SolidBrush(Rgb(255, 0, 0)) { ClipTo = clip },
-            BorderWidth = 4,
-            BorderColor = new ColorToken(new Color(0, 0, 0, 128)),
+            Border = new Border(4, new ColorToken(new Color(0, 0, 0, 128))),
         }));
 
         Reads(Bordered(BoxArea.Padding), 40, 1, 20, (127, 127, 127), "the border over the page");

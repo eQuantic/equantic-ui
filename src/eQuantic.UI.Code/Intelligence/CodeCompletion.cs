@@ -87,6 +87,16 @@ public sealed class CodeCompletion
     /// <summary>Whether a list is showing: a word is being completed and something matches it.</summary>
     public bool IsOpen => _active && _items.Count > 0;
 
+    /// <summary>
+    /// Whether the view draws the list, which the view says as it places it: not while the line it belongs to is out of
+    /// sight, nor where it has no room (#1024). A list nobody sees takes no key: the arrows, Enter, Tab and Escape are the
+    /// code's. True for a list that just opened, and where no view draws anything.
+    /// </summary>
+    public bool IsDrawn { get; set; } = true;
+
+    /// <summary>Whether the list is there to take a key: open, and drawn.</summary>
+    internal bool TakesKeys => IsOpen && IsDrawn;
+
     /// <summary>Whether a word is being completed and a provider asked for it has not answered yet.</summary>
     public bool IsLoading => _active && _requests.Any(request => !request.Answered);
 
@@ -129,7 +139,7 @@ public sealed class CodeCompletion
         // An app asks from a button of its own too, which no key told the list of actions of (#1122): it would keep the
         // arrows and Enter under this one.
         _editor.Actions.Leave();
-        Open(WordStart(_editor.Caret), CodeCompletionTrigger.Invoked, null, Providers.ToList());
+        Open(_editor.Document.WordStart(_editor.Caret), CodeCompletionTrigger.Invoked, null, Providers.ToList());
         return true;
     }
 
@@ -155,7 +165,7 @@ public sealed class CodeCompletion
 
         if (!OpensAsYouType || !CodeDocument.IsWordChar(typed)) return;
         var caret = _editor.Caret;
-        var start = WordStart(caret);
+        var start = _editor.Document.WordStart(caret);
         var first = _editor.Document.Line(caret.Line)[start.Column];
         // A number is not a word anybody completes.
         if (!char.IsLetter(first) && first != '_') return;
@@ -435,7 +445,7 @@ public sealed class CodeCompletion
                     groups[key] = group;
                 }
                 offer.Group = group;
-                offer.SortKey = (item.SortText ?? item.Label).ToLowerInvariant();
+                offer.SortKey = CodeCompletionRank.KeyOf(item);
                 _candidates.Add(offer);
             }
         }
@@ -463,14 +473,9 @@ public sealed class CodeCompletion
             if (listed[offer.Group]) continue;
             var (item, answered) = (offer.Item, offer.Answered);
 
-            var typed = word;
-            if (answered.Replacing is { } asked)
-            {
-                var replacing = offer.Answer.Carried(asked, _edits);
-                if (replacing.Start.Line == caret.Line && replacing.Start.Column != _start.Column
-                    && replacing.Start.Column <= caret.Column)
-                    typed = line.Substring(replacing.Start.Column, caret.Column - replacing.Start.Column);
-            }
+            var typed = answered.Replacing is { } asked
+                ? CodeCompletionRank.TypedOver(line, _start, caret, offer.Answer.Carried(asked, _edits))
+                : word;
 
             if (CodeFuzzyMatch.Of(typed, offer.Filter) is not { } match) continue;
             offer.Typed = typed;
@@ -487,11 +492,9 @@ public sealed class CodeCompletion
         for (var i = 0; i < matches.Count; i++) order.Add(i);
         order.Sort((a, b) =>
         {
-            if (matches[a].Score != matches[b].Score) return matches[b].Score - matches[a].Score;
-            var byKey = string.CompareOrdinal(offers[a].SortKey, offers[b].SortKey);
-            if (byKey != 0) return byKey;
-            var byLabel = string.CompareOrdinal(matches[a].Item.Label, matches[b].Item.Label);
-            return byLabel != 0 ? byLabel : a - b;
+            var ranked = CodeCompletionRank.Compare(matches[a].Score, offers[a].SortKey, matches[a].Item.Label,
+                matches[b].Score, offers[b].SortKey, matches[b].Item.Label);
+            return ranked != 0 ? ranked : a - b;
         });
 
         _items = [];
@@ -660,7 +663,7 @@ public sealed class CodeCompletion
     /// </summary>
     internal bool AcceptsOn(char typed)
     {
-        if (!IsOpen || _selected < 0) return false;
+        if (!TakesKeys || _selected < 0) return false;
         var offer = _shown[_selected];
         if (offer.Item.CommitCharacters is not { } characters || !characters.Contains(typed)) return false;
         if (IsAskedFor(offer.Item)) return true;
@@ -690,6 +693,7 @@ public sealed class CodeCompletion
         _list = null;
         var was = _active;
         _active = false;
+        IsDrawn = true;
         _choosing = false;
         _accepted = null;
         _edits.Clear();
@@ -762,16 +766,6 @@ public sealed class CodeCompletion
         var caret = _editor.Caret;
         if (caret.Line != _start.Line || caret.Column < _start.Column) return "";
         return _editor.Document.Line(caret.Line).Substring(_start.Column, caret.Column - _start.Column);
-    }
-
-    /// <summary>Where the word that ends at <paramref name="caret"/> starts: the caret itself when
-    /// the character before it ends no word.</summary>
-    private CodePosition WordStart(CodePosition caret)
-    {
-        var line = _editor.Document.Line(caret.Line);
-        var column = caret.Column;
-        while (column > 0 && CodeDocument.IsWordChar(line[column - 1])) column--;
-        return new CodePosition(caret.Line, column);
     }
 
     /// <summary>

@@ -39,7 +39,7 @@ palettes).
 | surface / surface-container-low / surface-variant | `Background` / `Surface` / `SurfaceSubtle` |
 | outline-variant / outline | `Border` / `BorderStrong` |
 | on-surface / on-surface-variant | `TextPrimary` / `TextSecondary` |
-| M3 type scale | `Type(TypeRole)` |
+| M3 type scale | `Type(TypeRole)`, and `MaterialTypeScale` under Material's names |
 | M3 shape scale | `Shape(ShapeScale)` |
 
 `Success` / `Warning` / `Info` are eQuantic extensions toned within the M3 language.
@@ -70,6 +70,9 @@ section a page seeds itself (`new Theme(MaterialTheme.FromSeed(seed), child)`) d
 they draw on the server. An app that names no type of the package ships nothing of it to the browser;
 one that reads a role ships that record alone.
 
+The type scale is a record of the same kind, `MaterialTypeScale`: Material's fifteen roles, from `TypeScaleTokens`, for
+the ones the vocabulary does not name (`context.Theme.Value<MaterialTypeScale>().HeadlineSmall`).
+
 Why sources and not JavaScript built when the package is packed: the JavaScript eqc writes is bound to
 the compiler and the runtime of the day it was written, which no release promises, and the C# surface
 is the contract the SDK keeps. The pack step is this repository's own for now (`Directory.Build.targets`,
@@ -92,7 +95,8 @@ A Photon app says the same on its builder, `UseTheme(...)`.
 
 `MaterialTheme` states Material's buttons as recipes of its Button slot, from the token files of Compose Material 3 at
 version **41.1.19** (`FilledButtonTokens`, `FilledTonalButtonTokens`, `ElevatedButtonTokens`, `OutlinedButtonTokens`,
-`TextButtonTokens`, `StateLayerTokens`, `ElevationTokens` and `ButtonSmallTokens`): filled for `Variant.Primary`, filled
+`TextButtonTokens`, `StateLayerTokens`, `ElevationTokens` and the five sizes' `ButtonXSmallTokens` to
+`ButtonXLargeTokens`): filled for `Variant.Primary`, filled
 tonal for `Variant.Secondary`, outlined for `Variant.Outline`, text for `Variant.Ghost` and `Variant.Link`, and the
 other variants (destructive, tertiary, success, warning, info) take the filled recipe in their own colours, which is
 this package's choice, since Material names no such button. The elevated button is no variant, so it is a style a button
@@ -117,8 +121,28 @@ What differs on screen for an app on this theme, from the buttons it drew before
 - A hover, a focus and a press are a layer of the label's colour over the button, and a filled or tonal button also rises
   to elevation 1 on hover.
 - An outline button's label and outline are `OnSurfaceVariant` and `OutlineVariant`.
-- A `Ghost` button is Material's text button: a primary label and 12dp of padding at each side.
+- A `Ghost` button is Material's text button: a primary label, padded as its size is.
 - A `Link` button gains the state layer on hover, focus and press.
 - A disabled filled or tonal button has a container of `OnSurface` at 0.1 and a label of `OnSurfaceVariant` at 0.38. A
   disabled outlined or text button dims its label and draws no container, and an outlined one keeps its outline.
 - A button is never narrower than 58dp, where it was 64.
+
+## Its five sizes
+
+A button's size is Material's: 32, 40, 56, 96 and 136 high from `XSmall` to `XLarge`, with its padding (12, 16, 24, 48,
+64), the room between icon and label (4, 8, 8, 12, 16), its icon (20, 20, 24, 32, 40), its label (label-large,
+label-large, title-medium, headline-small, headline-large), its outline (1, 1, 1, 2, 3), fully rounded and pressed to a
+corner of 8, 8, 12, 16 and 16. A button that states no size is the small one, as Compose's `Button` is, and a text field
+keeps its own default. The square shape is a style a button is handed, with corners of 12, 12, 16, 28 and 28:
+
+```csharp
+Button("Save", size: SizeVariant.Large, style: MaterialButtons.Square)
+```
+
+Two places state the token files where Compose's code departs from them:
+
+- The outlines of 2 and 3 at the large and the extra large are the files'; `outlinedButtonBorder` draws 1 at every size.
+- There is no 36dp button under a pointer: Compose draws one behind a flag that is off
+  (`isPrecisionPointerComponentSizingEnabled`), so both densities are the same numbers here.
+
+A link button is the package's own, as Material names none: a text button padded by 12 at each side at every size.
