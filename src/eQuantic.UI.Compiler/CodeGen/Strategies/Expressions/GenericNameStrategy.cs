@@ -26,7 +26,7 @@ public class GenericNameStrategy : IConversionStrategy
         // (LocalFunctionName), where the source text left `Id` beside a declared `id`.
         var symbol = context.SemanticHelper.GetSymbol(name);
         if (symbol is IMethodSymbol { MethodKind: MethodKind.LocalFunction } localFunction)
-            return LocalFunctionName.Of(localFunction);
+            return JsExprWriter.Write(WrittenFunction.Handed(name, localFunction, LocalFunctionName.Of(localFunction), context));
         // With no model, the same function found by the syntax. Not as a receiver: `Bucket<string>.Of`
         // names a type.
         var isReceiver = name.Parent is MemberAccessExpressionSyntax access && access.Expression == name;
