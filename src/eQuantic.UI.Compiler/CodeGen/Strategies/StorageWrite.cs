@@ -193,7 +193,7 @@ internal sealed class StorageWrite : IDisposable
     /// or an element holds.</summary>
     private bool Names(IOperation target)
     {
-        if (ValueCopies.Owner(target) is { } value && ValueCopies.IsMutableValue(value.Type))
+        if (ValueCopies.Owner(target) is { } value && ValueCopies.IsCopied(value.Type, _context) && ValueCopies.IsWrittenInto(target, _context))
         {
             var writes = Into(value);
             Keys(target);
@@ -354,7 +354,7 @@ internal sealed class StorageWrite : IDisposable
     {
         foreach (var operation in Evaluated(value))
         {
-            if (ValueCopies.IsMutableValue(operation.Type) && IsOnThePath(operation) && !ReadsAMember(operation)) return true;
+            if (ValueCopies.IsCopied(operation.Type, _context) && IsOnThePath(operation) && !ReadsAMember(operation)) return true;
             if (WrittenBy(operation).Select(RootOf).Any(written => SymbolOf(written) is ILocalSymbol or IParameterSymbol
                 ? _roots.Any(root => Same(SymbolOf(root), SymbolOf(written))) : _roots.Any(IsReached)))
                 return true;
