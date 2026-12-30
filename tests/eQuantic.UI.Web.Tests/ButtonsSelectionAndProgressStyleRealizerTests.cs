@@ -69,14 +69,14 @@ public class ButtonsSelectionAndProgressStyleRealizerTests
             () => new Slider(0.5f, _ => { }, style: new SelectionControlsTheme { Slider = new() { Handle = new() { Width = 35, Height = 35 } } }),
             Photon.With(selectionControls: new SelectionControlsTheme { Slider = new() { Handle = new() { Width = 29, Height = 29 } } }), "width", 29, 35),
         new Case("ProgressBar", () => new ProgressBar(0.5f),
-            () => new ProgressBar(0.5f, style: new ProgressTheme { BarHeight = 11 }),
-            Photon.With(progress: new ProgressTheme { BarHeight = 7 }), "height", 7, 11),
+            () => new ProgressBar(0.5f, style: new ProgressTheme { Track = new PartStyle { Height = 11 } }),
+            Photon.With(progress: new ProgressTheme { Track = new PartStyle { Height = 7 } }), "height", 7, 11),
         new Case("PullToRefresh", () => new PullToRefresh(Content(), () => { }),
-            () => new PullToRefresh(Content(), () => { }, style: new ProgressTheme { RefreshSpinner = IconSize.Lg }),
-            Photon.With(progress: new ProgressTheme { RefreshSpinner = IconSize.Md }), "width", IconSize.Md, IconSize.Lg),
+            () => new PullToRefresh(Content(), () => { }, style: new ProgressTheme { RefreshSpinner = new PartStyle { IconSize = IconSize.Lg } }),
+            Photon.With(progress: new ProgressTheme { RefreshSpinner = new PartStyle { IconSize = IconSize.Md } }), "width", IconSize.Md, IconSize.Lg),
         new Case("Skeleton", () => new Skeleton(SkeletonShape.Line, 200),
-            () => new Skeleton(SkeletonShape.Line, 200, style: new ProgressTheme { SkeletonLineHeight = 17 }),
-            Photon.With(progress: new ProgressTheme { SkeletonLineHeight = 13 }), "height", 13, 17),
+            () => new Skeleton(SkeletonShape.Line, 200, style: new ProgressTheme { SkeletonLine = new PartStyle { Height = 17 } }),
+            Photon.With(progress: new ProgressTheme { SkeletonLine = new PartStyle { Height = 13 } }), "height", 13, 17),
     };
 
     private static VisualNode Content() => new Box(new BoxStyle { Height = 100 });

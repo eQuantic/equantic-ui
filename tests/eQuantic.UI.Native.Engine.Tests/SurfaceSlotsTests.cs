@@ -37,7 +37,7 @@ public class SurfaceSlotsTests
         new Case("Notice", () => new Toast(Long),
             Photon.With(notice: new NoticeTheme { ToastDot = 9 }), 9, 9),
         new Case("Progress", () => new ProgressBar(0.4f),
-            Photon.With(progress: new ProgressTheme { BarHeight = 13 }), null, 13),
+            Photon.With(progress: new ProgressTheme { Track = new PartStyle { Height = 13 } }), null, 13),
         new Case("Card", () => new Card(new Box(new BoxStyle { Width = 40, Height = 40 }), CardKind.Outlined),
             // The 40-point box, the card's padding of 16 above and below and the slot's border of 9: the
             // card fills the width.
