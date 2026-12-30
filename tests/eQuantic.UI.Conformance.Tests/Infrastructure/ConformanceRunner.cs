@@ -431,6 +431,18 @@ public static class ConformanceRunner
         return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json)!;
     }
 
+    /// <summary>The names of <paramref name="bases"/> whose class in the served bundle does not stand over the class it is given
+    /// beside.</summary>
+    public static IReadOnlyList<string> RuntimeExportsThatStandOverNo(IReadOnlyDictionary<string, string> bases)
+    {
+        var url = RuntimeJsUrl()
+            ?? throw new InvalidOperationException("Could not locate the bundled runtime.js.");
+        var list = string.Join(", ", bases.Select(pair => $"['{pair.Key}', '{pair.Value}']"));
+        var json = JsExecutor.Run($"import * as runtime from '{url}';\n"
+            + $"console.log(JSON.stringify([{list}].filter(([name, base]) => !(runtime[name].prototype instanceof runtime[base])).map(pair => pair.join(' : '))));");
+        return System.Text.Json.JsonSerializer.Deserialize<List<string>>(json)!;
+    }
+
     /// <summary>
     /// The line that runs the block and prints its result.
     /// <para>

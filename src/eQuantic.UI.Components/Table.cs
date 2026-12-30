@@ -10,7 +10,9 @@ namespace eQuantic.UI.Components;
 /// Write-once by construction: the SAME Grid lowers to CSS Grid on web and the track-sizing pass
 /// on Photon. Data changes are the caller's re-render (controlled, like everything).
 /// A heading and a cell take the developer's content through <see cref="HeaderBuilder"/> and
-/// <see cref="CellBuilder"/> (#1614). v1 fences: column widths/alignment, sorting, row selection, pinned
+/// <see cref="CellBuilder"/> (#1614): the look the content inherits is stated once, on the box of the header and on
+/// the box of each row, and a line of text a builder returns is the grid's item itself, with no box of its own around
+/// it (#2293). v1 fences: column widths/alignment, sorting, row selection, pinned
 /// header (compose with Pinned yourself), virtualization (the List recycling fence).
 /// </summary>
 public sealed class Table : StatelessComponent
@@ -40,15 +42,16 @@ public sealed class Table : StatelessComponent
 
     /// <summary>
     /// Draws what a column's heading shows, by its index in <see cref="Columns"/>. The table keeps the header row,
-    /// its padding and the hairline under it, and the content takes the heading's colour and type where it names
-    /// none. Null draws the column's name.
+    /// its padding and the hairline under it, and the content takes the heading's colour and type, which the
+    /// header's box states for everything under it, where it names none. Null draws the column's name.
     /// </summary>
     public Func<int, VisualNode>? HeaderBuilder { get; init; }
 
     /// <summary>
     /// Draws what a cell shows, by its row's index in <see cref="Rows"/> and its column's in <see cref="Columns"/>.
-    /// The table keeps the row, its height, its padding and its hover, and the content takes the cell's type where
-    /// it names none. Null draws the cell's words.
+    /// The table keeps the row, its height, its padding and its hover, and the content takes the cell's type, which
+    /// the row's box states for everything under it, where it names none. A control keeps its own size at the start
+    /// of its cell, however tall the row grows. Null draws the cell's words.
     /// </summary>
     public Func<int, int, VisualNode>? CellBuilder { get; init; }
 
@@ -84,13 +87,8 @@ public sealed class Table : StatelessComponent
         var headerColor = slot?.TableHeaderColor ?? theme.TextSecondary;
         for (var c = 0; c < Columns.Count; c++)
         {
-            // A builder's heading is drawn in the heading's look, which the box states for whatever it holds.
             header.Add(HeaderBuilder is { } heading
-                ? new Box(new BoxStyle
-                {
-                    Foreground = headerColor,
-                    Content = new ContentStyle { Role = TypeRole.Label, MaxLines = 1 },
-                }, heading(c))
+                ? Item(heading(c))
                 : new Text(Columns[c], TypeRole.Label, headerColor, maxLines: 1));
         }
 
@@ -99,6 +97,8 @@ public sealed class Table : StatelessComponent
         {
             Width = SizeValue.Fill,
             Padding = CellPadding(slot),
+            Foreground = headerColor,
+            Content = new ContentStyle { Role = TypeRole.Label, MaxLines = 1 },
         }, header));
         table.Add(Hairline);
 
@@ -125,8 +125,7 @@ public sealed class Table : StatelessComponent
         for (var c = 0; c < Columns.Count; c++)
         {
             row.Add(CellBuilder is { } cell
-                ? new Box(new BoxStyle { Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 1 } },
-                    cell(r, c))
+                ? Item(cell(r, c))
                 : new Text(c < cells.Count ? cells[c] : string.Empty, TypeRole.BodyM, maxLines: 1));
         }
 
@@ -136,11 +135,17 @@ public sealed class Table : StatelessComponent
             MinHeight = slot?.RowMinHeight ?? 44,
             Padding = CellPadding(slot),
             Hover = new StyleDiff { Background = slot?.HoverFill ?? theme.SurfaceSubtle },
+            Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 1 },
         }, Middle(row)) { Key = key };
     }
 
     private static EdgeInsets CellPadding(TableTheme? slot) =>
         EdgeInsets.Symmetric(slot?.CellPaddingX ?? Space.S3, slot?.CellPaddingY ?? Space.S2);
+
+    /// <summary>What a builder returns, as an item of a grid. A grid stretches its item across the column. A text is as wide
+    /// as its column wherever it stands, so it is the item. Anything else is held by a box that is stretched in its place: a
+    /// control is pressed where it is drawn.</summary>
+    private static VisualNode Item(VisualNode content) => content is Text ? content : new Box(new BoxStyle(), content);
 
     /// <summary>A row's cells in the middle of the row's least height, which a grid as tall as its tallest cell does not
     /// reach (#3108): one node for the row, and none for a cell.</summary>

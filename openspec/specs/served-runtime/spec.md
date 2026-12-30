@@ -220,3 +220,13 @@ name its `NodeKind`.
 
 - **WHEN** two value types of the vocabulary hold the same class name in the served set
 - **THEN** two values of either are equal when their members are, and a value of one never equals a value of the other
+
+### Requirement: A value's own text brings no formatter
+
+The module of the runtime's set that writes a value C# gives no format SHALL import, directly or through another module, neither the
+number pictures, nor the currencies, nor the exact digits of a double. What rounds a number SHALL be a module without the rest of .NET's mathematics.
+
+#### Scenario: The plain text's imports
+
+- **WHEN** the set's metafile is read
+- **THEN** no static path goes from the module of the plain text to the formatter, and the build's test names the modules on one that does

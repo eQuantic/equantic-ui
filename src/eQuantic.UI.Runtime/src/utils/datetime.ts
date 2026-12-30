@@ -23,7 +23,7 @@ import { readMoment, type Moment, type Refusal } from './date-reading';
 import { hash } from './hash';
 import { dateText, type DateToWrite } from './date-text';
 import { exception, is } from './exceptions';
-import { round } from './dotnet-math';
+import { round } from './rounding';
 import { symbols } from './format-culture';
 import { RESTORE, TEXT, TYPE, typeOf } from './protocols';
 import { timeSpanText } from './timespan-text';

@@ -42,7 +42,7 @@ export class SliverGrid extends Sliver {
 
     layoutFor(constraints: SliverConstraints, context: SliverContext) {
         let layout = this.gridDelegate.getLayout(constraints, context);
-        if (layout.crossAxisCount < 1) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `A SliverGrid's delegate answered ${$eq.text.format(layout.crossAxisCount, null, undefined, undefined, 'int32')} columns, and a row holds one tile or more: ` + 'count at least one, however narrow the view.');
+        if (layout.crossAxisCount < 1) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `A SliverGrid's delegate answered ${$eq.text.plain(layout.crossAxisCount, 'int32')} columns, and a row holds one tile or more: ` + 'count at least one, however narrow the view.');
         if (layout.mainAxisStride < layout.childMainAxisExtent || layout.crossAxisStride < layout.childCrossAxisExtent) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A SliverGrid\'s delegate answered a stride shorter than its tile, and tiles do not overlap: a stride is the ' + 'tile\'s extent and the spacing after it.');
         return layout;
     }
