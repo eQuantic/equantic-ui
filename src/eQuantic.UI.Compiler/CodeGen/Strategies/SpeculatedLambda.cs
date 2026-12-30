@@ -17,12 +17,15 @@ internal static class SpeculatedLambda
     /// initializer outside one. Null where the model does not hold the expression, or C# binds nothing there.
     /// </summary>
     /// <returns>The tree that was bound, and the model that answers for each node of it.</returns>
-    public static (SyntaxNode Root, SemanticModel Model)? At(ExpressionSyntax written, ExpressionSyntax lambda, ConversionContext context)
-    {
+    public static (SyntaxNode Root, SemanticModel Model)? At(ExpressionSyntax written, ExpressionSyntax lambda, ConversionContext context) =>
         // An expression a strategy rebuilt, inside a ?. chain or a query, stands for the node it was written as, where
         // the model knows its scope. Asked of the rebuilt node, no model knew it (Copilot's second review of #958).
-        var original = context.SemanticHelper.Original(written);
-        if (context.SemanticModel is not { } model || !ReferenceEquals(original.SyntaxTree, model.SyntaxTree)) return null;
+        context.SemanticModel is { } model ? At(context.SemanticHelper.Original(written), lambda, model) : null;
+
+    /// <summary>The same, for an expression as the file has it.</summary>
+    public static (SyntaxNode Root, SemanticModel Model)? At(SyntaxNode original, ExpressionSyntax lambda, SemanticModel model)
+    {
+        if (!ReferenceEquals(original.SyntaxTree, model.SyntaxTree)) return null;
         StatementSyntax statement = SyntaxFactory.ExpressionStatement(SyntaxFactory.AssignmentExpression(
             SyntaxKind.SimpleAssignmentExpression, SyntaxFactory.IdentifierName("_"), lambda));
         if (model.TryGetSpeculativeSemanticModel(original.SpanStart, statement, out var speculated)) return (statement, speculated);

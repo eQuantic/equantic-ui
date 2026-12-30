@@ -259,14 +259,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // `new T()` where T is a generic type parameter cannot be transpiled: JS erases generic type
         // arguments, so the concrete constructor is unknown at runtime (emitting `new T()` would throw
         // "T is not defined"). Fail the build with guidance instead of shipping broken code.
-        if (createdType is ITypeParameterSymbol)
-        {
-            context.Report(creation, ConversionSeverity.Error, "EQ2003",
-                $"Cannot instantiate type parameter '{typeName}' with `new {typeName}()` — generic type " +
-                "arguments are erased at runtime in JavaScript, so the concrete type is unknown. Pass a " +
-                "factory (e.g. Func<T>) or the constructed value as a parameter instead.");
-            return Undefined;
-        }
+        if (createdType is ITypeParameterSymbol) return OfATypeParameter(creation, typeName, $"`new {typeName}()`", context);
 
         // A class with no module and no twin, no strategy before this one built (#822).
         if (createdType is INamedTypeSymbol twinless && ReportIfTwinless(twinless, creation, context)) return Undefined;
@@ -589,6 +582,16 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                 element is InitializerExpressionSyntax pair
                     ? pair.Expressions.Select(e => context.Converter.ConvertIr(e))
                     : [context.Converter.ConvertIr(element)]));
+    }
+
+    /// <summary>Refuses to make a value of a type parameter, whose type JavaScript erases, <paramref name="with"/> what the code writes.</summary>
+    internal static JsExpr OfATypeParameter(SyntaxNode at, string typeName, string with, ConversionContext context)
+    {
+        context.Report(at, ConversionSeverity.Error, "EQ2003",
+            $"Cannot instantiate type parameter '{typeName}' with {with} — generic type " +
+            "arguments are erased at runtime in JavaScript, so the concrete type is unknown. Pass a " +
+            "factory (e.g. Func<T>) or the constructed value as a parameter instead.");
+        return Undefined;
     }
 
     /// <summary>

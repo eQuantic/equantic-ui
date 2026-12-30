@@ -56,6 +56,23 @@ public class HeldObjectsTests
         page.Errors.Where(error => error.Code == "EQ2021").Should().ContainSingle().Which.Message.Should().Contain(why);
     }
 
+    /// <summary>What C# calls with no name in the code, the <c>Add</c> of an element and a <c>GetAwaiter</c>, runs in the browser too (#3286, #3294).</summary>
+    [Theory]
+    [InlineData("Told told = [_cart]; return new Text(told.All);", "Said")]
+    [InlineData("return new Text(new Told { _cart }.All);", "Said")]
+    [InlineData("async Task Ask() { _team = await _cart! + \"\"; } _ = Ask(); return new Text(_team);", "GetAwaiter")]
+    public void WhatCSharpCallsForTheCode_ReadsWhatTheClassKeepsToo(string build, string reader)
+    {
+        var page = Page("Cart? _cart;", "_cart = new Cart(); _cart.See();", build,
+            "public sealed class Cart { private int _seen; public string Owner { get; set; } = \"\"; public void See() => _seen++; public string Said() => Owner + _seen; "
+            + "public System.Runtime.CompilerServices.TaskAwaiter<int> GetAwaiter() => Task.FromResult(_seen).GetAwaiter(); } "
+            + "public sealed class Told : IEnumerable<Cart?> { public string All = \"\"; public void Add(Cart? cart) => All += cart?.Said(); "
+            + "public IEnumerator<Cart?> GetEnumerator() { yield break; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }");
+
+        page.Errors.Where(error => error.Code == "EQ2021").Should().ContainSingle(string.Join("\n", page.Errors)).Which.Message
+            .Should().Contain($"a Cart keeps '_seen' to itself, and '{reader}' reads it in the browser");
+    }
+
     /// <summary>
     /// The same work reached another way: through a local, a helper of the page, one the object is handed to whether its
     /// answer is read or not, an extension, a constructor and what it made, a property and a method that answer with the
@@ -371,7 +388,8 @@ public class HeldObjectsTests
 
     /// <summary>
     /// A computed property the browser reads is the answer that crossed until something changes it, and what changes it may
-    /// be outside the object: a static the page sets, read by the property itself or by what it calls, the time, the culture.
+    /// be outside the object: a static the page sets, read by the property itself or by what it calls, the <c>Add</c> C# calls for an
+    /// element among it, the time, the culture.
     /// </summary>
     [Theory]
     [InlineData("Quantity * Rates.Current", true)]
@@ -380,11 +398,16 @@ public class HeldObjectsTests
     [InlineData("Quantity * Rates.Even(1)", true)]
     [InlineData("Quantity + DateTime.Now.Year", true)]
     [InlineData("Quantity + CultureInfo.CurrentCulture.Name.Length", true)]
+    [InlineData("new Scale { Quantity }.N", true)]
+    [InlineData("((Scale)([Quantity])).N", true)]
     [InlineData("Quantity * Rates.Fixed", false)]
     public void AComputedPropertyOfWhatIsOutside_IsTheClasssCode(string total, bool runs)
     {
         var page = Page("Line _line = new();", "_line.Quantity = 2;", "return new Text($\"{_line.Total}\");",
-            $"public static class Rates {{ public const int Fixed = 2; public static int Current = 1; public static int Of() => Current; public static int Even(int n) => n == 0 ? Of() : Odd(n - 1); public static int Odd(int n) => n == 0 ? 1 : Even(n - 1); }} public sealed class Line {{ public int Quantity {{ get; set; }} public int Total => {total}; }}");
+            $"public static class Rates {{ public const int Fixed = 2; public static int Current = 1; public static int Of() => Current; public static int Even(int n) => n == 0 ? Of() : Odd(n - 1); public static int Odd(int n) => n == 0 ? 1 : Even(n - 1); }} "
+            + "public sealed class Scale : IEnumerable<int> { public int N; public void Add(int x) => N += x * Rates.Current; public IEnumerator<int> GetEnumerator() { yield return N; } "
+            + "System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); } "
+            + $"public sealed class Line {{ public int Quantity {{ get; set; }} public int Total => {total}; }}");
 
         page.Errors.Should().BeEmpty();
         page.TypeScript.Should().Contain(runs ? "_line: { same: { of: Line, own: true, " : "_line: { same: { members: {} } }");

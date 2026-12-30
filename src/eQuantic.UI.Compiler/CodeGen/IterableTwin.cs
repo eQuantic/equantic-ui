@@ -238,11 +238,13 @@ internal static class IterableTwin
     /// Refuses a <c>foreach</c> or <c>await foreach</c> whose bound enumeration protocol reaches a
     /// <c>[ServerOnly]</c> method or type: <c>GetEnumerator</c>/<c>GetAsyncEnumerator</c> (instance,
     /// interface or extension), <c>MoveNext</c>/<c>MoveNextAsync</c>, <c>Current</c> or
-    /// <c>Dispose</c>/<c>DisposeAsync</c>.
+    /// <c>Dispose</c>/<c>DisposeAsync</c>. A loop over an array walks the array, by no enumerator an app can have written: asked of
+    /// the <c>IEnumerator</c> an array is said to answer, a marked cursor anywhere in the app refused it (#3291).
     /// </summary>
     public static void FenceForEach(CommonForEachStatementSyntax statement, ITypeSymbol? collection,
         ConversionContext context)
     {
+        if (collection is IArrayTypeSymbol) return;
         if (context.SemanticHelper.ForEachInfo(statement) is not { GetEnumeratorMethod: { } bound } info)
         {
             FenceEnumeration(collection, statement.Expression, context);

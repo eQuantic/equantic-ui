@@ -31,6 +31,8 @@ internal static class CollectionOfAType
     public static JsExpr? Of(CollectionExpressionSyntax collection, Func<CollectionElementSyntax, ITypeSymbol?, JsExpr> element,
         Func<SpreadElementSyntax, JsExpr> spread, ConversionContext context)
     {
+        if (context.SemanticHelper.GetOperation(collection) is ICollectionExpressionOperation { Type: ITypeParameterSymbol { Name: var erased } })
+            return ObjectCreationStrategy.OfATypeParameter(collection, erased, "a collection expression", context);
         if (context.SemanticHelper.GetOperation(collection) is not ICollectionExpressionOperation
             {
                 Type: INamedTypeSymbol type, ConstructMethod: { } makes,
@@ -57,7 +59,9 @@ internal static class CollectionOfAType
     private static IReadOnlyList<JsExpr> Added(JsExpr target, INamedTypeSymbol type, CollectionExpressionSyntax collection,
         IReadOnlyList<CollectionElementSyntax> elements, Func<SpreadElementSyntax, JsExpr> spread, ConversionContext context)
     {
-        var adds = Bound(type, collection, elements, context);
+        // As the file has it: a strategy that rebuilt the expression put a name of its own in it, which C# does not know.
+        var written = context.SemanticHelper.Original(collection) as CollectionExpressionSyntax ?? collection;
+        var adds = context.SemanticModel is { } model ? Bound(type, written, model) : null;
         return elements.Select((element, at) =>
         {
             var (add, bound) = adds is null ? (null, null) : adds[at];
@@ -80,20 +84,27 @@ internal static class CollectionOfAType
             ? ValueFlow.Apply(operation.GetElementConversion(), element, add?.Parameters.FirstOrDefault()?.Type, null, null, ElementFunction.Element, context)
             : ElementFunction.Element;
 
+    /// <summary>The methods C# calls to make <paramref name="collection"/>: the builder's, or the <c>Add</c> of each element.</summary>
+    public static IEnumerable<ISymbol?> Called(CollectionExpressionSyntax collection, SemanticModel model) =>
+        model.GetOperation(collection) is ICollectionExpressionOperation { Type: INamedTypeSymbol type, ConstructMethod: { } makes } && ImpliedCall.TwinCarries(type)
+            ? makes.MethodKind == MethodKind.Constructor ? [makes, .. Bound(type, collection, model)?.Select(bound => bound.Add) ?? []] : [makes]
+            : [];
+
     /// <summary>
-    /// The <c>Add</c> C# calls for each element, which the bound tree does not name, with the call it makes: bound where the
-    /// expression is written, over a collection of the type, each on the line its element starts at, which is the one a
-    /// caller-info parameter is handed. Null where the type cannot be written there or nothing is bound.
+    /// The <c>Add</c> C# calls for each element of <paramref name="collection"/>, which the bound tree does not name, with the call it
+    /// makes: bound where the expression is written, over a collection of the type, each on the line its element starts at, which is
+    /// the one a caller-info parameter is handed. Null where the type cannot be written there or nothing is bound.
     /// </summary>
     private static IReadOnlyList<(IMethodSymbol? Add, IInvocationOperation? Call)>? Bound(INamedTypeSymbol type, CollectionExpressionSyntax collection,
-        IReadOnlyList<CollectionElementSyntax> elements, ConversionContext context)
+        SemanticModel model)
     {
+        var elements = collection.Elements.Where(one => one is not WithElementSyntax).ToList();
         if (elements.Count == 0) return [];
         if (SpeculatedLambda.Written(type) is not { } named) return null;
         var body = new StringBuilder($"async () => {{ {named} {Held} = default!;\n");
         foreach (var element in elements)
         {
-            var line = context.SemanticHelper.Original(element).GetLocation().GetMappedLineSpan().StartLinePosition.Line + 1;
+            var line = element.GetLocation().GetMappedLineSpan().StartLinePosition.Line + 1;
             body.Append(element switch
             {
                 SpreadElementSyntax spread => $"foreach (var {Item} in {spread.Expression})\n#line {line}\n{Held}.Add({Item});\n",
@@ -101,13 +112,13 @@ internal static class CollectionOfAType
             });
         }
         body.Append('}');
-        if (SpeculatedLambda.At(collection, SyntaxFactory.ParseExpression(body.ToString(), options: ParseDefaults.Options), context) is not var (root, model))
+        if (SpeculatedLambda.At(collection, SyntaxFactory.ParseExpression(body.ToString(), options: ParseDefaults.Options), model) is not var (root, bound))
             return null;
         // The calls stand where they were written above: a statement each, or a spread's loop over one.
         var block = root.DescendantNodes().OfType<ParenthesizedLambdaExpressionSyntax>().First().Block!;
         return block.Statements.Skip(1)
             .Select(statement => (InvocationExpressionSyntax)((ExpressionStatementSyntax)(statement is ForEachStatementSyntax loop ? loop.Statement : statement)).Expression)
-            .Select(call => (model.GetSymbolInfo(call).Symbol as IMethodSymbol, model.GetOperation(call) as IInvocationOperation))
+            .Select(call => (bound.GetSymbolInfo(call).Symbol as IMethodSymbol, bound.GetOperation(call) as IInvocationOperation))
             .ToList();
     }
 }

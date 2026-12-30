@@ -144,6 +144,8 @@ public class AMemberCSharpCallsForYouConformanceTests
             ("a struct", "Heap h = [1, 2, 3]; return h.Sum().ToString();"),
             ("what an Add that takes anything is handed", "string[] a = [\"x\"]; object[] o = [1]; Mixed m = [1, \"b\", 2.5, .. a, .. o]; return m.Said;"),
             ("handed to a parameter", "static int Of(Bag b) => b.Sum(); return Of([4, 5]).ToString();"),
+            ("in a query", "var n = from x in new[] { 1, 2 } where x > 0 select ((Bag)([x, x + 1])).Sum(); return string.Join(\"|\", n);"),
+            ("in a conditional access", "string? say = \"ab\"; return say?.Insert(0, ((Bag)([1, say.Length])).Sum() + \"\") ?? \"none\";"),
             ("the order things run in", "var said = \"\"; int S(int n) { said += n; return n; } Bag b = [S(1), .. new[] { S(2) }, S(3)]; return said + b.Sum();"));
 
     private const string Awaited = """

@@ -54,6 +54,9 @@ internal sealed class OutsideReads(Compilation compilation)
     {
         if (Construction.Varies(code, model)) return true;
         foreach (var node in code.DescendantNodesAndSelf())
+        {
+            // What C# calls there with no name to say so is called all the same.
+            calls.AddRange(CalledByCSharp.At(node, model).Select(called => ((called as IMethodSymbol)?.ReducedFrom ?? called).OriginalDefinition));
             switch (node is SimpleNameSyntax or BaseObjectCreationExpressionSyntax ? model.GetSymbolInfo(node).Symbol : null)
             {
                 case IFieldSymbol { IsStatic: true, IsConst: false, IsReadOnly: false } or IPropertySymbol { IsStatic: true, SetMethod: not null }:
@@ -68,6 +71,7 @@ internal sealed class OutsideReads(Compilation compilation)
                     calls.Add(property.OriginalDefinition);
                     break;
             }
+        }
 
         return false;
     }

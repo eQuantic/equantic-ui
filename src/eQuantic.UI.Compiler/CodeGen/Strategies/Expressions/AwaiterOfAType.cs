@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
@@ -25,12 +26,15 @@ internal static class AwaiterOfAType
         if (IsAPromise(asked.ReturnType)) return awaiter;
         if (asked.ReturnType is not INamedTypeSymbol own || !ImpliedCall.TwinCarries(own)) return Refused(awaited, asked.ReturnType, context);
 
-        string?[] members =
-        [
-            info.IsCompletedProperty is { } completed ? TwinName.Of(completed.Name) : null,
-            Continuation(own) is { } then ? TwinMethodName.Of(then) : null,
-            info.GetResultMethod is { } result ? TwinMethodName.Of(result) : null,
-        ];
+        // Each is on the twin, or the wait has no answer: one that stays on the server is refused here.
+        var called = AskedOf(info, own);
+        if (called.Any(member => member?.ReportIfHostOnly(awaited, context, own) == true)) return JsExpr.Literal("undefined");
+        var members = called.Select(member => member switch
+        {
+            IMethodSymbol method => TwinMethodName.Of(method),
+            { } property => property.MemberTwinName(),
+            null => null,
+        }).ToArray();
         // The runtime asks for the names C# gives them: what the type holds under another is named.
         var named = Array.FindLastIndex(members, 2, name => name is not null && Array.IndexOf(Members, name) != Array.IndexOf(members, name));
         context.UsedHelpers.Add(Eq.Import);
@@ -38,10 +42,20 @@ internal static class AwaiterOfAType
             [awaiter, .. members.Take(named + 1).Select((name, at) => JsExpr.Literal($"'{name ?? Members[at]}'"))]);
     }
 
+    /// <summary>The members C# calls to await <paramref name="awaited"/>: the <c>GetAwaiter</c>, and those of the awaiter it answers.</summary>
+    public static IEnumerable<ISymbol?> Called(AwaitExpressionSyntax awaited, SemanticModel model) =>
+        model.GetAwaitExpressionInfo(awaited) is { GetAwaiterMethod: { ContainingType: { } declaring } asked } info && !IsAPromise(declaring)
+            ? [asked, .. asked.ReturnType is INamedTypeSymbol own && !IsAPromise(own) ? AskedOf(info, own) : []]
+            : [];
+
+    /// <summary>What is asked of an awaiter, in the order of <see cref="Members"/>.</summary>
+    private static IReadOnlyList<ISymbol?> AskedOf(AwaitExpressionInfo info, INamedTypeSymbol awaiter) =>
+        [info.IsCompletedProperty, Continuation(awaiter), info.GetResultMethod];
+
     /// <summary>Whether a type is .NET's own side of a task, a promise here: the task, what <c>ConfigureAwait</c> and
     /// <c>Yield</c> answer, and the awaiter of each.</summary>
     internal static bool IsAPromise(ITypeSymbol type) =>
-        type.OriginalDefinition is INamedTypeSymbol { Locations: var locations } named && !locations.Any(location => location.IsInSource)
+        type.OriginalDefinition is INamedTypeSymbol named && BoundaryShape.IsPlatform(named)
         && (named.ContainingType ?? named) is { Name: var name, ContainingNamespace: var home }
         && (home.ToDisplayString(), name) is ("System.Threading.Tasks", "Task" or "ValueTask")
             or ("System.Runtime.CompilerServices", "TaskAwaiter" or "ValueTaskAwaiter" or "ConfiguredTaskAwaitable" or "ConfiguredValueTaskAwaitable" or "YieldAwaitable");
