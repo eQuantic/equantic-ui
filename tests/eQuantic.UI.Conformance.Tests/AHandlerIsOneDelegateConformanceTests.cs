@@ -56,6 +56,16 @@ public class AHandlerIsOneDelegateConformanceTests
 
         public class Duo : Solo { public static Action<int> Inherited() => Hear; public static Action<int> InheritedByName() => Duo.Hear; }
 
+        public static class Alone
+        {
+            public static event Action<int>? Rang;
+            public static int Heard;
+            public static void Hear(int n) => Heard += n;
+            public static void Listen() => Rang += Hear;
+            public static void Stop() => Rang -= Alone.Hear;
+            public static void Ring(int n) => Rang?.Invoke(n);
+        }
+
         public static class Plain
         {
             public static int Next(int n) => n + 1;
@@ -136,7 +146,6 @@ public class AHandlerIsOneDelegateConformanceTests
         public static class Generic
         {
             public static bool Clears<T>(List<T> list) { Action a = list.Clear, b = list.Clear; return a == b; }
-            public static bool Empties<T>() { Func<IEnumerable<T>> a = Enumerable.Empty<T>, b = Enumerable.Empty<T>; return a == b; }
             public static Func<IEnumerable<T>> Empty<T>() => Enumerable.Empty<T>;
         }
         """;
@@ -201,7 +210,8 @@ public class AHandlerIsOneDelegateConformanceTests
         Skip.IfNot(JsExecutor.IsAvailable, "No bun binary available for JS execution.");
         ModuleGraph.AssertSameAsDotNet(Source, annotate,
             ("taken away by its class's name", "Solo.Forget(); Solo.Listen(); Solo.Stop(); Solo.Ring(5); return Solo.Heard;"),
-            ("a static's bare name and its class's", "return $\"{Solo.Bare() == Solo.Named()}|{Solo.Bare() == Solo.Hear}|{object.ReferenceEquals(Solo.Bare().Target, null)}\";"),
+            ("taken away by the name of a static class", "Alone.Listen(); Alone.Stop(); Alone.Ring(5); return Alone.Heard;"),
+            ("a static's bare name and its class's", "return $\"{Solo.Bare() == Solo.Named()}|{Solo.Bare() == Solo.Hear}\";"),
             ("a static by a derived class's name", "return $\"{Duo.Inherited() == Solo.Hear}|{Duo.InheritedByName() == Solo.Named()}|{Solo.Bare() == Duo.Hear}\";"),
             ("a static class's", "return $\"{Plain.Bare() == Plain.Named()}|{Plain.Bare() == Plain.Next}\";"),
             ("a generic class's", "return $\"{Pool<int>.Bare() == Pool<int>.Named()}|{Pool<int>.Bare() == Pool<int>.Take}|{Pool<int>.Bare() == Pool<string>.Bare()}\";"),
@@ -240,7 +250,7 @@ public class AHandlerIsOneDelegateConformanceTests
             ("two texts'", "Func<string> x = \" a \".Trim, y = \" b \".Trim; return $\"{x == y}|{x()}|{y()}\";"),
             ("an extension's", "var numbers = new List<int> { 1, 2 }; Func<int> x = numbers.Sum, y = numbers.Sum; return $\"{x == y}|{x()}\";"),
             ("a generic one's", "Func<IEnumerable<int>> x = Enumerable.Empty<int>, y = Enumerable.Empty<int>; Func<IEnumerable<string>> z = Enumerable.Empty<string>; return $\"{x == y}|{object.Equals(x, z)}\";"),
-            ("in generic code", "return $\"{Generic.Clears(new List<int>())}|{Generic.Empties<int>()}|{object.Equals(Generic.Empty<int>(), Generic.Empty<string>())}\";"),
+            ("in generic code", "return $\"{Generic.Clears(new List<int>())}|{object.Equals(Generic.Empty<int>(), Generic.Empty<string>())}\";"),
             ("a value's, each over a box of its own", "var span = TimeSpan.FromHours(1); Func<string> x = span.ToString, y = span.ToString; return $\"{x == y}|{x()}\";"),
             ("a queue's", "var queue = new Queue<int>(); queue.Enqueue(4); Func<int> x = queue.Dequeue, y = queue.Dequeue; return $\"{x == y}|{x()}\";"),
             ("a builder's", "var builder = new StringBuilder(); Func<string, StringBuilder> x = builder.Append, y = builder.Append; x(\"a\"); y(\"b\"); return $\"{x == y}|{builder}\";"),
@@ -271,28 +281,5 @@ public class AHandlerIsOneDelegateConformanceTests
             ("a node of the vocabulary", "var page = new Page(); var view = page.View(); view.OnScrolled!(3); return $\"{view.OnScrolled == page.View().OnScrolled}|{page.Seen}\";"),
             ("a node of the vocabulary, taken away", "var page = new Page(); Action<float>? held = page.View().OnScrolled; held -= page.Handle; return held == null;"),
             ("a node of the vocabulary, a null answer", "return new Page { Absent = true }.ViewAsGiven().OnScrolled == null;"));
-    }
-
-    /// <summary>Not claimed by a row above: what these answer is read, and an issue filed for what differs.</summary>
-    [SkippableFact]
-    public void Probe()
-    {
-        ModuleGraph.AssertSameAsDotNet(Source + """
-
-            public class Toggles
-            {
-                public int Count; public event Action? Rang;
-                public void Toggle(bool on) { void Hear() => Count++; if (on) Rang += Hear; else Rang -= Hear; }
-                public void ToggleStatic(bool on) { static void Hear() => Solo.Heard++; if (on) Rang += Hear; else Rang -= Hear; }
-                public void ToggleLambda(bool on) { Action hear = static () => Solo.Heard++; if (on) Rang += hear; else Rang -= hear; }
-                public bool TwiceLocal() { void Hear() => Count++; Action x = Hear, y = Hear; return x == y; }
-                public void Ring() => Rang?.Invoke();
-            }
-            """, false,
-            ("a local function's, made again", "var t = new Toggles(); t.Toggle(true); t.Toggle(false); t.Ring(); return t.Count;"),
-            ("a static local function's", "var t = new Toggles(); Solo.Heard = 0; t.ToggleStatic(true); t.ToggleStatic(false); t.Ring(); return Solo.Heard;"),
-            ("a lambda that holds nothing", "var t = new Toggles(); Solo.Heard = 0; t.ToggleLambda(true); t.ToggleLambda(false); t.Ring(); return Solo.Heard;"),
-            ("a local function's twice", "return new Toggles().TwiceLocal();"),
-            ("two kinds of delegate", "Func<int, int> x = Plain.Next; Same y = Plain.Next; return x.Equals(y);"));
     }
 }

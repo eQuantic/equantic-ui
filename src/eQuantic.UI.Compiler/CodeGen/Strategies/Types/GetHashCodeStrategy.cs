@@ -141,8 +141,10 @@ public class GetHashCodeStrategy : IExpressionIrStrategy
         if (group.Expression is BaseExpressionSyntax)
         {
             var called = JsExpr.Arrow("", Base(method, JsExpr.Identifier("this")));
-            return receiverType is { IsValueType: false } && DelegateIdentity.Signature(method, receiverType) is { } signature
-                ? DelegateIdentity.Over(JsExpr.This, signature, "", called, context)
+            // Told apart from the group of the virtual one over this object, reached through a name of the base's type. A
+            // struct's base is ValueType, and a struct is boxed each time.
+            return receiverType is not { SpecialType: SpecialType.System_ValueType } && DelegateIdentity.Signature(method, receiverType) is { } signature
+                ? DelegateIdentity.Over(JsExpr.This, "base " + signature, "", called, context)
                 : called;
         }
         var receiver = context.Converter.ConvertIr(group.Expression);

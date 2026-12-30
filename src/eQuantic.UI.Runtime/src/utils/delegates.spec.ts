@@ -149,9 +149,15 @@ describe('a delegate of a method no twin carries (#3329)', () => {
   it('is one function for a text, and a delegate of its own for a value .NET boxes', () => {
     const write = (value: unknown) => () => String(value);
     expect(delegateOf('a', 'string Trim()', write)).toBe(delegateOf('a', 'string Trim()', write));
-    expect(delegateOf('a', 'string Trim()', write)).not.toBe(delegateOf('b', 'string Trim()', write));
-    expect(delegateOf('a', 'string Trim()', write)).not.toBe(delegateOf('a', 'string ToUpper()', write));
-    expect(delegateOf(3, 'string ToString()', write)).not.toBe(delegateOf(3, 'string ToString()', write));
+    expect(delegateOf('a', 'string Trim()', write)).not.toBe(
+      delegateOf('b', 'string Trim()', write),
+    );
+    expect(delegateOf('a', 'string Trim()', write)).not.toBe(
+      delegateOf('a', 'string ToUpper()', write),
+    );
+    expect(delegateOf(3, 'string ToString()', write)).not.toBe(
+      delegateOf(3, 'string ToString()', write),
+    );
     expect(delegateOf(3, 'string ToString()', write)()).toBe('3');
   });
 

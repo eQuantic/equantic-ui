@@ -94,7 +94,11 @@ export function boundDelegate<T extends Function>(target: object, method: T): T 
  * makes one for a target and a function (#3329). A number or a bool is a value, which .NET boxes each time the
  * delegate is made, so each of those is a delegate of its own.
  */
-export function delegateOf<T, D extends Function>(target: T, method: string, make: (target: T) => D): D {
+export function delegateOf<T, D extends Function>(
+  target: T,
+  method: string,
+  make: (target: T) => D,
+): D {
   if (typeof target === 'string') {
     const key = method + target;
     let made = madeOverTexts.get(key)?.deref();
