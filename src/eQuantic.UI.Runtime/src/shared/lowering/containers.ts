@@ -13,7 +13,7 @@ import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, NODE_FOCUS, NODE_HOVER, NODE_POPULATED, NODE_PRESSED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, ControlNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue, MeasuredNode } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, ControlNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HeroNode, HoverableNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MeasuredNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
 import { requireStatedSize } from '../stated-size';
 import { StateCorners } from '../state-corners';
@@ -24,7 +24,7 @@ import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
 import { ContentStyle } from '../content-style';
 import { LAYOUT_BOX, STATE_SLOT } from '../layout-box';
 import { positionOf } from '../node-states';
-import { reachedInto } from '../lowered-records';
+import { openRecord, reachedFrom, reachedInto, writesBelow, writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderSlotEntry, changesType, chordId, comboboxOf, cssCursor, cutoutTransition, diffEntries, drawsBorder, edge, element, handsItsInk, isZeroRadii, laidOver, lentControlOf, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, saysNone, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, typeEntries, typeTransition, variantsOf, wholeList, type StyleEntries } from './styles';
 import { CUTOUT_BOX, CUTOUT_UNDER, cutLength, cutoutCorners, cutoutDeclarations, cutoutGlide, cutoutPadding, cutoutPieces, holdsALineUnder, requireClaim, statesCutout } from './cutout';
@@ -45,6 +45,8 @@ const ANCHOR_MOTION_LIFT = 8;
  *
  * Chrome is TWO bands: a floating header and a pinned rail would otherwise tie on one number and
  * let document order decide, which is how a rail painted over an open mega menu.
+ *
+ * Two PINNED headers are ordered among themselves once the page is written (`pinned-layers.ts`, #2337).
  */
 const PINNED_LAYER = '100';
 
@@ -63,6 +65,7 @@ function fillsViewport(lowered: HtmlNode | null, horizontal: boolean): HtmlNode 
   if (!lowered) return null;
   // A wrapper that draws no box (an InView, an arm's gate) is not the line's item: its children are.
   if (drawsNoBox(lowered)) {
+    writesBelow(lowered);
     for (const inner of lowered.children) fillsViewport(inner, horizontal);
     return lowered;
   }
@@ -607,6 +610,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   if (extra) Object.assign(entries, extra);
   if (claim) {
     requireClaim(claim);
+    reachedFrom(claim.within ?? null, openRecord());
     if (entries['position'] === undefined) entries['position'] = 'relative';
     entries['--eq-cut-pad'] = cutLength(claim.padding);
   }
@@ -746,7 +750,10 @@ function anArmFillsTheHeight(node: HtmlNode): boolean {
  * shrinks what states a height or cuts what it holds. A layer is held to the window, so none of this is said to it.
  */
 function keepItsOwnSize(node: HtmlNode, room: string | undefined): void {
-  if (drawsNoBox(node)) return elementsIn(node).forEach((inner) => keepItsOwnSize(inner, room));
+  if (drawsNoBox(node)) {
+    writesBelow(node);
+    return elementsIn(node).forEach((inner) => keepItsOwnSize(inner, room));
+  }
   if (standsOutOfTheFlow(node)) return;
   const says = (prop: string) => atomicDeclaration(node, prop);
   const height = says('height');
@@ -959,6 +966,8 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
     case 'layoutBuilder':
     case 'customMultiChildLayout':
     case 'customSingleChildLayout':
+    // A Hero's picture covers the room it is given.
+    case 'heroPicture':
       return { width: true, height: true };
     // A value that moves draws no box of its own and takes what it built, which the browser reads as the server
     // does, for the value the node appears at (C# twin).
@@ -1052,6 +1061,8 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
       return fills((node as unknown as OpacityMaskNode).child);
     case 'inFlow':
       return fills((node as InFlowNode).child);
+    case 'hero':
+      return fills((node as unknown as HeroNode).child);
     case 'inherited':
       return fills((node as unknown as InheritedNode).child);
     case 'inView':
@@ -1182,6 +1193,8 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
   let listName: string | undefined;
   const anchor = lowerNode(node.anchor, context, null, path + '/0');
   if (anchor) {
+    // What is written below lands on the control inside, whichever component drew it.
+    if (describedBy || panelId) writesInto(anchor);
     // C# twin: a painted scrim dims the page, never its own anchor. Motion panels keep the class
     // in BOTH states — the scrim is still fading out after close.
     if (node.scrimStyle && node.onDismiss && (node.open === true || node.motion))
@@ -1286,6 +1299,7 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
       panelRole === 'listbox' ? 'listbox' : panelRole === 'dialog' ? 'dialog' : 'menu';
     openPanel.attributes['id'] = panelId;
     if (listName) openPanel.attributes['aria-label'] = listName;
+    writesInto(openPanel);
     // Number the item rows in TREE ORDER — the ids aria-activedescendant points at (C# twin).
     numberItemRows(openPanel, panelId, { next: 0 });
   }
@@ -1295,7 +1309,6 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
 
 /** Walks the lowered panel and ids every menuitem/option row — the C# NumberItemRows twin. */
 export function numberItemRows(node: HtmlNode, panelId: string, counter: { next: number }): void {
-  reachedInto(node);
   const role = node.attributes['role'];
   if (role === 'menuitem' || role === 'option') {
     node.attributes['id'] = `${panelId}-${counter.next}`;
@@ -1394,7 +1407,10 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
   // (#1916, C# twin).
   const mark = beginParts();
   // The panel is a layer of its own: no box outside it claims a mark inside it (C# twin, #3011).
-  const content = lowerNode(showLayer(node, node.panel, context), { ...context, cutout: null }, null, path + '/1');
+  const room = { ...context, cutout: null };
+  // A hover panel is shown by the page's rules alone, which tell nobody: what is in it is never on a screen.
+  const stage = closed || node.openOnHover === true ? { ...room, offstage: true } : room;
+  const content = lowerNode(showLayer(node, node.panel, context), stage, null, path + '/1');
   if (content) panel.children.push(content);
   if (node.panelRole === 'dialog') containerLowered(mark, panel);
   else boundaryLowered(mark);
@@ -1734,23 +1750,24 @@ export function lowerSpacer(spacer: SpacerNode, horizontalAxis: boolean | null):
 
 /** One strategy for both kinds of flex node: a row and a column differ only in the node's own `nodeKind`. */
 export const flexStrategy: LoweringStrategy<'row' | 'column'> = {
+  stands: true,
   lower: (node, context, _horizontalAxis, path) => lowerFlex(node, context, path),
 };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerBox`.
  */
-export const boxStrategy: LoweringStrategy<'box'> = { lower: (node, context, _horizontalAxis, path) => lowerBox(node, context, path) };
+export const boxStrategy: LoweringStrategy<'box'> = { stands: true, lower: (node, context, _horizontalAxis, path) => lowerBox(node, context, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerStack`.
  */
-export const stackStrategy: LoweringStrategy<'stack'> = { lower: (node, context, _horizontalAxis, path) => lowerStack(node, context, path) };
+export const stackStrategy: LoweringStrategy<'stack'> = { stands: true, lower: (node, context, _horizontalAxis, path) => lowerStack(node, context, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerGrid`.
  */
-export const gridStrategy: LoweringStrategy<'grid'> = { lower: (node, context, _horizontalAxis, path) => lowerGrid(node, context, path) };
+export const gridStrategy: LoweringStrategy<'grid'> = { stands: true, lower: (node, context, _horizontalAxis, path) => lowerGrid(node, context, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerAdaptive`.
@@ -1802,20 +1819,20 @@ export const scrollViewStrategy: LoweringStrategy<'scrollView'> = { lower: (node
  * Outside a Stack there is no anchor frame — degrade to the child (parity with the realizers).
  * C# twin: `WebLoweringVisitor.cs`, `Visit(Positioned)`.
  */
-export const positionedStrategy: LoweringStrategy<'positioned'> = { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') };
+export const positionedStrategy: LoweringStrategy<'positioned'> = { stands: true, lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerFlexible`.
  */
-export const flexibleStrategy: LoweringStrategy<'flexible'> = { lower: (node, context, horizontalAxis, path) => lowerFlexible(node, context, horizontalAxis, path) };
+export const flexibleStrategy: LoweringStrategy<'flexible'> = { stands: true, lower: (node, context, horizontalAxis, path) => lowerFlexible(node, context, horizontalAxis, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerSpacer`.
  */
-export const spacerStrategy: LoweringStrategy<'spacer'> = { lower: (node, _context, horizontalAxis) => lowerSpacer(node, horizontalAxis) };
+export const spacerStrategy: LoweringStrategy<'spacer'> = { stands: true, lower: (node, _context, horizontalAxis) => lowerSpacer(node, horizontalAxis) };
 
 /**
  * Outside a custom layout an id says nothing, and the node is its child's.
  * C# twin: `WebLoweringVisitor.cs`, `Visit(LayoutId)`.
  */
-export const layoutIdStrategy: LoweringStrategy<'layoutId'> = { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') };
+export const layoutIdStrategy: LoweringStrategy<'layoutId'> = { stands: true, lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') };

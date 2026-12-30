@@ -1,5 +1,6 @@
 using eQuantic.UI.Primitives;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Completion;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.Text;
@@ -19,6 +20,10 @@ namespace eQuantic.UI.Code.CSharp;
 /// file starts reading the project, so an editor opened a moment later waits for neither. Every question is answered off the
 /// thread that asks it, and from any thread.
 /// </para>
+/// <para>
+/// A project is one text of each of its files. A server that answers several people makes one, with the files they all start from,
+/// and hands each of them a <see cref="Fork"/>.
+/// </para>
 /// </summary>
 [ServerOnly]
 public sealed class CSharpProject
@@ -32,7 +37,7 @@ public sealed class CSharpProject
 
     private readonly Lock _gate = new();
     private readonly Dictionary<string, CSharpFile> _files = new(StringComparer.Ordinal);
-    private readonly ProjectId _id = ProjectId.CreateNewId();
+    private readonly ProjectId _id;
     /// <summary>The project with its settings and none of its files.</summary>
     private readonly Task<Solution> _empty;
     /// <summary>The project with its files as they were last read, once <see cref="_empty"/> is there.</summary>
@@ -51,7 +56,20 @@ public sealed class CSharpProject
         var references = settings.References ?? CSharpProjectSettings.FrameworkReferences;
         if (settings.References is null && references.Count == 0)
             throw new InvalidOperationException("There is no .NET on disk for the project to reference. An app published as a single file has it in the folder csharp-references beside it, which goes where the app goes. CSharpProjectSettings.References takes other assemblies.");
+        _id = ProjectId.CreateNewId();
         _empty = Task.Run(() => Empty(settings, version, references));
+    }
+
+    /// <summary><paramref name="other"/> as it stands, its lock held: what it holds is immutable, but for its files, which are
+    /// copied.</summary>
+    private CSharpProject(CSharpProject other)
+    {
+        _id = other._id;
+        _empty = other._empty;
+        _solution = other._solution;
+        // Reading what the two share is the other's work, once for all of its forks.
+        _reading = true;
+        foreach (var (path, file) in other._files) _files[path] = file.In(this);
     }
 
     /// <summary>
@@ -67,8 +85,29 @@ public sealed class CSharpProject
             _reading = true;
         }
         // What fails here fails again for the question that needs it, which is where an editor hears of it.
-        _ = Task.Run(() => file.WarmAsync());
+        _ = Task.Run(WarmAsync);
         return file;
+    }
+
+    /// <summary>
+    /// A project that starts as this one stands: its settings, its references and its files, each with the text it has now. From
+    /// then on what is typed, added or removed in one is not in the other. A fork is for one person's text among several people's,
+    /// and costs what they change of it: the references, which are nearly all a project weighs, are this one's.
+    /// </summary>
+    public CSharpProject Fork()
+    {
+        CSharpProject fork;
+        bool first;
+        lock (_gate)
+        {
+            // Read here, the files are parsed and bound once, and not by each fork.
+            if (_empty.IsCompletedSuccessfully) _solution = Brought(_empty.Result);
+            fork = new CSharpProject(this);
+            first = !_reading;
+            _reading = true;
+        }
+        if (first) _ = Task.Run(WarmAsync);
+        return fork;
     }
 
     /// <summary>Puts <paramref name="text"/> in the project as the file at <paramref name="path"/>, in place of the one that was
@@ -101,14 +140,31 @@ public sealed class CSharpProject
         cancellation.ThrowIfCancellationRequested();
         lock (_gate)
         {
-            var solution = _solution ?? empty;
-            foreach (var each in _files.Values) solution = each.Bring(solution, _id);
-            _solution = solution;
+            var solution = _solution = Brought(empty);
             // For this question alone, a file taken out of the project whose editor has not closed yet. One of the project's was
             // brought above, and never twice: a text set in between would be read into a solution nobody keeps.
             if (!solution.ContainsDocument(file.Id)) solution = file.Bring(solution, _id);
             return file.As(solution.GetDocument(file.Id)!, document);
         }
+    }
+
+    /// <summary>The project with every one of its files as it was last said. Called with the lock held.</summary>
+    private Solution Brought(Solution empty)
+    {
+        var solution = _solution ?? empty;
+        foreach (var each in _files.Values) solution = each.Bring(solution, _id);
+        return solution;
+    }
+
+    /// <summary>Asks what an editor will ask first, for nobody: the project is read, its references are bound, and the services
+    /// that answer have run once.</summary>
+    private async Task WarmAsync()
+    {
+        var empty = await _empty.ConfigureAwait(false);
+        Document document;
+        // The usings, which every project has: a project forked before it has a file is read as well.
+        lock (_gate) document = (_solution = Brought(empty)).GetProject(_id)!.Documents.First();
+        await CompletionService.GetService(document)!.GetCompletionsAsync(document, 0).ConfigureAwait(false);
     }
 
     private CSharpFile Named(string path)

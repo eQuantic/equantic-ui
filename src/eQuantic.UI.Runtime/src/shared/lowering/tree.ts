@@ -183,6 +183,7 @@ function carries(element: HtmlNode, className: string): boolean {
  * C# twin: `WebLoweringVisitor.cs`, `Visit(UiComponent)`.
  */
 export const componentStrategy: LoweringStrategy<'component'> = {
+  stands: true,
   lower: (node, context, horizontalAxis, path) => {
     // A FRAME OF A LIVE TREE built it already, through the owner's boundary and with the server's
     // data in front of it, with the instance its position keeps (C# `Visit(UiComponent)` with a

@@ -59,6 +59,12 @@ describe('TimeOnly — .NET semantics', () => {
     expect(timeOnly(0, 30).addMinutes(-45).toString()).toBe('23:45'); // wraps backwards
   });
 
+  it('subtracts another across midnight, as a span', () => {
+    expect(timeOnly(10, 30).diff(timeOnly(9, 0)).toString()).toBe('01:30:00');
+    expect(timeOnly(1, 0).diff(timeOnly(23, 0)).toString()).toBe('02:00:00');
+    expect(timeOnly(9, 0).diff(timeOnly(9, 0)).toString()).toBe('00:00:00');
+  });
+
   it('compares', () => {
     expect(timeOnly(14, 0).compareTo(timeOnly(13, 0))).toBe(1);
     expect(timeOnly(13, 45).equals(timeOnly(13, 45))).toBe(true);
