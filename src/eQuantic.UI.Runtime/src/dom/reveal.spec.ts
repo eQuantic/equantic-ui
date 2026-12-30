@@ -17,6 +17,7 @@ import type { GlidingView } from './glide';
 import { giveScrollsBack, keepScrolls, noteMoved } from './kept-scroll';
 import type { ModelledView } from './modelled-view';
 import { bringIntoView } from './reveal';
+import { RAISED } from './top-layer';
 
 interface Laid {
   style?: string;
@@ -504,6 +505,31 @@ describe('a view a box around it draws turned or mirrored', () => {
     ask(line, 'start');
     expect(sent()).toEqual([[view, 840]]);
   });
+
+  it.each(['scale(0.5)', 'rotate(180deg)'])(
+    'is not one that is raised over the page from inside such a box, which draws it no more: %s',
+    (transform) => {
+      const matches = Element.prototype.matches;
+      vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
+        return selector === ':popover-open'
+          ? this.hasAttribute('popover')
+          : matches.call(this, selector);
+      });
+      const key = new GlobalKey();
+      const card = lay(document.body, { style: `transform: ${transform}`, box: [0, 0, 100, 20] });
+      const panel = lay(card, { style: 'position: fixed', box: [100, 100, 400, 300] });
+      panel.setAttribute(RAISED, '');
+      panel.setAttribute('popover', 'manual');
+      const list = lay(panel, {
+        style: SCROLLS_DOWN,
+        box: [100, 100, 400, 300],
+        content: [400, 5000],
+      });
+      lay(list, { box: [100, 1000, 400, 40], key });
+      ask(key, 'start');
+      expect(sent()).toEqual([[list, 900]]);
+    },
+  );
 
   it('goes to where a node that makes no box of its own is, in one that grows from nothing', () => {
     const key = new GlobalKey();
