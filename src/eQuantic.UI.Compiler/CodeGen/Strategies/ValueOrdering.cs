@@ -51,14 +51,23 @@ internal static class ValueOrdering
     /// </summary>
     internal static string? OfACollection(ITypeSymbol type, SyntaxNode at, ConversionContext context)
     {
-        foreach (var part in PartsOf(type))
-            if (ComparesWith(part).FirstOrDefault(method => method.IsHostOnly()) is { } kept && !CarriesCompareTo(part))
-                kept.ReportIfHostOnly(at, context, part);
+        RefusesKept(type, at, context);
         return OfACollection(type);
     }
 
+    /// <summary>
+    /// Refuses, at <paramref name="at"/>, an order that asks a <c>CompareTo</c> which stays on the server, and answers whether it does: the
+    /// type has an order, which the browser holds no part of. A query's own call is told at its clause (<see cref="UnnamedCalls"/>).
+    /// </summary>
+    internal static bool RefusesKept(ITypeSymbol type, SyntaxNode at, ConversionContext context)
+    {
+        var asked = PartsOf(type).Select(part => (Part: part, Kept: ComparesWith(part).FirstOrDefault())).Where(one => one.Kept?.IsHostOnly() == true).ToList();
+        foreach (var (part, kept) in asked) kept!.ReportIfHostOnly(at, context, part);
+        return asked.Count > 0;
+    }
+
     /// <summary>The type, or the types of the items of a tuple, each of which orders as its own does.</summary>
-    private static IEnumerable<ITypeSymbol> PartsOf(ITypeSymbol type) =>
+    internal static IEnumerable<ITypeSymbol> PartsOf(ITypeSymbol type) =>
         (type.UnwrapNullable() ?? type) is var value && value is INamedTypeSymbol { IsTupleType: true } tuple
             ? tuple.TupleElements.SelectMany(item => PartsOf(item.Type)) : [value];
 
@@ -139,6 +148,44 @@ internal static class ValueOrdering
     }
 
     /// <summary>
+    /// The type whose values a call of .NET's orders, by its default comparer or by one it is handed, or null for a call that
+    /// orders none: a sort, a search, a <c>Max</c> and the operators that order by a key, a sorted collection made or asked by
+    /// its key, a tuple's <c>CompareTo</c>, whose parts are ordered in turn, and a method that takes only a type that is
+    /// comparable (<c>ArgumentOutOfRangeException.ThrowIfGreaterThan</c>).
+    /// </summary>
+    internal static ITypeSymbol? OrderedBy(ISymbol called)
+    {
+        if (called.ContainingType is not { } home || called.Locations.Any(location => location.IsInSource)) return null;
+        var method = called as IMethodSymbol;
+        var name = $"{home.ContainingNamespace?.ToDisplayString()}.{home.MetadataName}";
+        switch (name)
+        {
+            case "System.Linq.Enumerable":
+                return called.Name switch
+                {
+                    "Order" or "OrderDescending" => method!.TypeArguments[0],
+                    "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending" or "MaxBy" or "MinBy" => method!.TypeArguments[1],
+                    "Max" or "Min" => method!.ReturnType,
+                    _ => null,
+                };
+            case "System.Collections.Generic.List`1" when called.Name is "Sort" or "BinarySearch" && !TakesAComparison(method!):
+                return home.TypeArguments[0];
+            case "System.Array" when called.Name is "Sort" or "BinarySearch" && method!.IsGenericMethod && !TakesAComparison(method):
+                return method.TypeArguments[0];
+            case "System.Collections.Generic.SortedSet`1" or "System.Collections.Generic.SortedDictionary`2" or "System.Collections.Generic.SortedList`2"
+                when method?.MethodKind == MethodKind.Constructor || UnnamedEquality.Takes(called, home.OriginalDefinition.TypeParameters[0]):
+                return home.TypeArguments[0];
+        }
+        if (method is null) return null;
+        if (home.IsTupleType && called.Name == nameof(IComparable.CompareTo)) return home;
+        var ordered = method.OriginalDefinition.TypeParameters.FirstOrDefault(parameter => parameter.ConstraintTypes.Any(constraint =>
+            constraint is INamedTypeSymbol { MetadataName: "IComparable`1", ContainingNamespace.Name: "System" }));
+        return ordered is null ? null : method.TypeArguments[ordered.Ordinal];
+    }
+
+    private static bool TakesAComparison(IMethodSymbol method) => method.Parameters.Any(parameter => parameter.Type.TypeKind == TypeKind.Delegate);
+
+    /// <summary>
     /// An enum orders by its value, as .NET's comparer orders it. A flags enum is that value already
     /// in the browser, so it orders as a number. Any other crosses as its member's camelCase name,
     /// which ordered alphabetically, so its members are written out with their values.
@@ -167,9 +214,24 @@ internal static class ValueOrdering
             && (method.Locations.Any(location => location.IsInSource) || method.ContainingType.HasARuntimeTwin()));
     }
 
-    /// <summary>The methods .NET's default comparer asks two values of the type with, in the order of the contracts that name them.</summary>
-    private static IEnumerable<IMethodSymbol> ComparesWith(ITypeSymbol type) => type.AllInterfaces
-        .Where(contract => IsAskedOf(contract, type))
+    /// <summary>
+    /// The contracts <paramref name="type"/> takes, in the order .NET looks for the one to run over two values of
+    /// <paramref name="ordered"/>: an heir's own before its base's, and of one class's the contract over the type itself before those over a
+    /// base or an interface of it, which a contravariant one answers too. <c>D : C, IComparable&lt;D&gt;</c> is sorted by its own
+    /// <c>CompareTo</c>, whatever <c>C</c>'s says of two <c>D</c>s (#3278).
+    /// </summary>
+    internal static IEnumerable<INamedTypeSymbol> AsLookedUp(ITypeSymbol type, ITypeSymbol? ordered)
+    {
+        for (var at = type; at is not null; at = at.BaseType)
+            foreach (var taken in at.Interfaces.SelectMany(face => face.AllInterfaces.Prepend(face)).OrderBy(HowFar)) yield return taken;
+
+        int HowFar(INamedTypeSymbol taken) => taken.TypeArguments is [var over] && SymbolEqualityComparer.Default.Equals(over, ordered) ? 0 : 1;
+    }
+
+    /// <summary>The methods .NET's default comparer asks two values of the type with, the one it runs first: an
+    /// <c>IComparable&lt;T&gt;</c>'s, and an <c>IComparable</c>'s where the type takes none.</summary>
+    private static IEnumerable<IMethodSymbol> ComparesWith(ITypeSymbol type) => AsLookedUp(type, type)
+        .Where(contract => IsAskedOf(contract, type)).OrderBy(contract => contract.IsGenericType ? 0 : 1)
         .SelectMany(contract => contract.GetMembers("CompareTo"))
         .Select(type.FindImplementationForInterfaceMember)
         .OfType<IMethodSymbol>()
