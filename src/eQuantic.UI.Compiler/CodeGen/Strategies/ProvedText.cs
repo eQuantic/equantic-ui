@@ -65,8 +65,8 @@ internal static class ProvedText
             ISimpleAssignmentOperation written => Is(written.Value, asked, context),
             IInvocationOperation call => Answers(call.TargetMethod, asked, context),
             IPropertyReferenceOperation { Property: var property } => Holds(property, asked, context),
-            IFieldReferenceOperation { Field: var field } =>
-                IsOfDotNet(field, field.OriginalDefinition.Type) || field.IsReadOnly && StartsWithOne(field.OriginalDefinition, asked, context),
+            // One of the app's is empty until its own line runs, a `static readonly` one too, and what runs before may read it.
+            IFieldReferenceOperation { Field: var field } => IsOfDotNet(field, field.OriginalDefinition.Type),
             ILocalReferenceOperation { Local: var local } => TakesOnlyTexts(local, value, asked, context),
             IParameterReferenceOperation { Parameter: var parameter } => TakesOnlyTexts(parameter, value, asked, context),
             _ => false,
@@ -94,20 +94,12 @@ internal static class ProvedText
 
     private static bool Holds(IPropertySymbol property, HashSet<ISymbol> asked, ConversionContext context) =>
         IsOfDotNet(property, property.OriginalDefinition.Type)
-        || IsFixed(property) && property.OriginalDefinition is { GetMethod: { } getter } own
-            && (own.SetMethod is null && StartsWithOne(own, asked, context) || SaysOnlyTexts(getter, asked, context));
+        || IsFixed(property) && property.OriginalDefinition is { GetMethod: { } getter } && SaysOnlyTexts(getter, asked, context);
 
-    /// <summary>Whether a <c>static</c> member keeps the text it is declared with: nothing but a static constructor of the type's writes a
-    /// <c>readonly</c> one again. One of an instance is empty until its object is built, and its constructor may read it before.</summary>
-    private static bool StartsWithOne(ISymbol member, HashSet<ISymbol> asked, ConversionContext context) =>
-        member is { IsStatic: true, ContainingType: { } type }
-        && !type.StaticConstructors.Any(constructor => !constructor.IsImplicitlyDeclared)
-        && SaysOnlyTexts(member, asked, context);
-
-    /// <summary>Whether each value the source gives <paramref name="member"/> is a text: what a method or a getter returns, what a field or a
-    /// property is declared with. One that gives none, an auto-property, says nothing.</summary>
-    private static bool SaysOnlyTexts(ISymbol member, HashSet<ISymbol> asked, ConversionContext context) =>
-        !asked.Add(member) || SaidBy(member, context) is { Count: > 0 } said && said.All(each => Is(each, asked, context));
+    /// <summary>Whether each value a method or a getter of the app's returns is a text. One with no <c>return</c>, an auto-property's, says
+    /// nothing.</summary>
+    private static bool SaysOnlyTexts(IMethodSymbol method, HashSet<ISymbol> asked, ConversionContext context) =>
+        !asked.Add(method) || ReturnedBy(method, context) is { Count: > 0 } said && said.All(each => Is(each, asked, context));
 
     /// <summary>
     /// Whether a variable holds a text where it is read: each value written to it is one. Where C#'s flow analysis says it holds none that is
@@ -137,23 +129,16 @@ internal static class ProvedText
     private static bool FlowSays(IOperation value, NullableFlowState state) =>
         value.Syntax is ExpressionSyntax written && value.SemanticModel?.GetTypeInfo(written).Nullability.FlowState == state;
 
-    /// <summary>The values the source gives a member: one for each <c>return</c> of a method or a getter's own, and the one a field or a property
-    /// is declared with. They are bound once for each compilation, and the file is noted as read every time, whoever bound it first
-    /// (<see cref="SourceReads"/>).</summary>
-    private static IReadOnlyList<IOperation> SaidBy(ISymbol member, ConversionContext context)
+    /// <summary>What a method or a getter of the app's returns, a value for each <c>return</c> of its own. They are bound once for each
+    /// compilation, and the file is noted as read every time, whoever bound it first (<see cref="SourceReads"/>).</summary>
+    private static IReadOnlyList<IOperation> ReturnedBy(IMethodSymbol method, ConversionContext context)
     {
-        var declarations = member.ReadDeclarations();
+        var declarations = method.ReadDeclarations();
         return CompilationOf(context) is { } compilation
-            ? Said.GetValue(compilation, _ => new(SymbolEqualityComparer.Default)).GetOrAdd(member, _ => declarations
-                .Select(reference => reference.GetSyntax() switch
-                {
-                    VariableDeclaratorSyntax field => field.Initializer?.Value,
-                    PropertyDeclarationSyntax property => property.Initializer?.Value,
-                    ArrowExpressionClauseSyntax getter => getter.Expression,
-                    var body => body,
-                })
-                .Select(syntax => syntax is null ? null : compilation.ModelOf(syntax.SyntaxTree)?.GetOperation(syntax))
-                .OfType<IOperation>().Select(Whole).SelectMany(whole => whole is ISymbolInitializerOperation given ? [given.Value] : Returns(whole)).ToList())
+            ? Returned.GetValue(compilation, _ => new(SymbolEqualityComparer.Default)).GetOrAdd(method, _ => declarations
+                .Select(reference => reference.GetSyntax() is ArrowExpressionClauseSyntax getter ? getter.Expression : reference.GetSyntax())
+                .Select(syntax => compilation.ModelOf(syntax.SyntaxTree)?.GetOperation(syntax))
+                .OfType<IOperation>().Select(Whole).SelectMany(Returns).ToList())
             : [];
 
         static IEnumerable<IOperation> Returns(IOperation body) => body switch
@@ -164,7 +149,7 @@ internal static class ProvedText
         };
     }
 
-    private static readonly ConditionalWeakTable<Compilation, ConcurrentDictionary<ISymbol, IReadOnlyList<IOperation>>> Said = new();
+    private static readonly ConditionalWeakTable<Compilation, ConcurrentDictionary<ISymbol, IReadOnlyList<IOperation>>> Returned = new();
 
     private static Compilation? CompilationOf(ConversionContext context) => context.ProjectCompilation ?? context.SemanticModel?.Compilation;
 

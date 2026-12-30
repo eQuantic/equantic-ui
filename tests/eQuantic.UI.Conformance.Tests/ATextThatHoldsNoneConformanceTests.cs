@@ -19,7 +19,7 @@ public class ATextThatHoldsNoneConformanceTests
         public class Named { public virtual string Name => "n"; }
         public class Nameless : Named { public override string Name => null!; }
         public class Silent : Exception { public override string Message => null!; }
-        public static class Late { public static readonly string First = "x"; static Late() { First = null!; } }
+        public static class Late { public static readonly string First = Then + "x"; public static readonly string Then = "y"; }
         public struct Token { public string V; public static implicit operator string(Token t) => t.V; }
         public class Tested
         {
@@ -77,7 +77,7 @@ public class ATextThatHoldsNoneConformanceTests
             ("a member another type overrides", "Named x = new Nameless(); return x.Name + \"a\" + new Named().Name;"),
             ("a ToString another type overrides", "Shown x = new Hushed(); return x + \"a\" + $\"{x}\" + new Shown();"),
             ("an exception's message", "try { throw new Silent(); } catch (Exception e) { return e.Message + \"a\"; }"),
-            ("a static constructor", "return Late.First + \"a\";"),
+            ("a static read before its line runs", "return Late.First + Late.Then;"),
             ("a conversion to a text", "Token t = default; return \"\" + t + \"a\" + (string)t + string.Concat(t, \"b\");"),
             ("a list's element", "var xs = new List<string>(new string[1]); return xs[0] + \"a\" + xs.First() + xs.Find(x => true);"),
             ("a delegate", "Func<string> f = () => null!; return f() + \"a\";"),

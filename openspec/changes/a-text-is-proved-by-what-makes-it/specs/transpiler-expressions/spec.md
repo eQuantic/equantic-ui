@@ -19,7 +19,6 @@ itself or as the empty text everywhere else, whatever its type says and whatever
 - what a member of .NET's declared to answer a `string` answers, unless a type of the app's may override it (`Exception.Message`) or it hands
   on a `T` the app gave it (`list[0]`),
 - a method, a getter or a conversion of the app's that nothing overrides, each `return` of which hands back a proved text,
-- a `static` field that is `readonly`, or a `static` property with no setter, declared with a proved text in a type with no static constructor,
 - a variable each of whose values is a proved text, an element of an array written in the loop or of one .NET answers (`text.Split(' ')`), what a
   pattern that takes no null named (`o is string s`), or a value C# says may be null where its flow analysis says the variable holds none, which
   a test of the variable settled. A variable that a lambda or a local function shares and that is written again SHALL be proved by its values alone,

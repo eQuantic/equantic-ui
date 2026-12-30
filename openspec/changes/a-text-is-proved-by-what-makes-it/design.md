@@ -34,6 +34,11 @@ case it misses costs `?? ''`, and never an answer.
 A member of .NET's declared to answer a `string` answers one, as its own code does, and the app's code never runs there. Two kinds are not .NET's word: a
 member a type of the app's may override, `Exception.Message`, and one that hands on a `T`, `list[0]`, `items.First()` or a delegate's result.
 
+### A field of the app's is never a proof
+
+A `static readonly` field declared with a constant looks like one, and a type's fields start in the order they are written: one read by the line above
+it is still empty. A constructor may write another value too. A `const` is the constant itself.
+
 ### Flow analysis is asked one thing
 
 A variable declared `string?` and tested is a text, and only flow says it was tested. Its word is taken where it can't come from an annotation: each value the
