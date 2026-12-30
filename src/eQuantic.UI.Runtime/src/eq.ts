@@ -158,6 +158,7 @@ import {
   recordText,
   recordTextGroup,
   membersText,
+  collectionText,
   stringFormat,
   stringFormatInvariant,
   stringFormatArray,
@@ -566,6 +567,7 @@ export const $eq = {
     record: recordText,
     recordGroup: recordTextGroup,
     members: membersText,
+    collection: collectionText,
     /** A value tuple's text, `(1, a)`, and its `ToString` method group. */
     tuple: tupleText,
     tupleGroup: tupleTextGroup,

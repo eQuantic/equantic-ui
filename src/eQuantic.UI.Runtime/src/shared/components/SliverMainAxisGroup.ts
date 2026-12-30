@@ -38,7 +38,7 @@ export class SliverMainAxisGroup extends Sliver {
         }
         let paint = $eq.num.clamp(Math.fround(extent - constraints.scrollOffset), 0, constraints.remainingPaintExtent, 'single');
         if (constraints.remainingCacheExtent <= 0 || Math.fround(constraints.scrollOffset - constraints.cacheExtent) >= extent) return new SliverGeometry(extent, paint);
-        return new SliverGeometry(extent, paint, 0, 0, undefined, inner);
+        return new SliverGeometry(extent, paint, 0, 0, undefined, $eq.held(inner, 'System.Collections.Generic.List`1[eQuantic.UI.Components.SliverGeometry]'));
     }
 
     toString(): string {

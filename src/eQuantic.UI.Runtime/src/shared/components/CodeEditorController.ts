@@ -1221,9 +1221,9 @@ export class CodeEditorController {
             return edits() || step.length > 0;
         } finally {
             this._step = null;
-            this.history.record(new CodeStep(step, found, this.selections));
+            this.history.record(new CodeStep($eq.held(step, 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeEdit]'), found, this.selections));
             if (this._stepMoved) this.history.break();
-            if (step.length > 0) this.raise(new CodeChange(this.heard(step, before))); else if (this._stepMoved) this.selectionChanged?.(this._selection);
+            if (step.length > 0) this.raise(new CodeChange($eq.held(this.heard(step, before), 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeEdit]'))); else if (this._stepMoved) this.selectionChanged?.(this._selection);
         }
     }
 
@@ -2348,7 +2348,7 @@ export class CodeEditorController {
         this.merge();
         this._revealVersion = this._revealVersion + 1 | 0;
         this._desiredAdvance = -1;
-        this.raise(new CodeChange(this.heard(made, before)));
+        this.raise(new CodeChange($eq.held(this.heard(made, before), 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeEdit]')));
     }
 
     took(edit: CodeEdit) {

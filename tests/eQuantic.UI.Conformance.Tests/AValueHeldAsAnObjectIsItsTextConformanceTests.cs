@@ -20,6 +20,8 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
         public readonly record struct Money(decimal Amount);
         public record Named(IReadOnlyList<int> Items, IEnumerable<string> Others);
         public record Holds(object What);
+        public record Kept { public IEnumerable<int> Items { get; set; } = new Queue<int>(); }
+        public class Own : IReadOnlyList<int> { public int Count => 0; public int this[int i] => i; public IEnumerator<int> GetEnumerator() { yield break; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); public override string ToString() => "own"; }
         public class Bag<T> { public T At = default!; public T Kept { get; set; } = default!; public string Text() => "" + At + "|" + Kept; }
         public record Boxed<T>(T Value);
         public static class Shows { public static string Show<T>(this T value) => $"<{value}>"; }
@@ -66,12 +68,15 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
     [SkippableTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public void HeldAsACollectionsInterface_ItNeverWritesItsItems(bool typeAnnotations) =>
+    public void KeptByARecordAsACollectionsInterface_ItIsItsTypesName(bool typeAnnotations) =>
         ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
             ("a record's members", "return new Named(new List<int> { 1 }, new[] { \"a\" }).ToString();"),
-            ("a list", "IReadOnlyList<int> xs = new List<int> { 1 }; return \"\" + xs + $\"{xs}\" + xs.ToString();"),
-            ("an array", "IEnumerable<int> xs = new[] { 1 }; return $\"{xs}\" + xs;"),
-            ("one held as an object after", "ICollection<int> xs = new List<int> { 1 }; object o = xs; return \"\" + o;"));
+            ("a member set by an initializer and by a with", "var a = new Kept { Items = new[] { 1 } }; return a.ToString() + (a with { Items = new List<int>() }) + new Kept();"),
+            ("a member assigned", "var a = new Kept(); a.Items = new HashSet<int>(); return a.ToString();"),
+            ("what a conditional and a ?? answer", "var yes = true; List<string>? none = null; return new Named(yes ? new List<int>() : new int[1], none ?? (IEnumerable<string>)new string[1]).ToString();"),
+            ("an empty one", "return new Named(null!, null!).ToString();"),
+            ("a tuple's element", "(IReadOnlyList<int> Items, int N) t = (new List<int>(), 1); return t.ToString();"),
+            ("a collection of the app's", "return new Named(new Own(), new[] { \"a\" }).ToString();"));
 
     [SkippableTheory]
     [InlineData(true)]

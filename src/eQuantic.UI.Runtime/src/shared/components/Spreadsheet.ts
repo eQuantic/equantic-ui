@@ -116,7 +116,7 @@ export class Spreadsheet extends SheetView {
         let entry = this.controller.entry;
         if (!this.offering) {
             this._offers.forget();
-            return [null, Point.zero, -1, []];
+            return [null, Point.zero, -1, $eq.held([], 'System.Collections.Generic.List`1[eQuantic.UI.Primitives.Positioned]')];
         }
         this.controller.cellEditorGrid;
         let editor = this.controller.editorBounds;

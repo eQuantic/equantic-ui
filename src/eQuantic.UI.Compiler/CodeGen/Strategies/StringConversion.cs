@@ -203,10 +203,10 @@ public static class StringConversion
             return RecordText(data, converted, Eq.RecordText, context);
 
         // What a collection interface holds is told by the value, or is the one text of a list nobody said the type of.
-        if (real.TypeKind == TypeKind.Interface && Boxing.IsCollection(real))
+        if (IsAnyCollection(real))
         {
             context.UsedHelpers.Add(Eq.Import);
-            return JsExpr.Callish($"{Eq.Format}({Eq.Reference}({JsExprWriter.Write(converted)}), null)");
+            return JsExpr.Call(JsExpr.Identifier(Eq.CollectionText), converted);
         }
 
         // A type whose text is its name, which only the static type can say: a null one writes nothing.
@@ -369,6 +369,11 @@ public static class StringConversion
     {
         var real = type.UnwrapNullable() ?? type;
         if (real is null) return null;
+        if (IsAnyCollection(real))
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            return JsExpr.Identifier(Eq.CollectionText);
+        }
         if (OwnText(type!, JsExpr.Identifier("$v"), context) is { } own)
             return JsExpr.Arrow(context.TypeAnnotations ? "$v: any" : "$v", own);
         return WritesInTheCulture(real) && FormatKind.OfText(real) is { } kind
@@ -429,7 +434,10 @@ public static class StringConversion
     internal static bool ReachesTheFormatterAsText(ITypeSymbol? type) =>
         type.UnwrapNullable() is { } real && real is not INamedTypeSymbol { TypeKind: TypeKind.Enum }
         && (real is INamedTypeSymbol { IsTupleType: true } or INamedTypeSymbol { IsAnonymousType: true }
-            || real.TwinIsData() || TypeNameText(real) is not null || real.TypeKind == TypeKind.Interface && Boxing.IsCollection(real));
+            || real.TwinIsData() || TypeNameText(real) is not null || IsAnyCollection(real));
+
+    /// <summary>Whether the type is an interface of a collection's, which names no type of the value it holds.</summary>
+    private static bool IsAnyCollection(ITypeSymbol type) => type.TypeKind == TypeKind.Interface && Boxing.IsCollection(type);
 
     /// <summary>
     /// The method group <c>value.ToString</c> of a value whose type writes its text (<see cref="OwnText"/>):

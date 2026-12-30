@@ -1,4 +1,5 @@
 #nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.CollectionText = "$eq.text.collection" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.Held = "$eq.held" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.MembersText = "$eq.text.members" -> string!
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.PrintMembersStrategy

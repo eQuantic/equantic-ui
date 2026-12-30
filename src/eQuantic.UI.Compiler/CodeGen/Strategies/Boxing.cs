@@ -145,8 +145,9 @@ internal static class Boxing
     /// <summary>
     /// Whether a value of <paramref name="from"/> converted to <paramref name="to"/> may be written later by what takes it. One
     /// handed to a comparison of .NET's is not, nor is one <c>string.Format</c> and <c>string.Concat</c> write there and then by
-    /// its type, nor a collection handed to an interface for a moment: every call of LINQ takes one, and so does a loop, and
-    /// each only reads its items.
+    /// its type. A collection held as an interface is one where a record or a tuple keeps it, whose text writes its members.
+    /// Anywhere else its text is asked of the interface by name, which nearly nothing does, and most methods that answer a list
+    /// answer one of these: it writes one text of its own there, never its items.
     /// </summary>
     internal static bool IsKept(ITypeSymbol? from, ITypeSymbol? to, IOperation? conversion)
     {
@@ -156,24 +157,26 @@ internal static class Boxing
                 || method is { Name: nameof(string.Format) or nameof(string.Concat), ContainingType.SpecialType: SpecialType.System_String }
                     && StringConversion.ReachesTheFormatterAsText(from)))
             return false;
-        if (to.TypeKind != TypeKind.Interface || !IsHeldByItsName(from)) return true;
-        for (var (value, at) = (conversion, conversion?.Parent); at is not null; (value, at) = (at, at.Parent))
-            switch (at)
-            {
-                case IArgumentOperation { Parameter: { } parameter }:
-                    return parameter.Locations.Any(location => location.IsInSource);
-                case ISymbolInitializerOperation or IArrayInitializerOperation or ITupleOperation:
-                case IAssignmentOperation assignment when ReferenceEquals(assignment.Value, value):
-                    return true;
-                case IReturnOperation:
-                    return at.Syntax.FirstAncestorOrSelf<AnonymousFunctionExpressionSyntax>() is null;
-                case IConditionalOperation or ICoalesceOperation or ISwitchExpressionArmOperation or ISwitchExpressionOperation
-                    or IParenthesizedOperation or IConversionOperation { OperatorMethod: null }:
-                    continue;
-                default:
-                    return false;
-            }
-        return false;
+        return to.TypeKind != TypeKind.Interface || !IsHeldByItsName(from) || IsPrintedByItsOwner(conversion);
+    }
+
+    /// <summary>Whether what <paramref name="value"/> is given to is a member a record's text or a tuple's writes, through the arms
+    /// of a conditional, a switch and a <c>??</c>.</summary>
+    private static bool IsPrintedByItsOwner(IOperation? value)
+    {
+        var taker = value?.Parent;
+        while (taker is IConditionalOperation or ICoalesceOperation or ISwitchExpressionArmOperation or ISwitchExpressionOperation
+               or IParenthesizedOperation or IConversionOperation { OperatorMethod: null })
+            taker = taker.Parent;
+        return taker switch
+        {
+            ITupleOperation => true,
+            IArgumentOperation { Parameter.ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor, ContainingType.IsRecord: true } } => true,
+            ISimpleAssignmentOperation { Target: IMemberReferenceOperation { Member.ContainingType.IsRecord: true } } => true,
+            IPropertyInitializerOperation initializer => initializer.InitializedProperties.Any(property => property.ContainingType.IsRecord),
+            IFieldInitializerOperation initializer => initializer.InitializedFields.Any(field => field.ContainingType.IsRecord),
+            _ => false,
+        };
     }
 
     /// <summary>The method <paramref name="value"/> is an argument of, on its own or as one of the values a call lists.</summary>

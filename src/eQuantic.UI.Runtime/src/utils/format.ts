@@ -89,13 +89,24 @@ function textOf(value: unknown, format: string | null, kind: NumberKind): string
   const told = heldText(value);
   if (told !== undefined) return told;
   if (isPair(value)) return pairText(value);
-  if (Array.isArray(value)) return isReference(value) ? ANY_LIST : tupleText(value);
+  if (Array.isArray(value)) return isReference(value) ? ANY_COLLECTION : tupleText(value);
   // A ToString may answer null, which is no text.
   return typeof value === 'object' ? ((value as object).toString() ?? '') : String(value);
 }
 
-/** The text of a list or an array nobody said the type of, by the interface both are: never its items. */
-const ANY_LIST = 'System.Collections.IList';
+/** The text of a collection nobody told the type of, by the interface every one is: never its items. */
+const ANY_COLLECTION = 'System.Collections.IEnumerable';
+
+/**
+ * The text of a value held as an interface of a collection's, `IReadOnlyList<int>` or `IEnumerable<string>`, which says
+ * no type: the one it was told where it was given (#2987), a class of the app's own by its `toString`, and any other,
+ * an array, a set or a query, by the interface it is.
+ */
+export function collectionText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  const unsaid = Array.isArray(value) || (value as object).toString === Object.prototype.toString;
+  return unsaid ? (heldText(value) ?? ANY_COLLECTION) : format(value, null);
+}
 
 /**
  * What the type says of a value that the value cannot, where the compiler writes it into text: a

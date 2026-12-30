@@ -233,6 +233,8 @@ public static class Eq
     /// <summary>The members alone of a record's text (<c>R = 1, G = 2</c>), which a <c>PrintMembers</c> of the app's own
     /// is written beside.</summary>
     public const string MembersText = "$eq.text.members";
+    /// <summary>The text of a value held as an interface of a collection's: what it was told, or one text of its own.</summary>
+    public const string CollectionText = "$eq.text.collection";
     /// <summary>The method group <c>value.ToString</c> of a value the browser holds as plain data: a
     /// delegate writing <see cref="RecordText"/> of the value it was made with.</summary>
     public const string RecordTextGroup = "$eq.text.recordGroup";

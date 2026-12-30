@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { equals } from './equals';
-import { format, membersText, tupleText } from './format';
+import { collectionText, format, membersText, tupleText } from './format';
 import { hash } from './hash';
 import { sameKey } from './key-equality';
 import { anonymousObject, asReference, held, heldText, isAnonymous, isReference } from './marks';
@@ -79,8 +79,19 @@ describe('a value held with the text .NET writes for it (#2883, #2992)', () => {
     expect(heldText(1)).toBeUndefined();
   });
 
+  it('writes a collection held as an interface by what it was told, by its own toString, or by the interface it is', () => {
+    const named = asReference([1], 'System.Int32[]');
+    expect(collectionText(named)).toBe('System.Int32[]');
+    expect(collectionText([1, 2])).toBe('System.Collections.IEnumerable');
+    expect(collectionText(new Set([1]))).toBe('System.Collections.IEnumerable');
+    expect(collectionText(held(new Set([1]), 'Names'))).toBe('Names');
+    expect(collectionText({ toString: () => 'mine' })).toBe('mine');
+    expect(collectionText('text')).toBe('text');
+    expect(collectionText(null)).toBe('');
+  });
+
   it('never writes the items of a list nobody told the type of, and writes no text for a toString that answers null', () => {
-    expect(format(asReference([1, 2]), null)).toBe('System.Collections.IList');
+    expect(format(asReference([1, 2]), null)).toBe('System.Collections.IEnumerable');
     expect(format({ toString: () => null }, null)).toBe('');
   });
 });
