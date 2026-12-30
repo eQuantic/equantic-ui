@@ -70,13 +70,14 @@ public class CastOfTypeLinqTests
     [Theory]
     [InlineData("((System.Collections.IEnumerable)items).OfType<Size>()")]
     [InlineData("((Array)null).OfType<float>()")]
+    [InlineData("((Array)null).OfType<Guid>()")]
     public void OfType_OfAMemberOrAFloat_OverASequenceWithNoElementType_IsABuildError(string call) =>
         TestHelper.DiagnosticsFor(call).Should().Contain(d => d.Code == "EQ1004" && d.Message.Contains("no element type"));
 
     /// <summary>A type the browser has nothing to tell from another, asked of elements that may be anything, kept every
     /// one of them (#2626).</summary>
     [Theory]
-    [InlineData("new object[] { 1, Guid.NewGuid() }.OfType<Guid>()", "System.Guid")]
+    [InlineData("new object[] { 1, new Uri(\"/a\", UriKind.Relative) }.OfType<Uri>()", "System.Uri")]
     [InlineData("new object[] { 1, 2 }.OfType<Enum>()", "System.Enum")]
     [InlineData("((System.Collections.IEnumerable)items).OfType<Action>()", "System.Action")]
     public void OfType_OfATypeNothingCanAskFor_IsABuildError(string call, string type) =>
@@ -130,6 +131,7 @@ public class CastOfTypeLinqTests
     [InlineData("Enum.GetValues(typeof(Size)).OfType<Size>()")]
     [InlineData("Enum.GetValues(typeof(Size)).Cast<int>()")]
     [InlineData("new List<Guid>().OfType<Guid>()")]
+    [InlineData("new object[] { 1, Guid.NewGuid() }.OfType<Guid>()")]
     [InlineData("((System.Collections.IEnumerable)items).OfType<object>()")]
     public void OfType_WhereTheElementCanBeAsked_Builds(string call) =>
         TestHelper.DiagnosticsFor(call).Should().BeEmpty();

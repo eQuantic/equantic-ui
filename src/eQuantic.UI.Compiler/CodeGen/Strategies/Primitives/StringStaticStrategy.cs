@@ -335,11 +335,14 @@ public class StringStaticStrategy : IConversionStrategy
         // takes D, X and B, at its type's width (#445, #455). A tuple and an anonymous object go as their
         // text, which only the static type can write and which a specifier leaves as it is (#762).
         var specified = MayWriteASpecifier(template, context);
-        // The call that boxes one value of the type, or null where the value goes as it is.
+        // The call that boxes one value of the type, or null where the value goes as it is: a Guid as it is but
+        // where the template may write a specifier, which only its box can answer (#3339).
         Func<string, string>? BoxOf(ITypeSymbol? type) =>
             (specified ? FormatKind.Of(type) : FormatKind.OfText(type)) is { } kind
                 ? text => $"{Eq.AsNumber}({text}, '{kind}')"
-                : null;
+                : specified && Boxing.IsAGuid(type)
+                    ? text => JsExprWriter.Write(Boxing.Box(type!, JsExpr.Opaque(text), context))
+                    : null;
         string Passed((int Slot, ExpressionSyntax Value, bool Spread) value, string text) =>
             handed ? noArray is null ? text : $"({text}) ?? {noArray}"
             : value.Spread
