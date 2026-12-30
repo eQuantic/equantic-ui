@@ -59,6 +59,7 @@ function sized(element: HTMLElement, width: number, height: number): HTMLElement
     clientWidth: width,
     clientHeight: height,
     offsetWidth: width,
+    offsetHeight: height,
   }))
     Object.defineProperty(element, name, { value, configurable: true });
   return element;
@@ -102,7 +103,7 @@ describe('an InView larger than what it scrolls in', () => {
   afterEach(() => {
     resetInViewForTests();
     vi.unstubAllGlobals();
-    for (const name of ['clientWidth', 'clientHeight', 'offsetWidth', 'getBoundingClientRect'])
+    for (const name of ['clientWidth', 'clientHeight', 'offsetWidth', 'offsetHeight', 'getBoundingClientRect'])
       delete (document.documentElement as unknown as Record<string, unknown>)[name];
   });
 
@@ -138,6 +139,16 @@ describe('an InView larger than what it scrolls in', () => {
     child.getBoundingClientRect = () => new DOMRect(0, 0, 300, 800);
     window.dispatchEvent(new Event('resize'));
     expect(view().needed).toBeCloseTo(0.125, 6);
+  });
+
+  it.each([
+    ['drawn at nothing', new DOMRect(0, 0, 0, 0)],
+    ['turned a quarter', new DOMRect(0, 0, 1600, 600)],
+    ['flattened', new DOMRect(0, 0, 600, 16)],
+  ])('is measured as it is laid out when it is %s', (_, drawn) => {
+    sized(child, 600, 1600).getBoundingClientRect = () => drawn;
+    pass();
+    expect(view().needed).toBeCloseTo(0.25, 6);
   });
 
   it('is not measured by a box that only clips it', () => {

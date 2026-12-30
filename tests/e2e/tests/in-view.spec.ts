@@ -19,8 +19,8 @@ interface Scene {
   threshold?: number;
   /** The height of a scroll view the scene is in, with its first pixel at the window's; the page scrolls it otherwise. */
   view?: number;
-  /** What a transform around the whole scene draws it at. */
-  scale?: number;
+  /** What is around the whole scene as it mounts, as an entrance is. */
+  transform?: string;
 }
 
 const WINDOW = { width: 1000, height: 600 };
@@ -52,7 +52,7 @@ async function mount(page: Page, scene: Scene): Promise<void> {
     const host = document.createElement('div');
     host.id = 'scene';
     host.style.cssText = 'position: absolute; left: 0; top: 0; z-index: 1000; background: white;';
-    if (scene.scale) host.style.transform = `scale(${scene.scale})`;
+    if (scene.transform) host.style.transform = scene.transform;
     host.style.transformOrigin = '0 0';
     document.body.appendChild(host);
     const probe = new Probe();
@@ -84,8 +84,8 @@ async function change(page: Page, next: Partial<Scene>): Promise<void> {
 }
 
 for (const [what, size, threshold, before, after] of [
-  // `before` is as far as it scrolls with nothing said, and `after` where it counts: how much of the child shows is `top - 0`,
-  // since the child starts at the window's end.
+  // `before` is as far as it scrolls with nothing said, and `after` where it counts. The child starts at the window's end, so
+  // each is how many of its pixels show.
   ['shorter than the window is asked for half of itself', [400, 200], 0.5, 90, 110],
   ['as short as a heading is asked for its own part, as a table of contents asks it', [672, 40], 0.6, 20, 28],
   ['taller than the window counts once it fills half of it', [400, 900], 0.5, 290, 310],
@@ -146,12 +146,22 @@ test('a child that grows on the screen is asked again at its new size, and again
 });
 
 test('a child that mounts inside an entrance is measured at the size it is laid out at (#3351)', async ({ page }) => {
-  await mount(page, { before: 600, width: 400, height: 1800, threshold: 1, scale: 0.9 });
+  await mount(page, { before: 600, width: 400, height: 1800, threshold: 1, transform: 'scale(0.9)' });
   expect(await seen(page), 'the entrance brings its first 60 pixels in').toEqual([false]);
   await page.evaluate(() => (document.getElementById('scene')!.style.transform = ''));
   await scroll(page, 602);
   expect(await seen(page), 'it fills the window').toEqual([false, true]);
 });
+
+for (const transform of ['scale(0)', 'rotate(90deg)', 'scale(1, 0.1)'])
+  test(`and one that starts at ${transform} is on screen when it fills the window (#3351)`, async ({ page }) => {
+    await mount(page, { before: 600, width: 400, height: 1800, threshold: 1, transform });
+    await page.evaluate(() => (document.getElementById('scene')!.style.transform = ''));
+    await scroll(page, 590);
+    expect((await seen(page)).at(-1), '590 of the 600 pixels').toBe(false);
+    await scroll(page, 602);
+    expect((await seen(page)).at(-1), 'it fills the window').toBe(true);
+  });
 
 test('a phone that turns gives a tall child another room (#3351)', async ({ page }) => {
   await mount(page, { before: 600, width: 400, height: 1800 });
@@ -174,7 +184,7 @@ test('in a list the room is the list, whatever part of it the window shows, and 
   expect(await seen(page), '140 of the list\'s 300 pixels').toEqual([false]);
   await scroll(page, 160);
   expect(await seen(page), '160 of them').toEqual([false, true]);
-  // 260 of 400, and then 460 of 600 with a child that takes 500 of it at the most.
+  // The list is given another height: 260 of 400 is still over half of it, and 190 is not.
   await change(page, { view: 400 });
   expect(await seen(page), '260 of 400').toEqual([false, true]);
   await scroll(page, 90);

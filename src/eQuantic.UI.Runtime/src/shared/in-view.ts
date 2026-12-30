@@ -20,7 +20,6 @@
  * it or the window has another size.
  */
 
-import { scaleOf } from '../dom/box-edges';
 import { scrollersOf } from '../dom/scrollers';
 import type { Element as Position } from './components/Element';
 import { InViewThreshold$needed } from './components/InViewThreshold$needed';
@@ -114,11 +113,10 @@ export class InViewState implements NodeState {
       down = Math.min(down, box.clientHeight);
     }
     const drawn = view.getBoundingClientRect();
-    const scale = scaleOf(view, drawn);
     return InViewThreshold$needed(
       this.threshold,
-      Math.fround(drawn.width / scale),
-      Math.fround(drawn.height / scale),
+      Math.fround(laidOut(view.offsetWidth, drawn.width)),
+      Math.fround(laidOut(view.offsetHeight, drawn.height)),
       Math.fround(across),
       Math.fround(down),
     );
@@ -147,6 +145,12 @@ export class InViewState implements NodeState {
     this.letGo();
     this.declaration = null;
   }
+}
+
+/** A length as it is laid out. The drawn one is it, with its fraction, unless a transform around the element made it another:
+ * a scale of nothing, or a turn, has no way back from the rectangle. An element that is no box of HTML has only that. */
+function laidOut(length: number | undefined, drawn: number): number {
+  return length !== undefined && Math.abs(drawn - length) >= 1 ? length : drawn;
 }
 
 let followsWindow = false;
