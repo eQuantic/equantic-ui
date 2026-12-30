@@ -39,6 +39,9 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// <c>static $equatable</c> maps to the method, and each holds a name of its own (<see cref="TypedEqualsName"/>).
 /// </para>
 /// <para>
+/// And so do the <c>Add</c> and the <c>Remove</c> a dictionary of the app's takes a PAIR by (<see cref="OfAPair"/>), which .NET has
+/// beside the ones that take a key: the build refused a dictionary that writes both (EQ1007), and one that writes the pairs'
+/// explicitly answered the interface's <c>Add(key, value)</c> with them (#3288).
 /// And so do the two members of an <c>IEqualityComparer&lt;T&gt;</c> (<see cref="OfAComparer"/>), which share their names with
 /// what the runtime asks a value for its own equality and hash, and answer for two others. The build refused a comparer
 /// for it (EQ1007, #3282).
@@ -51,11 +54,25 @@ internal static class TwinMethodName
     {
         var slot = Slot(method);
         if (TypedEquals(slot)) return TypedEqualsName(slot);
+        if (OfAPair(slot) is { } pair) return pair;
         if (OfAComparer(slot) is { } compares) return compares;
         if (Hidden(slot) is { } hidden) return Next(NameOf(hidden));
         var own = SimpleName(slot).ToCamelCase();
         return ExplicitBeside(slot) is not null ? Next(own) : own;
     }
+
+    /// <summary>
+    /// The name of a dictionary's <c>ICollection&lt;KeyValuePair&lt;K, V&gt;&gt;.Add</c> or <c>Remove</c>, written explicitly or not, or
+    /// null for any other method: what the runtime calls it by where it holds a collection (<c>utils/collections.ts</c>).
+    /// </summary>
+    private static string? OfAPair(IMethodSymbol slot) =>
+        !slot.IsStatic && SimpleName(slot) is var name and ("Add" or "Remove") && slot.Parameters is [{ Type: var pair }] && BoundaryShape.IsPair(pair)
+        && slot.ContainingType is { TypeKind: TypeKind.Class or TypeKind.Struct } type && type.AllInterfaces.Any(each => each.IsDictionary())
+        && type.AllInterfaces.Where(each => each.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_ICollection_T)
+            .SelectMany(each => each.GetMembers(name))
+            .Any(member => SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(member), slot))
+            ? $"{name.ToCamelCase()}$pair"
+            : null;
 
     /// <summary>
     /// The name a member of an <c>IEqualityComparer&lt;T&gt;</c> holds, the interface's own and every method that answers it, or

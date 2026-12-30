@@ -29,12 +29,13 @@ internal static class InterfaceTests
     /// a value by it (<see cref="TypesAskedByName"/>), or null when it has none. A collection says it is one too,
     /// <c>ICollection&lt;T&gt;</c> by its definition's name, whatever it holds: the runtime asks its <c>Count</c> where .NET does, and
     /// asked it of any class that had a <c>Size</c> (#3064). It says beside it what it is a collection of, where a sequence of a base
-    /// may be one of it, a reference type no type parameter says: LINQ's <c>Contains</c> asks that one alone (#3315). And so does an <c>IComparable</c>, which .NET's default comparer asks
+    /// may be one of it, a reference type no type parameter says: LINQ's <c>Contains</c> asks that one alone (#3315). A dictionary says
+    /// so too, which the runtime asks by the members the class declares (#3288). And so does an <c>IComparable</c>, which .NET's default comparer asks
     /// each object it is handed for (#2991). No test can ask for either.
     /// </summary>
     public static JsExpr? DeclaredBy(INamedTypeSymbol type)
     {
-        var names = type.AllInterfaces.Where(each => Testable(each) || IsComparable(each) || IsCollection(each)).Select(each => each.MetadataFullName())
+        var names = type.AllInterfaces.Where(each => Testable(each) || IsComparable(each) || IsCollection(each) || each.IsDictionary()).Select(each => each.MetadataFullName())
             .Concat(type.AllInterfaces.Where(each => IsCollection(each) && each.TypeArguments is [{ IsReferenceType: true } held] && !held.MentionsTypeParameter())
                 .Select(each => ReflectionName.Of(each)))
             .Concat(TypesAskedByName.DeclaredBy(type)).Distinct().OrderBy(name => name, StringComparer.Ordinal).ToList();
