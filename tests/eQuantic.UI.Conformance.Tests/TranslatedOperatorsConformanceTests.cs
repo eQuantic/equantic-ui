@@ -73,6 +73,7 @@ public class TranslatedOperatorsConformanceTests
             ("long", "9007199254740993"), ("ulong", "18446744073709551615"), ("decimal", "2.50m"),
         }.Select(one => ($"a JSON value of a {one.Item1}", Whole(one.Item1, one.Item2) + "return $\"{n}|{o}|\" + n + \"|\" + o.ToString();")),
         ("a JSON value of a string", "JsonNode n = \"tea \\\"x\\\"\"!; return $\"{n}|\" + n;"),
+        ("a JSON value inside a tuple, and none", "JsonNode? n = true, none = null; return $\"{(n, none)}|{none}|\" + none + \"|\" + string.Concat(n, none) + \"|\" + string.Join(\",\", new[] { n, none });"),
         .. new[]
         {
             ("bool", "true"), ("byte", "(byte)200"), ("sbyte", "(sbyte)-100"), ("short", "(short)-30000"), ("ushort", "(ushort)60000"), ("int", "-2000000000"), ("uint", "4000000000u"), ("double", "0.1"),
