@@ -608,13 +608,15 @@ internal sealed class BoundArguments
     /// arguments out of their order ran in the signature's (found by Copilot's review of #608).
     /// <paramref name="types"/>, for a construction of a generic exception class of the app's, builds it
     /// through <see cref="Eq.ExceptionConstruct"/> with the types it is, the arguments evaluated as they
-    /// are for a <c>new</c>.
+    /// are for a <c>new</c>. <paramref name="constructor"/> is the name of the constructor a component's call hands first
+    /// (<see cref="ComponentConstructors.NameOf"/>).
     /// </summary>
-    public JsExpr New(string type, JsExpr? types = null) => Pass(
+    public JsExpr New(string type, JsExpr? types = null, JsExpr? constructor = null) => Pass(
         arguments => types is null
-            ? JsExpr.New(JsExpr.Identifier(type), arguments)
+            ? JsExpr.New(JsExpr.Identifier(type), constructor is null ? arguments : [constructor, .. arguments])
             : JsExpr.Call(JsExpr.Identifier(Eq.ExceptionConstruct), [JsExpr.Identifier(type), types, .. arguments]),
-        types is null ? $"new {type}(" : $"{Eq.ExceptionConstruct}({type}, {JsExprWriter.Write(types)}, ");
+        types is not null ? $"{Eq.ExceptionConstruct}({type}, {JsExprWriter.Write(types)}, "
+            : constructor is not null ? $"new {type}({JsExprWriter.Write(constructor)}, " : $"new {type}(");
 
     /// <summary><paramref name="function"/>(…) with these arguments, a runtime helper that takes them in
     /// its parameters' order, evaluated as <see cref="New"/> evaluates them.</summary>

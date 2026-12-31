@@ -721,12 +721,18 @@ internal sealed class TwinConstructor
     private IReadOnlyList<JsStatement> FollowedBody(ConstructorDeclarationSyntax constructor)
     {
         var body = Body(constructor);
-        var returns = constructor.Body?.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
-            .OfType<ReturnStatementSyntax>().Any() == true;
-        return returns
-            ? [JsStatement.Expression(JsExpr.Call(JsExpr.ArrowBlock("", JsStatement.Block(body), _layout, _converter.Depth + 1)))]
-            : body;
+        return ReturnsEarly(constructor) ? [AsAFunction(body)] : body;
     }
+
+    /// <summary>Whether a <c>return</c> of <paramref name="constructor"/>'s own ends its body, and so what the twin writes after
+    /// it.</summary>
+    internal static bool ReturnsEarly(ConstructorDeclarationSyntax constructor) => constructor.Body?
+        .DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+        .OfType<ReturnStatementSyntax>().Any() == true;
+
+    /// <summary>A constructor's body in a function of its own, whose <c>return</c> ends it alone.</summary>
+    internal JsStatement AsAFunction(IReadOnlyList<JsStatement> body) =>
+        JsStatement.Expression(JsExpr.Call(JsExpr.ArrowBlock("", JsStatement.Block(body), _layout, _converter.Depth + 1)));
 
     /// <summary>
     /// What a constructor that chains with <c>: this(…)</c> runs before its own body, in the twin of a component, whose one

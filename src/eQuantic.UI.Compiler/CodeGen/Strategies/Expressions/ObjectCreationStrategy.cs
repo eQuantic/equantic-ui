@@ -289,6 +289,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             return BuildClassConstruction(creation, plain, context);
 
         var arguments = new List<JsExpr>();
+        var called = context.SemanticHelper.GetConstructor(creation);
 
         var ordered = OrderedArguments(creation, context);
         var emittedSlots = ordered.Count;
@@ -302,7 +303,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             && !IsCollectionLikeTypeName(typeName))
         {
             return AddPerElementConstruction(
-                creation.Initializer, JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), arguments), context);
+                creation.Initializer, JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), ComponentConstructors.Called(called, arguments)), context);
         }
 
         // A list built with an element an EXTENSION adds (`new List<string> { 1 }` over
@@ -323,7 +324,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         if (creation.Initializer is { } applied && TwinIsWritten(createdType)
             && applied.IsKind(SyntaxKind.ObjectInitializerExpression) && !ObjectInitializer.OnlyAssigns(applied))
         {
-            return ObjectInitializer.Apply(JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), arguments), applied, context);
+            return ObjectInitializer.Apply(JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), ComponentConstructors.Called(called, arguments)), applied, context);
         }
 
         JsExpr? initializer = null;
@@ -379,8 +380,8 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
 
         if (assignInitializerAfterConstruction)
             return JsExpr.Call(JsExpr.Identifier("Object.assign"),
-                JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), arguments), initializer!);
-        return JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), arguments);
+                JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), ComponentConstructors.Called(called, arguments)), initializer!);
+        return JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), ComponentConstructors.Called(called, arguments));
     }
 
     /// <summary>
@@ -536,7 +537,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     private static void FillToArity(List<JsExpr> parts, IMethodSymbol ctor, ConversionContext context)
     {
         if (ServicePlaces.Of(ctor) is { } services)
-            for (var place = parts.Count; place < services.Count; place++)
+            for (var place = parts.Count; place < ctor.Parameters.Length; place++)
                 parts.Add(services.Missing(place, parameter => DefaultOf(parameter, context)));
         for (var i = parts.Count; i < ctor.Parameters.Length; i++) parts.Add(DefaultOf(ctor.Parameters[i], context));
     }
@@ -715,12 +716,10 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                 : services.Handed((context.SemanticHelper.GetOperation(argument) as IArgumentOperation)?.Value, ctor.Parameters[ordinal],
                     () => BoundArguments.Convert(argument, context)));
         }
-        var laid = services.Laid(places);
         var packed = BoundArguments.PackedPlace(creation, ctor, context);
         // Each argument is evaluated in the order it is written, as C# evaluates it (#1071).
-        return BoundArguments.PassedInPlaces(args, converted, laid, Enumerable.Range(0, services.PassedCount(laid)),
-            place => services.Missing(place, parameter => DefaultOf(parameter, context)),
-            packed < 0 ? -1 : services.PlaceOf(ctor.Parameters[packed]), context);
+        return BoundArguments.PassedInPlaces(args, converted, places, Enumerable.Range(0, services.PassedCount(places)),
+            place => services.Missing(place, parameter => DefaultOf(parameter, context)), packed, context);
     }
 
     /// <summary>The TS literal for a parameter's C# default value: the constant it is in the parameter's
@@ -860,9 +859,10 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         type.IsValueType && ctor is { IsImplicitlyDeclared: true, Parameters.Length: 0 } && TwinIsWritten(type)
             ? JsExpr.Opaque(DefaultValue.Of(type, context))
             : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => VariableReference.Argument(argument, context)) is { } bound
-                ? bound.New(TwinOf(type, context), types)
+                ? bound.New(TwinOf(type, context), types, ComponentConstructors.NameOf(ctor))
                 : types is null
-                    ? JsExpr.New(JsExpr.Identifier(TwinOf(type, context)), ConstructorArguments(creation, ctor, context))
+                    ? JsExpr.New(JsExpr.Identifier(TwinOf(type, context)),
+                        ComponentConstructors.Called(ctor, ConstructorArguments(creation, ctor, context)))
                     : JsExpr.Call(JsExpr.Identifier(Eq.ExceptionConstruct),
                         [JsExpr.Identifier(TwinOf(type, context)), types, .. ConstructorArguments(creation, ctor, context)]);
 
@@ -1031,16 +1031,16 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                 if (creation.Initializer.Kind() == SyntaxKind.CollectionInitializerExpression)
                 {
                     return AddPerElementConstruction(creation.Initializer,
-                        JsExpr.New(JsExpr.Identifier(TwinOf(target, context)), ctorArgs), context);
+                        JsExpr.New(JsExpr.Identifier(TwinOf(target, context)), ComponentConstructors.Called(ms, ctorArgs)), context);
                 }
                 // An initializer that adds to a member or writes an entry, applied once the object
                 // exists, as the explicit form applies it (#462), to the construction as IR: written as
                 // text, a lambda among its arguments lost every line of its block from the map.
                 if (TwinIsWritten(target) && !ObjectInitializer.OnlyAssigns(creation.Initializer))
-                    return ObjectInitializer.Apply(JsExpr.New(JsExpr.Identifier(TwinOf(target, context)), ctorArgs), creation.Initializer, context);
+                    return ObjectInitializer.Apply(JsExpr.New(JsExpr.Identifier(TwinOf(target, context)), ComponentConstructors.Called(ms, ctorArgs)), creation.Initializer, context);
                 if (ms != null) FillToArity(ctorArgs, ms, context);
                 ctorArgs.Add(context.Converter.ConvertIr(creation.Initializer));
-                return JsExpr.New(JsExpr.Identifier(TwinOf(target, context)), ctorArgs);
+                return JsExpr.New(JsExpr.Identifier(TwinOf(target, context)), ComponentConstructors.Called(ms, ctorArgs));
             }
 
             // A list one of whose elements an extension adds, as the explicit form applies it.
@@ -1087,7 +1087,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         }
         if (!string.IsNullOrEmpty(typeName))
         {
-            return JsExpr.New(JsExpr.Identifier(typeName), args);
+            return JsExpr.New(JsExpr.Identifier(typeName), ComponentConstructors.Called(ms, args));
         }
 
         return JsExpr.Object([]);

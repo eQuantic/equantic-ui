@@ -40,13 +40,13 @@ internal static class ComponentInitializers
         && above.ResolveComponentBase() == declared.ResolveComponentBase();
 
     /// <summary>The members the constructor starts, in the order they are written; none where the class alone starts
-    /// each as C# does, and every one of them, whatever it starts as, where they are <paramref name="handed"/> to a base's
-    /// constructor (<see cref="HandedStarts"/>).</summary>
-    public static IReadOnlyList<Member> InOrder(ComponentDefinition component, SemanticModel? model, bool handed)
+    /// each as C# does, and every one of them, whatever it starts as, where <paramref name="each"/> says so: where they are handed
+    /// to a base's constructor (<see cref="HandedStarts"/>), or the twin has several (<see cref="ComponentConstructors"/>).</summary>
+    public static IReadOnlyList<Member> InOrder(ComponentDefinition component, SemanticModel? model, bool each)
     {
         if (component.ClassSyntax is not { } type) return [];
         var members = Members(component, type, model).ToList();
-        if (handed) return members.Select(entry => entry.Member).ToList();
+        if (each) return members.Select(entry => entry.Member).ToList();
         var running = members.Where(entry => entry.Member.RunsCode).ToList();
         var ordered = running.Count > 0
             && (OverABaseOfItsOwn(type, model)

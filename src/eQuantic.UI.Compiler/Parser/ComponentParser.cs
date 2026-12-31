@@ -850,9 +850,9 @@ public class ComponentParser
         // params the emitter assigns to fields (`this.id = id`); IdentifierStrategy prefixes references with
         // `this.`. (Records route through RecordTypeEmitter, not here.)
         // One of no parameters is a constructor too where it hands its base something: `class Wide() : Sized(3)`
-        // called `super()` with nothing (#2772).
+        // called `super()` with nothing (#2772). So is one beside others, which a call may name (#2897).
         if (classDecl.ParameterList is { } primary
-            && (primary.Parameters.Count > 0
+            && (primary.Parameters.Count > 0 || InstanceConstructors(classDecl).Any()
                 || classDecl.BaseList?.Types.FirstOrDefault() is PrimaryConstructorBaseTypeSyntax { ArgumentList.Arguments.Count: > 0 }))
         {
             var primaryDef = new MethodDefinition
