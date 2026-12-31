@@ -1121,6 +1121,7 @@
       "module": "semantics/styles",
       "entry": "semantics.styles",
       "exports": [
+        "ClassBuilder",
         "$eq$css$classBuilder",
         "$eq$css$joinClasses",
         "$eq$css$whenClass",

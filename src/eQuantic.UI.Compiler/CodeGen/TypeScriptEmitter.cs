@@ -1691,7 +1691,6 @@ public class TypeScriptEmitter
             "getServerActionsClient" or "getRootServiceProvider" => true,
             // The .NET-compat VALUE TYPES — see RuntimeValueTypes.
             _ when RuntimeValueTypes.Contains(typeName) => true,
-            // StyleBuilder/ClassBuilder are now emitted as `$eq$css$…` (global), not imported.
             _ => false
         };
     }
