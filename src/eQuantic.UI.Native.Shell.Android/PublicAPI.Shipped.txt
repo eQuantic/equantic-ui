@@ -5,6 +5,9 @@
 [EQX0001]eQuantic.UI.Native.Shell.Android.AndroidIconRasterizer
 [EQX0001]eQuantic.UI.Native.Shell.Android.AndroidIconRasterizer.AndroidIconRasterizer() -> void
 [EQX0001]eQuantic.UI.Native.Shell.Android.AndroidIconRasterizer.Rasterize(eQuantic.UI.Primitives.IconGlyph glyph, float widthDp, float heightDp, float scale) -> eQuantic.UI.Native.Framework.TextRaster?
+[EQX0001]eQuantic.UI.Native.Shell.Android.AndroidImageLoader
+[EQX0001]eQuantic.UI.Native.Shell.Android.AndroidImageLoader.AndroidImageLoader() -> void
+[EQX0001]eQuantic.UI.Native.Shell.Android.AndroidImageLoader.Load(string! source) -> eQuantic.UI.Native.Framework.RgbaImage?
 [EQX0001]eQuantic.UI.Native.Shell.Android.AndroidPhotonRunner
 [EQX0001]eQuantic.UI.Native.Shell.Android.AndroidPhotonRunner.AndroidPhotonRunner() -> void
 [EQX0001]eQuantic.UI.Native.Shell.Android.AndroidPhotonRunner.Run(eQuantic.UI.Native.Hosting.PhotonApplication! app) -> void

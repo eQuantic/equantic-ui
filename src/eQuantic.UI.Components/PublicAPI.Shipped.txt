@@ -180,6 +180,8 @@ eQuantic.UI.Components.ChipKind.Filter = 0 -> eQuantic.UI.Components.ChipKind
 eQuantic.UI.Components.ChipKind.Input = 1 -> eQuantic.UI.Components.ChipKind
 eQuantic.UI.Components.ChipKind.Tag = 2 -> eQuantic.UI.Components.ChipKind
 eQuantic.UI.Components.CodeBlock
+eQuantic.UI.Components.CodeBlock.ActiveGuideLine.get -> int?
+eQuantic.UI.Components.CodeBlock.ActiveGuideLine.init -> void
 eQuantic.UI.Components.CodeBlock.ActiveLines.get -> System.Collections.Generic.IReadOnlyList<int>!
 eQuantic.UI.Components.CodeBlock.ActiveLines.init -> void
 eQuantic.UI.Components.CodeBlock.Caption.get -> string?
@@ -194,12 +196,16 @@ eQuantic.UI.Components.CodeBlock.CodeMetrics.ContentLeft.get -> float
 eQuantic.UI.Components.CodeBlock.CodeMetrics.ContentTop.get -> float
 eQuantic.UI.Components.CodeBlock.CodeMetrics.Deconstruct(out eQuantic.UI.Primitives.TypeStyle Style, out float LineHeight, out float ColumnWidth, out float GutterWidth) -> void
 eQuantic.UI.Components.CodeBlock.CodeMetrics.Equals(eQuantic.UI.Components.CodeBlock.CodeMetrics other) -> bool
+eQuantic.UI.Components.CodeBlock.CodeMetrics.GutterText.get -> string!
+eQuantic.UI.Components.CodeBlock.CodeMetrics.GutterText.init -> void
 eQuantic.UI.Components.CodeBlock.CodeMetrics.GutterWidth.get -> float
 eQuantic.UI.Components.CodeBlock.CodeMetrics.GutterWidth.init -> void
 eQuantic.UI.Components.CodeBlock.CodeMetrics.LineHeight.get -> float
 eQuantic.UI.Components.CodeBlock.CodeMetrics.LineHeight.init -> void
 eQuantic.UI.Components.CodeBlock.CodeMetrics.Style.get -> eQuantic.UI.Primitives.TypeStyle
 eQuantic.UI.Components.CodeBlock.CodeMetrics.Style.init -> void
+eQuantic.UI.Components.CodeBlock.ColorBrackets.get -> bool
+eQuantic.UI.Components.CodeBlock.ColorBrackets.init -> void
 eQuantic.UI.Components.CodeBlock.Decorations.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeDecoration!>!
 eQuantic.UI.Components.CodeBlock.Decorations.init -> void
 eQuantic.UI.Components.CodeBlock.Document.get -> eQuantic.UI.Code.CodeDocument!
@@ -223,6 +229,8 @@ eQuantic.UI.Components.CodeBlock.GutterMarkers.get -> System.Collections.Generic
 eQuantic.UI.Components.CodeBlock.GutterMarkers.init -> void
 eQuantic.UI.Components.CodeBlock.Highlighter.get -> eQuantic.UI.Code.CodeHighlighter?
 eQuantic.UI.Components.CodeBlock.Highlighter.init -> void
+eQuantic.UI.Components.CodeBlock.IndentGuides.get -> eQuantic.UI.Code.CodeIndentGuides?
+eQuantic.UI.Components.CodeBlock.IndentGuides.init -> void
 eQuantic.UI.Components.CodeBlock.Inverse.get -> bool
 eQuantic.UI.Components.CodeBlock.Inverse.init -> void
 eQuantic.UI.Components.CodeBlock.Language.get -> eQuantic.UI.Code.ICodeLanguage!
@@ -251,6 +259,8 @@ eQuantic.UI.Components.CodeBlock.SelectionBands.get -> System.Collections.Generi
 eQuantic.UI.Components.CodeBlock.SelectionBands.init -> void
 eQuantic.UI.Components.CodeBlock.Selections.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeRange>!
 eQuantic.UI.Components.CodeBlock.Selections.init -> void
+eQuantic.UI.Components.CodeBlock.ShowIndentGuides.get -> bool
+eQuantic.UI.Components.CodeBlock.ShowIndentGuides.init -> void
 eQuantic.UI.Components.CodeBlock.ShowLineNumbers.get -> bool
 eQuantic.UI.Components.CodeBlock.ShowLineNumbers.init -> void
 eQuantic.UI.Components.CodeBlock.Size.get -> eQuantic.UI.Primitives.SizeVariant
@@ -259,6 +269,8 @@ eQuantic.UI.Components.CodeBlock.Standalone.get -> bool
 eQuantic.UI.Components.CodeBlock.Standalone.init -> void
 eQuantic.UI.Components.CodeBlock.ViewportHeight.get -> float
 eQuantic.UI.Components.CodeBlock.ViewportHeight.init -> void
+eQuantic.UI.Components.CodeBlock.ViewportLeft.get -> float?
+eQuantic.UI.Components.CodeBlock.ViewportLeft.init -> void
 eQuantic.UI.Components.CodeBlock.ViewportOffset.get -> float
 eQuantic.UI.Components.CodeBlock.ViewportOffset.init -> void
 eQuantic.UI.Components.CodeBlock.ViewportWidth.get -> float
@@ -306,6 +318,8 @@ eQuantic.UI.Components.CodeEditor.Autofocus.set -> void
 eQuantic.UI.Components.CodeEditor.Caption.get -> string?
 eQuantic.UI.Components.CodeEditor.Caption.set -> void
 eQuantic.UI.Components.CodeEditor.CodeEditor(string! code = "", string? language = null) -> void
+eQuantic.UI.Components.CodeEditor.ColorBrackets.get -> bool
+eQuantic.UI.Components.CodeEditor.ColorBrackets.set -> void
 eQuantic.UI.Components.CodeEditor.Completions.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.ICodeCompletionProvider!>?
 eQuantic.UI.Components.CodeEditor.Completions.set -> void
 eQuantic.UI.Components.CodeEditor.Decorations.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeDecoration!>!
@@ -367,6 +381,8 @@ eQuantic.UI.Components.CodeEditor.Search.get -> eQuantic.UI.Code.CodeSearch?
 eQuantic.UI.Components.CodeEditor.Search.set -> void
 eQuantic.UI.Components.CodeEditor.SemanticTokenProviders.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.ICodeSemanticTokenProvider!>!
 eQuantic.UI.Components.CodeEditor.SemanticTokenProviders.set -> void
+eQuantic.UI.Components.CodeEditor.ShowIndentGuides.get -> bool
+eQuantic.UI.Components.CodeEditor.ShowIndentGuides.set -> void
 eQuantic.UI.Components.CodeEditor.ShowInlayHints.get -> bool
 eQuantic.UI.Components.CodeEditor.ShowInlayHints.set -> void
 eQuantic.UI.Components.CodeEditor.ShowLineNumbers.get -> bool
@@ -383,9 +399,8 @@ eQuantic.UI.Components.ConstrainedBox.ConstrainedBox(eQuantic.UI.Primitives.BoxC
 eQuantic.UI.Components.ConstrainedBox.Constraints.get -> eQuantic.UI.Primitives.BoxConstraints!
 eQuantic.UI.Components.ContextMenu
 eQuantic.UI.Components.ContextMenu.Child.get -> eQuantic.UI.Primitives.VisualNode!
-eQuantic.UI.Components.ContextMenu.ContextMenu(eQuantic.UI.Primitives.VisualNode! child, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null) -> void
+eQuantic.UI.Components.ContextMenu.ContextMenu(eQuantic.UI.Primitives.VisualNode! child, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null, bool enabled = true) -> void
 eQuantic.UI.Components.ContextMenu.Enabled.get -> bool
-eQuantic.UI.Components.ContextMenu.Enabled.init -> void
 eQuantic.UI.Components.ContextMenu.ItemBuilder.get -> System.Func<int, eQuantic.UI.Primitives.VisualNode!>?
 eQuantic.UI.Components.ContextMenu.Items.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>!
 eQuantic.UI.Components.ContextMenu.OnSelect.get -> System.Action<int>?
@@ -587,7 +602,7 @@ eQuantic.UI.Components.Divider.Axis.init -> void
 eQuantic.UI.Components.Divider.Divider(eQuantic.UI.Components.DividerInset inset = eQuantic.UI.Components.DividerInset.None, eQuantic.UI.Components.DividerAxis axis = eQuantic.UI.Components.DividerAxis.Horizontal, eQuantic.UI.Primitives.ListTheme? style = null) -> void
 eQuantic.UI.Components.Divider.Inset.get -> eQuantic.UI.Components.DividerInset
 eQuantic.UI.Components.Divider.Inset.init -> void
-eQuantic.UI.Components.Divider.LeadingInset.get -> float?
+eQuantic.UI.Components.Divider.LeadingInset.get -> eQuantic.UI.Primitives.Space?
 eQuantic.UI.Components.Divider.LeadingInset.init -> void
 eQuantic.UI.Components.Divider.Style.get -> eQuantic.UI.Primitives.ListTheme?
 eQuantic.UI.Components.Divider.Style.init -> void
@@ -822,10 +837,9 @@ eQuantic.UI.Components.MarkdownRun.Text.set -> void
 eQuantic.UI.Components.Menu
 eQuantic.UI.Components.Menu.ItemBuilder.get -> System.Func<int, eQuantic.UI.Primitives.VisualNode!>?
 eQuantic.UI.Components.Menu.Items.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>!
-eQuantic.UI.Components.Menu.Menu(eQuantic.UI.Primitives.VisualNode! trigger, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null) -> void
+eQuantic.UI.Components.Menu.Menu(eQuantic.UI.Primitives.VisualNode! trigger, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null, eQuantic.UI.Primitives.AnchorPlacement placement = eQuantic.UI.Primitives.AnchorPlacement.BottomStart) -> void
 eQuantic.UI.Components.Menu.OnSelect.get -> System.Action<int>?
 eQuantic.UI.Components.Menu.Placement.get -> eQuantic.UI.Primitives.AnchorPlacement
-eQuantic.UI.Components.Menu.Placement.init -> void
 eQuantic.UI.Components.Menu.Style.get -> eQuantic.UI.Primitives.MenuTheme?
 eQuantic.UI.Components.Menu.Trigger.get -> eQuantic.UI.Primitives.VisualNode!
 eQuantic.UI.Components.MenuItem
@@ -1073,14 +1087,11 @@ eQuantic.UI.Components.PresenceStatus.Offline = 2 -> eQuantic.UI.Components.Pres
 eQuantic.UI.Components.PresenceStatus.Online = 1 -> eQuantic.UI.Components.PresenceStatus
 eQuantic.UI.Components.ProgressBar
 eQuantic.UI.Components.ProgressBar.Label.get -> string!
-eQuantic.UI.Components.ProgressBar.Label.init -> void
-eQuantic.UI.Components.ProgressBar.ProgressBar(float? value = null, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, eQuantic.UI.Primitives.ProgressTheme? style = null) -> void
+eQuantic.UI.Components.ProgressBar.ProgressBar(float? value = null, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, eQuantic.UI.Primitives.ProgressTheme? style = null, string! label = "", string? valueText = null, bool prominent = false) -> void
 eQuantic.UI.Components.ProgressBar.Prominent.get -> bool
-eQuantic.UI.Components.ProgressBar.Prominent.init -> void
 eQuantic.UI.Components.ProgressBar.Style.get -> eQuantic.UI.Primitives.ProgressTheme?
 eQuantic.UI.Components.ProgressBar.Value.get -> float?
 eQuantic.UI.Components.ProgressBar.ValueText.get -> string?
-eQuantic.UI.Components.ProgressBar.ValueText.init -> void
 eQuantic.UI.Components.ProgressBar.Variant.get -> eQuantic.UI.Primitives.Variant
 eQuantic.UI.Components.PullToRefresh
 eQuantic.UI.Components.PullToRefresh.Child.get -> eQuantic.UI.Primitives.VisualNode!
@@ -1094,20 +1105,13 @@ eQuantic.UI.Components.PullToRefresh.Style.get -> eQuantic.UI.Primitives.Progres
 eQuantic.UI.Components.PullToRefresh.Style.init -> void
 eQuantic.UI.Components.RadioGroup
 eQuantic.UI.Components.RadioGroup.Disabled.get -> bool
-eQuantic.UI.Components.RadioGroup.Disabled.init -> void
 eQuantic.UI.Components.RadioGroup.OnChanged.get -> System.Action<int>?
-eQuantic.UI.Components.RadioGroup.OnChanged.init -> void
 eQuantic.UI.Components.RadioGroup.OptionBuilder.get -> System.Func<int, eQuantic.UI.Primitives.VisualNode!>?
-eQuantic.UI.Components.RadioGroup.OptionBuilder.init -> void
 eQuantic.UI.Components.RadioGroup.Options.get -> System.Collections.Generic.IReadOnlyList<string!>!
-eQuantic.UI.Components.RadioGroup.Options.init -> void
-eQuantic.UI.Components.RadioGroup.RadioGroup(System.Collections.Generic.IReadOnlyList<string!>! options, int selected, System.Action<int>? onChanged = null, eQuantic.UI.Primitives.VisualNode? title = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? optionBuilder = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null) -> void
+eQuantic.UI.Components.RadioGroup.RadioGroup(System.Collections.Generic.IReadOnlyList<string!>! options, int selected, System.Action<int>? onChanged = null, eQuantic.UI.Primitives.VisualNode? title = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? optionBuilder = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null, bool disabled = false) -> void
 eQuantic.UI.Components.RadioGroup.Selected.get -> int
-eQuantic.UI.Components.RadioGroup.Selected.init -> void
 eQuantic.UI.Components.RadioGroup.Style.get -> eQuantic.UI.Primitives.SelectionControlsTheme?
-eQuantic.UI.Components.RadioGroup.Style.init -> void
 eQuantic.UI.Components.RadioGroup.Title.get -> eQuantic.UI.Primitives.VisualNode?
-eQuantic.UI.Components.RadioGroup.Title.init -> void
 eQuantic.UI.Components.SdkStrings
 eQuantic.UI.Components.SearchField
 eQuantic.UI.Components.SearchField.Autofocus.get -> bool
@@ -1167,26 +1171,16 @@ eQuantic.UI.Components.SkeletonShape.Circle = 1 -> eQuantic.UI.Components.Skelet
 eQuantic.UI.Components.SkeletonShape.Line = 0 -> eQuantic.UI.Components.SkeletonShape
 eQuantic.UI.Components.Slider
 eQuantic.UI.Components.Slider.Disabled.get -> bool
-eQuantic.UI.Components.Slider.Disabled.init -> void
 eQuantic.UI.Components.Slider.Label.get -> string!
-eQuantic.UI.Components.Slider.Label.init -> void
 eQuantic.UI.Components.Slider.Max.get -> float
-eQuantic.UI.Components.Slider.Max.init -> void
 eQuantic.UI.Components.Slider.Min.get -> float
-eQuantic.UI.Components.Slider.Min.init -> void
 eQuantic.UI.Components.Slider.OnChanged.get -> System.Action<float>?
-eQuantic.UI.Components.Slider.OnChanged.init -> void
-eQuantic.UI.Components.Slider.Slider(float value, System.Action<float>? onChanged = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null) -> void
+eQuantic.UI.Components.Slider.Slider(float value, System.Action<float>? onChanged = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null, float min = 0, float max = 1, float step = 0, string! label = "", string? valueText = null, bool disabled = false, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary) -> void
 eQuantic.UI.Components.Slider.Step.get -> float
-eQuantic.UI.Components.Slider.Step.init -> void
 eQuantic.UI.Components.Slider.Style.get -> eQuantic.UI.Primitives.SelectionControlsTheme?
-eQuantic.UI.Components.Slider.Style.init -> void
 eQuantic.UI.Components.Slider.Value.get -> float
-eQuantic.UI.Components.Slider.Value.init -> void
 eQuantic.UI.Components.Slider.ValueText.get -> string?
-eQuantic.UI.Components.Slider.ValueText.init -> void
 eQuantic.UI.Components.Slider.Variant.get -> eQuantic.UI.Primitives.Variant
-eQuantic.UI.Components.Slider.Variant.init -> void
 eQuantic.UI.Components.Sliver
 eQuantic.UI.Components.Sliver.Sliver() -> void
 eQuantic.UI.Components.SliverAppBar
@@ -1255,17 +1249,17 @@ eQuantic.UI.Components.SliverGridDelegate.SliverGridDelegate() -> void
 eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount
 eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.ChildAspectRatio.get -> float
 eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.CrossAxisCount.get -> int
-eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.CrossAxisSpacing.get -> float
+eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.CrossAxisSpacing.get -> eQuantic.UI.Primitives.Space
 eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.MainAxisExtent.get -> float?
-eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.MainAxisSpacing.get -> float
-eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.SliverGridDelegateWithFixedCrossAxisCount(int crossAxisCount, float mainAxisSpacing = 0, float crossAxisSpacing = 0, float childAspectRatio = 1, float? mainAxisExtent = null) -> void
+eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.MainAxisSpacing.get -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.SliverGridDelegateWithFixedCrossAxisCount(int crossAxisCount, eQuantic.UI.Primitives.Space mainAxisSpacing = default(eQuantic.UI.Primitives.Space), eQuantic.UI.Primitives.Space crossAxisSpacing = default(eQuantic.UI.Primitives.Space), float childAspectRatio = 1, float? mainAxisExtent = null) -> void
 eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent
 eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.ChildAspectRatio.get -> float
-eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.CrossAxisSpacing.get -> float
+eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.CrossAxisSpacing.get -> eQuantic.UI.Primitives.Space
 eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.MainAxisExtent.get -> float?
-eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.MainAxisSpacing.get -> float
+eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.MainAxisSpacing.get -> eQuantic.UI.Primitives.Space
 eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.MaxCrossAxisExtent.get -> float
-eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.SliverGridDelegateWithMaxCrossAxisExtent(float maxCrossAxisExtent, float mainAxisSpacing = 0, float crossAxisSpacing = 0, float childAspectRatio = 1, float? mainAxisExtent = null) -> void
+eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.SliverGridDelegateWithMaxCrossAxisExtent(float maxCrossAxisExtent, eQuantic.UI.Primitives.Space mainAxisSpacing = default(eQuantic.UI.Primitives.Space), eQuantic.UI.Primitives.Space crossAxisSpacing = default(eQuantic.UI.Primitives.Space), float childAspectRatio = 1, float? mainAxisExtent = null) -> void
 eQuantic.UI.Components.SliverGridLayout
 eQuantic.UI.Components.SliverGridLayout.<Clone>$() -> eQuantic.UI.Components.SliverGridLayout!
 eQuantic.UI.Components.SliverGridLayout.ChildCrossAxisExtent.get -> float
@@ -1346,16 +1340,11 @@ eQuantic.UI.Components.SwipeableRow.Style.init -> void
 eQuantic.UI.Components.SwipeableRow.SwipeableRow(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.VisualNode! actionTitle, eQuantic.UI.Primitives.VisualNode! actionIcon, System.Action? onAction = null, eQuantic.UI.Primitives.ListTheme? style = null) -> void
 eQuantic.UI.Components.Switch
 eQuantic.UI.Components.Switch.Disabled.get -> bool
-eQuantic.UI.Components.Switch.Disabled.init -> void
 eQuantic.UI.Components.Switch.Label.get -> string?
-eQuantic.UI.Components.Switch.Label.init -> void
 eQuantic.UI.Components.Switch.On.get -> bool
-eQuantic.UI.Components.Switch.On.init -> void
 eQuantic.UI.Components.Switch.OnChanged.get -> System.Action?
-eQuantic.UI.Components.Switch.OnChanged.init -> void
 eQuantic.UI.Components.Switch.Style.get -> eQuantic.UI.Primitives.SelectionControlsTheme?
-eQuantic.UI.Components.Switch.Style.init -> void
-eQuantic.UI.Components.Switch.Switch(bool on, System.Action? onChanged = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null) -> void
+eQuantic.UI.Components.Switch.Switch(bool on, System.Action? onChanged = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null, string? label = null, bool disabled = false) -> void
 eQuantic.UI.Components.Table
 eQuantic.UI.Components.Table.CellBuilder.get -> System.Func<int, int, eQuantic.UI.Primitives.VisualNode!>?
 eQuantic.UI.Components.Table.CellBuilder.init -> void
@@ -1390,41 +1379,25 @@ eQuantic.UI.Components.TableScroll.Viewport.get -> eQuantic.UI.Primitives.Size
 eQuantic.UI.Components.TableScroll.Wheel(double across, double down, bool stepped, eQuantic.UI.Primitives.KeyModifiers modifiers) -> eQuantic.UI.Primitives.TableOffset
 eQuantic.UI.Components.TableView
 eQuantic.UI.Components.TableView.CanRequestFocus.get -> bool
-eQuantic.UI.Components.TableView.CanRequestFocus.init -> void
 eQuantic.UI.Components.TableView.CellBuilder.get -> System.Func<int, int, eQuantic.UI.Primitives.VisualNode?>!
 eQuantic.UI.Components.TableView.CellRole.get -> System.Func<int, int, eQuantic.UI.Primitives.TableCellRole>?
-eQuantic.UI.Components.TableView.CellRole.init -> void
 eQuantic.UI.Components.TableView.Columns.get -> eQuantic.UI.Primitives.TableSpans!
 eQuantic.UI.Components.TableView.Current.get -> eQuantic.UI.Primitives.TableRange?
-eQuantic.UI.Components.TableView.Current.init -> void
 eQuantic.UI.Components.TableView.Height.get -> eQuantic.UI.Primitives.SizeValue
-eQuantic.UI.Components.TableView.Height.init -> void
 eQuantic.UI.Components.TableView.Label.get -> string?
-eQuantic.UI.Components.TableView.Label.init -> void
 eQuantic.UI.Components.TableView.Marks.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TableViewCell!>?
-eQuantic.UI.Components.TableView.Marks.init -> void
 eQuantic.UI.Components.TableView.OnScrolled.get -> System.Action<eQuantic.UI.Primitives.TableOffset>?
-eQuantic.UI.Components.TableView.OnScrolled.init -> void
 eQuantic.UI.Components.TableView.OnViewportChanged.get -> System.Action<eQuantic.UI.Primitives.Size>?
-eQuantic.UI.Components.TableView.OnViewportChanged.init -> void
 eQuantic.UI.Components.TableView.Overscan.get -> int
-eQuantic.UI.Components.TableView.Overscan.init -> void
 eQuantic.UI.Components.TableView.PinnedColumns.get -> int
-eQuantic.UI.Components.TableView.PinnedColumns.init -> void
 eQuantic.UI.Components.TableView.PinnedRows.get -> int
-eQuantic.UI.Components.TableView.PinnedRows.init -> void
 eQuantic.UI.Components.TableView.Request.get -> eQuantic.UI.Primitives.TableScrollRequest?
-eQuantic.UI.Components.TableView.Request.init -> void
 eQuantic.UI.Components.TableView.Role.get -> eQuantic.UI.Primitives.TableRole
-eQuantic.UI.Components.TableView.Role.init -> void
 eQuantic.UI.Components.TableView.Rows.get -> eQuantic.UI.Primitives.TableSpans!
 eQuantic.UI.Components.TableView.Scroll.get -> eQuantic.UI.Components.TableScroll?
-eQuantic.UI.Components.TableView.Scroll.init -> void
 eQuantic.UI.Components.TableView.Selected.get -> System.Func<int, int, bool>?
-eQuantic.UI.Components.TableView.Selected.init -> void
-eQuantic.UI.Components.TableView.TableView(eQuantic.UI.Primitives.TableSpans! rows, eQuantic.UI.Primitives.TableSpans! columns, System.Func<int, int, eQuantic.UI.Primitives.VisualNode?>! cellBuilder) -> void
+eQuantic.UI.Components.TableView.TableView(eQuantic.UI.Primitives.TableSpans! rows, eQuantic.UI.Primitives.TableSpans! columns, System.Func<int, int, eQuantic.UI.Primitives.VisualNode?>! cellBuilder, int pinnedRows = 0, int pinnedColumns = 0, int overscan = 3, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TableViewCell!>? marks = null, eQuantic.UI.Primitives.TableScrollRequest? request = null, System.Action<eQuantic.UI.Primitives.TableOffset>? onScrolled = null, System.Action<eQuantic.UI.Primitives.Size>? onViewportChanged = null, string? label = null, bool canRequestFocus = true, eQuantic.UI.Components.TableScroll? scroll = null, eQuantic.UI.Primitives.TableRole role = eQuantic.UI.Primitives.TableRole.Group, System.Func<int, int, eQuantic.UI.Primitives.TableCellRole>? cellRole = null, System.Func<int, int, bool>? selected = null, eQuantic.UI.Primitives.TableRange? current = null) -> void
 eQuantic.UI.Components.TableView.Width.get -> eQuantic.UI.Primitives.SizeValue
-eQuantic.UI.Components.TableView.Width.init -> void
 eQuantic.UI.Components.Tabs
 eQuantic.UI.Components.Tabs.Labels.get -> System.Collections.Generic.IReadOnlyList<string!>!
 eQuantic.UI.Components.Tabs.Labels.init -> void
@@ -1455,10 +1428,9 @@ eQuantic.UI.Components.TextInput.SemanticLabel.get -> string?
 eQuantic.UI.Components.TextInput.Size.get -> eQuantic.UI.Primitives.SizeVariant?
 eQuantic.UI.Components.TextInput.Style.get -> eQuantic.UI.Primitives.InputTheme?
 eQuantic.UI.Components.TextInput.Suffix.get -> string?
-eQuantic.UI.Components.TextInput.TextInput(string! value, System.Action<string!>? onChanged = null, eQuantic.UI.Primitives.VisualNode? title = null, string? placeholder = null, eQuantic.UI.Primitives.VisualNode? helper = null, eQuantic.UI.Primitives.VisualNode? error = null, eQuantic.UI.Primitives.VisualNode? leading = null, eQuantic.UI.Primitives.SizeVariant? size = null, eQuantic.UI.Primitives.VisualNode? trailing = null, eQuantic.UI.Primitives.TextEntryKind kind = eQuantic.UI.Primitives.TextEntryKind.Text, string? prefix = null, string? suffix = null, eQuantic.UI.Primitives.InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false, bool obscure = false, eQuantic.UI.Primitives.FocusNode? focusNode = null, eQuantic.UI.Primitives.ITextInputFormatter? formatter = null, int lines = 1) -> void
+eQuantic.UI.Components.TextInput.TextInput(string! value, System.Action<string!>? onChanged = null, eQuantic.UI.Primitives.VisualNode? title = null, string? placeholder = null, eQuantic.UI.Primitives.VisualNode? helper = null, eQuantic.UI.Primitives.VisualNode? error = null, eQuantic.UI.Primitives.VisualNode? leading = null, eQuantic.UI.Primitives.SizeVariant? size = null, eQuantic.UI.Primitives.VisualNode? trailing = null, eQuantic.UI.Primitives.TextEntryKind kind = eQuantic.UI.Primitives.TextEntryKind.Text, string? prefix = null, string? suffix = null, eQuantic.UI.Primitives.InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false, bool obscure = false, eQuantic.UI.Primitives.FocusNode? focusNode = null, eQuantic.UI.Primitives.ITextInputFormatter? formatter = null, int lines = 1, bool titleHidden = false) -> void
 eQuantic.UI.Components.TextInput.Title.get -> eQuantic.UI.Primitives.VisualNode?
 eQuantic.UI.Components.TextInput.TitleHidden.get -> bool
-eQuantic.UI.Components.TextInput.TitleHidden.init -> void
 eQuantic.UI.Components.TextInput.Trailing.get -> eQuantic.UI.Primitives.VisualNode?
 eQuantic.UI.Components.TextInput.Value.get -> string!
 eQuantic.UI.Components.TimePicker
@@ -1942,7 +1914,7 @@ static eQuantic.UI.Components.TreeRowState.operator !=(eQuantic.UI.Components.Tr
 static eQuantic.UI.Components.TreeRowState.operator ==(eQuantic.UI.Components.TreeRowState? left, eQuantic.UI.Components.TreeRowState? right) -> bool
 static eQuantic.UI.Components.UI.AdaptiveNode(eQuantic.UI.Primitives.VisualNode! compact, eQuantic.UI.Primitives.VisualNode? medium = null, eQuantic.UI.Primitives.VisualNode? expanded = null, string? key = null) -> eQuantic.UI.Primitives.AdaptiveNode!
 static eQuantic.UI.Components.UI.Adjustable(eQuantic.UI.Primitives.VisualNode! child, System.Action<int>! onAdjust, eQuantic.UI.Primitives.RangeValue? value = null, eQuantic.UI.Primitives.AdjustableRole role = eQuantic.UI.Primitives.AdjustableRole.Slider, string? valueText = null, eQuantic.UI.Primitives.DragAxis axis = eQuantic.UI.Primitives.DragAxis.Horizontal, string! label = "", string? key = null) -> eQuantic.UI.Primitives.Adjustable!
-static eQuantic.UI.Components.UI.Anchored(eQuantic.UI.Primitives.VisualNode! anchor, eQuantic.UI.Primitives.VisualNode! panel, eQuantic.UI.Primitives.AnchorPlacement placement = eQuantic.UI.Primitives.AnchorPlacement.BottomStart, eQuantic.UI.Primitives.Point? at = null, float gap = 4, bool open = false, System.Action? onDismiss = null, bool matchAnchorWidth = false, bool openOnHover = false, eQuantic.UI.Primitives.AnchorPanelRole panelRole = eQuantic.UI.Primitives.AnchorPanelRole.None, int activeIndex = -1, bool describesAnchor = false, eQuantic.UI.Primitives.BoxStyle? scrimStyle = null, eQuantic.UI.Primitives.TransitionSpec? motion = null, string? key = null) -> eQuantic.UI.Primitives.Anchored!
+static eQuantic.UI.Components.UI.Anchored(eQuantic.UI.Primitives.VisualNode! anchor, eQuantic.UI.Primitives.VisualNode! panel, eQuantic.UI.Primitives.AnchorPlacement placement = eQuantic.UI.Primitives.AnchorPlacement.BottomStart, eQuantic.UI.Primitives.Point? at = null, eQuantic.UI.Primitives.Space? gap = null, bool open = false, System.Action? onDismiss = null, bool matchAnchorWidth = false, bool openOnHover = false, eQuantic.UI.Primitives.AnchorPanelRole panelRole = eQuantic.UI.Primitives.AnchorPanelRole.None, int activeIndex = -1, bool describesAnchor = false, eQuantic.UI.Primitives.BoxStyle? scrimStyle = null, eQuantic.UI.Primitives.TransitionSpec? motion = null, string? key = null) -> eQuantic.UI.Primitives.Anchored!
 static eQuantic.UI.Components.UI.AnimatedBuilder(double value, System.Func<double, eQuantic.UI.Primitives.VisualNode!>! builder, eQuantic.UI.Primitives.MotionSpec? motion = null, double? from = null, eQuantic.UI.Primitives.AnimationRepeat repeat = eQuantic.UI.Primitives.AnimationRepeat.None, System.Action? onEnd = null, string? key = null) -> eQuantic.UI.Primitives.AnimatedBuilder!
 static eQuantic.UI.Components.UI.AppBar(eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode? leading = null, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.VisualNode!>? actions = null, eQuantic.UI.Primitives.NavigationTheme? style = null, int headingLevel = 1, string? key = null) -> eQuantic.UI.Components.AppBar!
 static eQuantic.UI.Components.UI.Avatar(eQuantic.UI.Primitives.VisualNode? child = null, eQuantic.UI.Primitives.SizeVariant size = eQuantic.UI.Primitives.SizeVariant.Medium, string? name = null, eQuantic.UI.Primitives.BadgeTheme? style = null, eQuantic.UI.Primitives.ImageSource? imageSource = null, eQuantic.UI.Components.PresenceStatus status = eQuantic.UI.Components.PresenceStatus.None, string? key = null) -> eQuantic.UI.Components.Avatar!
@@ -1960,7 +1932,7 @@ static eQuantic.UI.Components.UI.Card(eQuantic.UI.Primitives.VisualNode! child, 
 static eQuantic.UI.Components.UI.Checkbox(bool checked, System.Action? onChanged = null, eQuantic.UI.Primitives.VisualNode? title = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null, bool disabled = false, string? label = null, bool error = false, bool indeterminate = false, string? key = null) -> eQuantic.UI.Components.Checkbox!
 static eQuantic.UI.Components.UI.Chip(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Components.ChipKind kind = eQuantic.UI.Components.ChipKind.Filter, bool selected = false, System.Action? onPressed = null, System.Action? onRemove = null, eQuantic.UI.Primitives.VisualNode? avatar = null, eQuantic.UI.Primitives.ChipTheme? style = null, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Secondary, string? key = null) -> eQuantic.UI.Components.Chip!
 static eQuantic.UI.Components.UI.CodeSurface(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.ICodeSurfaceModel! model, System.Action? onChanged = null, string? label = null, string? description = null, bool invalid = false, eQuantic.UI.Primitives.VisualNode? options = null, eQuantic.UI.Primitives.Point optionsOrigin = default(eQuantic.UI.Primitives.Point), int highlightedOption = -1, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Positioned!>? notes = null, System.Action<eQuantic.UI.Primitives.SurfaceRoom>? onRoomChanged = null, string? key = null) -> eQuantic.UI.Primitives.CodeSurface!
-static eQuantic.UI.Components.UI.Column(float gap = 0, eQuantic.UI.Primitives.MainAlign main = eQuantic.UI.Primitives.MainAlign.Start, eQuantic.UI.Primitives.CrossAlign cross = eQuantic.UI.Primitives.CrossAlign.Stretch, bool wrap = false, float? runGap = null, eQuantic.UI.Primitives.EdgeInsets? padding = null, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), string? key = null, eQuantic.UI.Primitives.VisualNode![]? children = null) -> eQuantic.UI.Primitives.Column!
+static eQuantic.UI.Components.UI.Column(eQuantic.UI.Primitives.Space gap = default(eQuantic.UI.Primitives.Space), eQuantic.UI.Primitives.MainAlign main = eQuantic.UI.Primitives.MainAlign.Start, eQuantic.UI.Primitives.CrossAlign cross = eQuantic.UI.Primitives.CrossAlign.Stretch, bool wrap = false, eQuantic.UI.Primitives.Space? runGap = null, eQuantic.UI.Primitives.EdgeInsets? padding = null, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), string? key = null, eQuantic.UI.Primitives.VisualNode![]? children = null) -> eQuantic.UI.Primitives.Column!
 static eQuantic.UI.Components.UI.ConstrainedBox(eQuantic.UI.Primitives.BoxConstraints! constraints, eQuantic.UI.Primitives.VisualNode! child, string? key = null) -> eQuantic.UI.Components.ConstrainedBox!
 static eQuantic.UI.Components.UI.ContextMenu(eQuantic.UI.Primitives.VisualNode! child, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null, bool enabled = true, string? key = null) -> eQuantic.UI.Components.ContextMenu!
 static eQuantic.UI.Components.UI.ContextTarget(eQuantic.UI.Primitives.VisualNode! child, System.Action<eQuantic.UI.Primitives.ContextRequest!>! onRequested, bool enabled = true, string? key = null) -> eQuantic.UI.Primitives.ContextTarget!
@@ -1990,8 +1962,8 @@ static eQuantic.UI.Components.UI.FileUpload(eQuantic.UI.Primitives.UploadPolicy!
 static eQuantic.UI.Components.UI.Flexible(eQuantic.UI.Primitives.VisualNode! child, int flex = 1, float basis = 0, int shrink = 1, string? key = null) -> eQuantic.UI.Primitives.Flexible!
 static eQuantic.UI.Components.UI.Focus(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.FocusNode? focusNode = null, bool autofocus = false, System.Action<bool>? onFocusChange = null, bool? canRequestFocus = null, bool? skipTraversal = null, string? key = null) -> eQuantic.UI.Primitives.Focus!
 static eQuantic.UI.Components.UI.FocusScope(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.FocusScopeNode? node = null, bool autofocus = false, System.Action<bool>? onFocusChange = null, eQuantic.UI.Primitives.TraversalEdgeBehavior? traversalEdgeBehavior = null, eQuantic.UI.Primitives.TraversalEdgeBehavior? directionalTraversalEdgeBehavior = null, string? key = null) -> eQuantic.UI.Primitives.FocusScope!
-static eQuantic.UI.Components.UI.Gap(float dp, string? key = null) -> eQuantic.UI.Primitives.Spacer!
-static eQuantic.UI.Components.UI.Grid(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GridTrack>! columns, float gap = 0, float? rowGap = null, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), string? key = null, eQuantic.UI.Primitives.VisualNode![]? children = null) -> eQuantic.UI.Primitives.Grid!
+static eQuantic.UI.Components.UI.Gap(eQuantic.UI.Primitives.Space space, string? key = null) -> eQuantic.UI.Primitives.Spacer!
+static eQuantic.UI.Components.UI.Grid(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GridTrack>! columns, eQuantic.UI.Primitives.Space gap = default(eQuantic.UI.Primitives.Space), eQuantic.UI.Primitives.Space? rowGap = null, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), string? key = null, eQuantic.UI.Primitives.VisualNode![]? children = null) -> eQuantic.UI.Primitives.Grid!
 static eQuantic.UI.Components.UI.Group(eQuantic.UI.Primitives.VisualNode! child, string! label = "", string? key = null) -> eQuantic.UI.Primitives.Group!
 static eQuantic.UI.Components.UI.Hero(string! tag, eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.MotionSpec? motion = null, eQuantic.UI.Primitives.FlightPath? path = null, System.Func<eQuantic.UI.Primitives.HeroShuttle, eQuantic.UI.Primitives.VisualNode!>? shuttle = null, System.Func<eQuantic.UI.Primitives.HeroPlaceholder, eQuantic.UI.Primitives.VisualNode!>? placeholder = null, string? key = null) -> eQuantic.UI.Primitives.Hero!
 static eQuantic.UI.Components.UI.Hoverable(eQuantic.UI.Primitives.VisualNode! child, System.Action<bool>! onChanged, string? key = null) -> eQuantic.UI.Primitives.Hoverable!
@@ -2024,16 +1996,16 @@ static eQuantic.UI.Components.UI.OpacityMask(eQuantic.UI.Primitives.OpacityGradi
 static eQuantic.UI.Components.UI.Overlay(eQuantic.UI.Primitives.VisualNode! child, bool modal = true, string? label = null, bool alert = false, bool open = true, eQuantic.UI.Primitives.TransitionSpec? motion = null, string? key = null) -> eQuantic.UI.Primitives.Overlay!
 static eQuantic.UI.Components.UI.PageIndicator(int count, int currentIndex, System.Action<int>? onSelected = null, eQuantic.UI.Primitives.NavigationTheme? style = null, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, string? key = null) -> eQuantic.UI.Components.PageIndicator!
 static eQuantic.UI.Components.UI.Pagination(int pageCount, int currentPage, System.Action<int>? onChanged = null, eQuantic.UI.Primitives.NavigationTheme? style = null, string? key = null) -> eQuantic.UI.Components.Pagination!
-static eQuantic.UI.Components.UI.Pinned(eQuantic.UI.Primitives.VisualNode! child, float offset = 0, float collapseExtent = 0, string? key = null) -> eQuantic.UI.Primitives.Pinned!
+static eQuantic.UI.Components.UI.Pinned(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.Space offset = default(eQuantic.UI.Primitives.Space), float collapseExtent = 0, string? key = null) -> eQuantic.UI.Primitives.Pinned!
 static eQuantic.UI.Components.UI.Popover(eQuantic.UI.Primitives.VisualNode! trigger, eQuantic.UI.Primitives.VisualNode! content, bool open, System.Action? onDismiss = null, eQuantic.UI.Primitives.MenuTheme? style = null, eQuantic.UI.Primitives.AnchorPlacement placement = eQuantic.UI.Primitives.AnchorPlacement.BottomStart, string? key = null) -> eQuantic.UI.Components.Popover!
-static eQuantic.UI.Components.UI.Positioned(eQuantic.UI.Primitives.VisualNode! child, float? top = null, float? end = null, float? bottom = null, float? start = null, float? topFraction = null, float? endFraction = null, float? bottomFraction = null, float? startFraction = null, float shiftX = 0, float shiftY = 0, string? key = null) -> eQuantic.UI.Primitives.Positioned!
+static eQuantic.UI.Components.UI.Positioned(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.Space? top = null, eQuantic.UI.Primitives.Space? end = null, eQuantic.UI.Primitives.Space? bottom = null, eQuantic.UI.Primitives.Space? start = null, float? topFraction = null, float? endFraction = null, float? bottomFraction = null, float? startFraction = null, float shiftX = 0, float shiftY = 0, string? key = null) -> eQuantic.UI.Primitives.Positioned!
 static eQuantic.UI.Components.UI.Presence(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.PresenceMotion enter = eQuantic.UI.Primitives.PresenceMotion.Fade, string? key = null) -> eQuantic.UI.Primitives.Presence!
 static eQuantic.UI.Components.UI.Pressable(eQuantic.UI.Primitives.VisualNode! child, System.Action? onPressed = null, string? label = null, bool? selected = null, bool disabled = false, bool? expanded = null, eQuantic.UI.Primitives.PressableRole role = eQuantic.UI.Primitives.PressableRole.Button, bool canRequestFocus = true, bool mixed = false, eQuantic.UI.Primitives.TreePlace? treePlace = null, string? key = null) -> eQuantic.UI.Primitives.Pressable!
 static eQuantic.UI.Components.UI.Progress(eQuantic.UI.Primitives.VisualNode! child, string! label = "", eQuantic.UI.Primitives.RangeValue? value = null, string? valueText = null, string? key = null) -> eQuantic.UI.Primitives.Progress!
 static eQuantic.UI.Components.UI.ProgressBar(float? value = null, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, eQuantic.UI.Primitives.ProgressTheme? style = null, string! label = "", string? valueText = null, bool prominent = false, string? key = null) -> eQuantic.UI.Components.ProgressBar!
 static eQuantic.UI.Components.UI.RadioGroup(System.Collections.Generic.IReadOnlyList<string!>! options, int selected, System.Action<int>? onChanged = null, eQuantic.UI.Primitives.VisualNode? title = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? optionBuilder = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null, bool disabled = false, string? key = null) -> eQuantic.UI.Components.RadioGroup!
 static eQuantic.UI.Components.UI.RawGestureDetector(eQuantic.UI.Primitives.VisualNode! child, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GestureRecognizerFactory!>! gestures, eQuantic.UI.Primitives.HitTestBehavior behavior = eQuantic.UI.Primitives.HitTestBehavior.DeferToChild, string? key = null) -> eQuantic.UI.Primitives.RawGestureDetector!
-static eQuantic.UI.Components.UI.Row(float gap = 0, eQuantic.UI.Primitives.MainAlign main = eQuantic.UI.Primitives.MainAlign.Start, eQuantic.UI.Primitives.CrossAlign cross = eQuantic.UI.Primitives.CrossAlign.Center, bool wrap = false, float? runGap = null, eQuantic.UI.Primitives.EdgeInsets? padding = null, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), string? key = null, eQuantic.UI.Primitives.VisualNode![]? children = null) -> eQuantic.UI.Primitives.Row!
+static eQuantic.UI.Components.UI.Row(eQuantic.UI.Primitives.Space gap = default(eQuantic.UI.Primitives.Space), eQuantic.UI.Primitives.MainAlign main = eQuantic.UI.Primitives.MainAlign.Start, eQuantic.UI.Primitives.CrossAlign cross = eQuantic.UI.Primitives.CrossAlign.Center, bool wrap = false, eQuantic.UI.Primitives.Space? runGap = null, eQuantic.UI.Primitives.EdgeInsets? padding = null, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), string? key = null, eQuantic.UI.Primitives.VisualNode![]? children = null) -> eQuantic.UI.Primitives.Row!
 static eQuantic.UI.Components.UI.SafeArea(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.SafeEdges edges = eQuantic.UI.Primitives.SafeEdges.All, string? key = null) -> eQuantic.UI.Primitives.SafeArea!
 static eQuantic.UI.Components.UI.ScrollView(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.ScrollAxis axis = eQuantic.UI.Primitives.ScrollAxis.Vertical, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), float? offsetCorrection = null, string? key = null) -> eQuantic.UI.Primitives.ScrollView!
 static eQuantic.UI.Components.UI.SearchField(string! query, System.Action<string!>? onChanged = null, string? placeholder = null, System.Action? onSubmit = null, eQuantic.UI.Primitives.InputTheme? style = null, eQuantic.UI.Primitives.FocusNode? focusNode = null, bool autofocus = false, string? key = null) -> eQuantic.UI.Components.SearchField!
@@ -2045,7 +2017,7 @@ static eQuantic.UI.Components.UI.Shortcut(eQuantic.UI.Primitives.VisualNode! chi
 static eQuantic.UI.Components.UI.Simulated(eQuantic.UI.Primitives.SimulatedState state, eQuantic.UI.Primitives.VisualNode! child, string? key = null) -> eQuantic.UI.Primitives.Simulated!
 static eQuantic.UI.Components.UI.Skeleton(eQuantic.UI.Components.SkeletonShape shape, float width, float height = 0, eQuantic.UI.Primitives.ProgressTheme? style = null, string? key = null) -> eQuantic.UI.Components.Skeleton!
 static eQuantic.UI.Components.UI.Slider(float value, System.Action<float>? onChanged = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null, float min = 0, float max = 1, float step = 0, string! label = "", string? valueText = null, bool disabled = false, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, string? key = null) -> eQuantic.UI.Components.Slider!
-static eQuantic.UI.Components.UI.Sortable(eQuantic.UI.Primitives.VisualNode! child, string! id, System.Action<eQuantic.UI.Primitives.SortDrop!>! onDropped, eQuantic.UI.Primitives.SortAnnouncements? announcements = null, eQuantic.UI.Primitives.SortableTheme? style = null, string! group = "", eQuantic.UI.Primitives.DragAxis axis = eQuantic.UI.Primitives.DragAxis.Vertical, bool nests = false, System.Action<eQuantic.UI.Primitives.SortDrop?>? onHovered = null, System.Func<eQuantic.UI.Primitives.SortDrop!, bool>? accepts = null, bool enabled = true, string! label = "", float indent = 0, string? key = null) -> eQuantic.UI.Primitives.Sortable!
+static eQuantic.UI.Components.UI.Sortable(eQuantic.UI.Primitives.VisualNode! child, string! id, System.Action<eQuantic.UI.Primitives.SortDrop!>! onDropped, eQuantic.UI.Primitives.SortAnnouncements? announcements = null, eQuantic.UI.Primitives.SortableTheme? style = null, string! group = "", eQuantic.UI.Primitives.DragAxis axis = eQuantic.UI.Primitives.DragAxis.Vertical, bool nests = false, System.Action<eQuantic.UI.Primitives.SortDrop?>? onHovered = null, System.Func<eQuantic.UI.Primitives.SortDrop!, bool>? accepts = null, bool enabled = true, string! label = "", eQuantic.UI.Primitives.Space indent = default(eQuantic.UI.Primitives.Space), string? key = null) -> eQuantic.UI.Primitives.Sortable!
 static eQuantic.UI.Components.UI.SortableItem(eQuantic.UI.Primitives.VisualNode! child, string! id, bool enabled = true, string! name = "", int depth = 0, string? key = null) -> eQuantic.UI.Primitives.SortableItem!
 static eQuantic.UI.Components.UI.Spacer(int flex = 1, string? key = null) -> eQuantic.UI.Primitives.Spacer!
 static eQuantic.UI.Components.UI.Spinner(float size = 20, eQuantic.UI.Primitives.ColorToken? color = null, string? key = null) -> eQuantic.UI.Primitives.Spinner!

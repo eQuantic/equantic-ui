@@ -1,5 +1,0 @@
-#nullable enable
-*REMOVED*eQuantic.UI.Compiler.CodeGen.ConversionContext.IteratorBuffer.get -> string?
-*REMOVED*eQuantic.UI.Compiler.CodeGen.ConversionContext.IteratorBuffer.set -> void
-const eQuantic.UI.Compiler.CodeGen.Eq.LinqIterateAsync = "$eq.linq.iterateAsync" -> string!
-const eQuantic.UI.Compiler.CodeGen.Eq.LinqProduced = "$eq.linq.produced" -> string!
