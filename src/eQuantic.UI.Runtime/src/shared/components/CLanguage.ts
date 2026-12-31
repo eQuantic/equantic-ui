@@ -1,4 +1,4 @@
-import { $eq } from "../runtime-exports";
+import { $CodeTokenKindValue, $eq } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeStringStart } from "./CodeStringStart";
 import { CodeStringStop } from "./CodeStringStop";
@@ -63,11 +63,11 @@ export class CLanguage extends CurlyBraceLanguage {
     stringStop(line: string, from: number, state: number, expressions: boolean) {
         if (state === CurlyBraceLanguage.stateText) {
             let end: any; 
-            return (($0) => ($0 >= 0 && (end = $0, true)))(this.messageEnd(line, from)) ? new CodeStringStop(end, end, false) : null;
+            return (($0) => ($0 >= 0 && (end = $0, true)))(this.messageEnd(line, from)) ? new CodeStringStop(end, end, 'closes') : null;
         }
         if (state !== CLanguage.stateHeader) return super.stringStop(line, from, state, expressions);
         let close = $eq.text.indexOfChar(line, '>', from);
-        return close < 0 ? null : new CodeStringStop(close, close + 1 | 0, false);
+        return close < 0 ? null : new CodeStringStop(close, close + 1 | 0, 'closes');
     }
 
     wordEnd(line: string, index: number) {
@@ -100,7 +100,7 @@ export class CLanguage extends CurlyBraceLanguage {
         return line[index] === '[' && (index + 1 | 0) < line.length && line[index + 1 | 0] === '[' ? this.bracketsEnd(line, index) : index;
     }
 
-    wordKind(word: string, line: string, afterIndex: number) {
+    wordKind(word: string, line: string, afterIndex: number): $CodeTokenKindValue {
         return word[0] === '#' ? 'keyword' : super.wordKind(word, line, afterIndex);
     }
 

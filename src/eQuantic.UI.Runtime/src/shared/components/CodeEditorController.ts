@@ -1420,7 +1420,7 @@ export class CodeEditorController {
                 return true;
             }
         }
-        if (this._selection.isEmpty) {
+        if (this._selection.isEmpty && !CodeDocument.isWordChar(c)) {
             let head = line.slice(0, this.caret.column);
             let indent = head.length - $eq.text.trimStart(head).length | 0;
             if (indent > 0 && (CodeEditorController.closes(language, head.slice(indent), c) || CodeEditorController.closes(this.highlighter.language, head.slice(indent), c))) {
@@ -1452,13 +1452,39 @@ export class CodeEditorController {
             if (this._selection.isEmpty && afterCaret.length === 0) return this.edit(new CodeRange(new CodePosition(this.caret.line, indent.length), this.caret), '', false);
             mark = language.continues(line) ?? '';
         }
-        let opens = language.opensBlock(before);
+        let state = this.highlighter.stateOf(this._document, this.caret.line, language);
+        let opens = language.opensBlock(before, state);
         if (opens && language.closesBlock(afterCaret)) {
             if (!this.edit(this._selection, `\n${indent}${step}\n${indent}`, false)) return false;
             this.select(new CodeRange(new CodePosition(this.caret.line - 1 | 0, indent.length + step.length | 0)), false);
             return true;
         }
-        return this.edit(this._selection, '\n' + indent + (opens ? step : '') + mark, false);
+        let left = afterCaret.length === 0 && this._selection.isEmpty ? this.indentLeft(language, this.caret.line) : indent;
+        let next = left + (opens ? step : '');
+        if (language.endsBlock(before, state)) next = next.slice(CodeEditorController.stepOff(next, language.rules));
+        return left === indent ? this.edit(this._selection, '\n' + next + mark, false) : this.edit(new CodeRange(new CodePosition(this.caret.line, 0), this.caret), left + before.slice(indent.length) + '\n' + next + mark, false);
+    }
+
+    indentLeft(language: any, line: number) {
+        const cellsOf = (indent: string) => {
+            return CodeLineCells.widthOf(indent, language.rules.indentWidth);
+        };
+        let own = this._document.indentOf(line);
+        let text = this._document.line(line).slice(own.length);
+        if (own.length === 0 || text.length === 0 || !CodeDocument.isWordChar(text[0]) || !language.closesBlock(text)) return own;
+        let width = cellsOf(own);
+        let depth = width;
+        let closed = 0;
+        for (let above = line - 1 | 0; above >= 0; above = above - 1 | 0) {
+            let indent = this._document.indentOf(above);
+            let cells = cellsOf(indent);
+            if (cells > depth || indent.length === this._document.line(above).length) continue;
+            if (this.highlighter.languageOf(this._document, above) !== language) return own;
+            depth = cells;
+            closed = closed - language.blocksOf(this._document.line(above), text) | 0;
+            if (closed < 0) return cells < width ? indent : own;
+        }
+        return own;
     }
 
     static indentStep(rules: CodeLanguageRules) {
@@ -2371,7 +2397,7 @@ export class CodeEditorController {
         if (direction === 'backward') return this.edit(new CodeRange(new CodePosition(line, 0)), indent + '\n', false, new CodeRange(new CodePosition(line, indent.length)));
         let text = this._document.line(line);
         let language = this.highlighter.languageOf(this._document, line);
-        let opened = indent + (language.opensBlock(text) ? CodeEditorController.indentStep(language.rules) : '');
+        let opened = indent + (language.opensBlock(text, this.highlighter.stateOf(this._document, line, language)) ? CodeEditorController.indentStep(language.rules) : '');
         return this.edit(new CodeRange(new CodePosition(line, text.length)), '\n' + opened, false, new CodeRange(new CodePosition(line + 1 | 0, opened.length)));
     }
 

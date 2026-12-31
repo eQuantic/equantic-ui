@@ -178,7 +178,7 @@ public abstract class MarkupLanguage : ICodeLanguage
     }
 
     /// <summary>A tag opens a block, unless it closes one, closes itself or is of an element with nothing inside.</summary>
-    public bool OpensBlock(string before)
+    public bool OpensBlock(string before, CodeState state)
     {
         var text = before.TrimEnd();
         if (!text.EndsWith('>') || text.EndsWith("/>", StringComparison.Ordinal)) return false;

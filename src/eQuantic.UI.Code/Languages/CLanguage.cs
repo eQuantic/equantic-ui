@@ -23,10 +23,10 @@ public class CLanguage : CurlyBraceLanguage
 
     protected override CodeStringStop? StringStop(string line, int from, int state, bool expressions)
     {
-        if (state == StateText) return MessageEnd(line, from) is var end and >= 0 ? new CodeStringStop(end, end, false) : null;
+        if (state == StateText) return MessageEnd(line, from) is var end and >= 0 ? new CodeStringStop(end, end, CodeStringStopKind.Closes) : null;
         if (state != StateHeader) return base.StringStop(line, from, state, expressions);
         var close = line.IndexOf('>', from);
-        return close < 0 ? null : new CodeStringStop(close, close + 1, false);
+        return close < 0 ? null : new CodeStringStop(close, close + 1, CodeStringStopKind.Closes);
     }
 
     /// <summary>A directive is a word, its mark included, at the head of its line: <c>#include</c>, <c># define</c>.</summary>

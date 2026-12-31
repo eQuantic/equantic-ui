@@ -122,14 +122,22 @@ export const ICodeLanguage = {
   keywords: (_language: unknown): string[] => [],
   /** `ICodeFoldProvider? Folds => null;` — a document folds by its indentation. */
   folds: (_language: unknown): null => null,
-  /** `bool OpensBlock(string before)`: the line ends, white space aside, with one of the rules' `IndentAfter`. */
-  opensBlock: (language: { rules: CodeLanguageRules }, before: string): boolean => {
+  /** `bool OpensBlock(string before, CodeState state)`: the line ends, white space aside, with one of the rules' `IndentAfter`. */
+  opensBlock: (
+    language: { rules: CodeLanguageRules },
+    before: string,
+    _state?: unknown,
+  ): boolean => {
     const text = $eq.text.trimEnd(before);
     return text.length > 0 && language.rules.indentAfter.includes(text[text.length - 1]);
   },
   /** `bool ClosesBlock(string after)`: the line starts with one of the rules' `OutdentOn`. */
   closesBlock: (language: { rules: CodeLanguageRules }, after: string): boolean =>
     after.length > 0 && language.rules.outdentOn.includes(after[0]),
+  /** `bool EndsBlock(string before, CodeState state) => false;` — no line ends the block it is in. */
+  endsBlock: (_language: unknown, _before: string, _state?: unknown): boolean => false,
+  /** `int BlocksOf(string line, string closing) => 0;` — no line opens a block that a word closes. */
+  blocksOf: (_language: unknown, _line: string, _closing: string): number => 0,
   /** `string? Continues(string before) => "";` — a new line starts with its indentation alone. */
   continues: (_language: unknown, _before: string): string | null => '',
 };

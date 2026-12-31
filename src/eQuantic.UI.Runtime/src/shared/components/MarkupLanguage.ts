@@ -155,7 +155,7 @@ export abstract class MarkupLanguage {
         return held == null ? CodeState.fromInt(value) : ($n1 = new CodeState(value), $n1.inside = held, $n1.inner = inner, $n1);
     }
 
-    opensBlock(before: string) {
+    opensBlock(before: string, _state: CodeState) {
         let text = $eq.text.trimEnd(before);
         if (!text.endsWith('>') || $eq.text.endsWith(text, '/>', 'ordinal')) return false;
         let open = text.lastIndexOf('<');
@@ -222,6 +222,14 @@ export abstract class MarkupLanguage {
 
     get folds(): any {
         return null;
+    }
+
+    endsBlock(_before: string, _state: CodeState) {
+        return false;
+    }
+
+    blocksOf(_line: string, _closing: string) {
+        return 0;
     }
 
     continues(_before: string) {

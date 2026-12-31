@@ -3,19 +3,26 @@ import { CLanguage } from "./CLanguage";
 import { CppLanguage } from "./CppLanguage";
 import { CSharpLanguage } from "./CSharpLanguage";
 import { CssLanguage } from "./CssLanguage";
+import { DockerfileLanguage } from "./DockerfileLanguage";
 import { GoLanguage } from "./GoLanguage";
 import { HtmlLanguage } from "./HtmlLanguage";
+import { IniLanguage } from "./IniLanguage";
 import { JavaLanguage } from "./JavaLanguage";
 import { JsonLanguage } from "./JsonLanguage";
 import { KotlinLanguage } from "./KotlinLanguage";
 import { MarkdownLanguage } from "./MarkdownLanguage";
 import { PhpLanguage } from "./PhpLanguage";
 import { PlainTextLanguage } from "./PlainTextLanguage";
+import { PowerShellLanguage } from "./PowerShellLanguage";
 import { PythonLanguage } from "./PythonLanguage";
 import { RustLanguage } from "./RustLanguage";
+import { ShellLanguage } from "./ShellLanguage";
+import { SqlLanguage } from "./SqlLanguage";
 import { SwiftLanguage } from "./SwiftLanguage";
+import { TomlLanguage } from "./TomlLanguage";
 import { TypeScriptLanguage } from "./TypeScriptLanguage";
 import { XmlLanguage } from "./XmlLanguage";
+import { YamlLanguage } from "./YamlLanguage";
 
 export class CodeLanguages {
     static $slots: any = null;
@@ -42,6 +49,14 @@ export class CodeLanguages {
                 $slots.html = null;
                 $slots.css = null;
                 $slots.markdown = null;
+                $slots.sql = null;
+                $slots.shell = null;
+                $slots.powerShell = null;
+                $slots.dockerfile = null;
+                $slots.yaml = null;
+                $slots.toml = null;
+                $slots.ini = null;
+                $slots.properties = null;
                 $slots.plainText = null;
                 $slots.known = null;
                 $slots.cSharp = new CSharpLanguage();
@@ -60,8 +75,16 @@ export class CodeLanguages {
                 $slots.html = new HtmlLanguage();
                 $slots.css = new CssLanguage();
                 $slots.markdown = new MarkdownLanguage();
+                $slots.sql = new SqlLanguage();
+                $slots.shell = new ShellLanguage();
+                $slots.powerShell = new PowerShellLanguage();
+                $slots.dockerfile = new DockerfileLanguage();
+                $slots.yaml = new YamlLanguage();
+                $slots.toml = new TomlLanguage();
+                $slots.ini = new IniLanguage();
+                $slots.properties = new IniLanguage(true);
                 $slots.plainText = new PlainTextLanguage();
-                $slots.known = $eq.collections.dictionary<string, any>().set('c#', CodeLanguages.cSharp).set('csharp', CodeLanguages.cSharp).set('cs', CodeLanguages.cSharp).set('typescript', CodeLanguages.typeScript).set('ts', CodeLanguages.typeScript).set('javascript', CodeLanguages.typeScript).set('js', CodeLanguages.typeScript).set('tsx', CodeLanguages.typeScript).set('jsx', CodeLanguages.typeScript).set('java', CodeLanguages.java).set('kotlin', CodeLanguages.kotlin).set('kt', CodeLanguages.kotlin).set('kts', CodeLanguages.kotlin).set('go', CodeLanguages.go).set('golang', CodeLanguages.go).set('rust', CodeLanguages.rust).set('rs', CodeLanguages.rust).set('c', CodeLanguages.c).set('h', CodeLanguages.c).set('c++', CodeLanguages.cpp).set('cpp', CodeLanguages.cpp).set('cc', CodeLanguages.cpp).set('cxx', CodeLanguages.cpp).set('hpp', CodeLanguages.cpp).set('hh', CodeLanguages.cpp).set('hxx', CodeLanguages.cpp).set('swift', CodeLanguages.swift).set('php', CodeLanguages.php).set('phtml', CodeLanguages.php).set('python', CodeLanguages.python).set('py', CodeLanguages.python).set('json', CodeLanguages.json).set('xml', CodeLanguages.xml).set('csproj', CodeLanguages.xml).set('props', CodeLanguages.xml).set('targets', CodeLanguages.xml).set('plist', CodeLanguages.xml).set('svg', CodeLanguages.xml).set('html', CodeLanguages.html).set('htm', CodeLanguages.html).set('css', CodeLanguages.css).set('markdown', CodeLanguages.markdown).set('md', CodeLanguages.markdown).set('text', CodeLanguages.plainText).set('txt', CodeLanguages.plainText).set('plain', CodeLanguages.plainText);
+                $slots.known = $eq.collections.dictionary<string, any>().set('c#', CodeLanguages.cSharp).set('csharp', CodeLanguages.cSharp).set('cs', CodeLanguages.cSharp).set('typescript', CodeLanguages.typeScript).set('ts', CodeLanguages.typeScript).set('javascript', CodeLanguages.typeScript).set('js', CodeLanguages.typeScript).set('tsx', CodeLanguages.typeScript).set('jsx', CodeLanguages.typeScript).set('java', CodeLanguages.java).set('kotlin', CodeLanguages.kotlin).set('kt', CodeLanguages.kotlin).set('kts', CodeLanguages.kotlin).set('go', CodeLanguages.go).set('golang', CodeLanguages.go).set('rust', CodeLanguages.rust).set('rs', CodeLanguages.rust).set('c', CodeLanguages.c).set('h', CodeLanguages.c).set('c++', CodeLanguages.cpp).set('cpp', CodeLanguages.cpp).set('cc', CodeLanguages.cpp).set('cxx', CodeLanguages.cpp).set('hpp', CodeLanguages.cpp).set('hh', CodeLanguages.cpp).set('hxx', CodeLanguages.cpp).set('swift', CodeLanguages.swift).set('php', CodeLanguages.php).set('phtml', CodeLanguages.php).set('python', CodeLanguages.python).set('py', CodeLanguages.python).set('json', CodeLanguages.json).set('xml', CodeLanguages.xml).set('csproj', CodeLanguages.xml).set('props', CodeLanguages.xml).set('targets', CodeLanguages.xml).set('plist', CodeLanguages.xml).set('svg', CodeLanguages.xml).set('html', CodeLanguages.html).set('htm', CodeLanguages.html).set('css', CodeLanguages.css).set('markdown', CodeLanguages.markdown).set('md', CodeLanguages.markdown).set('sql', CodeLanguages.sql).set('pgsql', CodeLanguages.sql).set('tsql', CodeLanguages.sql).set('mysql', CodeLanguages.sql).set('shell', CodeLanguages.shell).set('sh', CodeLanguages.shell).set('bash', CodeLanguages.shell).set('zsh', CodeLanguages.shell).set('powershell', CodeLanguages.powerShell).set('pwsh', CodeLanguages.powerShell).set('ps1', CodeLanguages.powerShell).set('psm1', CodeLanguages.powerShell).set('psd1', CodeLanguages.powerShell).set('dockerfile', CodeLanguages.dockerfile).set('docker', CodeLanguages.dockerfile).set('containerfile', CodeLanguages.dockerfile).set('yaml', CodeLanguages.yaml).set('yml', CodeLanguages.yaml).set('toml', CodeLanguages.toml).set('ini', CodeLanguages.ini).set('cfg', CodeLanguages.ini).set('properties', CodeLanguages.properties).set('env', CodeLanguages.properties).set('editorconfig', CodeLanguages.properties).set('gitconfig', CodeLanguages.properties).set('text', CodeLanguages.plainText).set('txt', CodeLanguages.plainText).set('plain', CodeLanguages.plainText);
             } catch ($error) {
                 CodeLanguages.$slots = null;
                 throw CodeLanguages.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Code.CodeLanguages', $error);
@@ -196,6 +219,70 @@ export class CodeLanguages {
 
     static set markdown(value: any) {
         CodeLanguages.$init().markdown = value;
+    }
+
+    static get sql(): any {
+        return CodeLanguages.$init().sql;
+    }
+
+    static set sql(value: any) {
+        CodeLanguages.$init().sql = value;
+    }
+
+    static get shell(): any {
+        return CodeLanguages.$init().shell;
+    }
+
+    static set shell(value: any) {
+        CodeLanguages.$init().shell = value;
+    }
+
+    static get powerShell(): any {
+        return CodeLanguages.$init().powerShell;
+    }
+
+    static set powerShell(value: any) {
+        CodeLanguages.$init().powerShell = value;
+    }
+
+    static get dockerfile(): any {
+        return CodeLanguages.$init().dockerfile;
+    }
+
+    static set dockerfile(value: any) {
+        CodeLanguages.$init().dockerfile = value;
+    }
+
+    static get yaml(): any {
+        return CodeLanguages.$init().yaml;
+    }
+
+    static set yaml(value: any) {
+        CodeLanguages.$init().yaml = value;
+    }
+
+    static get toml(): any {
+        return CodeLanguages.$init().toml;
+    }
+
+    static set toml(value: any) {
+        CodeLanguages.$init().toml = value;
+    }
+
+    static get ini(): any {
+        return CodeLanguages.$init().ini;
+    }
+
+    static set ini(value: any) {
+        CodeLanguages.$init().ini = value;
+    }
+
+    static get properties(): any {
+        return CodeLanguages.$init().properties;
+    }
+
+    static set properties(value: any) {
+        CodeLanguages.$init().properties = value;
     }
 
     static get plainText(): any {

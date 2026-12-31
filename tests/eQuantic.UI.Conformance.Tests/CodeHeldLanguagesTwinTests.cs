@@ -26,6 +26,13 @@ public class CodeHeldLanguagesTwinTests
         ("css", "@media (a: b) {\n  .c:hover { color: red; }\n  /* d */\n}"),
         ("xml", "<a>\n  <b c=\"d\"/>\n  <br>\n</a>"),
         ("typescript", "const a = `x ${b.map(c => {\n  return `${c}`;\n})} y`;"),
+        ("sql", "CREATE FUNCTION f() AS $$\nBEGIN\n  SELECT a,\n    'b'\n  FROM t;\nEND\n$$;\nCASE WHEN x THEN 1\nEND"),
+        ("sh", "if a; then\n  b \"${c}\"\nfi\ncase d in\n  e) f\n    ;;\nesac\ncat <<X\n  $g\nX"),
+        ("powershell", "function A {\n  if ($b) { \"c $($d.E)\" }\n}\n$f = @'\ng\n'@"),
+        ("dockerfile", "FROM a AS b\nRUN c && \\\n  d \"e\"\nCMD [\"f\"]"),
+        ("toml", "[a]\nb = [\n  1,\n]\nc = \"\"\"d\ne\"\"\""),
+        ("ini", "[a]\n; b\nc = \"d\""),
+        ("yaml", "a:\n  - b: 1\n    c: |\n      d\n  -\ne: { f: 'g' }\n- h"),
     ];
 
     private const string Typed = "</{}('\"`>";

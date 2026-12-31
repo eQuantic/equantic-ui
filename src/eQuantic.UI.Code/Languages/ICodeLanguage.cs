@@ -46,16 +46,27 @@ public interface ICodeLanguage
     ICodeFoldProvider? Folds => null;
 
     /// <summary>Whether a new line after <paramref name="before"/>, a line up to the caret, is one step deeper: it ends, white
-    /// space aside, with one of <see cref="CodeLanguageRules.IndentAfter"/> unless the language says otherwise.</summary>
-    bool OpensBlock(string before)
+    /// space aside, with one of <see cref="CodeLanguageRules.IndentAfter"/> unless the language says otherwise.
+    /// <paramref name="state"/> is the one the line starts in.</summary>
+    bool OpensBlock(string before, CodeState state)
     {
         var text = before.TrimEnd();
         return text.Length > 0 && Rules.IndentAfter.Contains(text[^1]);
     }
 
     /// <summary>Whether <paramref name="after"/>, a line from its first character that is no space, starts with what closes a
-    /// block: one of <see cref="CodeLanguageRules.OutdentOn"/> unless the language says otherwise.</summary>
+    /// block: one of <see cref="CodeLanguageRules.OutdentOn"/> unless the language says otherwise. A mark steps its line back as it
+    /// is typed, and a word, <c>end</c>, when Enter leaves it, since it may be the start of another until then.</summary>
     bool ClosesBlock(string after) => after.Length > 0 && Rules.OutdentOn.Contains(after[0]);
+
+    /// <summary>Whether a new line after <paramref name="before"/>, a line up to the caret, is one step back: the line ends the block
+    /// it is in, as <c>;;</c> does in a shell. <paramref name="state"/> is the one the line starts in. None does by default.</summary>
+    bool EndsBlock(string before, CodeState state) => false;
+
+    /// <summary>How many of the blocks that <paramref name="closing"/> closes, a line that starts with a word that does
+    /// (<see cref="ClosesBlock"/>), <paramref name="line"/> opens and leaves open, or, below 0, how many it ends. Enter looks up the
+    /// document with it for the line a closing word stands under. None by default.</summary>
+    int BlocksOf(string line, string closing) => 0;
 
     /// <summary>What a new line after <paramref name="before"/>, a line up to the caret, starts with past its indentation: the next
     /// mark of a list. Nothing by default, and null where the line holds a mark and nothing after it, which the new line takes off
