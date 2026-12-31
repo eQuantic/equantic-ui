@@ -288,26 +288,17 @@ internal sealed class BrowserCode
             case BaseObjectCreationExpressionSyntax creation when model.GetSymbolInfo(creation).Symbol is IMethodSymbol constructor:
                 Construct(constructor);
                 break;
-            case AssignmentExpressionSyntax apart when model.GetDeconstructionInfo(apart).Method is { } deconstruct:
-                Reach(deconstruct, isRead: false);
-                break;
             case ElementAccessExpressionSyntax or ElementBindingExpressionSyntax or BinaryExpressionSyntax or PrefixUnaryExpressionSyntax
                 or PostfixUnaryExpressionSyntax or CastExpressionSyntax or AssignmentExpressionSyntax:
                 if (model.GetSymbolInfo(node).Symbol is { } used and (IPropertySymbol or IMethodSymbol { MethodKind: not MethodKind.BuiltinOperator }))
                     Reach(used, isRead: false);
                 if (node is BinaryExpressionSyntax two && ComparesTwoRecords(two, model) is { } record) Compare(record);
                 break;
-            case ForEachVariableStatementSyntax items when model.GetDeconstructionInfo(items).Method is { } deconstruct:
-                Reach(deconstruct, isRead: false);
-                break;
-            case RecursivePatternSyntax { PositionalPatternClause: not null } parts
-                when model.GetOperation(parts) is IRecursivePatternOperation { DeconstructSymbol: IMethodSymbol deconstruct }:
-                Reach(deconstruct, isRead: false);
-                break;
         }
 
-        if (node is CommonForEachStatementSyntax loop && model.GetForEachStatementInfo(loop).GetEnumeratorMethod is { } enumerator)
-            Reach(enumerator, isRead: false);
+        foreach (var called in CalledByCSharp.At(node, model))
+            if (called is IMethodSymbol { MethodKind: MethodKind.Constructor } makes) Construct(makes);
+            else Reach((called as IMethodSymbol)?.ReducedFrom ?? called, isRead: false);
 
         // A `using` disposes what it holds, and no name says so.
         if (DisposedBy(node, model) is INamedTypeSymbol owned)

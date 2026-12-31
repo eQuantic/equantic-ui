@@ -10,6 +10,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Async;
 /// - Task.Run(fn) -> Promise wrapper
 /// - Task.WhenAll(tasks) -> Promise.all
 /// - Task.FromException(e), Task.FromCanceled(token) -> a task already ended, read by whoever awaits it
+/// - task.ConfigureAwait(flag), task.GetAwaiter() -> the task
 /// </summary>
 public class TaskMethodStrategy : IConversionStrategy
 {
@@ -42,6 +43,12 @@ public class TaskMethodStrategy : IConversionStrategy
         // model cannot answer, which is the rule everywhere else in here.
         if (name == "ConfigureAwait")
             return IsAwaitableConfigure(invocation, context) || context.CanGuess(invocation);
+
+        // `t.GetAwaiter()` IS `t` as well: what a type of the app's own GetAwaiter hands on, which an `await`
+        // of the type waits for (#3294). A member read off it has no translation, and is refused there.
+        if (name == "GetAwaiter")
+            return context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol { ContainingType: { } awaited, IsStatic: false }
+                && Expressions.AwaiterOfAType.IsAPromise(awaited);
 
         if (!IsTaskType(expr)) return false;
 
@@ -97,6 +104,8 @@ public class TaskMethodStrategy : IConversionStrategy
 
             return context.Converter.ConvertExpression(memberAccess.Expression);
         }
+
+        if (name == "GetAwaiter") return context.Converter.ConvertExpression(memberAccess.Expression);
 
         if (name == "Yield")
         {

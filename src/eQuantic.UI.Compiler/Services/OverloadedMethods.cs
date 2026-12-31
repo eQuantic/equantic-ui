@@ -1072,8 +1072,9 @@ internal static class OverloadedMethods
 
         foreach (var (member, held) in IterableTwin.HeldOnce(declared))
         {
-            if (!DeclaredIn(member, declared) && !DeclaredIn(held, declared)) continue;
-            if (IterableTwin.AnswersAs(member, held, model.Compilation)) continue;
+            // A base that holds the same two was judged for them. Two an interface declares are judged where a class first takes them.
+            if (declared.BaseType is { } below && IterableTwin.HeldOnce(below).Any(pair => IsOne(pair.Member, member) && IsOne(pair.Held, held))) continue;
+            if (IterableTwin.AnswersAs(declared, member, held, model.Compilation)) continue;
             var (one, does, walk) = member is IMethodSymbol
                 ? ($"walks one sequence in the browser, the one its twin's iteration gets from '{Answering(held)}'",
                     "return it", "walk")
@@ -1102,6 +1103,8 @@ internal static class OverloadedMethods
         var through = face is null ? held.Name : $"(({Display(face)})this).{held.DeclaredName()}";
         return $"{(type is null ? "" : Display(type) + " ")}{Answering(member)} => {through}{call};";
     }
+
+    private static bool IsOne(ISymbol one, ISymbol other) => SymbolEqualityComparer.Default.Equals(one.OriginalDefinition, other.OriginalDefinition);
 
     /// <summary>Whether <paramref name="member"/> is declared by <paramref name="type"/> itself.</summary>
     private static bool DeclaredIn(ISymbol member, INamedTypeSymbol type) =>

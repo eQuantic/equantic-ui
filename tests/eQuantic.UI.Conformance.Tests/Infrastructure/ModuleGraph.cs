@@ -59,9 +59,10 @@ public static class ModuleGraph
         var bun = JsExecutor.RequireBun();
         var withCases = source + "\n" + CasesClass(cases);
 
-        var expected = JsonSerializer.Deserialize<JsonElement[]>(DotNetAnswers(withCases, cases.Length, wire))!;
+        var (expectedJson, awaited) = DotNetAnswers(withCases, cases.Length, wire);
+        var expected = JsonSerializer.Deserialize<JsonElement[]>(expectedJson)!;
 
-        var (actualJson, modules) = Run(bun, withCases, cases.Length, typeAnnotations);
+        var (actualJson, modules) = Run(bun, withCases, awaited, typeAnnotations);
         var actual = JsonSerializer.Deserialize<JsonElement[]>(actualJson)!;
         actual.Should().HaveCount(cases.Length);
 
@@ -85,9 +86,9 @@ public static class ModuleGraph
     /// <summary>
     /// The .NET side: the source compiled as a library, with the references eqc's own compilation of it
     /// has, loaded in a context of its own, which is unloaded after, and each case called on it, in the
-    /// invariant culture the JavaScript side formats in.
+    /// invariant culture the JavaScript side formats in. With the answers, which of the cases handed back a task.
     /// </summary>
-    private static string DotNetAnswers(string source, int count, JsonSerializerOptions? wire)
+    private static (string Json, IReadOnlyList<bool> Awaited) DotNetAnswers(string source, int count, JsonSerializerOptions? wire)
     {
         var tree = CSharpSyntaxTree.ParseText(source, ParseDefaults.Options);
         var compilation = CSharpCompilation.Create("ModuleGraphDotNet", [tree], References.Value,
@@ -105,10 +106,11 @@ public static class ModuleGraph
             var type = loaded.LoadFromStream(image).GetType(Cases)!;
             var answers = Enumerable.Range(0, count).Select(i =>
             {
-                try { return type.GetMethod($"Case{i}")!.Invoke(null, null); }
-                catch (System.Reflection.TargetInvocationException) { return "threw"; }
+                try { return Finished(type.GetMethod($"Case{i}")!.Invoke(null, null)); }
+                catch (System.Reflection.TargetInvocationException) { return (Value: (object?)"threw", IsATask: false); }
             }).ToArray();
-            return wire is null ? DotNetEvaluator.ToJson(answers) : JsonSerializer.Serialize(answers, wire);
+            var values = answers.Select(answer => answer.Value).ToArray();
+            return (wire is null ? DotNetEvaluator.ToJson(values) : JsonSerializer.Serialize(values, wire), [.. answers.Select(answer => answer.IsATask)]);
         }
         finally
         {
@@ -117,7 +119,30 @@ public static class ModuleGraph
         }
     }
 
-    private static (string Json, List<CompilationResult> Modules) Run(string bun, string source, int count, bool typeAnnotations)
+    /// <summary>What a case answers: what its task answers where it hands one back, as the driver awaits it on the
+    /// other side, so a case can await what it asks (#3294).</summary>
+    private static (object? Value, bool IsATask) Finished(object? answer)
+    {
+        if (answer is not System.Threading.Tasks.Task task) return (answer, false);
+        try { task.GetAwaiter().GetResult(); }
+        catch (Exception) { return ("threw", true); }
+        // A task of nothing is .NET's `Task<VoidTaskResult>`, whose result is a value nobody asks for.
+        return (answer.GetType().GetProperty("Result") is { PropertyType.Name: not "VoidTaskResult" } result ? result.GetValue(answer) : null, true);
+    }
+
+    /// <summary>
+    /// The JavaScript that asks each case and prints what they answer. Only one whose C# hands back a task is awaited: a promise
+    /// where C# answers a value is the translation's mistake, which a page shows as <c>[object Promise]</c>, and awaited here it
+    /// would compare as the value inside it.
+    /// </summary>
+    internal static string Driver(IReadOnlyList<(string Read, bool Awaited)> cases) =>
+        "const held = (value) => value === undefined ? null : typeof value?.then !== 'function' ? value : (value.then(() => {}, () => {}), 'a promise');\n"
+        + "const answer = async (read, awaited) => { try { return held(awaited ? await read() : read()); } catch (e) { return 'threw'; } };\n"
+        + "const answers = [];\n"
+        + string.Concat(cases.Select(asked => $"answers.push(await answer(() => {asked.Read}, {(asked.Awaited ? "true" : "false")}));\n"))
+        + "console.log(JSON.stringify(answers));\n";
+
+    private static (string Json, List<CompilationResult> Modules) Run(string bun, string source, IReadOnlyList<bool> awaited, bool typeAnnotations)
     {
         var dir = Directory.CreateTempSubdirectory("eq-module-graph-").FullName;
         try
@@ -157,12 +182,9 @@ public static class ModuleGraph
 
             var driver = Path.Combine(dir, "run.mjs");
             // Each case is a function of its own module, as every method of a static class that holds no state is (#2196).
-            var imports = string.Concat(Enumerable.Range(0, count).Select(i =>
+            var imports = string.Concat(awaited.Select((_, i) =>
                 $"import {{ {Cases}$case{i} }} from '{importDir}/{Cases}$case{i}.js';\n"));
-            File.WriteAllText(driver,
-                imports
-                + "const answer = (read) => { try { const value = read(); return value === undefined ? null : value; } catch (e) { return 'threw'; } };\n"
-                + $"console.log(JSON.stringify([{string.Join(", ", Enumerable.Range(0, count).Select(i => $"answer(() => {Cases}$case{i}())"))}]));\n");
+            File.WriteAllText(driver, imports + Driver([.. awaited.Select((isATask, i) => ($"{Cases}$case{i}()", isATask))]));
             var (code, stdout, stderr) = JsExecutor.RunProcess(bun, ["run", driver], 30000);
             code.Should().Be(0, $"the emitted modules load and run:\n{stderr}\n{stdout}\n"
                 + string.Join("\n", modules.Select(module => $"// {module.ComponentName}\n{module.TypeScript}")));

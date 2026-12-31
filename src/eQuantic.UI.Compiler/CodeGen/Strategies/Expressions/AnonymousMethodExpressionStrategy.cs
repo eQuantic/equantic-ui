@@ -29,6 +29,7 @@ public class AnonymousMethodExpressionStrategy : IExpressionIrStrategy
         // an arrow that is not async makes `await` in its body a SyntaxError, and the module then
         // fails to parse rather than misbehaving somewhere visible.
         var isAsync = anon.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.AsyncKeyword);
+        AwaiterOfAType.RefuseItsBuilder(anon, context.SemanticHelper.GetSymbol(anon), context.Report);
         return LambdaExpressionStrategy.Block(parameters, anon.Block, isAsync, context);
     }
 

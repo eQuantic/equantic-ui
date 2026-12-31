@@ -210,6 +210,17 @@ public class SemanticHelper
             : null;
     }
 
+    /// <summary>The call of <see cref="CollectionInitializerMethod"/> as the bound tree holds it, with each argument C# hands the
+    /// method, the ones the element leaves out among them; null where the model has none.</summary>
+    internal IInvocationOperation? CollectionInitializerCall(ExpressionSyntax element)
+    {
+        if (Original(element) is not ExpressionSyntax { Parent: InitializerExpressionSyntax initializer } written
+            || GetOperation(initializer) is not IObjectOrCollectionInitializerOperation made
+            || made.Initializers.Length != initializer.Expressions.Count)
+            return null;
+        return made.Initializers[initializer.Expressions.IndexOf(written)] as IInvocationOperation;
+    }
+
     /// <summary>The symbol a node DECLARES (a lambda parameter, a local), Original-aware and
     /// guarded — the model throws for a node outside its tree.</summary>
     public ISymbol? GetDeclaredSymbol(SyntaxNode node)

@@ -71,7 +71,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         // A receiver of a type no source can name, an anonymous object's, keeps the lowering its members
         // have (MemberAccessStrategy): its call cannot be written where the group is.
         return Receiver((ExpressionSyntax)node, method, context) is { } receiver
-            && context.SemanticHelper.GetType(receiver) is { } held && !Nameable(held)
+            && context.SemanticHelper.GetType(receiver) is { } held && !SpeculatedLambda.Nameable(held)
             ? null
             : method;
     }
@@ -193,11 +193,10 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         // the model knows its scope: the call is bound there. Asked of the rebuilt node, no model knew it, and
         // the group was refused (Copilot's second review of #958).
         var written = context.SemanticHelper.Original(group) as ExpressionSyntax ?? group;
-        if (context.SemanticModel is not { } model || !ReferenceEquals(written.SyntaxTree, model.SyntaxTree)) return null;
         var parameters = new List<ParameterSyntax>();
         foreach (var parameter in method.Parameters)
         {
-            if (Written(parameter.Type) is not { } type) return null;
+            if (SpeculatedLambda.Written(parameter.Type) is not { } type) return null;
             parameters.Add(Parameter(Named(parameter), type).WithModifiers(SyntaxFactory.TokenList(Passed(parameter))));
         }
         var arguments = SyntaxFactory.ArgumentList(SyntaxFactory.SeparatedList(
@@ -206,7 +205,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         ExpressionSyntax callee = written.WithoutTrivia();
         if (receiver is not null)
         {
-            if (Written(context.SemanticHelper.GetType(receiver) ?? method.ContainingType) is not { } held) return null;
+            if (SpeculatedLambda.Written(context.SemanticHelper.GetType(receiver) ?? method.ContainingType) is not { } held) return null;
             callee = SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
                 SyntaxFactory.IdentifierName(Holder(method)), ((MemberAccessExpressionSyntax)written).Name.WithoutTrivia());
             parameters.Insert(0, Parameter(Holder(method), held));
@@ -218,15 +217,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
             : SyntaxFactory.ParenthesizedLambdaExpression(SyntaxFactory.ParameterList(SyntaxFactory.SingletonSeparatedList(parameters[0])),
                 SyntaxFactory.ParenthesizedLambdaExpression(SyntaxFactory.ParameterList(SyntaxFactory.SeparatedList(parameters.Skip(1))), call));
 
-        // A statement inside a body, where the group's scope is; an initializer outside one.
-        SyntaxNode root = SyntaxFactory.ExpressionStatement(SyntaxFactory.AssignmentExpression(
-            SyntaxKind.SimpleAssignmentExpression, SyntaxFactory.IdentifierName("_"), lambda));
-        if (!model.TryGetSpeculativeSemanticModel(written.SpanStart, (StatementSyntax)root, out var speculated))
-        {
-            root = SyntaxFactory.EqualsValueClause(SyntaxFactory.CastExpression(
-                SyntaxFactory.PredefinedType(SyntaxFactory.Token(SyntaxKind.ObjectKeyword)), SyntaxFactory.ParenthesizedExpression(lambda)));
-            if (!model.TryGetSpeculativeSemanticModel(written.SpanStart, (EqualsValueClauseSyntax)root, out speculated)) return null;
-        }
+        if (SpeculatedLambda.At(written, lambda, context) is not var (root, speculated)) return null;
         var invocation = root.DescendantNodes().OfType<InvocationExpressionSyntax>().Last();
         if (!SymbolEqualityComparer.Default.Equals(speculated.GetSymbolInfo(invocation).Symbol, method)) return null;
         context.SemanticHelper.Speculate(root, speculated);
@@ -263,19 +254,6 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None
             ? SyntaxFactory.Identifier(name)
             : SyntaxFactory.Identifier(default, SyntaxKind.IdentifierToken, "@" + name, name, default);
-
-    /// <summary>A type as C# writes it anywhere, or null for one no source can name.</summary>
-    private static string? Written(ITypeSymbol type) =>
-        Nameable(type) ? type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : null;
-
-    private static bool Nameable(ITypeSymbol type) => type switch
-    {
-        { TypeKind: TypeKind.Error or TypeKind.Pointer or TypeKind.FunctionPointer } => false,
-        INamedTypeSymbol { IsAnonymousType: true } => false,
-        IArrayTypeSymbol array => Nameable(array.ElementType),
-        INamedTypeSymbol named => named.TypeArguments.All(Nameable) && (named.ContainingType is null || Nameable(named.ContainingType)),
-        _ => true,
-    };
 
     /// <summary>A parameter's name, and one by its place where the metadata gives it none.</summary>
     private static string Named(IParameterSymbol parameter) =>
