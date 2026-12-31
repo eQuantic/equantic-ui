@@ -6,8 +6,6 @@ export class SliverGridTiles {
     constructor(mainAxisSpacing: Space, crossAxisSpacing: Space, childAspectRatio: number, mainAxisExtent: number | null) {
         this.mainAxisSpacing = new Space();
         this.crossAxisSpacing = new Space();
-        this.childAspectRatio = 0;
-        this.mainAxisExtent = null;
         if (!(mainAxisSpacing.value >= 0) || !Number.isFinite(mainAxisSpacing.value)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'The spacing between two rows is a finite number of points, zero or more.', { paramName: 'mainAxisSpacing' });
         if (!(crossAxisSpacing.value >= 0) || !Number.isFinite(crossAxisSpacing.value)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'The spacing between two columns is a finite number of points, zero or more.', { paramName: 'crossAxisSpacing' });
         if (!(childAspectRatio > 0) || !Number.isFinite(childAspectRatio)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A tile\'s aspect ratio, its cross-axis extent over its main-axis extent, is a finite number above zero.', { paramName: 'childAspectRatio' });
@@ -21,8 +19,8 @@ export class SliverGridTiles {
 
     mainAxisSpacing!: Space;
     crossAxisSpacing!: Space;
-    childAspectRatio!: number;
-    mainAxisExtent!: number | null;
+    childAspectRatio: number = 0;
+    mainAxisExtent: number | null = null;
 
     layOut(crossAxisCount: number, crossAxisExtent: number, context: SliverContext) {
         let betweenRows = context.theme.spacing.resolve(this.mainAxisSpacing);

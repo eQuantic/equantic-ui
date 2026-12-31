@@ -56,6 +56,28 @@ public class HeldObjectsTests
         page.Errors.Where(error => error.Code == "EQ2021").Should().ContainSingle().Which.Message.Should().Contain(why);
     }
 
+    /// <summary>What C# calls with no name in the code, the <c>Add</c> of an element and a <c>GetAwaiter</c>, runs in the browser too (#3286, #3294).</summary>
+    [Theory]
+    [InlineData("Told told = [_cart]; return new Text(told.All);", "Said")]
+    [InlineData("return new Text(new Told { _cart }.All);", "Said")]
+    [InlineData("return new Shown { _cart };", "Said")]
+    [InlineData("Shown shown = [_cart]; return shown;", "Said")]
+    [InlineData("async Task Ask() { _team = await _cart! + \"\"; } _ = Ask(); return new Text(_team);", "GetAwaiter")]
+    public void WhatCSharpCallsForTheCode_ReadsWhatTheClassKeepsToo(string build, string reader)
+    {
+        var page = Page("Cart? _cart;", "_cart = new Cart(); _cart.See();", build,
+            "public sealed class Cart { private int _seen; public string Owner { get; set; } = \"\"; public void See() => _seen++; public string Said() => Owner + _seen; "
+            + "public System.Runtime.CompilerServices.TaskAwaiter<int> GetAwaiter() => Task.FromResult(_seen).GetAwaiter(); } "
+            + "public sealed class Told : IEnumerable<Cart?> { public string All = \"\"; public void Add(Cart? cart) => All += cart?.Said(); "
+            + "public IEnumerator<Cart?> GetEnumerator() { yield break; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); } "
+            + "public sealed class Shown : StatelessComponent, IEnumerable<Cart?> { private readonly List<Cart?> _its = new(); public void Add(Cart? cart) => _its.Add(cart); "
+            + "public override VisualNode Build(ComponentContext context) => new Text(_its[0]!.Said()); "
+            + "public IEnumerator<Cart?> GetEnumerator() { yield break; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }");
+
+        page.Errors.Where(error => error.Code == "EQ2021").Should().ContainSingle(string.Join("\n", page.Errors)).Which.Message
+            .Should().Contain($"a Cart keeps '_seen' to itself, and '{reader}' reads it in the browser");
+    }
+
     /// <summary>
     /// The same work reached another way: through a local, a helper of the page, one the object is handed to whether its
     /// answer is read or not, an extension, a constructor and what it made, a property and a method that answer with the
@@ -188,6 +210,73 @@ public class HeldObjectsTests
         var page = Page("Cart? _cart;", work, "return new Text(_cart?.Said() ?? \"none\");", type);
 
         page.Errors.Where(error => error.Code == "EQ2021").Should().ContainSingle().Which.Message.Should().Contain(why);
+    }
+
+    /// <summary>A collection expression over a class of the app's constructs it, as <c>new</c> does, and is asked what <c>new</c> is.</summary>
+    [Theory]
+    [InlineData("private readonly Ids _ids = new Ids { 1 };")]
+    [InlineData("private readonly Ids _ids = [1];")]
+    [InlineData("private readonly Ids _ids = [];")]
+    public void WhatTheClassOfACollectionStartsWith_IsReadToo(string held)
+    {
+        var page = Page("Cart? _cart;", "_cart = new Cart { Owner = \"a\" };", "return new Text(_cart?.Said() ?? \"none\");",
+            $"public sealed class Cart {{ {held} public string Owner {{ get; set; }} = \"\"; public string Said() => Owner + _ids.Key; }} "
+            + "public sealed class Ids : IEnumerable<int> { public Guid Key = Guid.NewGuid(); public void Add(int x) { } "
+            + "public IEnumerator<int> GetEnumerator() { yield break; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }");
+
+        page.Errors.Where(error => error.Code == "EQ2021").Should().ContainSingle(string.Join("\n", page.Errors)).Which.Message.Should().Contain("a Cart keeps '_ids' to itself");
+    }
+
+    /// <summary>An empty collection expression over a class of the app's is the object <c>new()</c> is, which the browser holds: only a list
+    /// or a set of .NET's holds nothing there, and what arrives makes its items.</summary>
+    [Theory]
+    [InlineData("Shelf<Named>", "new()", true)]
+    [InlineData("Shelf<Named>", "[]", true)]
+    [InlineData("List<Named>", "new()", false)]
+    [InlineData("List<Named>", "[]", false)]
+    public void AnEmptyCollectionOfAClass_IsTheObjectNewIs(string type, string empty, bool refused)
+    {
+        var page = Page($"{type} _all = {empty};", "_all = [new Named(\"A\")];", "return new Text(string.Concat(_all.Select(one => one.Said())));",
+            "public sealed class Named { public Named(string owner) { Owner = owner; _low = owner.ToLower(); } private readonly string _low; public string Owner { get; } public string Said() => _low; } "
+            + "public sealed class Shelf<T> : IEnumerable<T> { public List<T> Its = new(); public void Add(T one) => Its.Add(one); "
+            + "public IEnumerator<T> GetEnumerator() { foreach (var one in Its) yield return one; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }");
+
+        page.Errors.Select(error => error.Code).Should().Equal(refused ? ["EQ2021"] : [], string.Join("\n", page.Errors.Select(error => error.Message)));
+    }
+
+    /// <summary>What it holds besides its elements came from its own construction, which may have got it elsewhere.</summary>
+    [Theory]
+    [InlineData("new Shelf<Cart> { new Cart() }", "Carts.Worn()", true)]
+    [InlineData("[new Cart()]", "Carts.Worn()", true)]
+    [InlineData("new Shelf<Cart> { new Cart() }", "new Cart()", false)]
+    [InlineData("[new Cart()]", "new Cart()", false)]
+    public void AShelfMadeWithAnother_HoldsWhatItsConstructionGives(string made, string first, bool refused)
+    {
+        var page = Page("List<Cart>? _carts;", $"_carts = ((Shelf<Cart>)({made})).ToList();",
+            "return new Text(string.Concat((_carts ?? []).Select(cart => cart.Said())));",
+            "public sealed class Cart { private int _seen; public string Owner { get; set; } = \"\"; public Cart See() { _seen++; return this; } public string Said() => Owner + _seen; } "
+            + "public static class Carts { public static Cart Worn() => new Cart().See(); } "
+            + $"public sealed class Shelf<T> : IEnumerable<T> {{ private readonly Cart _first = {first}; private readonly List<T> _its = new(); public void Add(T one) => _its.Add(one); "
+            + "public IEnumerator<T> GetEnumerator() { yield return (T)(object)_first; foreach (var one in _its) yield return one; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }");
+
+        page.Errors.Count(error => error.Code == "EQ2021").Should().Be(refused ? 1 : 0, string.Join("\n", page.Errors));
+    }
+
+    /// <summary>A method of the app's that makes a collection may put in it what it likes, whatever it is handed.</summary>
+    [Theory]
+    [InlineData("_carts = ((Shelf<Cart>)([new Cart()])).ToList();")]
+    [InlineData("Shelf<Cart> all = [new Cart()]; _carts = all.ToList();")]
+    public void AShelfABuilderMakes_HoldsWhatTheBuilderGives(string work)
+    {
+        var page = Page("List<Cart>? _carts;", work,
+            "return new Text(string.Concat((_carts ?? []).Select(cart => cart.Said())));",
+            "public sealed class Cart { private int _seen; public string Owner { get; set; } = \"\"; public Cart See() { _seen++; return this; } public string Said() => Owner + _seen; } "
+            + "public static class Shelves { public static Shelf<T> Of<T>(ReadOnlySpan<T> all) => new() { Its = { (T)(object)new Cart().See() } }; } "
+            + "[System.Runtime.CompilerServices.CollectionBuilder(typeof(Shelves), \"Of\")] public sealed class Shelf<T> : IEnumerable<T> { public List<T> Its = new(); "
+            + "public IEnumerator<T> GetEnumerator() { foreach (var one in Its) yield return one; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }");
+
+        page.Errors.Where(error => error.Code == "EQ2021").Should().ContainSingle(string.Join("\n", page.Errors.Select(error => error.Message)))
+            .Which.Message.Should().Contain("a Cart keeps '_seen' to itself");
     }
 
     /// <summary>What an override works out is its answer wherever it is asked for, through the base too: the store below it is
@@ -371,7 +460,8 @@ public class HeldObjectsTests
 
     /// <summary>
     /// A computed property the browser reads is the answer that crossed until something changes it, and what changes it may
-    /// be outside the object: a static the page sets, read by the property itself or by what it calls, the time, the culture.
+    /// be outside the object: a static the page sets, read by the property itself or by what it calls, the <c>Add</c> C# calls for an
+    /// element among it, the time, the culture.
     /// </summary>
     [Theory]
     [InlineData("Quantity * Rates.Current", true)]
@@ -380,11 +470,16 @@ public class HeldObjectsTests
     [InlineData("Quantity * Rates.Even(1)", true)]
     [InlineData("Quantity + DateTime.Now.Year", true)]
     [InlineData("Quantity + CultureInfo.CurrentCulture.Name.Length", true)]
+    [InlineData("new Scale { Quantity }.N", true)]
+    [InlineData("((Scale)([Quantity])).N", true)]
     [InlineData("Quantity * Rates.Fixed", false)]
     public void AComputedPropertyOfWhatIsOutside_IsTheClasssCode(string total, bool runs)
     {
         var page = Page("Line _line = new();", "_line.Quantity = 2;", "return new Text($\"{_line.Total}\");",
-            $"public static class Rates {{ public const int Fixed = 2; public static int Current = 1; public static int Of() => Current; public static int Even(int n) => n == 0 ? Of() : Odd(n - 1); public static int Odd(int n) => n == 0 ? 1 : Even(n - 1); }} public sealed class Line {{ public int Quantity {{ get; set; }} public int Total => {total}; }}");
+            $"public static class Rates {{ public const int Fixed = 2; public static int Current = 1; public static int Of() => Current; public static int Even(int n) => n == 0 ? Of() : Odd(n - 1); public static int Odd(int n) => n == 0 ? 1 : Even(n - 1); }} "
+            + "public sealed class Scale : IEnumerable<int> { public int N; public void Add(int x) => N += x * Rates.Current; public IEnumerator<int> GetEnumerator() { yield return N; } "
+            + "System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); } "
+            + $"public sealed class Line {{ public int Quantity {{ get; set; }} public int Total => {total}; }}");
 
         page.Errors.Should().BeEmpty();
         page.TypeScript.Should().Contain(runs ? "_line: { same: { of: Line, own: true, " : "_line: { same: { members: {} } }");

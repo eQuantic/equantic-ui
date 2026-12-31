@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * A LayoutBuilder in a real browser (#1555): the dashboard's /layout page holds three cards whose content
@@ -9,6 +10,7 @@ import { test, expect } from '@playwright/test';
 test('a builder is told the room its box has, as Photon tells it', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/layout');
+  await hydration(page);
 
   // A fixed box decides both axes: the builder is told 600 by 200, and lays its parts side by side.
   await expect(page.getByText('fixed: 600 × 200')).toBeVisible();
@@ -23,6 +25,7 @@ test('a builder is told the room its box has, as Photon tells it', async ({ page
 test('a narrower window builds the filling card again', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/layout');
+  await hydration(page);
   const fill = page.getByText(/^fill: /);
   await expect(fill).toBeVisible();
   const wide = Number(/fill: ([\d.]+)/.exec((await fill.textContent()) ?? '')![1]);

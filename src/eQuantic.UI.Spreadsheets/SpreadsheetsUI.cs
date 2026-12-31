@@ -18,12 +18,7 @@ public static class SpreadsheetsUI
     // below, so a type is named through the enclosing namespace, as ChartsUI names its own.
     public static Spreadsheets.Spreadsheet Spreadsheet(SheetController controller, SizeValue width = default,
         SizeValue height = default, int overscan = 3, string? key = null) =>
-        new(controller)
-        {
-            Width = width,
-            Height = height,
-            Overscan = overscan, Key = key,
-        };
+        new(controller, width, height, overscan) { Key = key };
 
     public static Spreadsheets.FormulaBar FormulaBar(SheetController controller, string? key = null) => new(controller) { Key = key };
 

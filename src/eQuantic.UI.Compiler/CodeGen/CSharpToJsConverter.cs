@@ -232,6 +232,11 @@ public class CSharpToJsConverter
     internal string MembersText(string value, IEnumerable<(string Name, ITypeSymbol? Type)> members) =>
         JsExprWriter.Write(StringConversion.MembersText(JsExpr.Identifier(value), members, _context));
 
+    /// <summary>A record's text under the name <paramref name="name"/> holds, a variable of the twin's: what a
+    /// <c>base.ToString()</c> asks of what the object is (<see cref="DefaultText.PrintedMember"/>).</summary>
+    internal string RecordTextUnder(string name, string value, IEnumerable<(string Name, ITypeSymbol? Type)> members) =>
+        JsExprWriter.Write(StringConversion.RecordText(Eq.RecordText, JsExpr.Identifier(value), JsExpr.Identifier(name), members, _context));
+
     /// <summary>What a dictionary is told of its key's text, as <c>StringConversion.PairParts</c> says it, for a
     /// writer outside the expression tree: the spec a value hydrates by.</summary>
     internal string? PairParts(ITypeSymbol dictionary) =>
@@ -952,7 +957,9 @@ public class CSharpToJsConverter
             var stmt = statements[i];
             if (Strategies.Statements.LocalFunctionScopes.UsingOf(stmt) is not { } usingDecl)
             {
-                result.Add(ConvertStatementIr(stmt));
+                var converted = ConvertStatementIr(stmt);
+                if (i > from) result[^1] = Strategies.SettledRun.Before(statements[i - 1], result[^1], stmt, converted, _context);
+                result.Add(converted);
                 continue;
             }
             var next = i + 1;

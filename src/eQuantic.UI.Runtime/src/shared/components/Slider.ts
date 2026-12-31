@@ -16,18 +16,24 @@ export class Slider extends StatelessComponent {
     declare valueText: any;
     declare style: any;
 
-    constructor(value?: any, onChanged: any = null, style: any = null, props?: any) {
+    constructor(value?: any, onChanged: any = null, style: any = null, min: any = 0, max: any = 1, step: any = 0, label: any = '', valueText: any = null, disabled: any = false, variant: any = 'primary', props?: any) {
         super();
         if (this.value === undefined) this.value = 0;
         if (this.min === undefined) this.min = 0;
-        if (this.max === undefined) this.max = 1;
+        if (this.max === undefined) this.max = 0;
         if (this.step === undefined) this.step = 0;
         if (this.disabled === undefined) this.disabled = false;
         if (this.variant === undefined) this.variant = 'primary';
-        if (this.label === undefined) this.label = '';
         this.value = value;
         this.onChanged = onChanged;
         this.style = style;
+        this.min = min;
+        this.max = max;
+        this.step = step;
+        this.label = label;
+        this.valueText = valueText;
+        this.disabled = disabled;
+        this.variant = variant;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 

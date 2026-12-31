@@ -6,11 +6,10 @@ export class InheritedElement extends Element {
     constructor(inherited: InheritedComponent) {
         const $$_dependents: Set<ComponentElement> = $eq.collections.hashSet<ComponentElement>('item');
         super(inherited);
-        this._child = null;
         this._dependents = $$_dependents;
     }
 
-    _child!: Element | null;
+    _child: Element | null = null;
     _dependents!: Set<ComponentElement>;
 
     get inherited(): InheritedComponent {

@@ -545,7 +545,7 @@ public class FocusNodeHostTests
         var sheet = new SheetController(rows: 500, cols: 3);
         var column = Controls(Button("A"));
         Fill(column, 20);
-        column.Add(new Focus(new Spreadsheet(sheet) { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(300) }, focusNode: far));
+        column.Add(new Focus(new Spreadsheet(sheet, width: SizeValue.Fixed(400), height: SizeValue.Fixed(300)), focusNode: far));
         Fill(column, 20);
         var host = Settle(Host(new ScrollView(column)));
         sheet.Grid.Scroll!.Wheel(0, 3000, stepped: false, KeyModifiers.None);

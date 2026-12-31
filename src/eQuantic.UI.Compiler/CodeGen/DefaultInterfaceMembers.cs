@@ -17,8 +17,9 @@ internal static class DefaultInterfaceMembers
 {
     /// <summary>A default member a class takes: the implementation that applies to it, its
     /// declaration where the compilation has one, and the interface member it answers. An interface
-    /// compiled into a referenced assembly has no declaration, and its body cannot be written. A
-    /// private helper answers no interface member: no class implements it, so its contract is null.</summary>
+    /// compiled into a referenced assembly has no declaration, and its body cannot be written. One the interface keeps for
+    /// itself (<see cref="InterfacesOwnMemberExtensions"/>) and a private helper answer no interface member: no class implements
+    /// them, so their contract is null.</summary>
     internal readonly record struct Inherited(ISymbol Implementation, MemberDeclarationSyntax? Declaration, ISymbol? Contract);
 
     /// <summary>
@@ -40,6 +41,10 @@ internal static class DefaultInterfaceMembers
     /// #1151). An event is left out with both its accessors, which carry the mark C# lets no event carry (#3277).
     /// </para>
     /// <para>
+    /// The enumeration interfaces' members the twin holds once by their contract are left out here as they are of a class that
+    /// declares them (<see cref="IterableTwin.LeavesOut"/>, #3291).
+    /// </para>
+    /// <para>
     /// One an interface declares inside a type that stays on the server stays with it (#3190): no module is written for that
     /// type, and its code is no more the browser's in the twin of a class that takes it. The interface carries no mark of its
     /// own, which C# has no place for, so the type around it is asked (<see cref="HostOnlySymbolExtensions.IsKeptOut"/>). Its
@@ -52,6 +57,13 @@ internal static class DefaultInterfaceMembers
         var seen = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         foreach (var contract in type.AllInterfaces)
         {
+            // What the interface keeps for itself, which no type implements (#3292). One body answers for every construction of
+            // the interface, and for every type below the one that takes it first.
+            if (type.BaseType?.AllInterfaces.Any(face => SymbolEqualityComparer.Default.Equals(face.OriginalDefinition, contract.OriginalDefinition)) != true)
+                foreach (var own in contract.GetMembers().Where(member => member.IsAnInterfacesOwn()))
+                    if (!StaysWhole(own) && !contract.IsKeptOut() && seen.Add(own.OriginalDefinition) && DeclarationOf(own) is { } declared)
+                        inherited.Add(new Inherited(own, declared, Contract: null));
+
             foreach (var member in contract.GetMembers())
             {
                 if (member.IsStatic || member is not (IPropertySymbol or IEventSymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary }))
@@ -60,6 +72,7 @@ internal static class DefaultInterfaceMembers
                     || implementation.ContainingType.TypeKind != TypeKind.Interface
                     || implementation.IsAbstract
                     || StaysWhole(implementation)
+                    || IterableTwin.LeavesOut(implementation)
                     || implementation.ContainingType.IsKeptOut()
                     || !seen.Add(implementation))
                     continue;

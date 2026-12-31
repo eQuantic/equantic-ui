@@ -706,8 +706,8 @@ public static class PatternConverter
                         ?? Strategies.TypesTheirValuesSay.Test(named, access, context)) is { } answered) return answered;
                 if (ExceptionTypes.Is(named)) return ExceptionTypes.Test(access, named, context);
                 if (VocabularyTest(named, access, context) is { } vocabulary) return vocabulary;
-                return IsAJsClass(named) && !named.IsPackages() && !named.IsKeptOut() && !named.IsHostOnly()
-                    && !named.IsAShape() && !named.TwinIsData() && TwinBase.RefusalOf(named) is null
+                return IsAJsClass(named) && Strategies.Expressions.CastExpressionStrategy.NamesATwin(named) && !named.IsPackages() && !named.IsHostOnly()
+                    && !named.IsAShape() && !named.TwinIsData()
                     ? byName ? InterfaceTests.Declares(access, TypesAskedByName.NameOf(named), context) : $"{access} instanceof {named.IntroduceTwin(context)}"
                     : null;
             default:

@@ -59,23 +59,21 @@ public class DropZoneHostTests
                 }
                 var guard = Guard;
                 var zone = day;
-                row.Add(new DropZone(grid, day, Drop, Words)
-                {
-                    Group = group,
-                    Step = new Size(0, HalfHour),
-                    Label = day,
-                    OnHovered = drop =>
+                row.Add(new DropZone(grid, day, Drop, Words,
+                    group: group,
+                    step: new Size(0, HalfHour),
+                    label: day,
+                    onHovered: drop =>
                     {
                         Hovered.Add((zone, drop));
                         if (Lands) SetState(() => _landing = drop);
                     },
-                    Accepts = guard is null ? null : drop =>
+                    accepts: guard is null ? null : drop =>
                     {
                         Asked++;
                         return guard(drop);
                     },
-                    Describes = Describes ? drop => $"{drop.To} {drop.Position.Y}" : null,
-                });
+                    describes: Describes ? drop => $"{drop.To} {drop.Position.Y}" : null));
             }
             return row;
         }

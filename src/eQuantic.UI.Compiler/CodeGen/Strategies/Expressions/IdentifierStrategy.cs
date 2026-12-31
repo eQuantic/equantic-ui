@@ -268,6 +268,7 @@ public class IdentifierStrategy : IExpressionIrStrategy
         IMethodSymbol method => TwinMethodName.Of(method, name),
         // A static field in its slot, which moves a case apart from a static member of its name (#1175).
         IFieldSymbol field => field.TwinSlot(),
+        IPropertySymbol property => property.OnATwin(name.ToCamelCase()),
         _ => name.ToCamelCase(),
     };
 

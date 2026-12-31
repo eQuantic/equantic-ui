@@ -7,11 +7,6 @@ import { MaskHistory } from "./MaskHistory";
 export class MaskFormatter {
     constructor(mask: string, asciiOnly: boolean = false, insertKeyMode: $InsertKeyModeValue = 'default') {
         this._history = new MaskHistory();
-        this._overwriteToggled = false;
-        this._literals = null;
-        this._literalsSymbols = null;
-        this.mask = null!;
-        this.asciiOnly = false;
         this.insertKeyMode = 'default';
         this.mask = mask;
         this.asciiOnly = asciiOnly;
@@ -20,11 +15,11 @@ export class MaskFormatter {
     }
 
     _history!: MaskHistory;
-    _overwriteToggled!: boolean;
-    _literals!: MaskEngine | null;
-    _literalsSymbols!: string | null;
-    mask!: string;
-    asciiOnly!: boolean;
+    _overwriteToggled: boolean = false;
+    _literals: MaskEngine | null = null;
+    _literalsSymbols: string | null = null;
+    mask: string = null!;
+    asciiOnly: boolean = false;
     insertKeyMode!: $InsertKeyModeValue;
 
     get isOverwriteMode(): boolean {

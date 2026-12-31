@@ -30,13 +30,14 @@ import {
   TableTheme,
 } from './theme-slots';
 import { EdgeInsets, Space } from './value-types';
-import { Anchored, Box, Column, type EqConfig, Grid, GridTrack, Pinned, Positioned, Row, Spacer } from './vocabulary';
+import { Anchored, Box, Column, Grid, GridTrack, Pinned, Positioned, Row, Spacer } from './vocabulary';
 
 const box = (): Box => new Box();
 const columns = (): GridTrack[] => [GridTrack.flex()];
 /** `insets with { Top = 12 }` as eqc writes it: the number goes in the patch. */
 const changed = (patch: object): EdgeInsets => withPatch(new EdgeInsets(), patch as Partial<EdgeInsets>);
-const sorted = (config: EqConfig): Sortable => new Sortable(box(), 'list', () => {}, null, null, config);
+const sorted = (indent: number): Sortable =>
+  new Sortable(box(), 'list', () => {}, null, null, '', 'vertical', false, null, null, true, '', indent);
 
 const seams: Record<string, (dp: number) => unknown> = {
   'Anchored(gap)': (dp) => new Anchored(box(), box(), 'bottomStart', null, dp).gap,
@@ -132,7 +133,7 @@ const seams: Record<string, (dp: number) => unknown> = {
   'SegmentedTheme.Inset': (dp) => new SegmentedTheme({ inset: dp }).inset,
   'SelectionControlsTheme.LabelGap': (dp) => new SelectionControlsTheme({ labelGap: dp }).labelGap,
   'SelectionControlsTheme.SwitchInset': (dp) => new SelectionControlsTheme({ switchInset: dp }).switchInset,
-  'Sortable.Indent': (dp) => sorted({ indent: dp }).indent,
+  'Sortable(indent)': (dp) => sorted(dp).indent,
   'SpaceLadder.Large': (dp) => new SpaceLadder({ large: dp }).large,
   'SpaceLadder.Medium': (dp) => new SpaceLadder({ medium: dp }).medium,
   'SpaceLadder.Small': (dp) => new SpaceLadder({ small: dp }).small,

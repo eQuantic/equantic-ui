@@ -74,7 +74,7 @@ public class S5StateRealizerTests
             Width = 10, Height = 10,
         }), Theme, TypeScale.None, sink);
 
-        sink.Css.Should().MatchRegex(@"\.eq-pressable\.eq-pressable:active:not\(:where\(:has\(\.eq-pressable:active\)\)\) \.eq-[0-9a-z]+[^{}]*\{transform:scale\(0\.985\)\}");
+        sink.Css.Should().MatchRegex(@"\.eq-pressable\.eq-pressable:active:not\(:where\(:has\(:is\(\.eq-pressable,[^()]*\):active\)\)\) \.eq-[0-9a-z]+[^{}]*\{transform:scale\(0\.985\)\}");
     }
 
     /// <summary>

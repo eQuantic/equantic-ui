@@ -40,7 +40,8 @@
 import { placePanelsIn } from '../dom/anchor-panels';
 import { afterWrite } from './after-write';
 import type { Element as Position } from './components/Element';
-import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
+import { nodeStateFor, type NodeState } from './node-states';
+import { DISPOSABLE } from '../utils/protocols';
 import type { GlidingView } from '../dom/glide';
 import { noteScrolled } from '../dom/kept-scroll';
 import { readsRightToLeft } from '../dom/reading-direction';

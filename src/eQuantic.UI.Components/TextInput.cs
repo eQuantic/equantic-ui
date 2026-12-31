@@ -35,7 +35,8 @@ public sealed class TextInput : StatefulComponent
         VisualNode? leading = null, SizeVariant? size = null, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
-        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null, int lines = 1)
+        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null, int lines = 1,
+        bool titleHidden = false)
     {
         Value = value;
         OnChanged = onChanged;
@@ -57,6 +58,7 @@ public sealed class TextInput : StatefulComponent
         FocusNode = focusNode;
         Formatter = formatter;
         Lines = LinesOf(lines, obscure);
+        TitleHidden = titleHidden;
     }
 
     /// <summary>The lines a field is made with, refused where it is made: a field has one at least, and no target hides
@@ -89,11 +91,10 @@ public sealed class TextInput : StatefulComponent
     /// <summary>
     /// Whether the title is left out of the drawing, for a form that draws its labels itself: nothing above the
     /// box repeats the one the form already drew (#1780). The field is then named by
-    /// <see cref="SemanticLabel"/>, which it refuses to be without. Backed by a field, so
-    /// <see cref="AdoptConfig"/> can carry it.
+    /// <see cref="SemanticLabel"/>, which it refuses to be without.
     /// </summary>
-    public bool TitleHidden { get => _titleHidden; init => _titleHidden = value; }
-    private bool _titleHidden;
+    public bool TitleHidden { get; private set; }
+
     public string? Placeholder { get; private set; }
 
     /// <summary>What the line below the box says while there is no error, in the caption role and the muted
@@ -197,7 +198,7 @@ public sealed class TextInput : StatefulComponent
         OnChanged = fresh.OnChanged;
         Title = fresh.Title;
         SemanticLabel = fresh.SemanticLabel;
-        _titleHidden = fresh.TitleHidden;
+        TitleHidden = fresh.TitleHidden;
         Placeholder = fresh.Placeholder;
         Helper = fresh.Helper;
         Error = fresh.Error;

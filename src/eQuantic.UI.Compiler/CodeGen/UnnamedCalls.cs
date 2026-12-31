@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Strategies;
+using eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 
 namespace eQuantic.UI.Compiler.CodeGen;
 
@@ -40,8 +41,12 @@ internal static class UnnamedCalls
                 Hands(constructor, creation.Arguments, expression, context);
                 foreach (var one in creation.Initializer?.Initializers ?? []) Initializes(one, creation.Type, isMade: true, context);
                 break;
-            case ICollectionExpressionOperation { ConstructMethod: { } constructed }:
-                if (!Runs(constructed, expression, null, context)) Finds(constructed, [], expression, context);
+            case ICollectionExpressionOperation { ConstructMethod: { } constructed } made:
+                if (Runs(constructed, expression, null, context)) break;
+                Finds(constructed, [], expression, context);
+                // The Add of each element of a type of the app's, which the bound tree does not hold (#3286).
+                if (context.SemanticModel is { } model)
+                    foreach (var (element, add) in CollectionOfAType.Adds(made, model)) Runs(add, element, made.Type, context);
                 break;
             case IMethodReferenceOperation { Instance: { } held, Method: { IsStatic: false } equality }:
                 Equals(equality, held, expression, context);

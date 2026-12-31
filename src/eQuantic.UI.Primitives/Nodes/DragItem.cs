@@ -15,24 +15,26 @@ public sealed class DragItem : SingleChildNode
 {
     public override string NodeKind => "dragItem";
 
-    public DragItem(VisualNode child, string id)
+    public DragItem(VisualNode child, string id, bool enabled = true, string name = "")
         : base(child)
     {
         Id = id;
+        Enabled = enabled;
+        Name = name;
     }
 
     /// <summary>The item's name in what its zone reports (<see cref="ZoneDrop.Item"/>): an event's id, say. Unique
     /// among the items of its group. Not the node's <see cref="VisualNode.Key"/>, which is its identity among its
     /// siblings in the tree.</summary>
-    public string Id { get; init; }
+    public string Id { get; }
 
     /// <summary>Whether a pointer or the keyboard may pick the item up. A disabled one stays where it is.</summary>
-    public bool Enabled { get; init; } = true;
+    public bool Enabled { get; }
 
     /// <summary>The item's name in what is said while the keyboard carries it ("Picked up Dentist, Tuesday, 10:30"),
     /// on every target. Empty, the default, names the item by what its subtree says. Not a label: the item marks its
     /// child and adds no accessible name of its own.</summary>
-    public string Name { get; init; } = "";
+    public string Name { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

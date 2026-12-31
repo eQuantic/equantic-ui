@@ -22,7 +22,7 @@ public class SpreadsheetReadAloudTests
     {
         var sheet = new SheetController(50, 8);
         sheet.Document.SetCell(new CellRef(2, 1), "14,02");
-        var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        var host = new PhotonHost(new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill),
             PhotonTheme.Instance, TestSettings.Light, 900, 500)
         {
             SmoothScroll = false,
@@ -197,7 +197,7 @@ public class SpreadsheetReadAloudTests
         public void Arrive() => SetState(() => _here = true);
 
         public override VisualNode Build(ComponentContext context) => _here
-            ? new Spreadsheet(_sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill }
+            ? new Spreadsheet(_sheet, width: SizeValue.Fill, height: SizeValue.Fill)
             : new Text("Loading", TypeRole.BodyM);
     }
 

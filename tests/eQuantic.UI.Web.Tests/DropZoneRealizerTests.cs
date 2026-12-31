@@ -26,14 +26,12 @@ public class DropZoneRealizerTests
     [Fact]
     public void AZoneMarksItsChild_WithItsGroupIdStepsAndReports()
     {
-        var zone = Render(new DropZone(Blocks("dentist"), "tuesday", _ => { })
-        {
-            Group = "week",
-            Step = new Size(0, 24),
-            OnHovered = _ => { },
-            Accepts = _ => true,
-            Describes = _ => "Tuesday, 10:30",
-        });
+        var zone = Render(new DropZone(Blocks("dentist"), "tuesday", _ => { },
+            group: "week",
+            step: new Size(0, 24),
+            onHovered: _ => { },
+            accepts: _ => true,
+            describes: _ => "Tuesday, 10:30"));
 
         zone.Attributes["data-eq-zone"].Should().Be("week");
         zone.Attributes["data-eq-zone-id"].Should().Be("tuesday");
@@ -58,8 +56,8 @@ public class DropZoneRealizerTests
     public void ANamedZoneIsALabelledGroup_AndANamedItemWritesItsName()
     {
         var stack = new Stack();
-        stack.Add(new DragItem(new Text("10:00 Dentist"), "dentist") { Name = "Dentist" });
-        var zone = Render(new DropZone(stack, "tuesday", _ => { }) { Label = "Tuesday" });
+        stack.Add(new DragItem(new Text("10:00 Dentist"), "dentist", name: "Dentist"));
+        var zone = Render(new DropZone(stack, "tuesday", _ => { }, label: "Tuesday"));
 
         zone.Attributes["role"].Should().Be("group");
         zone.Attributes["aria-label"].Should().Be("Tuesday");
@@ -72,8 +70,8 @@ public class DropZoneRealizerTests
     [Fact]
     public void AZoneThatHearsNoHoverAsksNoGuardAndDescribesNothing_DeclaresNone_AndADisabledOneSaysSo()
     {
-        var zone = Render(new DropZone(Blocks("a"), "tuesday", _ => { }) { Enabled = false });
-        var item = Render(new DragItem(new Text("a"), "a") { Enabled = false });
+        var zone = Render(new DropZone(Blocks("a"), "tuesday", _ => { }, enabled: false));
+        var item = Render(new DragItem(new Text("a"), "a", enabled: false));
 
         zone.Attributes["data-eq-zone-off"].Should().Be("1");
         zone.Events.Keys.Should().Contain("eq-zone-dropped")
@@ -87,7 +85,7 @@ public class DropZoneRealizerTests
     {
         // Neither node draws an element of its own, so a zone around an item marks the item's element: the item's off
         // is its own mark, and the zone it shares the element with stays on.
-        var shared = Render(new DropZone(new DragItem(new Text("a"), "a") { Enabled = false }, "tuesday", _ => { }));
+        var shared = Render(new DropZone(new DragItem(new Text("a"), "a", enabled: false), "tuesday", _ => { }));
 
         shared.Attributes["data-eq-zone-item-off"].Should().Be("1");
         shared.Attributes.Should().NotContainKey("data-eq-zone-off");

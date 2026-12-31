@@ -8,11 +8,10 @@ import { Sliver } from "./Sliver";
 export class SliverToBoxAdapter extends Sliver {
     constructor(child: VisualNode) {
         super();
-        this.child = null!;
         this.child = child;
     }
 
-    child!: VisualNode;
+    child: VisualNode = null!;
 
     get placeKey(): string | null {
         return SliverExtents.keyOf(this.child);

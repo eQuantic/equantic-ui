@@ -51,20 +51,20 @@ public class LabelledNodesReachSemanticsTests
     {
         ["Icon"] = label => new Icon(Icons.Search, IconSize.Md, label: label),
         ["Image"] = label => new Image("photo.png", 120, 80) { Label = label },
-        ["Canvas"] = label => new Canvas(_ => { }) { Label = label },
+        ["Canvas"] = label => new Canvas(_ => { }, label: label),
         ["Vector"] = label => new Vector(CuratedIcons.Resolve(Icons.Search), 24, label: label),
         ["Drawing"] = label => new Drawing(new VectorDrawing(0, 0, 24, 24, []), 24, 24) { Label = label },
-        ["CameraPreview"] = label => new CameraPreview(null, 120, 80) { Label = label },
+        ["CameraPreview"] = label => new CameraPreview(null, 120, 80, label: label),
         ["Navigable"] = label => new Navigable(_ => { }, [new Text("row", TypeRole.BodyM)], label: label),
         ["Overlay"] = label => new Overlay(new Text("over", TypeRole.BodyM), label: label),
-        ["LiveRegion"] = label => new LiveRegion(new Text("region", TypeRole.BodyM)) { Label = label },
-        ["Group"] = label => new Group(new Text("group", TypeRole.BodyM)) { Label = label },
-        ["Sortable"] = label => new Sortable(new Text("list", TypeRole.BodyM), "list", _ => { }) { Label = label },
-        ["DropZone"] = label => new DropZone(new Text("zone", TypeRole.BodyM), "zone", _ => { }) { Label = label },
+        ["LiveRegion"] = label => new LiveRegion(new Text("region", TypeRole.BodyM), label: label),
+        ["Group"] = label => new Group(new Text("group", TypeRole.BodyM), label: label),
+        ["Sortable"] = label => new Sortable(new Text("list", TypeRole.BodyM), "list", _ => { }, label: label),
+        ["DropZone"] = label => new DropZone(new Text("zone", TypeRole.BodyM), "zone", _ => { }, label: label),
         ["Adjustable"] = label => new Adjustable(new Text("x", TypeRole.BodyM), _ => { }, label: label),
-        ["Progress"] = label => new Progress(new Text("bar", TypeRole.BodyM)) { Label = label },
+        ["Progress"] = label => new Progress(new Text("bar", TypeRole.BodyM), label: label),
         // A part named by its author is a picture, a leaf that passes over what it holds (#1935).
-        ["Semantics"] = label => new Semantics(new Text("part", TypeRole.BodyM)) { Label = label },
+        ["Semantics"] = label => new Semantics(new Text("part", TypeRole.BodyM), label: label),
         // Real surfaces with minimal controllers. These two were a `Text` standing in for them —
         // a sample that builds the WRONG TYPE proves nothing and, worse, let
         // `EveryLabelledNode_IsAccountedFor` report complete coverage over a hole. Both are cheap to
@@ -75,9 +75,9 @@ public class LabelledNodesReachSemanticsTests
             new SheetController(rows: 2, cols: 2)) { Label = label },
         ["TextEntry"] = label => new TextEntry("value", label: label),
         ["TableViewport"] = label => new TableViewport(new eQuantic.UI.Components.UniformTableSpans(2, 20),
-            new eQuantic.UI.Components.UniformTableSpans(2, 60), new eQuantic.UI.Components.TableScroll())
+            new eQuantic.UI.Components.UniformTableSpans(2, 60), new eQuantic.UI.Components.TableScroll(),
+            label: label)
         {
-            Label = label,
             Cells = { new TableViewCell(0, 0, new Text("cell", TypeRole.BodyM)) },
         },
         ["Pressable"] = label => new Pressable(new Text("press", TypeRole.BodyM), () => { }, label: label),

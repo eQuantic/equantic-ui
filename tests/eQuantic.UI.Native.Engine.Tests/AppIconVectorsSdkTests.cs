@@ -68,6 +68,56 @@ public sealed class AppIconVectorsSdkTests : IDisposable
         CentreOf(largest!).Should().Be((79, 70, 229), "the icon draws Vectors.Launcher, the app's indigo");
     }
 
+    /// <summary>
+    /// The build that draws the icon hands it to Apple's packaging, with nothing left by a build before it. The catalog was
+    /// collected before the tool wrote it, so an app built from nothing had no icon (#3393).
+    /// </summary>
+    [Fact]
+    public void OnIos_TheBuildThatDrawsTheIconHandsItToThePackage()
+    {
+        var output = Draw("-t:EqAppIcon", "-p:_EqPlatform=ios", "-getItem:ImageAsset");
+
+        using var json = JsonDocument.Parse(output[output.IndexOf('{')..]);
+        json.RootElement.GetProperty("Items").GetProperty("ImageAsset").EnumerateArray()
+            .Select(item => Path.GetFileName(item.GetProperty("Identity").GetString()!))
+            .Should().BeEquivalentTo("AppIcon.png", "Contents.json");
+    }
+
+    /// <summary>
+    /// The manifest names the catalog as the disk spells it, which is what Apple's packaging compares it with. A family from
+    /// Google Fonts makes <c>obj/equantic</c> first, and where a disk reads both spellings as one folder the icon was left
+    /// out of the app without a word (#3393). On Linux they are two folders, and what is held is that the right one is named.
+    /// </summary>
+    [Fact]
+    public void OnIos_TheManifestNamesTheCatalogAsTheDiskSpellsIt()
+    {
+        var obj = Path.Combine(_dir, "obj");
+        Directory.CreateDirectory(Path.Combine(obj, "equantic", "fonts"));
+
+        Draw("-t:EqAppIcon", "-p:_EqPlatform=ios");
+
+        var folder = Directory.GetDirectories(obj).Single(found => Directory.Exists(Path.Combine(found, "Assets.xcassets")));
+        File.ReadAllText(Path.Combine(folder, "AppIcon.plist")).Should()
+            .Contain($"<string>obj/{Path.GetFileName(folder)}/Assets.xcassets/AppIcon.appiconset</string>");
+    }
+
+    /// <summary>
+    /// A manifest an earlier version wrote is newer than the icon, and still written again when it names another folder:
+    /// who takes the new version has the icon with no clean (#3393).
+    /// </summary>
+    [Fact]
+    public void OnIos_AManifestThatNamesAnotherFolderIsWrittenAgain()
+    {
+        Draw("-t:EqAppIcon", "-p:_EqPlatform=ios");
+        var manifest = Directory.GetFiles(Path.Combine(_dir, "obj"), "AppIcon.plist", SearchOption.AllDirectories).Single();
+        var right = File.ReadAllText(manifest);
+        File.WriteAllText(manifest, right.Replace("Assets.xcassets", "Elsewhere.xcassets"));
+
+        Draw("-t:EqAppIcon", "-p:_EqPlatform=ios");
+
+        File.ReadAllText(manifest).Should().Be(right);
+    }
+
     /// <summary>The Android launcher's mipmaps, drawn before the resources are collected.</summary>
     [Fact]
     public void OnAndroid_TheLauncherDrawsTheCatalogsArt()

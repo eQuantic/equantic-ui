@@ -9,7 +9,7 @@ public static class EmittedConfigs
     public static BoxStyle Inked() => new BoxStyle { Foreground = new ColorToken(Color.Black) };
 
     public static VisualNode Grouped(VisualNode child) =>
-        new Group(child) { Label = "Totals", Bookmark = "totals", AlignSelf = CrossAlign.Center, GridSpan = 2 };
+        new Group(child, label: "Totals") { Bookmark = "totals", AlignSelf = CrossAlign.Center, GridSpan = 2 };
 
     public static Spacer Rigid() => new Spacer { FixedLength = 8 };
 

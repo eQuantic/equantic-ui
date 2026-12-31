@@ -36,6 +36,9 @@ public class InterfaceTypeTestConformanceTests
     [InlineData("var h = new Held(); object o = h; (o as System.IDisposable)?.Dispose(); return h.Disposed;")] // 1
     [InlineData("var f = new Free(); object o = f; (o as System.IDisposable)?.Dispose(); return f.Disposed;")] // 0: a Dispose with no IDisposable
     [InlineData("object o = new Free(); return o is System.IDisposable;")]                            // false
+    [InlineData("object o = new System.Threading.CancellationTokenSource(); return o is System.IDisposable;")]                                  // true: the runtime's own class
+    [InlineData("object o = new System.Threading.CancellationTokenSource().Token.Register(() => { }); return o is System.IDisposable;")]         // true
+    [InlineData("object o = new System.Threading.CancellationTokenSource().Token; return o is System.IDisposable;")]                            // false
     public void ATypeTestAgainstAnInterface_AsksWhatTheClassImplements(string program)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");

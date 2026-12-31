@@ -81,6 +81,12 @@ public class ABaseIsEvaluatedFirstConformanceTests
         public class Buyer { public string Name() => "buyer"; public string Last() => "bought " + new Order().Id(); }
         """;
 
+    // A cast names the heir's class as it is asked (#3050), so the base imports it as a value.
+    private const string Cast = """
+        public class Animal { public string Kind = "animal"; public string Worn() => ((Dog)this).Collar; }
+        public class Dog : Animal { public string Collar = "blue"; }
+        """;
+
     public static TheoryData<string, string, string> EveryWayIn => new()
     {
         { "a record's base", Record, "return Shape.Made;" },
@@ -107,6 +113,8 @@ public class ABaseIsEvaluatedFirstConformanceTests
         { "the higher of two groups", Two, "return High.Highest().Height();" },
         { "a static that makes the derived class", Static, "return Shape.Unit.N;" },
         { "a static of the base, by the derived class", Static, "return new Circle(2).N + Circle.Unit.N;" },
+        { "a base that casts to its heir", Cast, "return new Animal().Kind;" },
+        { "the heir a base casts to", Cast, "return new Dog().Worn();" },
         { "two classes that name each other", Pair, "return new Order().Says();" },
         { "the other of the two", Pair, "return new Buyer().Last();" },
     };

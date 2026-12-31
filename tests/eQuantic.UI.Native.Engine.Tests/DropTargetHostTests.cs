@@ -40,11 +40,9 @@ public class DropTargetHostTests
         }
 
         private DropTarget Area(string name, VisualNode child, bool enabled) =>
-            new(child, files => Dropped.AddRange(files.Select(file => (name, file.Name))))
-            {
-                OnDragOverChanged = over => Over.Add((name, over)),
-                Enabled = enabled,
-            };
+            new(child, files => Dropped.AddRange(files.Select(file => (name, file.Name))),
+                onDragOverChanged: over => Over.Add((name, over)),
+                enabled: enabled);
     }
 
     private static (PhotonHost Host, Areas Page) Open(Areas? page = null)

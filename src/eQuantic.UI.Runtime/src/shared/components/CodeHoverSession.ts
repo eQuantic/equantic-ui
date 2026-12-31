@@ -9,22 +9,12 @@ import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeHoverSession {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
-        this._question = null!;
-        this._pending = null;
-        this._open = false;
-        this._byKeyboard = false;
-        this._requestByKeyboard = false;
         this._range = CodeRange.$zero();
-        this._cardAt = null;
         this._problems = [];
         this._answers = [];
         this._shown = [];
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(300n);
-        this.isDrawn = true;
-        this.changed = null;
-        this.failed = null;
         this._editor = editor;
         this._question = new ProviderQuestion((error) => this.failed?.(error));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.dismiss());
@@ -33,22 +23,22 @@ export class CodeHoverSession {
         editor.diagnostics.changed = $eq.delegates.combine(editor.diagnostics.changed, $eq.delegates.bound(this, this.diagnosticsChanged));
     }
 
-    _editor!: CodeEditorController;
-    _question!: ProviderQuestion;
-    _pending!: CodeRange | null;
-    _open!: boolean;
-    _byKeyboard!: boolean;
-    _requestByKeyboard!: boolean;
+    _editor: CodeEditorController = null!;
+    _question: ProviderQuestion = null!;
+    _pending: CodeRange | null = null;
+    _open: boolean = false;
+    _byKeyboard: boolean = false;
+    _requestByKeyboard: boolean = false;
     _range!: CodeRange;
-    _cardAt!: CodePosition | null;
+    _cardAt: CodePosition | null = null;
     _problems!: CodeDiagnostic[];
     _answers!: (CodeHover | null)[];
     _shown!: CodeHover[];
     providers!: any[];
     delay!: TimeSpan;
-    isDrawn!: boolean;
-    changed!: (() => void) | null;
-    failed!: ((exception: Error) => void) | null;
+    isDrawn: boolean = true;
+    changed: (() => void) | null = null;
+    failed: ((exception: Error) => void) | null = null;
 
     get isOpen(): boolean {
         return this._open;
@@ -81,7 +71,7 @@ export class CodeHoverSession {
     diagnosticsChanged() {
         let position: any; 
         if (!((position = this._cardAt) != null)) return;
-        let problems = this._byKeyboard ? this._editor.diagnostics.at(position).slice() : this.problemsUnder(position);
+        let problems = this._byKeyboard ? $eq.linq.toArray(this._editor.diagnostics.at(position)) : this.problemsUnder(position);
         if (CodeDiagnostics.same(problems, this._problems)) return;
         if (problems.length === 0 && this._shown.length === 0) {
             this.dismiss();
@@ -169,10 +159,10 @@ export class CodeHoverSession {
 
     show(number: number, explained: CodeRange, position: CodePosition, keyboard: boolean, ask: boolean) {
         let document = this._editor.document;
-        let providers = ask ? this.providers.slice() : [];
+        let providers = ask ? $eq.linq.toArray(this.providers) : [];
         this._range = explained;
         this._cardAt = position;
-        this._problems = keyboard ? this._editor.diagnostics.at(position).slice() : this.problemsUnder(position);
+        this._problems = keyboard ? $eq.linq.toArray(this._editor.diagnostics.at(position)) : this.problemsUnder(position);
         this._answers = [];
         this._shown = [];
         for (const _ of $eq.collections.listWalk(providers)) $eq.collections.listAdd(this._answers, null);

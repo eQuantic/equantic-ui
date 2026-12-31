@@ -4,14 +4,12 @@ import { RevealRequest } from "./RevealRequest";
 
 export class GlobalKey {
     constructor(label: string | null = null) {
-        this.label = null;
-        this.asked = null;
         this.owners = [];
         this.label = label;
     }
 
-    label!: string | null;
-    asked!: RevealRequest | null;
+    label: string | null = null;
+    asked: RevealRequest | null = null;
     owners!: BuildOwner[];
     static _asks: number = 0;
 

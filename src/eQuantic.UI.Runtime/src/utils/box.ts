@@ -133,8 +133,8 @@ export function unboxTo<T>(value: unknown, type: abstract new (...args: never[])
   throw refused(value instanceof Boxed ? value.type : heldType(value), name);
 }
 
-/** .NET's InvalidCastException for an unboxing of a value of type `held` to type `type`. */
-function refused(held: string, type: string): Error {
+/** .NET's InvalidCastException for a cast of a value of type `held` to type `type`. */
+export function refused(held: string, type: string): Error {
   return exception('System.InvalidCastException', `Unable to cast object of type '${held}' to type '${type}'.`);
 }
 

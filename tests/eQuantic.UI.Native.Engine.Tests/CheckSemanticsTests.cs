@@ -57,7 +57,7 @@ public class CheckSemanticsTests
     [Fact]
     public void ASwitchIsItsOwnRole()
     {
-        var nodes = SemanticsOf(new Switch(true, () => { }) { Label = "Dark mode" });
+        var nodes = SemanticsOf(new Switch(true, () => { }, label: "Dark mode"));
 
         var toggle = nodes.Single(node => node.Role == SemanticRole.Switch);
         toggle.Checked.Should().Be(SemanticCheck.On);

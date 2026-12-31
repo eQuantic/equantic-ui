@@ -31,6 +31,42 @@ public class IntegerWrapEmissionTests
         TestHelper.ConvertCodeBlock(code).Should().Contain(expected);
     }
 
+    /// <summary>A 32-bit operator reads the low 32 bits of what it is given, so a run of them settles once, at its end
+    /// (#3249), and an operand of any other operator is settled as before.</summary>
+    [Theory]
+    [InlineData("uint s = 1; var r = (s << 13) ^ (s >> 17);", "let r = (s << 13 ^ s >>> 17) >>> 0;")]
+    [InlineData("uint s = 1; s ^= s << 13;", "s = (s ^ s << 13) >>> 0;")]
+    [InlineData("int a = 1; int b = 2; var r = (a + b) << 2;", "let r = a + b << 2;")]
+    [InlineData("uint s = 1; var r = (s << 13) / 2.0;", "let r = (s << 13 >>> 0) / 2.0;")]
+    [InlineData("int a = 1; int b = 2; var r = a + b > b;", "let r = (a + b | 0) > b;")]
+    public void ARunOfThirtyTwoBitOperators_SettlesOnce(string code, string expected)
+    {
+        TestHelper.ConvertCodeBlock(code).Should().Contain(expected);
+    }
+
+    /// <summary>Statements that step one unsigned number settle it in the last of them, while each reads its bits alone (#3249):
+    /// a sum, a copy, another variable and a call read the settled number.</summary>
+    [Theory]
+    [InlineData("s ^= s << 13; s ^= s >> 17; s ^= s << 5;", "s = s ^ s << 13; s = s ^ s >>> 17; s = (s ^ s << 5) >>> 0;")]
+    [InlineData("_seed ^= _seed << 13; _seed ^= s;", "this._seed = this._seed ^ this._seed << 13; this._seed = (this._seed ^ s) >>> 0;")]
+    [InlineData("s ^= s << 13; s += 3;", "s = (s ^ s << 13) >>> 0; s = s + 3 >>> 0;")]
+    [InlineData("s ^= s << 13; _seed ^= s;", "s = (s ^ s << 13) >>> 0; this._seed = (this._seed ^ s) >>> 0;")]
+    [InlineData("s ^= s << 13; Heard(); s ^= s >> 17;", "s = (s ^ s << 13) >>> 0; this.heard(); s = (s ^ s >>> 17) >>> 0;")]
+    [InlineData("s ^= s << 13; s ^= s >> Heard();", "s = (s ^ s << 13) >>> 0; s = (s ^ s >>> this.heard()) >>> 0;")]
+    [InlineData("Seed ^= Seed << 13; Seed ^= Seed >> 17;", "this.seed = (this.seed ^ this.seed << 13) >>> 0; this.seed = (this.seed ^ this.seed >>> 17) >>> 0;")]
+    [InlineData("Next()._seed = s ^ 1u; Next()._seed = s & 3u;", "this.next()._seed = (s ^ 1) >>> 0; this.next()._seed = (s & 3) >>> 0;")]
+    public void StatementsThatStepOneNumber_SettleItInTheLast(string statements, string expected)
+    {
+        var ts = TestHelper.ConvertClass($$"""
+            private uint _seed = 2463534242;
+            public uint Seed { get => _seed; set => _seed = value; }
+            private int Heard() => 1;
+            private Sample Next() => this;
+            public uint Step(uint s) { {{statements}} return s; }
+            """);
+        System.Text.RegularExpressions.Regex.Replace(ts, @"\s+", " ").Should().Contain(expected);
+    }
+
     [Fact]
     public void ALoopCounter_StepsAndWraps()
     {

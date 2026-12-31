@@ -26,7 +26,10 @@ internal static class CssSpecificity
             var rule = Regex.Match(css, $@"(?:^|[{{}}])([^{{}}@]*\.{Regex.Escape(cls)}(?:[:\[][^{{}}]*)?)\{{{declaration}\}}");
             if (!rule.Success) continue;
             var selector = rule.Groups[1].Value.Trim();
-            selector.Should().NotContain(",", "one selector, whose specificity is the rule's");
+            // An :is() or a :has() lists its own, and is one selector all the same.
+            var outside = selector;
+            for (var before = ""; outside != before;) (before, outside) = (outside, Regex.Replace(outside, @"\([^()]*\)", ""));
+            outside.Should().NotContain(",", "{0} is one selector, whose specificity is the rule's", selector);
             return (selector, Specificity(selector));
         }
         throw new InvalidOperationException($"no rule of the element writes {declaration}");

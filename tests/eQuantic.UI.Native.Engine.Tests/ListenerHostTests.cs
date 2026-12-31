@@ -24,17 +24,15 @@ public class ListenerHostTests
 
         public Listener Hears(string who, VisualNode child, HitTestBehavior behavior = HitTestBehavior.DeferToChild,
             bool holds = false) =>
-            new(child)
-            {
-                HoldsPointer = holds,
-                OnPointerDown = e => Heard.Add((who, e)),
-                OnPointerMove = e => Heard.Add((who, e)),
-                OnPointerUp = e => Heard.Add((who, e)),
-                OnPointerCancel = e => Heard.Add((who, e)),
-                OnPointerHover = e => Heard.Add((who, e)),
-                OnPointerScroll = e => Heard.Add((who, e)),
-                Behavior = behavior,
-            };
+            new(child,
+                holdsPointer: holds,
+                onPointerDown: e => Heard.Add((who, e)),
+                onPointerMove: e => Heard.Add((who, e)),
+                onPointerUp: e => Heard.Add((who, e)),
+                onPointerCancel: e => Heard.Add((who, e)),
+                onPointerHover: e => Heard.Add((who, e)),
+                onPointerScroll: e => Heard.Add((who, e)),
+                behavior: behavior);
     }
 
     private static readonly ColorToken Fill = new(Color.FromRgb(0x10, 0x20, 0x30));

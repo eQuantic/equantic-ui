@@ -38,20 +38,40 @@ Firefox with vectors, and 0.22 in `float`.
 ### What it decides
 
 1. **[#1628](https://github.com/eQuantic/equantic-ui/issues/1628) does not come before the rest.** With every array of
-   numbers a typed array, the kernels take from 5% less to 6% more, where `eqc` is up to 4 times the JavaScript by hand.
+   numbers a typed array, the kernels take from 5% less to 6% more, where `eqc` was up to 4 times the JavaScript by hand.
    An engine already keeps an array of doubles as doubles. Its other reason stands and is not measured here: a mesh's
    buffer handed to the GPU without a copy.
 2. **A simulation computes in `double` on the web.** `float` costs 1.1 to 2 times as much in a browser, which rounds at
    each operation, and saves 9 to 21% in .NET. `float` is for what the GPU reads.
-3. **What separates `eqc` from the hand is how a loop is written**, and it is
-   [#3249](https://github.com/eQuantic/equantic-ui/issues/3249). The sound costs 2.7 to 3.9 times the hand's. Two shapes
-   carry most of it: `array[i] += v` on a field's array is a function made and called for each element, and a field is
-   declared with no value, which Chrome then stores as an object for each number. Written the other way, the sound in
-   Chrome falls from 19.9 ms to 7.0, against 5.3 by hand. It blocks nothing here, and every app gains from it.
+3. **What separated `eqc` from the hand was how a loop is written**, and
+   [#3249](https://github.com/eQuantic/equantic-ui/issues/3249) changed it. The sound cost 2.7 to 3.9 times the hand's. Two
+   shapes carried most of it: `array[i] += v` on a field's array was a function made and called for each element, and a field
+   was declared with no value, which Chrome then stored as an object for each number. What it costs now is
+   [below](#what-3249-changed-2026-12-30), and every app gains from it.
 4. **A vector is an object in JavaScript, and Firefox charges for it.** The vehicle written with `Vec3` takes 3.9 times
    the one in loose numbers there, 1.7 in Chrome and 1.1 in WebKit. By hand the ratios are close to those (4.4, 1.9 and
    1.2), so it is the cost of the objects and not of the compiler. The budget holds it at this size. A loop over
    thousands of points a frame is written in loose numbers, and #3219 decides what the vocabulary offers for one.
+
+### What #3249 changed (2026-12-30)
+
+The C# of a loop over numbers now takes at most 15% more than the JavaScript by hand, at the median, in each browser. Each figure
+is `eqc`'s time over the hand's in the same run: before, and now the median of four runs with the lowest and the highest.
+
+| Kernel | Chrome: before | now | Firefox: before | now | WebKit: before | now |
+|---|--:|--:|--:|--:|--:|--:|
+| 20 vehicles at 240 Hz, loose numbers | 1.31 | 1.10 (1.02 to 1.10) | 1.56 | 1.00 (0.69 to 1.94) | 1.12 | 1.02 (1.02 to 1.05) |
+| 1 vehicle at 480 Hz, loose numbers | 1.32 | 1.08 (1.04 to 1.13) | 1.56 | 1.14 (0.99 to 1.22) | 1.04 | 0.97 (0.94 to 1.00) |
+| the engine's sound | 3.94 | 1.00 (0.94 to 1.02) | 2.67 | 1.09 (0.69 to 1.28) | 3.42 | 1.15 (1.11 to 1.25) |
+
+The machine was busier than on the 27th (a load average of 84 to 163 as each run started), so its times are not compared with
+that day's, and a burst of that load reached Firefox in two of the four runs, the hand's cells too. The four are in
+[`results/`](../benchmarks/arithmetic/results), named `2026-12-30-1` to `-4`.
+
+**What is left in Firefox is mostly C#'s check of a position.** The sound was measured apart from the rest, in slices of some 35
+ms that alternate with the hand's so that a burst reaches both, and it takes 1.10 to 1.13 times the hand's in four runs. With the
+checks taken out by hand it takes 1.04 to 1.06. The hand checks nothing: it writes past an array in silence, where C# refuses. The
+remaining 3 to 6 points are a constant read through its class, the settling of the noise's number and the typed arrays.
 
 ### What it does not say
 

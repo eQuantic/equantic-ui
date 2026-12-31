@@ -8,11 +8,10 @@ export class SheetEntrySignatures {
     static $interfaces = ['eQuantic.UI.Code.ICodeSignatureProvider'];
 
     constructor(document: SheetDocument) {
-        this._document = null!;
         this._document = document;
     }
 
-    _document!: SheetDocument;
+    _document: SheetDocument = null!;
 
     get signatureTriggerCharacters(): string[] {
         let assist: any; 

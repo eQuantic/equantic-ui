@@ -10,12 +10,11 @@ export abstract class CurlyBraceLanguage {
     constructor() {
         this.$rules = CurlyBraceLanguage.sharedRules;
         this.$constantWords = $eq.collections.hashSetOf<string>(['false', 'null', 'true']);
-        this._keywords = null;
     }
 
     $rules!: CodeLanguageRules;
     $constantWords!: Set<string>;
-    _keywords!: string[] | null;
+    _keywords: string[] | null = null;
     static stateNormal: number = 0;
     static stateBlockComment: number = 1;
     static stateMultilineString: number = 2;
