@@ -103,7 +103,7 @@ public class StringBuilderStrategy : ConversionStrategyBase
                 switch (method)
                 {
                     case { Name: "AppendFormat" }:
-                        return $"{receiver}.append({StringStaticStrategy.FormatCall(inv, inv.ArgumentList.Arguments, context)})";
+                        return $"{receiver}.appendFormat({StringStaticStrategy.FormatCall(inv, inv.ArgumentList.Arguments, context, isAppended: true)})";
                     case { Name: "AppendJoin" }:
                         return $"{receiver}.append({StringStaticStrategy.JoinCall(inv, method, context)})";
                     case { Name: "Append" or "AppendLine" } when Handled(method):

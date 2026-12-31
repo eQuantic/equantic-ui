@@ -23,9 +23,9 @@ public class TryCatchStrategyTests
         Assert.Contains("try {", result);
         Assert.Contains("let x = 1", result);
         Assert.Contains("catch (ex)", result);
-        // Console.WriteLine maps to console.log
+        // Console.WriteLine maps to console.log of the value's text
         // ex.Message maps to ex.message (camelCase)
-        Assert.Contains("console.log(ex.message)", result);
+        Assert.Contains("console.log(ex.message ?? '')", result);
     }
     
     [Fact]
