@@ -21,9 +21,12 @@ itself or as the empty text everywhere else, whatever its type says and whatever
 - a method, a getter or a conversion of the app's that nothing overrides, each `return` of which hands back a proved text,
 - a variable each of whose values is a proved text, an element of an array written in the loop or of one .NET answers (`text.Split(' ')`), what a
   pattern that takes no null named (`o is string s`), or a value C# says may be null where its flow analysis says the variable holds none, which
-  a test of the variable settled. A `!` SHALL settle nothing, in the read (`s!`) or in a value the variable takes (`s = s!`). A variable that a
-  lambda or a local function shares and that is written again SHALL be proved by its values alone,
-- a conditional, a `switch`, a `??`, a cast and an assignment, by the values they hand on. A `throw` in the place of one hands on none.
+  a test of the variable settled. A `!` SHALL settle nothing, in the read (`s!`) or in a value the variable takes (`s = s!`), and nor SHALL what
+  an annotation says: a comparison with a value that may hold none (`s == parts[0]`), an `Equals`, an argument the app marks `[NotNull]` or
+  `[NotNullWhen]`, a method of the app's marked `[DoesNotReturn]` and `Debug.Assert`. A variable that a lambda or a local function shares and that
+  is written after its declaration SHALL be proved by its values alone, and one held by reference, or that a `ref` local names, by nothing,
+- a conditional, a `switch`, a `??`, a cast and an assignment, by the values they hand on, a type's own conversion on the left of a `??` among
+  them. An `as` proves a text only of a text. A `throw` in the place of a value hands on none.
 
 A type's own conversion to a text SHALL be what is added, a class's and a struct's alike, and a null of a nullable struct
 SHALL be converted to a null, with no call to the operator, which adds nothing. On the left of a `??` it SHALL run over the
@@ -112,6 +115,16 @@ throwing.
 - **WHEN** `foreach (var (a, i) in new[] { ("x", 1), (null!, 2) }) s += a + i;` runs, `Select(x => x + "a")` over a `new string[2]`, and a text
   added to what a local function wrote to an `out string` from an array's element
 - **THEN** they answer `x12`, `a` twice and `a`, as .NET does
+
+#### Scenario: A test that rests on an annotation
+
+- **WHEN** `string? s = None(); var parts = new string[1]; if (s == parts[0]) return s + "a";` runs, over a `None` that answers null
+- **THEN** it answers `a`, as .NET does, where C#'s flow analysis takes `s` for a text
+
+#### Scenario: Another object read as a text
+
+- **WHEN** `object o = 5; var s = o as string; return s + "a";` runs
+- **THEN** it answers `a`, as .NET does
 
 #### Scenario: A null forgiven
 

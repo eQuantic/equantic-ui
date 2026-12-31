@@ -46,6 +46,10 @@ A variable declared `string?` and tested is a text, and only flow says it was te
 variable took is a proved text, or one flow itself says may be null, so a test is what changed the answer. A variable a nested function shares and writes
 again is outside it, since flow follows the text of the code and not who runs when.
 
+What teaches flow is a short list, and part of it rests on an annotation: a comparison with a value only declared to be there, an `Equals`, the
+attributes `[NotNull]`, `[NotNullWhen]` and `[DoesNotReturn]` on the app's own members, and `Debug.Assert`, which returns in a build that is not
+a debug one. A variable one of them names, or every variable where a call is said not to return, takes no word of flow's.
+
 A `!` changes flow's answer too, and tests nothing. So a read written with one (`s!`) takes no word of flow's, and a variable that takes its own
 value (`s = s!`, `s = (any ? s : "x")!`) is a text only where flow says so of that very read.
 

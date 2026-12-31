@@ -12,6 +12,7 @@ public class ATextThatHoldsNoneConformanceTests
     private const string Source = """
         using System;
         using System.Collections.Generic;
+        using System.Diagnostics.CodeAnalysis;
         using System.Linq;
         public class Unsaid { public string Name = null!; public override string ToString() => Name; }
         public class Shown { public override string ToString() => "shown"; }
@@ -21,8 +22,25 @@ public class ATextThatHoldsNoneConformanceTests
         public class Silent : Exception { public override string Message => null!; }
         public static class Late { public static readonly string First = Then + "x"; public static readonly string Then = "y"; }
         public struct Token { public string V; public static implicit operator string(Token t) => t.V; }
+        public struct Mute { public static string operator +(string a, Mute m) => null!; }
         public class Tested
         {
+            private string? _held = "x"; private void Let() => _held = null;
+            private string Held(ref string? s) { if (s is null) return ""; Let(); return s + "a"; }
+            public string Referred() => Held(ref _held);
+            public string Compared() { string? s = None(); var parts = new string[1]; if (s == parts[0]) return s + "a"; return "other"; }
+            public string Equalled() { string? s = None(); string other = null!; if (object.Equals(other, s)) return s + "a"; return "other"; }
+            private static bool Has([NotNullWhen(true)] string? s) => true;
+            public string Marked() { string? s = None(); return Has(s) ? s + "a" : "none"; }
+            [DoesNotReturn] private static void Fail() { }
+            public string Failed() { string? s = None(); if (s is null) Fail(); return s + "a"; }
+            public string Looped()
+            {
+                var said = new List<Func<string>>(); string? last;
+                foreach (var each in new List<string?> { "x", null }) { last = each; if (last is null) continue; said.Add(() => "a" + last); }
+                return said[0]();
+            }
+            public string Muted() { var s = "x"; s += new Mute(); return s + "a"; }
             private string? _next = "n"; private string Next() { var was = _next; _next = null; return was!; }
             public string Twice() { string? s = Next(); if (s is null) return "none"; s = Next(); return s + "a"; }
             private static string? None() => null;
@@ -88,6 +106,13 @@ public class ATextThatHoldsNoneConformanceTests
             ("a variable forgiven where it is read", "return new Tested().Forgiven();"),
             ("a variable given itself, forgiven", "return new Tested().Itself();"),
             ("a variable given itself in a choice", "return new Tested().Chosen(true) + new Tested().Chosen(false);"),
+            ("an as over another object", "object o = 5; var s = o as string; return s + \"a\" + (o as string);"),
+            ("a conversion before a ??", "Token? t = default(Token); return \"x\" + (t ?? \"d\");"),
+            ("a variable compared with a null", "return new Tested().Compared() + new Tested().Equalled();"),
+            ("a variable the app says is no null", "return new Tested().Marked() + new Tested().Failed();"),
+            ("a variable the caller empties", "return new Tested().Referred();"),
+            ("a variable a loop writes again", "return new Tested().Looped();"),
+            ("an operator of the app's that answers none", "return new Tested().Muted();"),
             ("a variable a local function empties", "return new Tested().Emptied();"));
 
     [SkippableTheory]

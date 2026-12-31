@@ -57,10 +57,13 @@ internal static class ProvedText
             IBinaryOperation or ICompoundAssignmentOperation when value.Type is { SpecialType: SpecialType.System_String } => IsAConcatenation(value),
             // A nullable value that holds none is converted to a null, with no call.
             IConversionOperation { OperatorMethod: { } made } cast => !cast.Operand.Type.IsNullableValue() && Answers(made, asked, context),
+            // `o as string` answers a null for any other object.
+            IConversionOperation { IsTryCast: true, Operand.Type: not { SpecialType: SpecialType.System_String } } => false,
             IConversionOperation cast => Is(cast.Operand, asked, context),
             IConditionalOperation { WhenFalse: { } otherwise } either => Is(either.WhenTrue, asked, context) && Is(otherwise, asked, context),
             ISwitchExpressionOperation choice => choice.Arms.All(arm => Is(arm.Value, asked, context)),
-            ICoalesceOperation either => Is(either.WhenNull, asked, context),
+            // What the type's own conversion of the first answers is the answer, a null included.
+            ICoalesceOperation either => (either.ValueConversion.MethodSymbol is not { } made || Answers(made, asked, context)) && Is(either.WhenNull, asked, context),
             ICoalesceAssignmentOperation filled => Is(filled.Value, asked, context),
             ISimpleAssignmentOperation written => Is(written.Value, asked, context),
             IInvocationOperation call => Answers(call.TargetMethod, asked, context),
@@ -105,19 +108,23 @@ internal static class ProvedText
     /// <summary>
     /// Whether a variable holds a text where it is read: each value written to it is one. Where C#'s flow analysis says it holds none that is
     /// null, a value the same analysis says may be null has been tested since, or replaced: nothing else changes its answer but a <c>!</c>, which
-    /// is no test (<c>s = s!</c>). A variable a nested function shares may have been written by whoever ran since, which flow does not see, unless its first value is the only one.
+    /// is no test (<c>s = s!</c>), and what the app's annotations teach it (<see cref="Written.Taught"/>). A variable a nested function shares may
+    /// have been written by whoever ran since, which flow does not see, unless it has the value it was declared with, and so may one held by
+    /// reference, which the caller's variable is too.
     /// </summary>
     private static bool TakesOnlyTexts(ISymbol variable, IOperation read, HashSet<ISymbol> asked, ConversionContext context)
     {
         // What a type's own list hands is a field's to keep, for every member to write.
         if (variable is IParameterSymbol kept && kept.IsPrimaryConstructorParameter()) return false;
+        if (variable is IParameterSymbol { RefKind: not RefKind.None } or ILocalSymbol { RefKind: not RefKind.None }) return false;
         var saysNotNull = FlowSays(read, NullableFlowState.NotNull) && !IsForgiven(read);
         if (!asked.Add(variable)) return saysNotNull;
         var writes = WritesAround(read);
         var written = writes.Of.GetValueOrDefault(variable) ?? [];
         // What a caller hands a parameter is what its type says it may be, and no more is known of it.
         var handed = variable is IParameterSymbol { Type: var declared } ? new[] { new Write(null, SaysNone: declared.NullableAnnotation == NullableAnnotation.Annotated) } : [];
-        var isTested = saysNotNull && (!writes.Shared.Contains(variable) || written.Count + handed.Length <= 1);
+        var isTested = saysNotNull && !writes.IsTaught && !writes.Taught.Contains(variable)
+            && (!writes.Shared.Contains(variable) || !written.Any(each => each.IsAgain));
         return written.Count + handed.Length > 0 && handed.Concat(written).All(each => each switch
         {
             { IsAText: true } => true,
@@ -173,22 +180,38 @@ internal static class ProvedText
     }
 
     /// <summary>What is written to a variable: a value, a text for certain (<c>o is string s</c>, a loop over what <c>Split</c> answers), a null
-    /// its declaration owns up to, or something nothing is known of.</summary>
-    private readonly record struct Write(IOperation? Value, bool IsAText = false, bool SaysNone = false);
+    /// its declaration owns up to, or something nothing is known of. One written <c>IsAgain</c> is no part of the variable's declaration, so a
+    /// loop may write it many times to the one variable.</summary>
+    private readonly record struct Write(IOperation? Value, bool IsAText = false, bool SaysNone = false, bool IsAgain = false);
 
-    /// <summary>A member's variables: what is written to each, and which a nested function shares.</summary>
-    private sealed record Written(Dictionary<ISymbol, List<Write>> Of, HashSet<ISymbol> Shared);
+    /// <summary>
+    /// A member's variables: what is written to each, which a nested function shares, and which flow may have been taught by an annotation and
+    /// not by a test: a comparison with a value only declared to be there (<c>x == parts[0]</c>), an <c>Equals</c>, an argument the app marks
+    /// <c>[NotNull]</c>. <c>IsTaught</c> where a call is said not to return, which teaches flow of every variable: one of the app's, and
+    /// <c>Debug.Assert</c>, which does return.
+    /// </summary>
+    private sealed record Written(Dictionary<ISymbol, List<Write>> Of, HashSet<ISymbol> Shared, HashSet<ISymbol> Taught)
+    {
+        public bool IsTaught { get; set; }
+    }
 
     /// <summary>Read once for each member: a text is read many times in one.</summary>
     private static readonly ConditionalWeakTable<IOperation, Written> Writes = new();
 
     private static Written Read(IOperation member)
     {
-        var written = new Written(new(SymbolEqualityComparer.Default), new(SymbolEqualityComparer.Default));
+        var written = new Written(new(SymbolEqualityComparer.Default), new(SymbolEqualityComparer.Default), new(SymbolEqualityComparer.Default));
         foreach (var operation in member.DescendantsAndSelf())
         {
             switch (operation)
             {
+                // `ref var r = ref s`: whoever writes `r` writes `s`.
+                case IVariableDeclaratorOperation { Symbol.RefKind: not RefKind.None } reference:
+                    Lend((reference.Initializer ?? (reference.Parent as IVariableDeclarationOperation)?.Initializer)?.Value);
+                    break;
+                case ISimpleAssignmentOperation { IsRef: true, Value: var referred }:
+                    Lend(referred);
+                    break;
                 case IVariableDeclaratorOperation declared when (declared.Initializer ?? (declared.Parent as IVariableDeclarationOperation)?.Initializer) is { Value: var first }:
                     Add(declared.Symbol, new Write(first));
                     break;
@@ -196,10 +219,14 @@ internal static class ProvedText
                     foreach (var element in Elements(loop)) Add(each, element);
                     break;
                 case ISimpleAssignmentOperation { Target: var target, Value: var value } when Variable(target) is { } assigned:
-                    Add(assigned, new Write(value));
+                    Add(assigned, new Write(value, IsAgain: true));
                     break;
                 case ICoalesceAssignmentOperation { Target: var target, Value: var value } when Variable(target) is { } filled:
-                    Add(filled, new Write(value));
+                    Add(filled, new Write(value, IsAgain: true));
+                    break;
+                // An operator of the app's answers what it likes.
+                case ICompoundAssignmentOperation { OperatorMethod: not null, Target: var target } when Variable(target) is { } added:
+                    Add(added, new Write(operation, IsAgain: true));
                     break;
                 case IDeconstructionAssignmentOperation apart:
                     Take(apart.Target, apart.Value);
@@ -220,8 +247,15 @@ internal static class ProvedText
                     break;
             }
             if (Variable(operation) is { } named && IsShared(operation, named)) written.Shared.Add(named);
+            foreach (var taught in TaughtBy(operation).SelectMany(each => each.DescendantsAndSelf()).Select(Variable).OfType<ISymbol>()) written.Taught.Add(taught);
+            written.IsTaught |= operation is IInvocationOperation { TargetMethod: var called } && IsSaidNotToReturn(called);
         }
         return written;
+
+        void Lend(IOperation? referred)
+        {
+            foreach (var lent in referred?.DescendantsAndSelf().Select(Variable).OfType<ISymbol>() ?? []) Add(lent, default);
+        }
 
         void Add(ISymbol variable, Write value)
         {
@@ -237,9 +271,31 @@ internal static class ProvedText
             if (target is ITupleOperation places)
                 for (var i = 0; i < places.Elements.Length; i++)
                     Take(places.Elements[i], value is ITupleOperation { Elements: var parts } && parts.Length == places.Elements.Length ? parts[i] : null);
-            else if (Variable(target) is { } taken) Add(taken, new Write(value));
+            else if (Variable(target) is { } taken) Add(taken, new Write(value, IsAgain: true));
         }
     }
+
+    /// <summary>What flow may take for no null after <paramref name="operation"/> on the word of an annotation. A constant, and a value that is
+    /// never null, say what they are.</summary>
+    private static IEnumerable<IOperation> TaughtBy(IOperation operation) => operation switch
+    {
+        IBinaryOperation { OperatorKind: BinaryOperatorKind.Equals or BinaryOperatorKind.NotEquals, LeftOperand: var left, RightOperand: var right }
+            when !SaysWhatItIs(left) && !SaysWhatItIs(right) => [left, right],
+        IInvocationOperation { TargetMethod.Name: nameof(Equals) or nameof(ReferenceEquals) } asked => asked.ChildOperations,
+        IArgumentOperation { Parameter: { ContainingType: var type } parameter } handed when !BoundaryShape.IsPlatform(type)
+            && Says(parameter, "NotNullAttribute", "NotNullWhenAttribute") => [handed.Value],
+        _ => [],
+    };
+
+    private static bool SaysWhatItIs(IOperation value) =>
+        Unconverted(value) is { ConstantValue.HasValue: true } or { Type: { IsValueType: true, OriginalDefinition.SpecialType: not SpecialType.System_Nullable_T } };
+
+    private static bool IsSaidNotToReturn(IMethodSymbol method) =>
+        !BoundaryShape.IsPlatform(method.ContainingType) && Says(method, "DoesNotReturnAttribute")
+        || method.Parameters.Any(parameter => Says(parameter, "DoesNotReturnIfAttribute"));
+
+    private static bool Says(ISymbol symbol, params string[] attributes) =>
+        symbol.GetAttributes().Any(attribute => attributes.Contains(attribute.AttributeClass?.Name));
 
     /// <summary>What a loop hands its variable, one at a time: the elements of an array written in the loop, those of what .NET answers
     /// (<c>text.Split(' ')</c>), whose word is taken, and of any other collection only that it says a null is among them.</summary>

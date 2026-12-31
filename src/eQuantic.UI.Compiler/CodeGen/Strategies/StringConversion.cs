@@ -645,7 +645,8 @@ public static class StringConversion
         {
             for (var at = type; at is { SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType) }; at = at.BaseType)
                 if (at.GetMembers(nameof(ToString)).OfType<IMethodSymbol>().FirstOrDefault(method => !method.IsStatic && method.Parameters.Length == 0) is { } declared)
-                    return !declared.IsAbstract && !ProvedText.IsAnsweredBy(declared, context);
+                    // An abstract one is answered by what derives from it, and by a class of an app this library cannot see.
+                    return declared.IsAbstract ? declared.ReturnNullableAnnotation != NullableAnnotation.NotAnnotated : !ProvedText.IsAnsweredBy(declared, context);
             return false;
         }
     }
