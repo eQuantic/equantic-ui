@@ -1,3 +1,0 @@
-#nullable enable
-eQuantic.UI.Code.CodeCompletionItem.AdditionalEdits.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeTextEdit>?
-eQuantic.UI.Code.CodeCompletionItem.AdditionalEdits.init -> void

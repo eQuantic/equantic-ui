@@ -8,6 +8,7 @@ abstract eQuantic.UI.Compiler.CodeGen.Strategies.ConversionStrategyBase.Convert(
 const eQuantic.UI.Compiler.CodeGen.Eq.AddInt = "$eq.num.addInt" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.AddLong = "$eq.num.addLong" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.AddToEvent = "$eq.delegates.addToEvent" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.Aligned = "$eq.text.aligned" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.Anonymous = "$eq.anonymous" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.ArrayClear = "$eq.collections.arrayClear" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.ArrayFind = "$eq.collections.arrayFind" -> string!
@@ -33,6 +34,7 @@ const eQuantic.UI.Compiler.CodeGen.Eq.CancellationNone = "$eq.cancellation.none"
 const eQuantic.UI.Compiler.CodeGen.Eq.CancellationRegistration = "$eq.cancellation.registration" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.CancellationSource = "$eq.cancellation.source" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.CancellationToken = "$eq.cancellation.token" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.CastTo = "$eq.castTo" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.CharFrom = "$eq.num.charFrom" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.CharFromObject = "$eq.num.charFromObject" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.CharFromText = "$eq.num.charFromText" -> string!
@@ -42,6 +44,7 @@ const eQuantic.UI.Compiler.CodeGen.Eq.ClosingLike = "$eq.closingLike" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.CollectionAdd = "$eq.collections.add" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.CollectionClear = "$eq.collections.clear" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.CollectionIsReadOnly = "$eq.collections.isReadOnly" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.CollectionText = "$eq.text.collection" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.CombineDelegate = "$eq.delegates.combine" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.ComparerOrder = "$eq.collections.comparerOrder" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.Contains = "$eq.collections.contains" -> string!
@@ -103,6 +106,7 @@ const eQuantic.UI.Compiler.CodeGen.Eq.HashIdentity = "$eq.hash.identity" -> stri
 const eQuantic.UI.Compiler.CodeGen.Eq.HashInstance = "$eq.hash.instance" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.HashSet = "$eq.collections.hashSet" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.HashSetOf = "$eq.collections.hashSetOf" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.Held = "$eq.held" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.Hydrate = "$eq.hydrate" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.Import = "$eq" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.IntConvert = "$eq.num.intConvert" -> string!
@@ -124,11 +128,13 @@ const eQuantic.UI.Compiler.CodeGen.Eq.LinqAverage = "$eq.linq.average" -> string
 const eQuantic.UI.Compiler.CodeGen.Eq.LinqEnumerable = "$eq.linq.enumerable" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.LinqFirstOrDefault = "$eq.linq.firstOrDefault" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.LinqIterate = "$eq.linq.iterate" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.LinqIterateAsync = "$eq.linq.iterateAsync" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.LinqLastOrDefault = "$eq.linq.lastOrDefault" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.LinqMax = "$eq.linq.max" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.LinqMaxBy = "$eq.linq.maxBy" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.LinqMin = "$eq.linq.min" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.LinqMinBy = "$eq.linq.minBy" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.LinqProduced = "$eq.linq.produced" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.LinqRange = "$eq.linq.range" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.LinqRepeat = "$eq.linq.repeat" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.LinqSeq = "$eq.linq.seq" -> string!
@@ -175,6 +181,7 @@ const eQuantic.UI.Compiler.CodeGen.Eq.LongRem = "$eq.num.longRem" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.MapGet = "$eq.mapGet" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.MapSet = "$eq.mapSet" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.MemberEquality = "$eq.collections.memberEquality" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.MembersText = "$eq.text.members" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.NestedSpec = "$eq.nestedSpec" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.NewObject = "$eq.newObject" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.NextTextElementLength = "$eq.text.nextTextElementLength" -> string!
@@ -185,6 +192,7 @@ const eQuantic.UI.Compiler.CodeGen.Eq.Pair = "$eq.collections.pair" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.PairComparer = "$eq.collections.pairComparer" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.PairText = "$eq.text.pair" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.PairTextGroup = "$eq.text.pairGroup" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.PlainText = "$eq.text.plain" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.Pow = "$eq.math.pow" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.ProvideService = "$eq.services.provide" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.Query = "$eq.query" -> string!
@@ -252,6 +260,7 @@ const eQuantic.UI.Compiler.CodeGen.Eq.StringSplit = "$eq.text.split" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.StringSplitAny = "$eq.text.splitAny" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.StringStartsWith = "$eq.text.startsWith" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.Substring = "$eq.text.substring" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.TaskAwaited = "$eq.task.awaited" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.TaskDelay = "$eq.task.delay" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.TaskFromCanceled = "$eq.task.fromCanceled" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.TaskFromException = "$eq.task.fromException" -> string!
@@ -277,6 +286,7 @@ const eQuantic.UI.Compiler.CodeGen.Eq.TupleText = "$eq.text.tuple" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.TupleTextGroup = "$eq.text.tupleGroup" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.TypeInitialization = "$eq.exceptions.typeInitialization" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.TypesImplements = "$eq.types.implements" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.TypesIs = "$eq.types.is" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.TypesNamed = "$eq.types.named" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.TypesOf = "$eq.types.of" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.TypesSame = "$eq.types.same" -> string!
@@ -347,8 +357,6 @@ eQuantic.UI.Compiler.CodeGen.ConversionContext.FallbackStaticTypes.set -> void
 eQuantic.UI.Compiler.CodeGen.ConversionContext.GetCached(Microsoft.CodeAnalysis.SyntaxNode! node) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr?
 eQuantic.UI.Compiler.CodeGen.ConversionContext.IsFallbackTypeReceiver(string! name) -> bool
 eQuantic.UI.Compiler.CodeGen.ConversionContext.IsLinqMethod(Microsoft.CodeAnalysis.SyntaxNode! node, string! methodName) -> bool
-eQuantic.UI.Compiler.CodeGen.ConversionContext.IteratorBuffer.get -> string?
-eQuantic.UI.Compiler.CodeGen.ConversionContext.IteratorBuffer.set -> void
 eQuantic.UI.Compiler.CodeGen.ConversionContext.Layout.get -> eQuantic.UI.Compiler.CodeGen.Ir.JsLayout
 eQuantic.UI.Compiler.CodeGen.ConversionContext.Layout.set -> void
 eQuantic.UI.Compiler.CodeGen.ConversionContext.ReceiverIsType(Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! receiver, System.Func<Microsoft.CodeAnalysis.INamedTypeSymbol!, bool>! matches, params string![]! textualNames) -> bool
@@ -827,6 +835,8 @@ eQuantic.UI.Compiler.CodeGen.Ir.JsTemplate.Equals(eQuantic.UI.Compiler.CodeGen.I
 eQuantic.UI.Compiler.CodeGen.Ir.JsTemplate.JsTemplate(string! Text, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!>! Parts) -> void
 eQuantic.UI.Compiler.CodeGen.Ir.JsTemplate.Parts.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!>!
 eQuantic.UI.Compiler.CodeGen.Ir.JsTemplate.Parts.init -> void
+eQuantic.UI.Compiler.CodeGen.Ir.JsTemplate.PartsFirst.get -> bool
+eQuantic.UI.Compiler.CodeGen.Ir.JsTemplate.PartsFirst.init -> void
 eQuantic.UI.Compiler.CodeGen.Ir.JsTemplate.Text.get -> string!
 eQuantic.UI.Compiler.CodeGen.Ir.JsTemplate.Text.init -> void
 eQuantic.UI.Compiler.CodeGen.Ir.JsThrow
@@ -1570,6 +1580,11 @@ eQuantic.UI.Compiler.CodeGen.Strategies.Types.NumericConstantStrategy.CanConvert
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.NumericConstantStrategy.Convert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> string!
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.NumericConstantStrategy.NumericConstantStrategy() -> void
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.NumericConstantStrategy.Priority.get -> int
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.PrintMembersStrategy
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.PrintMembersStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.PrintMembersStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.PrintMembersStrategy.PrintMembersStrategy() -> void
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.PrintMembersStrategy.Priority.get -> int
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.QueueStackStrategy
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.QueueStackStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.QueueStackStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
@@ -1621,6 +1636,7 @@ eQuantic.UI.Compiler.CodeGen.Strategies.Types.WebPrimitiveStrategy.CanConvert(Mi
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.WebPrimitiveStrategy.Convert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> string!
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.WebPrimitiveStrategy.Priority.get -> int
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.WebPrimitiveStrategy.WebPrimitiveStrategy() -> void
+eQuantic.UI.Compiler.CodeGen.Strategies.TypesTheirValuesSay
 eQuantic.UI.Compiler.CodeGen.Strategies.UI.AddChildStrategy
 eQuantic.UI.Compiler.CodeGen.Strategies.UI.AddChildStrategy.AddChildStrategy() -> void
 eQuantic.UI.Compiler.CodeGen.Strategies.UI.AddChildStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
@@ -2641,6 +2657,7 @@ static eQuantic.UI.Compiler.CodeGen.Strategies.SinglePrecision.Is(Microsoft.Code
 static eQuantic.UI.Compiler.CodeGen.Strategies.SinglePrecision.Round(eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! value) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
 static eQuantic.UI.Compiler.CodeGen.Strategies.StringConversion.ToDotNetString(Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! operand, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! converted, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
 static eQuantic.UI.Compiler.CodeGen.Strategies.TranslatedOperators.Signatures.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static eQuantic.UI.Compiler.CodeGen.Strategies.TypesTheirValuesSay.All.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
 static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.Binary(Microsoft.CodeAnalysis.IMethodSymbol! method, string! token, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! left, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! right, bool lifted, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr?
 static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.Conversion(Microsoft.CodeAnalysis.IMethodSymbol! method, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! operand, bool lifted, eQuantic.UI.Compiler.CodeGen.ConversionContext! context, Microsoft.CodeAnalysis.IOperation? at = null) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr?
 static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.ConversionCrosses(Microsoft.CodeAnalysis.IMethodSymbol! method, Microsoft.CodeAnalysis.IOperation? at = null) -> bool
@@ -2648,7 +2665,7 @@ static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.ConversionNa
 static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.IsInSource(Microsoft.CodeAnalysis.IMethodSymbol! method) -> bool
 static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.PassesThrough(Microsoft.CodeAnalysis.IMethodSymbol! method) -> bool
 static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.Unary(Microsoft.CodeAnalysis.IMethodSymbol! method, string! token, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! operand, bool lifted, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr?
-static eQuantic.UI.Compiler.CodeGen.Strategies.ValueFlow.Apply(Microsoft.CodeAnalysis.CSharp.Conversion kind, Microsoft.CodeAnalysis.ITypeSymbol? from, Microsoft.CodeAnalysis.ITypeSymbol? to, object? convertedConstant, object? operandConstant, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! translated, eQuantic.UI.Compiler.CodeGen.ConversionContext! context, bool isChecked = false, Microsoft.CodeAnalysis.IOperation? at = null) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
+static eQuantic.UI.Compiler.CodeGen.Strategies.ValueFlow.Apply(Microsoft.CodeAnalysis.CSharp.Conversion kind, Microsoft.CodeAnalysis.ITypeSymbol? from, Microsoft.CodeAnalysis.ITypeSymbol? to, object? convertedConstant, object? operandConstant, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! translated, eQuantic.UI.Compiler.CodeGen.ConversionContext! context, bool isChecked = false, Microsoft.CodeAnalysis.IOperation? at = null, bool printed = false) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
 static eQuantic.UI.Compiler.CodeGen.Strategies.ValueFlow.Settle(Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! node, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! translated, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
 static eQuantic.UI.Compiler.CodeGen.StringExtensions.ToCamelCase(this string! name) -> string!
 static eQuantic.UI.Compiler.CodeGen.StringExtensions.ToJsIdentifier(this string! name) -> string!

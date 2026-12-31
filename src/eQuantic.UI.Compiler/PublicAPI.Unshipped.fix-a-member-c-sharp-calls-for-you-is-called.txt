@@ -1,2 +1,0 @@
-#nullable enable
-const eQuantic.UI.Compiler.CodeGen.Eq.TaskAwaited = "$eq.task.awaited" -> string!
