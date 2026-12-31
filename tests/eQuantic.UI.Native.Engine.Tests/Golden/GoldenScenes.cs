@@ -578,6 +578,11 @@ public static class GoldenScenes
             b.Border(new RRect(new Rect(86, 20, 64, 80), new CornerRadii(16)), dashes, new BorderEdge(4, Mint), dashes,
                 new BorderEdge(4, Mint));
         },
+
+        // #3422 — pictures that fill round boxes, as a page lays them out: they reach the box's corners, so they have
+        // them. Inside the border, where the corner is its inner edge's; four in one round box, each round at the one
+        // corner it stands in; one with corners of its own in a box of rounder ones; and a list in a round box.
+        ["pictures-in-round-boxes"] = RoundPictures.Draw,
     };
 
     /// <summary>A face of 4 by 4 texels: yellow, with black eyes, a red mouth and translucent corners.</summary>

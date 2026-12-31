@@ -238,10 +238,12 @@ internal sealed partial class EmitVisitor
     /// W4 images: decode through the platform loader (cached per source), draw as an Rgba8 Texture
     /// command with the FIT math — Stretch fills, Contain letter-boxes centered, Cover fills and
     /// CLIPS to the node's rrect. No loader / failed decode → the SurfaceSubtle placeholder box.
+    /// One that no part of the window shows is neither decoded nor drawn (<see cref="MotionScope.Shows"/>).
     /// Nearest sampling v1 (bilinear is the scaling-quality fence).
     /// </summary>
     private static void EmitImage(LayoutNode node, Image image, IAppTheme theme, ThemeMode mode, ContrastLevel contrast, DisplayListBuilder builder, MotionScope motion)
     {
+        if (!motion.Shows(builder, node.Bounds)) return;
         // The artwork of the window's mode, as a token's colour resolves (#1945): DarkSource in dark mode, where
         // one image cannot serve both, and Source otherwise, as the web shows one of the pair by the palette's
         // mode and BrushPainter picks an ImagePattern's. Read every frame, so a mode switched with the window

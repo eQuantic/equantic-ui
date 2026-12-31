@@ -9,12 +9,13 @@ namespace eQuantic.UI.Native.Engine;
 /// </summary>
 public readonly struct DrawingPlace
 {
-    internal DrawingPlace(int index, in Matrix2D transform, in Matrix2D? placed, in RRect? clip)
+    internal DrawingPlace(int index, in Matrix2D transform, in Matrix2D? placed, in RRect? clip, float spread)
     {
         Index = index;
         Transform = transform;
         Placed = placed;
         Clip = clip;
+        Spread = spread;
     }
 
     /// <summary>How many commands were recorded before it.</summary>
@@ -29,4 +30,7 @@ public readonly struct DrawingPlace
 
     /// <summary>The clip around it, in device space, or null where nothing clips.</summary>
     internal RRect? Clip { get; }
+
+    /// <summary>How far, in device pixels, the blur of the layers around it spreads what is drawn there.</summary>
+    internal float Spread { get; }
 }

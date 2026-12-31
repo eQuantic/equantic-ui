@@ -111,6 +111,35 @@ public class RendererTextureReleaseTests
         device.Uploads[steady].Should().Be(1, "it was drawn in every frame, so it was never released");
     }
 
+    /// <summary>
+    /// A list of photographs flung past (#3421): thirty frames of them is as many as thirty photographs, each kept on the
+    /// GPU and, by the upload that names it, in memory. What went undrawn is bounded by its bytes too, the longest away
+    /// first, so what left a moment ago is still there when it comes back.
+    /// </summary>
+    [Fact]
+    public void PhotographsThatLeftTheScreen_AreBoundedByTheirBytes()
+    {
+        const int side = 1024;
+        const long bytes = 4L * side * side;
+        var pixels = new byte[bytes];
+        var device = new CountingDevice();
+        using var renderer = new RhiRenderer(device);
+        var onScreen = TextureData.Rgba(side, side, pixels);
+        var flung = Enumerable.Range(0, 20).Select(_ => TextureData.Rgba(side, side, pixels)).ToArray();
+
+        foreach (var photograph in flung) renderer.Render(Frame(onScreen, photograph), new Window(new Pass()));
+        renderer.Render(Frame(onScreen), new Window(new Pass()));
+        renderer.Render(Frame(onScreen), new Window(new Pass()));
+
+        var kept = (int)(RhiRenderer.UndrawnBytes / bytes);
+        device.Live.Should().Be(kept + 2, "the one drawn, what the budget holds of the others, and the slots' own texture");
+        renderer.Render(Frame(onScreen, flung[^1], flung[^kept]), new Window(new Pass()));
+        device.Uploads.Values.Should().AllBeEquivalentTo(1, "the last ones to leave were still there");
+        renderer.Render(Frame(onScreen, flung[0]), new Window(new Pass()));
+        device.Uploads[flung[0]].Should().Be(2, "the first to leave was not");
+        device.Uploads[onScreen].Should().Be(1, "and what is drawn is never let go");
+    }
+
     /// <summary>A raster that left for longer than the renderer keeps it, and came back, is uploaded
     /// again from the bytes its owner still holds; one that came back sooner never left the GPU.</summary>
     [Theory]

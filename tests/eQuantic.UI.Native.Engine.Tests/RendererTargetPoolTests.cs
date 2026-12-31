@@ -255,7 +255,7 @@ public class RendererTargetPoolTests
         recorded.PushLayer(0.5f);
         recorded.FillRect(new Rect(0, 0, 10, 10), Paint.Solid(Color.Black));
         recorded.PopLayer();
-        var slice = recorded.CommandsFrom(0)[..^1];   // the layer's commands without its EndLayer
+        var slice = recorded.PictureFrom(0).Commands[..^1];   // the layer's commands without its EndLayer
 
         var builder = new DisplayListBuilder();
         foreach (var command in slice) builder.Replay(command, Matrix2D.Identity);
@@ -468,7 +468,7 @@ public class RendererTargetPoolTests
         recorded.PopLayer();
         var builder = new DisplayListBuilder();
         builder.Clear(Color.White);
-        foreach (var command in recorded.CommandsFrom(0)) builder.Replay(command, Matrix2D.Translation(offset, 0));
+        foreach (var command in recorded.PictureFrom(0).Commands) builder.Replay(command, Matrix2D.Translation(offset, 0));
 
         var device = new CountingDevice();
         using var renderer = new RhiRenderer(device);

@@ -19,8 +19,8 @@ internal sealed class PresenceState : IDisposable
     /// <summary>How the subtree enters, and so how its exit leaves.</summary>
     public PresenceMotion Kind;
 
-    /// <summary>The subtree's draw commands, as the last frame that drew it drew them.</summary>
-    public DrawCommand[]? LastPaint;
+    /// <summary>What the last frame that drew the subtree drew of it, with the textures of its texts and pictures.</summary>
+    public Picture? LastPaint;
 
     /// <summary>The frame that drew <see cref="LastPaint"/>, and where in its commands the subtree's begin.</summary>
     public (int Frame, int From) LastPaintIn;
