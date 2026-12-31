@@ -41,7 +41,7 @@ import type { SheetSurface } from './sheet-surface-node';
 import type { SheetTheme } from './sheet-theme';
 import type { Sortable, SortableItem } from './sortable-nodes';
 import type { TableViewCell, TableViewport } from './table-nodes';
-import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, DensityPair, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SizeStyles, SortableTheme, TableTheme, ThemeBorder, ThemeBorderSide, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
+import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, DensityPair, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SizeStyles, SortableTheme, SpaceDensityLadder, SpaceLadder, TableTheme, ThemeBorder, ThemeBorderSide, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
 import type { Upload } from './upload';
 import type { Border, BorderSide, BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, ImageSource, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, SurfaceRoom, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeScale, TypeScaling, TypeStop, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
 import type { VisualNodeExtensions } from './visual-node-extensions';
@@ -964,6 +964,18 @@ export type SortableThemeMembers = [
 
 export type SpaceMembers = [
     Reads<Space, 'isLiteral' | 'step' | 'value'>,
+];
+
+export type SpaceDensityLadderMembers = [
+    MayRead<SpaceDensityLadder, 'comfortable' | 'compact'>,
+    Calls<SpaceDensityLadder, 'of'>,
+    Calls<typeof SpaceDensityLadder, 'merge'>,
+];
+
+export type SpaceLadderMembers = [
+    MayRead<SpaceLadder, 'large' | 'medium' | 'small' | 'xLarge' | 'xSmall'>,
+    Calls<SpaceLadder, 'of'>,
+    Calls<typeof SpaceLadder, 'merge'>,
 ];
 
 export type SpaceScaleMembers = [

@@ -26,10 +26,10 @@ public sealed record ControlsTheme
     public DensityLadder? Height { get; init; }
 
     /// <summary>The horizontal padding inside a control (<see cref="Sizing.PaddingX"/>).</summary>
-    public DensityLadder? PaddingX { get; init; }
+    public SpaceDensityLadder? PaddingX { get; init; }
 
     /// <summary>The gap between a control's icon and its label (<see cref="Sizing.Gap"/>).</summary>
-    public SizeLadder? Gap { get; init; }
+    public SpaceLadder? Gap { get; init; }
 
     /// <summary>
     /// The width the outline of a control's kind is drawn at, per size: at rest and in each state and condition whose look
@@ -55,8 +55,8 @@ public sealed record ControlsTheme
         {
             DefaultSize = over.DefaultSize ?? under.DefaultSize,
             Height = DensityLadder.Merge(under.Height, over.Height),
-            PaddingX = DensityLadder.Merge(under.PaddingX, over.PaddingX),
-            Gap = SizeLadder.Merge(under.Gap, over.Gap),
+            PaddingX = SpaceDensityLadder.Merge(under.PaddingX, over.PaddingX),
+            Gap = SpaceLadder.Merge(under.Gap, over.Gap),
             OutlineWidth = SizeLadder.Merge(under.OutlineWidth, over.OutlineWidth),
             Container = SizeStyles.Merge(under.Container, over.Container),
             CompactContainer = SizeStyles.Merge(under.CompactContainer, over.CompactContainer),
