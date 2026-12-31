@@ -34,4 +34,4 @@ None.
 ## Impact
 
 eqc alone. An app writes nothing new. Its page modules carry `?? ''` at more of the texts they add, five characters each before compression. Over the SDK's
-own components the wider rule for fields, properties and calls added 62 guards in 30 modules, and the served runtime's compressed size did not grow.
+own components it adds 44 in 25 modules, and the served runtime is a byte smaller compressed.
