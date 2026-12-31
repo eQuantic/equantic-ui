@@ -96,7 +96,7 @@ public partial class ABaseOfDotNetsTests
         var over = Written(" : EventArgs");
 
         over.Should().Be(Written(""));
-        over.Should().Contain("return 'App.Screens.RowPicked';").And.Contain("{ picked: { members: { id: 'long' } } }");
+        over.Should().Contain("return 'App.Screens.RowPicked';").And.Contain("{ picked: { members: { id: $eq$hydrate$long } } }");
 
         static string Written(string of)
         {
