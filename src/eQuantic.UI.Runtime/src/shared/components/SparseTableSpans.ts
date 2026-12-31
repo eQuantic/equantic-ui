@@ -11,13 +11,13 @@ export class SparseTableSpans extends TableSpans {
         this.$count$SparseTableSpans = Math.max(0, count);
         this.extent = Math.max(0, extent);
         let kept: number[] = [];
-        for (const index of $eq.collections.sequenceWalk(extents.keys())) if (index >= 0 && index < this.count) $eq.collections.listAdd(kept, index);
+        for (const index of $eq.collections.sequenceWalk($eq.collections.dictionaryOf(extents).keys())) if (index >= 0 && index < this.count) $eq.collections.listAdd(kept, index);
         $eq.collections.listSort(kept, $eq.collections.order('value', 'comparable'));
         this._indices = kept.slice();
         this._extents = new Array(this._indices.length).fill(0);
         this._added = new Array(this._indices.length + 1 | 0).fill(0);
         for (let k = 0; k < this._indices.length; k = k + 1 | 0) {
-            $eq.collections.arraySet(this._extents, k, Math.max(0, $eq.mapGet(extents, this._indices[k])));
+            $eq.collections.arraySet(this._extents, k, Math.max(0, $eq.mapGet($eq.collections.dictionaryOf(extents), this._indices[k])));
             $eq.collections.arraySet(this._added, k + 1 | 0, this._added[k] + (this._extents[k] - this.extent));
         }
     }
