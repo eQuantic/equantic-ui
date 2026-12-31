@@ -1,4 +1,4 @@
 {
-  "deltaBytes": 372,
+  "deltaBytes": 338,
   "bought": "an async iterator that runs again for each loop that walks it, and the walk that calls the enumerator C# binds (#2889, #3373)"
 }
