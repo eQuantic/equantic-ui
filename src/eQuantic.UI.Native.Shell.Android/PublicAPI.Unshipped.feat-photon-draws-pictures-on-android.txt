@@ -1,0 +1,4 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Shell.Android.AndroidImageLoader
+[EQX0001]eQuantic.UI.Native.Shell.Android.AndroidImageLoader.AndroidImageLoader() -> void
+[EQX0001]eQuantic.UI.Native.Shell.Android.AndroidImageLoader.Load(string! source) -> eQuantic.UI.Native.Framework.RgbaImage?
