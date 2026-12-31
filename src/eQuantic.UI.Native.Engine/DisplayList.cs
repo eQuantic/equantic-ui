@@ -1100,9 +1100,31 @@ public sealed class DisplayListBuilder
     }
 
     /// <summary><paramref name="device"/>, a rounded rectangle in device space, inside the clip around it.</summary>
-    private RRect Within(in RRect device) => _clip is { } outer
-        ? new RRect(outer.Rect.Intersect(device.Rect), device.Radii).Normalized()
-        : device;
+    private RRect Within(in RRect device)
+    {
+        if (_clip is not { } outer) return device;
+        var inner = device;
+        var room = outer.Rect.Intersect(inner.Rect);
+        return new RRect(room, new CornerRadii(
+            Rounder(static radii => radii.TopLeft, static rect => rect.Left, static rect => rect.Top),
+            Rounder(static radii => radii.TopRight, static rect => rect.Right, static rect => rect.Top),
+            Rounder(static radii => radii.BottomRight, static rect => rect.Right, static rect => rect.Bottom),
+            Rounder(static radii => radii.BottomLeft, static rect => rect.Left, static rect => rect.Bottom))).Normalized();
+
+        float Rounder(Func<CornerRadii, float> radius, Func<Rect, float> side, Func<Rect, float> edge) => MathF.Max(
+            Cut(radius(outer.Radii), side(room) - side(outer.Rect), edge(room) - edge(outer.Rect)),
+            Cut(radius(inner.Radii), side(room) - side(inner.Rect), edge(room) - edge(inner.Rect)));
+
+        // How round a curve leaves a corner that stands so far inside its own: the radius that cuts as deep there, which
+        // is its own at its own corner. A thousandth of a pixel is what the edge of a rectangle loses to its width.
+        static float Cut(float radius, float across, float down)
+        {
+            if (MathF.Abs(across) < 0.001f && MathF.Abs(down) < 0.001f) return radius;
+            var (x, y) = (radius - MathF.Abs(across), radius - MathF.Abs(down));
+            if (x <= 0 || y <= 0) return 0;
+            return MathF.Max(0, MathF.Sqrt(x * x + y * y) - radius) / (MathF.Sqrt(2) - 1);
+        }
+    }
 
     /// <summary>
     /// Begins a GROUP-opacity layer: everything until <see cref="PopLayer"/> composites as one
@@ -1177,9 +1199,11 @@ public sealed class DisplayListBuilder
     /// <summary>
     /// Pushes a rounded-rect clip, given in the CURRENT transform's local space and baked to device
     /// space (v1 fence: the baked rect is the transform's AABB of the shape — exact under
-    /// translation/scale, approximate under rotation). Nested clips intersect their RECTS (AABB) and
-    /// keep the INNERMOST radii — exact for the dominant case (nested scroll viewports); fully
-    /// general rrect∩rrect joins with a real clip-stack primitive if ever needed.
+    /// translation/scale, approximate under rotation). Nested clips intersect their RECTS (AABB), and
+    /// each corner of what is left is as round as the rounder of the two makes it there (#3422): a picture
+    /// that fills a round box keeps the box's corners, and a curve that ends before the corner leaves it
+    /// square. Exact where a corner is one of theirs. Where one cuts the other's curve, a rounded
+    /// rectangle holds the depth cut off the corner and not its outline.
     /// </summary>
     public void PushClip(in RRect shape)
     {

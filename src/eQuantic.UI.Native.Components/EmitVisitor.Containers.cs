@@ -73,12 +73,11 @@ internal sealed partial class EmitVisitor
     // the container side of loop motion (the sweeping segment stays inside the track). The radii are
     // the ones its chrome drew this frame, a state's and a glide's included (#2569).
     private void EmitClippedBox(Box clipBox, CornerRadii radii, EmitState s) =>
-        EmitThrough(s.Node.ScrollRange > 0
-            ? InsideBorder(s.Node.Bounds, clipBox.Style, radii)
-            : new RRect(s.Node.Bounds, radii), s);
+        EmitThrough(InsideBorder(s.Node.Bounds, clipBox.Style, radii), s);
 
-    /// <summary>The room inside a box's border, where a box that scrolls shows its content, as the web's does: what
-    /// scrolls by passes under the border, not over it.</summary>
+    /// <summary>The room inside a box's border, where a box that clips or scrolls shows its content, as the web's does:
+    /// what scrolls by passes under the border, not over it, and a picture that fills the box has the round corners of the
+    /// border's inner edge (#3422).</summary>
     private static RRect InsideBorder(Rect bounds, BoxStyle style, CornerRadii radii)
     {
         // A border over the box, or outside its edge, takes no room, so nothing is held inside it (#712).

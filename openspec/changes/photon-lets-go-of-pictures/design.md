@@ -42,6 +42,25 @@ file again at each frame, since a frame is the only thing that asks.
 long as the renderer kept it: thirty frames, and with a still screen no frame passes. Thirty photographs flung past are 180 MB, twice.
 32 MiB is a judgment: some five photographs or a few screens of text, enough that what a frame leaves out for a moment is not sent again.
 
+## What fades out
+
+`PresenceClock` kept the commands a layer drew last and drew them again, under a table of textures that belongs to another frame. It
+keeps a `Picture` now, Flutter's name for the same thing, which holds each command's texture and registers it again where it is drawn:
+what a carried copy and a `Hero` in flight already were. `DisplayListBuilder.CommandsFrom`, which made that mistake easy, goes.
+
+## Corners of a clip inside another
+
+A command carries one rounded rectangle for its clip, and both backends test it in the shader. Flutter hands each clip of the stack to
+Skia or Impeller, which intersect them exactly, with a mask or a stencil where the two do not join into one shape. Blazor and MAUI leave
+it to the browser and to the platform's layers.
+
+**One rounded rectangle stays**, and each of its corners is as round as the rounder of the two clips makes it there. It is exact where
+the corner is one of theirs, which is every case a page writes with a box and what fills it: a picture, a grid of them, a list. Where one
+cuts across the other's curve, the depth cut off the corner is right and its outline is approximate, by less than a pixel at the radii a
+page uses. *Refused: a stack of clips in the shader*, which every fragment of every command would pay for, to draw that last case better.
+
+**A box clips inside its border**, which only a box that scrolls did. The corner there is the border's inner edge's.
+
 ## What an app can set
 
 Nothing, for now. Flutter's two numbers are settable, and nobody has asked this SDK for either: an app that needs another limit is
