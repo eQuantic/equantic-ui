@@ -182,6 +182,7 @@
     "CodeLineAdvances": "eQuantic.UI.Code",
     "CodeLineCells": "eQuantic.UI.Code",
     "CodeLineChange": "eQuantic.UI.Code",
+    "CodeLineText": "CodeLineText",
     "CodeLinesChange": "eQuantic.UI.Code",
     "CodeListedEntry": "eQuantic.UI.Code",
     "CodeListing": "eQuantic.UI.Code",
