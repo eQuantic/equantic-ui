@@ -13,11 +13,11 @@ Feature #2339, one pull request per group, in this order. The last one archives 
 
 ## 3. Each semantic is a name (#3046)
 
-- [ ] 3.1 The entries and the list of domains, with the test that every file of `utils/` belongs to one
-- [ ] 3.2 `Eq.cs`'s names, and the hand-written registrations gone
-- [ ] 3.3 `HydrationSpec` writes restorers
-- [ ] 3.4 The conformance suite and the specs read the semantics from the tests' own module
-- [ ] 3.5 The pins and the transpiled library, written again
+- [x] 3.1 The entries and the list of domains, with the test that every file of `utils/` belongs to one
+- [x] 3.2 `Eq.cs`'s names, and the hand-written registrations gone
+- [x] 3.3 `HydrationSpec` writes restorers
+- [x] 3.4 The conformance suite and the specs read the semantics from the tests' own module
+- [x] 3.5 The pins and the transpiled library, written again
 
 ## 4. The core holds what it calls (#3047)
 

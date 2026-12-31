@@ -340,7 +340,7 @@ public class EmittedTypeSurfaceTests
             public List<string> Sorted(List<string> items) => items.OrderBy(item => item.Length).ThenBy(item => item).ToList();
             """);
 
-        ts.Should().MatchRegex(@"\$eq\$query\$thenBy\(\$eq\$query\$orderBy\(items, \(item(: string)?\) => item\.length, ")
+        ts.Should().MatchRegex(@"\$eq\$query\.thenBy\(\$eq\$query\.orderBy\(items, \(item(: string)?\) => item\.length, ")
             .And.NotContain("const $k");
     }
 

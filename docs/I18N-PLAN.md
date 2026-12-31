@@ -84,7 +84,7 @@ translation changes as data, not code.
   `CultureInfo.CurrentUICulture` at call time. Inlining it would bake the build machine's culture
   into the bundle — a silent-wrong-code bug of the worst kind (English strings on a Portuguese
   page, discovered in production). The accessor lowers to a runtime lookup:
-  `Strings.Hero_Title` → `$eq.str("Strings", "Hero_Title")`.
+  `Strings.Hero_Title` → `$eq$str("Strings", "Hero_Title")`.
   Detection is SEMANTIC, never a name list (per the project's design rule): a generated resource
   class is recognized by its ResXFileCodeGenerator SHAPE — an internal/public static class exposing
   `ResourceManager` of type `System.Resources.ResourceManager` and a `Culture` of type
@@ -158,7 +158,7 @@ translation changes as data, not code.
 - **D11 — Composite format is the second authoring surface and gets the same guard as D2.** The
   resx accessor has no parameters, so the canonical .NET pattern for placeholders is
   `string.Format(Strings.Greeting, userName)` with `"Olá, {0}!"` living in the catalog. It lowers
-  to `$eq.format($eq.str("Strings","Greeting"), userName)` — a runtime implementation of .NET
+  to `$eq$text$stringFormat($eq$str("Strings","Greeting"), userName)` — a runtime implementation of .NET
   composite formatting whose specifiers are exactly the D7 subset (`{0}` plain substitution,
   `{0:C}`, `{0:N2}`, …); alignment (`{0,10}`) is outside v1 → EQ2100. Two guards:
   (a) retired with the compile-time evaluator (#329). The worry was that it recognised
@@ -181,9 +181,9 @@ translation changes as data, not code.
   The atom is a PAIR, because .NET's is: `CurrentUICulture` picks RESOURCES and `CurrentCulture`
   picks FORMATS, and an app can legitimately run pt-BR strings over en-US number formats (or the
   reverse) — collapsing them into one value would be a quiet departure from the exact experience
-  this track exists to reproduce. `$eq.culture = { ui, format }` — set by boot from
+  this track exists to reproduce. The runtime holds one culture, `{ ui, format }`, set by boot from
   `__EQ_CULTURE__` (which carries both names; they default equal) before hydration, swapped by
-  `setCulture`. `$eq.str` resolves against `ui`; `$eq.format` and every D7 formatter resolve
+  `setCulture`. `$eq$str` resolves against `ui`; `$eq$text$stringFormat` and every D7 formatter resolve
   against `format` — `DateTime.Now.ToString("d")` with no explicit culture formats against
   `CurrentCulture`, exactly as the same C# line does on the server. Naming this atom prevents the
   drift where each formatter grows its own culture plumbing — a drift that has ALREADY happened
@@ -217,8 +217,8 @@ translation changes as data, not code.
         │                                                └────────────► NATIVE (Photon)  identical, no bridge
         │
         └── eqc (Roslyn semantic model)
-              ├── rewrites  Strings.Hero_Title → $eq.str("Strings","Hero_Title")     (D2)
-              ├── rewrites  string.Format(Strings.X, a) → $eq.format($eq.str(…), a)  (D11)
+              ├── rewrites  Strings.Hero_Title → $eq$str("Strings","Hero_Title")     (D2)
+              ├── rewrites  string.Format(Strings.X, a) → $eq$text$stringFormat($eq$str(…), a)  (D11)
               └── emits     wwwroot/_equantic/strings/{culture}.json
                             (used keys only, fallback chain flattened)               (D3, D12)
                                   │
@@ -234,7 +234,7 @@ translation changes as data, not code.
 ## 5. Workstreams
 
 - **W1 — Semantic discovery + rewrite (compiler).** Shape-based resource-class detection, accessor
-  → `$eq.str` lowering, composite-format → `$eq.format` lowering (D11), the never-inline guard
+  → `$eq$str` lowering, composite-format → `$eq$text$stringFormat` lowering (D11), the never-inline guard
   test (extended to `string.Format`-with-accessor), EQ2100 format diagnostic, EQ2101 cross-culture
   template validation. **Prerequisite that is cheap to do and expensive to forget:** the generated
   `*.Designer.cs` files must be part of the source set eqc compiles — shape detection lives in the
@@ -246,8 +246,8 @@ translation changes as data, not code.
   rebuild behavior, and hot reload: editing a `.resx` must invalidate the emitted catalog and ride
   the same SSE reload path code edits use — a translation edit with no feedback loop is a dead
   workflow.
-- **W3 — Runtime (TypeScript).** Catalog store, the `$eq.culture` atom (D13), `$eq.str`,
-  `$eq.format` (D11), `setCulture`, re-render integration, missing-key policy (return the key,
+- **W3 — Runtime (TypeScript).** Catalog store, the culture atom (D13), `$eq$str`,
+  `$eq$text$stringFormat` (D11), `setCulture`, re-render integration, missing-key policy (return the key,
   warn once — never throw, never blank the UI).
 - **W4 — Server.** `__EQ_CULTURE__` emission next to `__EQ_THEME__` (both culture names, D13),
   `RequestLocalizationMiddleware` wiring in `AddUI` (ordered BEFORE the render path), SSR
@@ -255,9 +255,9 @@ translation changes as data, not code.
   (the 2026-08-12 a11y audit flagged its absence — screen readers pick pronunciation from it, so
   it ships with the culture bridge, not as a separate nicety), and the caching consequence: the
   shell is now per-culture — any SSR output caching must include culture in its key.
-- **W5 — Formatting subset.** The mapped set, `$eq.format` specifier behavior, the shared
+- **W5 — Formatting subset.** The mapped set, `$eq$text$stringFormat` specifier behavior, the shared
   cross-pin fixture, the EQ2100 diagnostic (alignment `{0,10}` is outside v1). Includes the
-  D13 sweep: every existing formatter (`utils/format.ts` first) resolves against `$eq.culture`
+  D13 sweep: every existing formatter (`utils/format.ts` first) resolves against the culture atom
   — no `undefined` locale survives the workstream. Forward rule for components that RENDER
   culture-shaped data (the C15 DatePicker when it lands, any calendar/number surface): they are
   born reading `DateTimeFormatInfo`/`NumberFormatInfo` through this subset, never carrying month

@@ -15,4 +15,3 @@ export {
 } from '../utils/handed-starts';
 export { readNode as $eq$readNode } from '../utils/json-node';
 export { lockGate as $eq$lockGate, newObject as $eq$newObject } from '../utils/net-object';
-export { twinJson as $eq$json } from '../utils/twin-json';

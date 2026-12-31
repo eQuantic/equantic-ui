@@ -108,7 +108,7 @@ public class ModuleResolutionTests
     public void APairIsMadeTheRuntimesOwn()
     {
         var module = Module();
-        module.Should().Contain("_pair: { pair: [null, 'long'] }");
+        module.Should().Contain("_pair: { pair: [null, $eq$hydrate$long] }");
         module.Should().Contain("_words: [{ pair: [null, null] }]");
         module.Should().NotContain("KeyValuePair");
     }

@@ -19,7 +19,9 @@ public sealed class AnAppsOwnCapabilityTests : IDisposable
         """
         {
           "set": "0123456789abcdef",
-          "core": ["$eq", "Text", "Column", "StatelessComponent", "VisualNode", "BuildContext"],
+          "core": ["$eq$starts", "$eq$equals", "$eq$json", "$eq$withPatch", "$eq$hash$combine", "$eq$hash$of", "$eq$text$plain", "$eq$text$record",
+                   "$eq$services$provide", "$eq$services$resolve", "$eq$exceptions$create", "$eq$exceptions$raise",
+                   "Text", "Column", "StatelessComponent", "VisualNode", "BuildContext"],
           "entries": {
             "CookieConsent": "CookieConsent", "WebConsent": "WebConsent", "WebAppStorage": "WebAppStorage",
             "WebClock": "WebClock", "WebTextClipboard": "WebTextClipboard"

@@ -251,6 +251,7 @@ export {
   nextTextElementLength as $eq$text$nextTextElementLength,
   textElementStarts as $eq$text$textElementStarts,
 } from '../utils/text-elements';
+export { twinJson as $eq$json } from '../utils/twin-json';
 export {
   fixedSize as $eq$collections$fixedSize,
   isReadOnly as $eq$collections$isReadOnly,
