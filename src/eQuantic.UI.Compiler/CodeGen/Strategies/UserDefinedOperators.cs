@@ -114,7 +114,7 @@ public static class UserDefinedOperators
         IOperation? at = null)
     {
         if (Refused(method, context)) return Nothing;
-        if (TranslatedOperators.ReadOfANode(method, operand, context) is { } read) return read;
+        if (JsonNodes.Conversion(method, operand, context) is { } node) return node;
         if (!ConversionCrosses(method, at) || method.Parameters.Length != 1) return null;
         // ONE function names a conversion, and the emitter calls the same one — they used to
         // compute it apart, and a qualified declaration made them disagree in silence.

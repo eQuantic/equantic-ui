@@ -21,7 +21,7 @@ import { arrayIndex, arraySet } from './utils/array-element';
 import { listAdd, listClear, listForEach, listSet, listWalk, sequenceWalk } from './utils/list-version';
 import * as query from './utils/query';
 import { hydrate, nestedSpec } from './utils/hydrate';
-import { readNode } from './utils/json-node';
+import { heldNode, nodeAt, nodeMembers, nodeOf, nodeText, readNode, setNode } from './utils/json-node';
 import { twinJson } from './utils/twin-json';
 import { long } from './utils/long';
 import { round, roundSingle, roundWithMode, roundSingleWithMode } from './utils/rounding';
@@ -467,8 +467,14 @@ export const $eq = {
   sameClosure,
   /** A twin's JSON, a property's store under the property's name — see utils/twin-json. */
   json: twinJson,
-  /** `(int)node`: a value read out of a `JsonNode`, refused where it is of another kind (#3257). */
+  /** A `JsonNode`, the JSON itself: made from a value, read as one, its members, and its text — see utils/json-node (#3257). */
+  nodeOf,
   readNode,
+  nodeAt,
+  setNode,
+  nodeMembers,
+  nodeText,
+  heldNode,
   /** `new object()`, an identity of its own, and a `lock` statement's gate, refused when null. */
   newObject,
   lockGate,
