@@ -72,6 +72,7 @@ Each of these has a test that names its handoff block, so the figure cannot drif
 | B2 ListItem | a tap on a trailing control ran the row as well, in a browser: the click went up from the control to the row (#2747) | `press-owner.spec.ts`, `APressIsTheInnermostControlsTests` |
 | B18 Banner · C4 Toast (web) | neither could be announced: a banner was an unannotated Box, a toast a non-modal layer both realizers strip every semantic from. Photon carries the region and its urgency and does not POST yet — the semantics tree is a per-frame snapshot with no diff (#247) | `LiveRegionSemanticsTests` |
 | A1 Box | a gradient ran only toward two sides and two corners, so no other angle could be written (#2528) | `AGradientRunsAsTheBrowserDrawsItTests` |
+| A11 Image | every picture a host decoded was kept until the app closed; what is kept has a budget, and what was drawn longest ago goes first (#3421) | `APageLetsGoOfItsPicturesTests` |
 
 ### Found while fixing, not by the audit
 
@@ -2977,12 +2978,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Image.cs`
 - **Handoff**: "atlas pages evict LRU under memory pressure (M4 lifecycle)"
-- **Code**: The native image cache is an unbounded Dictionary keyed by source string with no eviction policy, no LRU ordering, no size cap and no memory-pressure hook — entries are only ever added (MotionScope.cs:33 declares it, EmitVisitor.Media.cs:216 writes it). Not named as a fence in the Image or EmitImage doc comments.
+- **Code**: FIXED since the audit but for its last part (see "Closed since the audit ran"): the decoded pictures have a budget of 100 MiB and 1,000 sources, and the ones drawn longest ago go first (#3421). Nothing listens to the system's own memory warning yet.
 - **Evidence**:
 
   ```
-  public Dictionary<string, TextureData?>? ImageCache { get; init; }   // MotionScope.cs:33
-  cache?[image.Source] = data;                                          // EmitVisitor.Media.cs:216
+  DecodedImageCache.cs  while ((Bytes > BudgetBytes || _entries.Count > MaxEntries)
   ```
 
 ### A12 Button · documented-deviation · **CONFIRMED**
