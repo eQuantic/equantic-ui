@@ -8,6 +8,8 @@ import type { EventHandler, HtmlNode } from '../../core/types';
 import type { PositionedNode, SurfaceOffers } from '../nodes';
 import { writesInto } from '../lowered-records';
 import type { LoweringContext } from './registry';
+import { spaceValue } from '../css-distances';
+import { sectionInEffect, spaceScaleOf } from '../photon-context';
 import { element, prependClass, px } from './styles';
 import { lowerNode } from './walk';
 import { numberItemRows } from './containers';
@@ -41,6 +43,8 @@ export function lowerOffers(
   id: string,
 ): { x: number; y: number }[] {
   const places: { x: number; y: number }[] = [];
+  // Where a note is raised is a number of dp, so a step of its place is read on the scale in effect here.
+  const scale = spaceScaleOf(sectionInEffect().theme);
   (offers.notes ?? []).forEach((note, at) => {
     const positioned = note as PositionedNode;
     const explained = lowerNode(positioned.child, context, null, `${path}/note/${at}`);
@@ -49,8 +53,8 @@ export function lowerOffers(
       'div',
       {
         position: 'absolute',
-        left: px(positioned.start ?? 0),
-        top: px(positioned.top ?? 0),
+        left: spaceValue(positioned.start ?? 0),
+        top: spaceValue(positioned.top ?? 0),
         'white-space': 'normal',
       },
       [explained],
@@ -58,7 +62,7 @@ export function lowerOffers(
     prependClass(wrapper, 'eq-code-note');
     keepThePointer(wrapper);
     surface.children.push(wrapper);
-    places.push({ x: positioned.start ?? 0, y: positioned.top ?? 0 });
+    places.push({ x: scale.resolve(positioned.start ?? 0), y: scale.resolve(positioned.top ?? 0) });
   });
 
   if (!offers.options) return places;

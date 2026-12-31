@@ -237,7 +237,7 @@ public static class Sdf
     /// corner of two radii is an ellipse's arc, its distance the first-order one, the implicit function over the length of
     /// its gradient, exact for a circle. NORMATIVE.
     /// </summary>
-    private static float InnerBorder(Point p, Size halfSize, CornerRadii radii, EdgeInsets widths)
+    private static float InnerBorder(Point p, Size halfSize, CornerRadii radii, ResolvedInsets widths)
     {
         var halfWidth = halfSize.Width - (widths.Start + widths.End) / 2;
         var halfHeight = halfSize.Height - (widths.Top + widths.Bottom) / 2;
@@ -272,7 +272,7 @@ public static class Sdf
     /// length; a rounded one's runs around its arc, a circle whose radius is the outer one less a quarter of the two widths
     /// that meet there, up to where the join line crosses it. NORMATIVE.
     /// </summary>
-    private static float SideLine(Point p, Size halfSize, CornerRadii radii, EdgeInsets widths, bool horizontal,
+    private static float SideLine(Point p, Size halfSize, CornerRadii radii, ResolvedInsets widths, bool horizontal,
         BorderLine line, float deviceScale)
     {
         var left = p.X < 0;
