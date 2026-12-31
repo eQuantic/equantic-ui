@@ -15,8 +15,8 @@ namespace eQuantic.UI.Web;
 internal readonly record struct ShadowSlots(bool HasInner, int Outer, bool BorderSlot = false)
 {
     /// <summary>The slots of a box: what its own list and the lists its states and its collapsed look write in its place call
-    /// for. The TypeScript twin is <c>slotsOf</c>.</summary>
-    internal static ShadowSlots Of(IAppTheme theme, in BoxStyle style)
+    /// for, its padding measured on <paramref name="scale"/>. The TypeScript twin is <c>slotsOf</c>.</summary>
+    internal static ShadowSlots Of(IAppTheme theme, SpaceScale scale, in BoxStyle style)
     {
         var slots = default(ShadowSlots).With(ShadowLayer.Of(theme, style.Elevation, style.Shadows));
         foreach (var diff in (ReadOnlySpan<StyleDiff?>)[style.Hover, style.Focus, style.Pressed, style.Scrolled, style.Collapsed, style.Populated])
@@ -24,7 +24,7 @@ internal readonly record struct ShadowSlots(bool HasInner, int Outer, bool Borde
                 slots = slots.With(ShadowLayer.Of(theme, diff.Elevation ?? style.Elevation, diff.Shadows ?? style.Shadows));
         // A box whose states draw part of their border with an inset shadow holds the slot in every list, inner layers a
         // custom property carries (#712).
-        if (StateBorders.StatesABorder(style) && new StateBorders(style).SlotLayers > 0)
+        if (StateBorders.StatesABorder(style) && new StateBorders(style, scale).SlotLayers > 0)
             slots = slots with { HasInner = true, BorderSlot = true };
         return slots;
     }

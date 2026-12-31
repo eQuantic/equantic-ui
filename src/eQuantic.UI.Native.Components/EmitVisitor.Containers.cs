@@ -196,7 +196,7 @@ internal sealed partial class EmitVisitor
                 }, panelBox.Child)
                 : new Box(new BoxStyle { MinWidth = s.Node.Bounds.Width }, anchored.Panel);
         var b = s.Node.Bounds;
-        var gap = anchored.Gap;
+        var gap = s.Node.Distance;
         // A panel at a point of the anchor (#1531): its top-left corner there, plus the gap on both axes, as a
         // menu opens where the pointer asked for it.
         var place = anchored.At is { } at
@@ -227,7 +227,7 @@ internal sealed partial class EmitVisitor
             s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Press.CollapseFraction,
             StatesOfItsControl(s), s.Content,
             comboField is null ? null : new ComboAnnouncement(PositionOf(s.Node), comboField, s.Node, anchored.ActiveIndex),
-            Panel: AnchoredPanel.Of(anchored, panel, place, b), FocusChain: s.Input.FocusChain));
+            Panel: AnchoredPanel.Of(anchored, panel, place, b, gap), FocusChain: s.Input.FocusChain));
     }
 
 

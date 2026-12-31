@@ -15,6 +15,7 @@
  */
 
 import { exception } from './exceptions';
+import { TYPE } from './protocols';
 
 type Callback = () => void;
 
@@ -52,6 +53,10 @@ export class CancellationTokenSource {
   constructor(delay?: Delay) {
     this._token = new CancellationToken(this);
     if (delay !== undefined) this.cancelAfter(delay);
+  }
+
+  get [TYPE](): string {
+    return 'System.Threading.CancellationTokenSource';
   }
 
   /** The token this source cancels: the same one on every read. */
@@ -209,6 +214,10 @@ export class CancellationToken {
     return CancellationToken._canceled;
   }
 
+  get [TYPE](): string {
+    return 'System.Threading.CancellationToken';
+  }
+
   get isCancellationRequested(): boolean {
     return this._source?.isCancellationRequested ?? false;
   }
@@ -255,6 +264,10 @@ export class CancellationTokenRegistration {
     private readonly _source: CancellationTokenSource | null,
     private readonly _at: number,
   ) {}
+
+  get [TYPE](): string {
+    return 'System.Threading.CancellationTokenRegistration';
+  }
 
   unregister(): boolean {
     return this._source?.unregister(this._at) ?? false;
