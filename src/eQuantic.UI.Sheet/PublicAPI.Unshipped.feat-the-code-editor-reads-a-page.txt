@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Sheet.SheetEntryLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
+eQuantic.UI.Sheet.SheetEntryLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!

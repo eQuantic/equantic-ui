@@ -1,8 +1,11 @@
 import { $CodeTokenKindValue, $eq } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeState } from "./CodeState";
 import { CodeStringStart } from "./CodeStringStart";
+import { CodeStringStop } from "./CodeStringStop";
 import { CodeToken } from "./CodeToken";
+import { CodeTokenLayer$add } from "./CodeTokenLayer$add";
 
 export abstract class CurlyBraceLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
@@ -53,18 +56,6 @@ export abstract class CurlyBraceLanguage {
         return this._keywords ?? (this._keywords = $eq.linq.toArray($eq.query.defer(($src) => [...new Set($src)], $eq.query.concat($eq.query.concat($eq.query.concat(this.reservedWords, this.softWords), this.typeWords), this.constantWords))));
     }
 
-    get hasVerbatimStrings(): boolean {
-        return false;
-    }
-
-    get hasTemplateStrings(): boolean {
-        return false;
-    }
-
-    get hasRawStrings(): boolean {
-        return false;
-    }
-
     get hasBracketAttributes(): boolean {
         return false;
     }
@@ -83,6 +74,10 @@ export abstract class CurlyBraceLanguage {
 
     get digitSeparator(): string {
         return '_';
+    }
+
+    get expressionClose(): string {
+        return '}';
     }
 
     static $slots: any = null;
@@ -141,30 +136,45 @@ export abstract class CurlyBraceLanguage {
         CurlyBraceLanguage.$init().punctuation = value;
     }
 
-    tokenize(line: string, state: number, into: CodeToken[]) {
-        return this.scan(line, 0, state, 0, into)[1];
+    tokenize(line: string, state: CodeState, into: CodeToken[]) {
+        return this.afterLine(line, this.scan(line, 0, state, true, into)[1]);
     }
 
-    scan(line: string, from: number, state: number, depth: number, into: CodeToken[]): [number, number, number] {
+    scan(line: string, from: number, state: CodeState, looks: boolean, into: CodeToken[]): [number, CodeState, boolean] {
         let i = from;
-        if (CurlyBraceLanguage.commentDepth(state) > 0) {
-            let inside: any; 
-            [i, inside] = this.comment(line, i, i, CurlyBraceLanguage.commentDepth(state), into);
-            if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside, depth];
-        } else if (state !== CurlyBraceLanguage.stateNormal) {
-            let end: any; 
-            [end, depth] = this.endOf(line, i, state, depth);
-            let inside: any; 
-            [i, inside] = this.literal(line, i, end, state, into);
-            if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside, depth];
-        }
         while (i < line.length) {
+            if (CurlyBraceLanguage.commentDepth(state.value) > 0) {
+                let inside: any; 
+                [i, inside] = this.comment(line, i, i, CurlyBraceLanguage.commentDepth(state.value), into);
+                state = CurlyBraceLanguage.in(state, inside);
+                continue;
+            }
+            if (state.value !== CurlyBraceLanguage.stateNormal) {
+                [i, state] = this.text(line, i, i, state.value, CurlyBraceLanguage.in(state, CurlyBraceLanguage.stateNormal), into);
+                continue;
+            }
             let c = line[i];
             if ($eq.text.isWhiteSpace(c)) {
                 i = i + 1 | 0;
                 continue;
             }
-            if (this.leavesAt(line, i)) return [i, CurlyBraceLanguage.stateNormal, depth];
+            let text: any; 
+            if ((text = state.around) != null) {
+                let past = c === this.expressionClose && !state.open.includes(CurlyBraceLanguage.openingOf(c)) ? this.expressionEnd(line, i, text.value) : i;
+                if (past > i) {
+                    CurlyBraceLanguage.add(into, i, past - i | 0, 'punctuation');
+                    i = past;
+                    state = text;
+                    continue;
+                }
+                past = state.open.length === 0 ? this.expressionTail(line, i) : i;
+                if (past > i) {
+                    CurlyBraceLanguage.add(into, i, past - i | 0, 'string');
+                    i = past;
+                    continue;
+                }
+                state = CurlyBraceLanguage.bracketed(state, c);
+            } else if (this.leavesAt(line, i)) return [i, state, looks];
             if (this.opensLineComment(line, i)) {
                 let end = this.lineCommentEnd(line, i);
                 CurlyBraceLanguage.add(into, i, end - i | 0, 'comment');
@@ -174,12 +184,12 @@ export abstract class CurlyBraceLanguage {
             if (c === '/' && (i + 1 | 0) < line.length && line[i + 1 | 0] === '*') {
                 let inside: any; 
                 [i, inside] = this.comment(line, i, i + 2 | 0, 1, into);
-                if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside, depth];
+                state = CurlyBraceLanguage.in(state, inside);
                 continue;
             }
-            if (this.hasRegexLiterals && c === '/' && depth < CurlyBraceLanguage.mostNested && CurlyBraceLanguage.aValueStartsAfter(line, into)) {
+            if (this.hasRegexLiterals && c === '/' && looks && CurlyBraceLanguage.aValueStartsAfter(line, into)) {
                 let end = CurlyBraceLanguage.scanRegex(line, i + 1 | 0);
-                if (end < 0) depth = CurlyBraceLanguage.mostNested; else {
+                if (end < 0) looks = false; else {
                     CurlyBraceLanguage.add(into, i, end - i | 0, 'string');
                     i = end;
                     continue;
@@ -187,11 +197,7 @@ export abstract class CurlyBraceLanguage {
             }
             let opened: any; 
             if ((opened = this.stringAt(line, i)) != null) {
-                let end: any; 
-                [end, depth] = this.endOf(line, opened.textStart, opened.state, depth);
-                let inside: any; 
-                [i, inside] = this.literal(line, i, end, opened.state, into);
-                if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside, depth];
+                [i, state] = this.text(line, i, opened.textStart, opened.state, state, into);
                 continue;
             }
             if ((/^\p{Nd}$/u.test(c))) {
@@ -206,8 +212,8 @@ export abstract class CurlyBraceLanguage {
                 i = word;
                 continue;
             }
-            let attribute = depth < CurlyBraceLanguage.mostNested ? this.attributeEnd(line, i) : i;
-            if (attribute < 0) depth = CurlyBraceLanguage.mostNested;
+            let attribute = looks ? this.attributeEnd(line, i) : i;
+            if (attribute < 0) looks = false;
             if (attribute > i) {
                 CurlyBraceLanguage.add(into, i, attribute - i | 0, 'attribute');
                 i = attribute;
@@ -216,7 +222,53 @@ export abstract class CurlyBraceLanguage {
             CurlyBraceLanguage.add(into, i, 1, CurlyBraceLanguage.punctuation.has(c) ? 'punctuation' : 'operator');
             i = i + 1 | 0;
         }
-        return [i, CurlyBraceLanguage.stateNormal, depth];
+        return [i, state, looks];
+    }
+
+    afterLine(line: string, state: CodeState) {
+        let ended: CodeState | null = null;
+        let text = state.value !== CurlyBraceLanguage.stateNormal && CurlyBraceLanguage.commentDepth(state.value) === 0 ? state : state.around;
+        while (!(text == null)) {
+            if (!this.spansLines(line, text.value)) ended = text;
+            text = text.around;
+        }
+        return ended == null ? state : CurlyBraceLanguage.in(ended, CurlyBraceLanguage.stateNormal);
+    }
+
+    static in(state: CodeState, value: number) {
+        return state.value === value ? state : state.around == null ? CodeState.fromInt(value) : $eq.withPatch(state, { value: value });
+    }
+
+    text(line: string, start: number, from: number, value: number, code: CodeState, into: CodeToken[]): [number, CodeState] {
+        let stop: any; 
+        if (!((stop = this.stringStop(line, from, value, CurlyBraceLanguage.holdsAnother(code))) != null)) {
+            CurlyBraceLanguage.add(into, start, line.length - start | 0, 'string');
+            return [line.length, CurlyBraceLanguage.in(code, value)];
+        }
+        if (!stop.opens) {
+            CurlyBraceLanguage.add(into, start, stop.past - start | 0, 'string');
+            return [stop.past, code];
+        }
+        CurlyBraceLanguage.add(into, start, stop.at - start | 0, 'string');
+        CurlyBraceLanguage.add(into, stop.at, stop.past - stop.at | 0, 'punctuation');
+        let $n1: CodeState; 
+        return [stop.past, ($n1 = new CodeState(CurlyBraceLanguage.stateNormal), $n1.around = CurlyBraceLanguage.in(code, value), $n1)];
+    }
+
+    static holdsAnother(code: CodeState) {
+        let depth = 0;
+        for (let text = code.around; !(text == null); text = text.around) depth = depth + 1 | 0;
+        return depth < CurlyBraceLanguage.mostNested;
+    }
+
+    static bracketed(state: CodeState, c: string) {
+        if (((c === '(' || c === '[') || c === '{')) return state.open.length < CurlyBraceLanguage.mostMarks ? $eq.withPatch(state, { open: state.open + c }) : state;
+        let last = ((c === ')' || c === ']') || c === '}') ? state.open.lastIndexOf(CurlyBraceLanguage.openingOf(c)) : -1;
+        return last < 0 ? state : $eq.withPatch(state, { open: state.open.slice(0, last) });
+    }
+
+    static openingOf(close: string) {
+        return close === ')' ? '(' : close === ']' ? '[' : '{';
     }
 
     comment(line: string, start: number, from: number, depth: number, into: CodeToken[]): [number, number] {
@@ -244,47 +296,25 @@ export abstract class CurlyBraceLanguage {
         return state === CurlyBraceLanguage.stateBlockComment ? 1 : state < 0 ? -state | 0 : 0;
     }
 
-    endOf(line: string, from: number, state: number, depth: number): [number, number] {
-        let end = this.stringEnd(line, from, state, depth);
-        return end >= 0 || depth === CurlyBraceLanguage.mostNested ? [end, depth] : [this.stringEnd(line, from, state, CurlyBraceLanguage.mostNested), CurlyBraceLanguage.mostNested];
-    }
-
-    literal(line: string, start: number, end: number, state: number, into: CodeToken[]): [number, number] {
-        if (end < 0) {
-            CurlyBraceLanguage.add(into, start, line.length - start | 0, 'string');
-            return [line.length, this.spansLines(line, state) ? state : CurlyBraceLanguage.stateNormal];
-        }
-        CurlyBraceLanguage.add(into, start, end - start | 0, 'string');
-        return [end, CurlyBraceLanguage.stateNormal];
-    }
-
     stringAt(line: string, index: number) {
-        let c = line[index];
-        let prefixed: any; 
-        if (this.hasVerbatimStrings && (c === '$' || c === '@') && (prefixed = CurlyBraceLanguage.prefixedString(line, index)) != null) {
-            let run = CurlyBraceLanguage.quotesAt(line, prefixed[0]);
-            if (this.hasRawStrings && !prefixed[1] && run >= 3) return new CodeStringStart(prefixed[0] + run | 0, CurlyBraceLanguage.stateRawString + run | 0);
-            return new CodeStringStart(prefixed[0] + 1 | 0, prefixed[1] ? CurlyBraceLanguage.stateMultilineString : CurlyBraceLanguage.stateQuoted);
-        }
-        if (this.hasTemplateStrings && c === '`') return new CodeStringStart(index + 1 | 0, CurlyBraceLanguage.stateMultilineString);
-        if (this.hasRawStrings && c === '"' && CurlyBraceLanguage.quotesAt(line, index) >= 3) {
-            let quotes = CurlyBraceLanguage.quotesAt(line, index);
-            return new CodeStringStart(index + quotes | 0, CurlyBraceLanguage.stateRawString + quotes | 0);
-        }
-        if (c === '"') return new CodeStringStart(index + 1 | 0, CurlyBraceLanguage.stateQuoted);
-        return c === '\'' ? new CodeStringStart(index + 1 | 0, CurlyBraceLanguage.stateSingleQuoted) : null;
+        if (line[index] === '"') return new CodeStringStart(index + 1 | 0, CurlyBraceLanguage.stateQuoted);
+        return line[index] === '\'' ? new CodeStringStart(index + 1 | 0, CurlyBraceLanguage.stateSingleQuoted) : null;
     }
 
-    stringEnd(line: string, from: number, state: number, depth: number) {
-        return (() => { const $s = state; if ($s === CurlyBraceLanguage.stateQuoted) return this.scanQuoted(line, from, '"', depth); if ($s === CurlyBraceLanguage.stateSingleQuoted) return this.scanQuoted(line, from, '\'', depth); if ($s === CurlyBraceLanguage.stateMultilineString) return this.hasTemplateStrings ? this.scanQuoted(line, from, '`', depth) : CurlyBraceLanguage.scanVerbatim(line, from); return this.closeRaw(line, from, state - CurlyBraceLanguage.stateRawString | 0, depth); })();
+    stringStop(line: string, from: number, state: number, expressions: boolean) {
+        return this.scanQuoted(line, from, state === CurlyBraceLanguage.stateSingleQuoted ? '\'' : '"', state, expressions);
     }
 
-    expressionEnd(_line: string, index: number, _quote: string, _depth: number) {
+    expressionStart(_line: string, index: number, _state: number) {
         return index;
     }
 
-    pastExpression(line: string, index: number, quote: string, depth: number) {
-        return depth < CurlyBraceLanguage.mostNested ? this.expressionEnd(line, index, quote, depth) : index;
+    expressionEnd(_line: string, index: number, _state: number) {
+        return index + 1 | 0;
+    }
+
+    expressionTail(_line: string, index: number) {
+        return index;
     }
 
     spansLines(_line: string, state: number) {
@@ -323,18 +353,10 @@ export abstract class CurlyBraceLanguage {
     }
 
     bracketsEnd(line: string, index: number) {
-        return this.balancedEnd(line, index + 1 | 0, '[', ']', 0);
-    }
-
-    balancedEnd(line: string, from: number, open: string, close: string, depth: number) {
-        let opened = 1;
-        for (let i = from; i < line.length; i = i + 1 | 0) {
-            let text: any; 
-            if ((text = this.stringAt(line, i)) != null) {
-                let end = this.stringEnd(line, text.textStart, text.state, depth + 1 | 0);
-                if (end < 0) return -1;
-                i = end - 1 | 0;
-            } else if (line[i] === open) opened = opened + 1 | 0; else if (line[i] === close && (opened = opened - 1 | 0) === 0) return i + 1 | 0;
+        let opened = 0;
+        for (let i = index; i < line.length; i = i + 1 | 0) {
+            let literal = this.literalEnd(line, i);
+            if (literal > i) i = literal - 1 | 0; else if (line[i] === '[') opened = opened + 1 | 0; else if (line[i] === ']' && (opened = opened - 1 | 0) === 0) return i + 1 | 0;
         }
         return -1;
     }
@@ -359,47 +381,27 @@ export abstract class CurlyBraceLanguage {
         return !CurlyBraceLanguage.operatorWords.has(line.slice(index, CurlyBraceLanguage.wordCharsEnd(line, index)));
     }
 
-    static prefixedString(line: string, start: number): [number, boolean] | null {
-        let verbatim = false;
-        let i = start;
-        while (i < line.length && i < (start + CurlyBraceLanguage.mostMarks | 0) && (line[i] === '$' || line[i] === '@')) {
-            if (line[i] === '@') {
-                if (verbatim) return null;
-                verbatim = true;
-            }
-            i = i + 1 | 0;
-        }
-        return i < line.length && line[i] === '"' ? [i, verbatim] : null;
-    }
-
     static add(into: CodeToken[], start: number, length: number, kind: $CodeTokenKindValue) {
-        if (length <= 0) return;
-        if (into.length > 0 && into[into.length - 1].kind === kind && into[into.length - 1].end === start) {
-            $eq.collections.listSet(into, into.length - 1, $eq.withPatch(into[into.length - 1], { length: into[into.length - 1].length + length | 0 }));
-            return;
-        }
-        $eq.collections.listAdd(into, new CodeToken(start, length, kind));
+        return CodeTokenLayer$add(into, start, length, kind);
     }
 
-    scanQuoted(line: string, from: number, quote: string, depth: number) {
+    scanQuoted(line: string, from: number, quote: string, state: number, expressions: boolean) {
         for (let i = from; i < line.length; i = i + 1 | 0) {
             if (line[i] === '\\') {
                 i = i + 1 | 0;
                 continue;
             }
-            if (line[i] === quote) return i + 1 | 0;
-            let past = this.pastExpression(line, i, quote, depth);
-            if (past < 0) return -1;
-            if (past > i) i = past - 1 | 0;
+            if (line[i] === quote) return new CodeStringStop(i, i + 1 | 0, false);
+            let past = expressions ? this.expressionStart(line, i, state) : i;
+            if (past > i) return new CodeStringStop(i, past, true);
         }
-        return -1;
+        return null;
     }
 
     literalEnd(line: string, index: number) {
         let text: any; 
         if (!((text = this.stringAt(line, index)) != null)) return index;
-        let end = this.stringEnd(line, text.textStart, text.state, 0);
-        return end < 0 ? line.length : end;
+        return this.stringStop(line, text.textStart, text.state, false)?.past ?? line.length;
     }
 
     static aValueStartsAfter(line: string, read: CodeToken[]) {
@@ -440,31 +442,18 @@ export abstract class CurlyBraceLanguage {
         return CurlyBraceLanguage.countOf(line, index, mark, times) === times;
     }
 
-    closeRaw(line: string, from: number, quotes: number, depth: number) {
+    scanRaw(line: string, from: number, quotes: number, state: number, expressions: boolean) {
         for (let i = from; i < line.length; i = i + 1 | 0) {
-            if (line[i] !== '"') {
-                let past = this.pastExpression(line, i, '"', depth);
-                if (past < 0) return -1;
-                if (past > i) i = past - 1 | 0;
+            if (line[i] === '"') {
+                let run = CurlyBraceLanguage.quotesAt(line, i);
+                if (run >= quotes) return new CodeStringStop(i, i + run | 0, false);
+                i = i + (run - 1 | 0) | 0;
                 continue;
             }
-            let run = CurlyBraceLanguage.quotesAt(line, i);
-            if (run >= quotes) return i + run | 0;
-            i = i + (run - 1 | 0) | 0;
+            let past = expressions ? this.expressionStart(line, i, state) : i;
+            if (past > i) return new CodeStringStop(i, past, true);
         }
-        return -1;
-    }
-
-    static scanVerbatim(line: string, from: number) {
-        for (let i = from; i < line.length; i = i + 1 | 0) {
-            if (line[i] !== '"') continue;
-            if ((i + 1 | 0) < line.length && line[i + 1 | 0] === '"') {
-                i = i + 1 | 0;
-                continue;
-            }
-            return i + 1 | 0;
-        }
-        return -1;
+        return null;
     }
 
     scanNumber(line: string, from: number) {
@@ -495,17 +484,6 @@ export abstract class CurlyBraceLanguage {
         return line[index] === this.digitSeparator && (this.digitSeparator === '_' || (index + 1 | 0) < line.length && (/^[\p{L}\p{Nd}]$/u.test(line[index + 1 | 0])));
     }
 
-    static scanTripleQuoted(line: string, from: number) {
-        for (let i = from; i < line.length; i = i + 1 | 0) {
-            if (line[i] === '\\') {
-                i = i + 1 | 0;
-                continue;
-            }
-            if (CurlyBraceLanguage.repeats(line, i, '"', 3)) return i + 3 | 0;
-        }
-        return -1;
-    }
-
     static quotedNameEnd(line: string, index: number) {
         let close = $eq.text.indexOfChar(line, '`', index + 1 | 0);
         return close < 0 ? index : close + 1 | 0;
@@ -532,6 +510,23 @@ export abstract class CurlyBraceLanguage {
 
     toJSON() {
         return $eq.json(this);
+    }
+
+    get folds(): any {
+        return null;
+    }
+
+    opensBlock(before: string) {
+        let text = $eq.text.trimEnd(before);
+        return text.length > 0 && this.rules.indentAfter.includes(text[text.length - 1]);
+    }
+
+    closesBlock(after: string) {
+        return after.length > 0 && this.rules.outdentOn.includes(after[0]);
+    }
+
+    continues(_before: string) {
+        return '';
     }
 
     toString(): string {

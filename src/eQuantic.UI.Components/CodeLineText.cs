@@ -5,7 +5,7 @@ namespace eQuantic.UI.Components;
 
 /// <summary>
 /// What a line of code is drawn with, gathered from its start and put in its row: ONE text, whose runs say only the
-/// colour that is theirs, and between two of them what stands on cells of its own, a wide letter's box or a folded header's
+/// colour that is theirs, with the weight and the slant of a heading or of emphasised text, and between two of them what stands on cells of its own, a wide letter's box or a folded header's
 /// marker.
 /// <para>
 /// <em>How does Flutter solve it?</em> A paragraph of many colours is one <c>RichText</c>, whose spans carry what differs
@@ -26,6 +26,7 @@ internal sealed class CodeLineText
     private string _text = "";
     private string _run = "";
     private ColorToken _color;
+    private TypeStyle _drawn;
 
     public CodeLineText(Row row, ColorToken ink, TypeStyle style)
     {
@@ -33,25 +34,27 @@ internal sealed class CodeLineText
         _ink = ink;
         _style = style;
         _color = ink;
+        _drawn = style;
     }
 
-    /// <summary>Writes <paramref name="text"/> after what is there, in <paramref name="color"/>. A space shows no colour, so
-    /// it goes with what is beside it, and two words of one colour are one run. A stretch that can turn the order of a
+    /// <summary>Writes <paramref name="text"/> after what is there, in <paramref name="color"/> and <paramref name="style"/>,
+    /// the code's own or one as wide that is bold or slanted. A space shows neither, so it goes with what is beside it, and two
+    /// words of one colour and one style are one run. A stretch that can turn the order of a
     /// paragraph is a text by itself, whose order stays inside it: two strings of Hebrew in one text are read right to left
     /// with the comma between them, so the second was drawn before the first, away from its columns.</summary>
-    public void Write(string text, ColorToken color)
+    public void Write(string text, ColorToken color, TypeStyle style)
     {
         if (text.Length == 0) return;
         if (TurnsTheOrder(text))
         {
-            Place(TextOf(text, color, _style));
+            Place(TextOf(text, color, style));
             return;
         }
-        if (string.IsNullOrWhiteSpace(_run)) _color = color;
-        else if (color != _color && !string.IsNullOrWhiteSpace(text))
+        if (string.IsNullOrWhiteSpace(_run)) Take(color, style);
+        else if ((color != _color || style != _drawn) && !string.IsNullOrWhiteSpace(text))
         {
             EndRun();
-            _color = color;
+            Take(color, style);
         }
         _run += text;
     }
@@ -66,10 +69,10 @@ internal sealed class CodeLineText
     /// <summary>Puts what was written since the last part in the row, as one text.</summary>
     public void End()
     {
-        // One colour is a text of that colour, with nothing to say inside it.
+        // One colour in one style is a text of them, with nothing to say inside it.
         if (_runs.Count == 0)
         {
-            if (_run.Length > 0) _row.Add(TextOf(_run, _color, _style));
+            if (_run.Length > 0) _row.Add(TextOf(_run, _color, _drawn));
         }
         else
         {
@@ -83,7 +86,7 @@ internal sealed class CodeLineText
         }
         _text = "";
         _run = "";
-        _color = _ink;
+        Take(_ink, _style);
     }
 
     /// <summary>A text of one colour, in the code's own type.</summary>
@@ -110,10 +113,20 @@ internal sealed class CodeLineText
         return false;
     }
 
+    private void Take(ColorToken color, TypeStyle style)
+    {
+        _color = color;
+        _drawn = style;
+    }
+
     private void EndRun()
     {
         if (_run.Length == 0) return;
-        _runs.Add(new TextRun(_run, _color == _ink ? null : _color));
+        _runs.Add(new TextRun(_run, _color == _ink ? null : _color)
+        {
+            Weight = _drawn.Weight == _style.Weight ? null : _drawn.Weight,
+            Italic = _drawn.Italic,
+        });
         _text += _run;
         _run = "";
     }

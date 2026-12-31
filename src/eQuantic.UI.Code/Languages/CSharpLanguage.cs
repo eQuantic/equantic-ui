@@ -6,9 +6,88 @@ public sealed class CSharpLanguage : CurlyBraceLanguage
 {
     public override string Name => "C#";
 
-    protected override bool HasVerbatimStrings => true;
-    protected override bool HasRawStrings => true;
+    /// <summary>Inside a string that holds expressions, <c>$"…{total}…"</c>, and inside a verbatim one, <c>$@"…"</c>.</summary>
+    private const int StateInterpolated = 5;
+    private const int StateInterpolatedVerbatim = 6;
+
+    /// <summary>What a raw string's state counts its quotes in, over the dollars it opens with, which are
+    /// <see cref="CurlyBraceLanguage.MostMarks"/> at most.</summary>
+    private const int QuotesUnit = 256;
+
     protected override bool HasBracketAttributes => true;
+
+    /// <summary>A string takes <c>$</c>, <c>@</c> or both before its quote, and a raw one, of three quotes or more, a run of <c>$</c> and
+    /// never an <c>@</c>: <c>@$"""</c> opens a verbatim string whose first character is an escaped quote.</summary>
+    protected override CodeStringStart? StringAt(string line, int index)
+    {
+        if (line[index] == '\'') return base.StringAt(line, index);
+        var dollars = 0;
+        var verbatim = false;
+        var quote = index;
+        while (quote < line.Length && quote < index + MostMarks && line[quote] is '$' or '@')
+        {
+            if (line[quote] == '$') dollars++;
+            else if (verbatim) return null;
+            else verbatim = true;
+            quote++;
+        }
+        if (quote >= line.Length || line[quote] != '"') return null;
+        var quotes = QuotesAt(line, quote);
+        if (quotes >= 3 && !verbatim) return new CodeStringStart(quote + quotes, StateRawString + quotes * QuotesUnit + dollars);
+        var state = dollars > 0 ? (verbatim ? StateInterpolatedVerbatim : StateInterpolated) : verbatim ? StateMultilineString : StateQuoted;
+        return new CodeStringStart(quote + 1, state);
+    }
+
+    protected override CodeStringStop? StringStop(string line, int from, int state, bool expressions)
+    {
+        if (state is StateQuoted or StateSingleQuoted) return base.StringStop(line, from, state, expressions);
+        var quotes = state < StateRawString ? 0 : (state - StateRawString) / QuotesUnit;
+        var dollars = state < StateRawString ? (state == StateMultilineString ? 0 : 1) : (state - StateRawString) % QuotesUnit;
+        for (var i = from; i < line.Length; i++)
+        {
+            if (line[i] == '\\' && state == StateInterpolated) i++;
+            else if (line[i] == '"')
+            {
+                if (quotes == 0)
+                {
+                    // The only escape of a verbatim string is a doubled quote.
+                    if (state == StateInterpolated || !Repeats(line, i, '"', 2)) return new CodeStringStop(i, i + 1, false);
+                    i++;
+                    continue;
+                }
+                var run = QuotesAt(line, i);
+                if (run >= quotes) return new CodeStringStop(i, i + run, false);
+                i += run - 1;
+            }
+            else if (line[i] == '{' && dollars > 0)
+            {
+                // A raw string opens an expression with as many braces as it has dollars, and those before them are its text. In any
+                // other two of them are one of the text.
+                var run = CountOf(line, i, '{');
+                var opens = quotes > 0 ? run >= dollars : run % 2 == 1;
+                if (opens && expressions) return new CodeStringStop(i + run - dollars, i + run, true);
+                i += run - 1;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>A raw string closes an expression with as many braces as it has dollars.</summary>
+    protected override int ExpressionEnd(string line, int index, int state)
+    {
+        var braces = state < StateRawString ? 1 : (state - StateRawString) % QuotesUnit;
+        return Repeats(line, index, '}', braces) ? index + braces : index;
+    }
+
+    /// <summary>The format an expression is written in: <c>{total:N2}</c>. Two colons are a name's (<c>global::System</c>).</summary>
+    protected override int ExpressionTail(string line, int index)
+    {
+        if (line[index] != ':' || Repeats(line, index, ':', 2) || (index > 0 && line[index - 1] == ':')) return index;
+        while (index < line.Length && line[index] is not ('}' or '"')) index++;
+        return index;
+    }
+
+    protected override bool SpansLines(string line, int state) => state == StateInterpolatedVerbatim || base.SpansLines(line, state);
 
     protected override IReadOnlySet<string> ReservedWords { get; } = new HashSet<string>
     {

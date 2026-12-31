@@ -1,0 +1,4 @@
+#nullable enable
+eQuantic.UI.Primitives.CodeTokenKind.Heading = 17 -> eQuantic.UI.Primitives.CodeTokenKind
+eQuantic.UI.Primitives.CodeTokenKind.Strong = 18 -> eQuantic.UI.Primitives.CodeTokenKind
+eQuantic.UI.Primitives.CodeTokenKind.Emphasis = 19 -> eQuantic.UI.Primitives.CodeTokenKind

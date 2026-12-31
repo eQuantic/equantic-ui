@@ -151,7 +151,7 @@ public class CodeBracketColoursTests
     private sealed class Angles : ICodeLanguage
     {
         public string Name => "Angles";
-        public int Tokenize(string line, int state, List<CodeToken> into) => 0;
+        public CodeState Tokenize(string line, CodeState state, List<CodeToken> into) => 0;
         public CodeLanguageRules Rules { get; } = new() { ColoredBrackets = [('<', '>')] };
     }
 
@@ -166,7 +166,7 @@ public class CodeBracketColoursTests
     private sealed class Marks : ICodeLanguage
     {
         public string Name => "Marks";
-        public int Tokenize(string line, int state, List<CodeToken> into)
+        public CodeState Tokenize(string line, CodeState state, List<CodeToken> into)
         {
             into.Add(new CodeToken(0, 4, CodeTokenKind.Attribute));
             return 0;
@@ -186,7 +186,7 @@ public class CodeBracketColoursTests
             tokens.Where(token => token.Start <= column && column < token.End).Select(token => (CodeTokenKind?)token.Kind).SingleOrDefault();
         for (var column = 0; column < code.Length; column++)
             At(coloured, column).Should().Be(code[column] is '(' or ')' ? CodeTokenKind.BracketFirst : At(plain, column), $"column {column}");
-        plain.Should().NotContain(token => token.Kind >= CodeTokenKind.BracketFirst, "nobody asked for them");
+        plain.Should().NotContain(token => token.Kind >= CodeTokenKind.BracketFirst && token.Kind <= CodeTokenKind.BracketUnpaired, "nobody asked for them");
     }
 
     /// <summary>The three are told apart and read on the code's own surface in every theme, and one that closes nothing

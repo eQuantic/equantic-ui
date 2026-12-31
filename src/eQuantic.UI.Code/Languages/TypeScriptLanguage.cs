@@ -5,14 +5,18 @@ public sealed class TypeScriptLanguage : CurlyBraceLanguage
 {
     public override string Name => "TypeScript";
 
-    protected override bool HasTemplateStrings => true;
     protected override bool HasAtDecorators => true;
     protected override bool HasRegexLiterals => true;
 
-    /// <summary>A template holds expressions, which may hold templates.</summary>
-    protected override int ExpressionEnd(string line, int index, char quote, int depth) =>
-        quote == '`' && line[index] == '$' && index + 1 < line.Length && line[index + 1] == '{'
-            ? BalancedEnd(line, index + 2, '{', '}', depth) : index;
+    /// <summary>A template literal, which goes on over lines and holds expressions: <c>`${name}`</c>.</summary>
+    protected override CodeStringStart? StringAt(string line, int index) =>
+        line[index] == '`' ? new CodeStringStart(index + 1, StateMultilineString) : base.StringAt(line, index);
+
+    protected override CodeStringStop? StringStop(string line, int from, int state, bool expressions) =>
+        state == StateMultilineString ? ScanQuoted(line, from, '`', state, expressions) : base.StringStop(line, from, state, expressions);
+
+    protected override int ExpressionStart(string line, int index, int state) =>
+        state == StateMultilineString && line[index] == '$' && Repeats(line, index + 1, '{', 1) ? index + 2 : index;
 
     public override CodeLanguageRules Rules { get; } = SharedRules with { IndentWidth = 2 };
 
