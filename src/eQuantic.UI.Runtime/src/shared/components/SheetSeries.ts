@@ -124,7 +124,7 @@ export class SheetSeries {
             case SheetSeries.numberedLine:
                 {
                     let number = $eq.num.saturateLong(Math.abs($eq.math.round(this._start + this._step * position)));
-                    return this._prefix + String(number).padStart(this._digits, '0');
+                    return (this._prefix ?? '') + String(number).padStart(this._digits, '0');
                 }
             default:
                 return this._inputs.length === 0 ? '' : this._inputs[SheetSeries.mod(position, this._inputs.length)];

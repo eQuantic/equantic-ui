@@ -248,7 +248,7 @@ export class CodeGoTo {
     }
 
     type(text: string) {
-        return this.query = this._query + $eq.text.replace($eq.text.replace(text, '\r', '', 'ordinal'), '\n', '', 'ordinal');
+        return this.query = (this._query ?? '') + $eq.text.replace($eq.text.replace(text, '\r', '', 'ordinal'), '\n', '', 'ordinal');
     }
 
     dismiss() {

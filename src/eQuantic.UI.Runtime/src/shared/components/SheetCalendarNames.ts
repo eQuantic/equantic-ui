@@ -118,7 +118,7 @@ export class SheetCalendarNames {
 
     month(word: string) {
         word = $eq.text.toLower(word);
-        for (let i = 0; i < 12; i = i + 1 | 0) if (word === this._months[i] || word === this._shortMonths[i] || word + '.' === this._shortMonths[i]) return i + 1 | 0;
+        for (let i = 0; i < 12; i = i + 1 | 0) if (word === this._months[i] || word === this._shortMonths[i] || (word ?? '') + '.' === this._shortMonths[i]) return i + 1 | 0;
         if (word.length < 3) return 0;
         let found = 0;
         for (let i = 0; i < 12; i = i + 1 | 0) {

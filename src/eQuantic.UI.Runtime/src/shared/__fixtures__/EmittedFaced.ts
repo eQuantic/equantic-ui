@@ -14,7 +14,7 @@ export class EmittedFaced<T extends IEmittedShaped> {
     }
 
     text() {
-        return this._shape.describe('cm') + ' ' + this._shape.label;
+        return (this._shape.describe('cm') ?? '') + ' ' + (this._shape.label ?? '');
     }
 
     toJSON() {

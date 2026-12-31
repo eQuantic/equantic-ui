@@ -10,7 +10,7 @@
 - [x] 2.1 Each row of #2894 and each state replaced after it was asked, on both sides, with type annotations on and off
 - [x] 2.2 The rows the last change declared `string?` back as they were
 - [ ] 2.3 What keeps the plain JavaScript, one row for each proof, and each proof's wrong version killed
-- [ ] 2.4 The twins and the served runtime regenerated
+- [x] 2.4 The twins and the served runtime regenerated
 
 ## 3. The words
 

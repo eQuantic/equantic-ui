@@ -36,7 +36,7 @@ export class BoundReceivers extends StatelessComponent {
         let price = $eq.linq.average(this._prices, (each: Decimal) => each, 'decimal', false);
         let fallback = ($eq.linq.firstOrDefault(this.items(), undefined, 9) + $eq.linq.lastOrDefault(this.items(), (item: number) => item > 1, 9) | 0) + $eq.linq.singleOrDefault(this.items(), (item: number) => item > 2, 9) | 0;
         let discarded = ((void (-1), true)) && ((void (!this._seen), true)) && ((void (this._level + 1 | 0), true)) && ((void this.items().length, true));
-        return new Text(`${$eq.text.plain(average)} ${$eq.text.plain(doubled)} ${$eq.text.plain(sum, 'int32')} ${$eq.text.plain(total, 'int32')} ${first} ${$eq.text.plain(distinct, 'int32')} ${$eq.text.plain(this._seen)} ${$eq.text.plain(count, 'int32')} ` + `${$eq.text.plain(groups, 'int32')} ${$eq.text.plain(found, 'int32')} ${$eq.text.plain(zipped, 'int32')} ${$eq.text.plain(triples, 'int32')} ${$eq.text.plain(same)} ${$eq.text.plain(fallback, 'int32')} ${$eq.text.plain(ticks)} ${$eq.text.plain(price)} ${$eq.text.plain(discarded)}`, 'caption');
+        return new Text(`${$eq.text.plain(average)} ${$eq.text.plain(doubled)} ${$eq.text.plain(sum, 'int32')} ${$eq.text.plain(total, 'int32')} ${first ?? ''} ${$eq.text.plain(distinct, 'int32')} ${$eq.text.plain(this._seen)} ${$eq.text.plain(count, 'int32')} ` + `${$eq.text.plain(groups, 'int32')} ${$eq.text.plain(found, 'int32')} ${$eq.text.plain(zipped, 'int32')} ${$eq.text.plain(triples, 'int32')} ${$eq.text.plain(same)} ${$eq.text.plain(fallback, 'int32')} ${$eq.text.plain(ticks)} ${$eq.text.plain(price)} ${$eq.text.plain(discarded)}`, 'caption');
     }
 
     items() {

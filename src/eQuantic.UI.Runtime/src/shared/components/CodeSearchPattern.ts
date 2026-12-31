@@ -69,7 +69,7 @@ export class CodeSearchPattern {
 
     static whole(pattern: string, options: number) {
         try {
-            return new Regex(CodeSearchPattern.edge + '(?:' + pattern + ')' + CodeSearchPattern.edge, options, CodeSearchPattern.limit);
+            return new Regex(CodeSearchPattern.edge + '(?:' + (pattern ?? '') + ')' + CodeSearchPattern.edge, options, CodeSearchPattern.limit);
         } catch ($e: any) {
             if ($eq.exceptions.is($e, 'System.ArgumentException')) {
                 return null;

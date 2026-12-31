@@ -43,7 +43,7 @@ export class NodeElement extends Element {
     }
 
     showDeferred(configuration: VisualNode) {
-        if (this._deferred < 0) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `A '${this.configuration.nodeKind}' node has no slot the realizer shows.`);
+        if (this._deferred < 0) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `A '${this.configuration.nodeKind ?? ''}' node has no slot the realizer shows.`);
         this.owner.enterLayer(this);
         try {
             let shown = this.updateChild(this.childAt(this._deferred), configuration, this._deferred, this.owner.rebuildingAll)!;

@@ -96,7 +96,7 @@ export class ServedCode {
         }
         let entry: any; 
         if (isListed && (($0) => (($0 != null && ($0.entry != null)) && (entry = $0.entry, true)))(await this.askAsync(question, null, cancellation))) return entry.whole();
-        if (item.writtenOnceResolved) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `The code server no longer has the list '${item.label}' was in.`);
+        if (item.writtenOnceResolved) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `The code server no longer has the list '${item.label ?? ''}' was in.`);
         return item;
     }
 
@@ -174,7 +174,7 @@ export class ServedCode {
             if (this._isRefusalTold) return null;
             this._isRefusalTold = true;
         }
-        throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `The app's server serves no code named '${this._served}' to this person. UseCodeServer names what it serves, and its rule says to whom.`);
+        throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `The app's server serves no code named '${this._served ?? ''}' to this person. UseCodeServer names what it serves, and its rule says to whom.`);
     }
 
     numbered(document: CodeDocument) {
