@@ -1124,8 +1124,8 @@ record of anything (`EqConfig`) takes every member.
 
 #### Scenario: A spacer's fixed length
 
-- **WHEN** a module eqc writes builds `new Spacer { FixedLength = 8 }`
-- **THEN** the runtime's `tsc` takes it, and the twin's `fixedLength` is `8`
+- **WHEN** a module eqc writes builds `Spacer.Fixed(8)`, whose length no initializer and no constructor takes
+- **THEN** the twin's `fixed` holds it, `fixedLength` is `8`, and the config of `Spacer` names no length
 
 #### Scenario: A member the constructor also takes
 

@@ -1289,8 +1289,8 @@ Two delegates of several handlers SHALL be equal when their handlers are, one by
 
 #### Scenario: A handler in an object initializer
 
-- **WHEN** a component builds `new ScrollView(child) { OnScrolled = Handle }` twice, and `{ OnScrolled = Given() }` where `Given()` answers null
-- **THEN** the two handlers are equal, and the third setting is null, as in .NET
+- **WHEN** a component builds a class of its own, `new Node { OnScrolled = Handle }`, twice, and `{ OnScrolled = Given() }` where `Given()` answers null
+- **THEN** the two handlers are equal, and the third setting is null, as in .NET, and the same for a `ScrollView` given them as its `onScrolled`
 
 ### Requirement: A ref or out argument's element is taken once
 

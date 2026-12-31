@@ -20,7 +20,7 @@
 
 ## 3. Proof and archive
 
-- [ ] 3.1 The browser specs pass over the dashboard and `HydrationSite`
-- [ ] 3.2 The regenerated files and the served runtime's delta are applied, and the suites pass
-- [ ] 3.3 The README's pictures of the samples this change touches are taken with the change and without it on one machine
-- [ ] 3.4 `./scripts/check-openspec.sh`, then `openspec archive the-layout-nodes-take-every-knob --yes`
+- [x] 3.1 The browser specs pass over the dashboard and `HydrationSite`
+- [x] 3.2 The regenerated files and the served runtime's delta are applied, and the suites pass
+- [x] 3.3 The README's pictures of the samples this change touches are taken with the change and without it on one machine
+- [x] 3.4 `./scripts/check-openspec.sh`, then `openspec archive the-layout-nodes-take-every-knob --yes`

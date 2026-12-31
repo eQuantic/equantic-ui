@@ -395,7 +395,7 @@ initializer sets the same member after it, since C# runs the constructor first.
 #### Scenario: A value the exception states
 
 - **WHEN** it catches `ArgumentOutOfRangeException` around `new Flexible(child, 1, -20.5f)`
-- **THEN** `ParamName` is `Basis`, `ActualValue` is `-20.5`, and the message is .NET's, its last line
+- **THEN** `ParamName` is `basis`, `ActualValue` is `-20.5`, and the message is .NET's, its last line
   `Actual value was -20.5.`
 
 #### Scenario: A null where a value is needed
@@ -410,8 +410,8 @@ initializer sets the same member after it, since C# runs the constructor first.
 
 #### Scenario: An argument the initializer replaces
 
-- **WHEN** it evaluates `new Spacer(0) { Flex = 2 }`
-- **THEN** it throws, as in .NET, where the spacer was built with the 2
+- **WHEN** it evaluates `new Text("a", headingLevel: 9) { HeadingLevel = 2 }`
+- **THEN** it throws, as in .NET, where the text was built with the 2
 
 #### Scenario: A type that refused nothing
 

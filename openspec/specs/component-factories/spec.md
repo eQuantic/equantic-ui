@@ -224,6 +224,29 @@ shrink, each with its reason, and a knob not on it SHALL fail the factory contra
   `TextInput`, `Menu`, `ContextMenu`, `Progress`, `LiveRegion`, `Group`, `Semantics` and `ExcludeSemantics`, and an
   initializer that sets one does not compile
 
+#### Scenario: A line, a grid and a stack
+
+- **WHEN** a screen paints a bar's background and rounds it, pads a grid, or gives a stack a size
+- **THEN** it writes `Row(gap: Space.S2, background: theme.Surface, cornerRadius: new CornerRadii(8), children: [ … ])`,
+  `Grid(tracks, gap: Space.S4, padding: EdgeInsets.All(Space.S4))` and `Stack(width: SizeValue.Fill, height: 240)`, and
+  so for every knob of `Row`, `Column`, `Grid`, `Stack`, `Spacer`, `Flexible`, `Card` and `Divider`, and an initializer
+  that sets one does not compile
+
+#### Scenario: What stands in its parent, and what scrolls
+
+- **WHEN** a screen lays a layer over its siblings, follows how far a list is scrolled, pins a header that collapses, or
+  changes its arrangement at a width of its own
+- **THEN** it writes `Positioned(badge, top: 8, end: 8, layer: 1)`, `ScrollView(list, height: 400, onScrolled: Follow)`,
+  `Pinned(header, collapseExtent: 144, scrolledStyle: raised)` and `AdaptiveNode(phone, expanded: desk, expandedFrom: 980)`,
+  and so for every knob of `Positioned`, `ScrollView`, `CustomScrollView`, `Pinned`, `SafeArea`, `AdaptiveNode` and
+  `InView`, and an initializer that sets one does not compile
+
+#### Scenario: A spacer of one length
+
+- **WHEN** a screen wants a rigid gap
+- **THEN** it writes `Gap(24)`, which is `Spacer.Fixed(24)`, and no constructor of `Spacer` takes a length beside its
+  weight: the one would undo the other
+
 ### Requirement: A text field takes every knob as an argument
 
 `TextEntry`, `TextInput`, `NumberInput` and `MoneyInput` SHALL take every knob as a constructor parameter that their
