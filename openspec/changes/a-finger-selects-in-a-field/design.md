@@ -110,6 +110,14 @@ A `UIEditMenuInteraction` on the view that draws the app, from iOS 16. UIKit ask
 builds them with its own names, and runs the one chosen, so a paste is authenticated by the system and asks nothing. On iOS 15, which has
 no such interaction, `UIMenuController` shows the same four.
 
+### The bundle says that the system may write in the phone's language
+
+UIKit writes its own words in a language the bundle says it has. A Photon app's strings are in .NET's catalogs, so its bundle says none, and
+the menu read "Cut" on a phone in Portuguese. The SDK writes `CFBundleAllowMixedLocalizations` in the file of what an app says until it
+says otherwise, which an app's own `Info.plist` overrides.
+Alternative: `CFBundleLocalizations`, derived from the app's catalogs. Rejected here: it is also what the App Store lists as the app's languages
+and what iOS chooses the app's language from, and an app with one catalog would keep the menu in that language alone.
+
 ### Android: a floating action mode
 
 What `TextView` shows its own menu with. Its items carry the system's ids and strings, so they are in the language of the phone. It

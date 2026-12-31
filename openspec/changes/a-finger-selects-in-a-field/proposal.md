@@ -44,6 +44,8 @@ An app writes nothing for any of it.
   host says of the menu. The API is new members of `PhotonHost` and the types they answer with, all of the experimental track.
 - **Shells**: iOS and Android open the menu, say how many touches came one after the other, and answer whether the clipboard holds
   text without reading it. On Windows a finger selects and has the handles, and its shell opens no menu.
-- **eqc, the runtime, the web realizer, the SDKs, the templates**: nothing. A browser's field does it already.
+- **`eQuantic.UI.Sdk.Native`**: every iOS app's `Info.plist` gets `CFBundleAllowMixedLocalizations`, so what the system writes in the app
+  is in the language of the phone. An app whose own `Info.plist` holds the key keeps its answer.
+- **eqc, the runtime, the web realizer, the web's SDK, the templates**: nothing. A browser's field does it already.
 - **No break**: no member goes. A person who dragged a finger along a field of one line to select in it now scrolls the page there.
 - docs/PRINCIPLES.md: no artifact of a platform for the developer, and no realizer that knows a component of the catalog.
