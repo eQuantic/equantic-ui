@@ -1134,18 +1134,18 @@ export const PRESSABLE_AROUND = 'eq-press-around';
  * that control, text of its own or a name, or holds more than one thing.
  */
 export function controlAtRoot(node: HtmlNode): HtmlNode | null {
-  if (!ask(roleAtRoot, node)) return null;
+  if (!ask(isOneControl, node)) return null;
   let at = node;
   while (!isPressable(at)) at = at.children[0];
   return at;
 }
 
-/** The role of the control `controlAtRoot` answers, which the pressable around it reads, or nothing where there is none. */
-function roleAtRoot(node: HtmlNode): string {
-  if (isPressable(node)) return enabled(node) ? (node.attributes['role'] ?? 'button') : '';
+/** Whether what `node` holds is one control that takes a press, and nothing else. */
+function isOneControl(node: HtmlNode): boolean {
+  if (isPressable(node)) return enabled(node);
   if (node.tag === 'a' || node.textContent || node.attributes['role'] || node.attributes['aria-label'] || node.attributes['aria-labelledby'])
-    return '';
-  return node.children.length === 1 ? ask(roleAtRoot, node.children[0]) : '';
+    return false;
+  return node.children.length === 1 && ask(isOneControl, node.children[0]);
 }
 
 /** The element a pressable lowers to: a button, or the span of one that yielded. */

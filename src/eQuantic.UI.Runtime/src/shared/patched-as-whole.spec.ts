@@ -6,7 +6,7 @@
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StatefulComponent } from '../core/component';
+import { StatefulComponent, StatelessComponent } from '../core/component';
 import { AnimatedBuilder } from './animated-builder-node';
 import { CodeSurface } from './code-surface-node';
 import { CodeEditorController } from './components/CodeEditorController';
@@ -56,6 +56,7 @@ const DRAWS = Object.entries({
   'text again': () => text(),
   field,
   'a button after a field': () => button(),
+  'a press around a button': () => new V.Pressable(button('Held'), nothing),
   'two buttons': () => column(button('One'), button('Two')),
   'one button': () => button('One'),
   'a disabled button': () => button('Off', true),
@@ -63,6 +64,10 @@ const DRAWS = Object.entries({
   'a box that fills': () => box(text(), { width: SizeValue.fill, height: SizeValue.fill }),
   'text after a box that fills': () => text(),
   'a button in a node that draws no box': () => new V.InView(button('Seen'), nothing),
+  'that button alone': () => button('Seen'),
+  'a button as wide as its room': () => new V.Pressable(box(text('Wide'), { width: SizeValue.fill }), nothing),
+  'a button again': () => button('Seen'),
+  'a checkbox': () => new V.Pressable(text('Ticked'), nothing, undefined, true, false, null, 'checkbox'),
 }) as [string, () => unknown][];
 
 class Columns extends MultiChildLayoutDelegate {
@@ -171,6 +176,10 @@ const AROUND: Partial<Record<NodeKind, Record<string, Around>>> = {
     child: (child) => new V.Pressable(child, nothing),
     named: (child) => new V.Pressable(child, nothing, 'Around'),
     disabled: (child) => new V.Pressable(child, nothing, 'Around', undefined, true),
+    selected: (child) => new V.Pressable(child, nothing, 'Around', true),
+    'around a node that draws no box': (child) => new V.Pressable(new V.InView(child, nothing), nothing),
+    'disabled, around a node that draws no box': (child) =>
+      new V.Pressable(new V.InView(child, nothing), nothing, 'Around', undefined, true),
   },
   progress: { child: (child) => new V.Progress(child as never, { label: 'Progress' }) },
   rawGestureDetector: { child: (child) => new RawGestureDetector(child, []) },
@@ -212,7 +221,8 @@ let inner: Draws | null = null;
 class Draws extends StatefulComponent {
   at = 0;
 
-  constructor() {
+  /** `through`: what it draws is drawn by a component it builds, so the two share one element. */
+  constructor(private readonly through = false) {
     super();
     inner ??= this;
   }
@@ -222,7 +232,18 @@ class Draws extends StatefulComponent {
   }
 
   build(): VisualNodeValue {
-    return node(DRAWS[this.at % DRAWS.length][1]());
+    const drawn = DRAWS[this.at % DRAWS.length][1]();
+    return node(this.through ? new Through(drawn) : drawn);
+  }
+}
+
+class Through extends StatelessComponent {
+  constructor(private readonly drawn: unknown) {
+    super();
+  }
+
+  build(): VisualNodeValue {
+    return node(this.drawn);
   }
 }
 
@@ -261,7 +282,7 @@ const drawn = () => new Promise<void>((resolve) => requestAnimationFrame(() => r
 
 beforeAll(() => {
   // Thousands of frames, each as soon as the last one is over.
-  vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => setTimeout(() => frame(performance.now()), 0));
+  vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => setImmediate(() => frame(performance.now())));
 });
 afterAll(() => vi.unstubAllGlobals());
 beforeEach(() => {
@@ -270,10 +291,10 @@ beforeEach(() => {
 });
 
 /** The changes after which the page a patch left, or one the component then stood in, is not the one a whole render draws. */
-async function wronglyPatched(around: Around): Promise<string[]> {
+async function wronglyPatched(around: Around, through = false): Promise<string[]> {
   const host = document.createElement('div');
   document.body.appendChild(host);
-  const held = new Draws() as unknown as V.VisualChild;
+  const held = new Draws(through) as unknown as V.VisualChild;
   const page = new Page(() => node(around(held)));
   page.mount(host);
   const after = async (change: () => void): Promise<string> => {
@@ -305,5 +326,6 @@ describe('a page patched where a component changed is the page a whole render dr
     for (const [way, around] of Object.entries(ways!)) {
       it(`${kind}, ${way}`, async () => expect(await wronglyPatched(around)).toEqual([]));
       it(`${kind}, ${way}, around a box`, async () => expect(await wronglyPatched((child) => around(box(child)))).toEqual([]));
+      it(`${kind}, ${way}, of a component another drew`, async () => expect(await wronglyPatched(around, true)).toEqual([]));
     }
 });
