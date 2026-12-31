@@ -38,12 +38,17 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // A constructor only .NET's serialization calls is no branch of a twin, so a `new` of it would run
         // another (TwinConstructor.IsSerializationConstructor).
         TwinConstructor.RefuseSerializationNew(node, context);
-        var built = Build(node, context);
+        return Marked(Build(node, context), context.SemanticHelper.GetType(node), context);
+    }
+
+    /// <summary>What was built of <paramref name="type"/>, marked with the type arguments it is closed over.</summary>
+    private static JsExpr Marked(JsExpr built, ITypeSymbol? type, ConversionContext context)
+    {
         // A generic type built as the closed type C# names carries its type arguments: one twin class
         // serves every one of them, and `Box<int>` equalled `Box<double>` holding the same 1 (#651). A
         // record's or a struct's `equals` compares the mark (Eq.SameClosure), and so does a comparison of
         // runtime types, a class's included (#1202).
-        if (ClosureOf(context.SemanticHelper.GetType(node)) is not { } typeArguments) return built;
+        if (ClosureOf(type) is not { } typeArguments) return built;
         context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.Closing), built, JsExpr.Literal($"'{typeArguments}'"));
     }
@@ -254,14 +259,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // `new T()` where T is a generic type parameter cannot be transpiled: JS erases generic type
         // arguments, so the concrete constructor is unknown at runtime (emitting `new T()` would throw
         // "T is not defined"). Fail the build with guidance instead of shipping broken code.
-        if (createdType is ITypeParameterSymbol)
-        {
-            context.Report(creation, ConversionSeverity.Error, "EQ2003",
-                $"Cannot instantiate type parameter '{typeName}' with `new {typeName}()` — generic type " +
-                "arguments are erased at runtime in JavaScript, so the concrete type is unknown. Pass a " +
-                "factory (e.g. Func<T>) or the constructed value as a parameter instead.");
-            return Undefined;
-        }
+        if (createdType is ITypeParameterSymbol) return OfATypeParameter(creation, typeName, $"`new {typeName}()`", context);
 
         // A class with no module and no twin, no strategy before this one built (#822).
         if (createdType is INamedTypeSymbol twinless && ReportIfTwinless(twinless, creation, context)) return Undefined;
@@ -568,16 +566,55 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     internal static JsExpr AddPerElementConstruction(
         InitializerExpressionSyntax initializer, JsExpr construction, ConversionContext context)
     {
+        // An await among the elements is the enclosing function's, which this one is not.
+        if (initializer.Expressions.Any(element => element.AwaitsInItsOwnBody())) return ObjectInitializer.Apply(construction, initializer, context);
         var node = JsExpr.Identifier("$n");
+        var type = context.SemanticHelper.GetType(initializer.Parent as ExpressionSyntax ?? initializer);
         var adds = context.Converter.InBlock(() => initializer.Expressions
-            .Select(element => JsStatement.Expression(JsExpr.Call(JsExpr.Member(node, "add"),
-                VariableReference.Given(context.SemanticHelper.CollectionInitializerMethod(element),
-                    element is InitializerExpressionSyntax pair
-                        ? pair.Expressions.Select(e => context.Converter.ConvertIr(e))
-                        : [context.Converter.ConvertIr(element)]))) with { Origin = element })
+            .Select(element => JsStatement.Expression(AddedElement.Of(node, type, element, context) ?? ByItsName(element)) with { Origin = element })
             .ToList());
         return JsExpr.Call(JsExpr.ArrowBlock("$n", JsStatement.Block([.. adds, JsStatement.Return(node)]),
             context.Layout, context.Depth), construction);
+
+        // A type nothing says the methods of is called by the name its Add has.
+        JsExpr ByItsName(ExpressionSyntax element) => JsExpr.Call(JsExpr.Member(node, "add"),
+            VariableReference.Given(context.SemanticHelper.CollectionInitializerMethod(element),
+                element is InitializerExpressionSyntax pair
+                    ? pair.Expressions.Select(e => context.Converter.ConvertIr(e))
+                    : [context.Converter.ConvertIr(element)]));
+    }
+
+    /// <summary>Refuses to make a value of a type parameter, whose type JavaScript erases, <paramref name="with"/> what the code writes.</summary>
+    internal static JsExpr OfATypeParameter(SyntaxNode at, string typeName, string with, ConversionContext context)
+    {
+        context.Report(at, ConversionSeverity.Error, "EQ2003",
+            $"Cannot instantiate type parameter '{typeName}' with {with} — generic type " +
+            "arguments are erased at runtime in JavaScript, so the concrete type is unknown. Pass a " +
+            "factory (e.g. Func<T>) or the constructed value as a parameter instead.");
+        return Undefined;
+    }
+
+    /// <summary>
+    /// What a collection expression fills (<see cref="CollectionOfAType"/>): <paramref name="type"/> built by the constructor C#
+    /// picked for it, with the arguments its <c>with(…)</c> gives, as a <c>new</c> builds it, a component's services in their places
+    /// (<see cref="ServicePlaces"/>).
+    /// </summary>
+    internal static JsExpr ForACollection(INamedTypeSymbol type, IMethodSymbol constructor, IReadOnlyList<IArgumentOperation> arguments,
+        SyntaxNode at, ConversionContext context)
+    {
+        if (type.ReportIfKeptOut(at, context) || type.ReportIfHostOnlyType(at, context) || ReportIfTwinless(type, at, context)) return Undefined;
+        if (type.IsValueType && constructor is { IsImplicitlyDeclared: true, Parameters.Length: 0 } && TwinIsWritten(type))
+            return Marked(JsExpr.Opaque(DefaultValue.Of(type, context)), type, context);
+        var services = ServicePlaces.Of(constructor);
+        if (BoundArguments.Of(constructor, arguments, Converted) is not { } bound) return JsExpr.Opaque(context.Unhandled(at, "collection expression"));
+        var twin = TwinOf(type, context);
+        return Marked(services is null ? bound.New(twin) : bound.New(twin, services, parameter => DefaultOf(parameter, context)), type, context);
+
+        JsExpr Converted(ExpressionSyntax argument)
+        {
+            JsExpr Written() => VariableReference.Argument(argument, context);
+            return services?.Handed(arguments, argument, Written) ?? Written();
+        }
     }
 
     /// <summary>

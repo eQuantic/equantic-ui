@@ -12,36 +12,27 @@ import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeInlayHints {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
-        this._question = null!;
         this._items = [];
-        this._lines = null;
-        this._first = 0;
-        this._last = -1;
-        this._enabled = false;
-        this._typed = false;
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(300n);
         this.viewDelay = $eq.time.timeSpan.fromMilliseconds(50n);
-        this.changed = null;
-        this.failed = null;
         this._editor = editor;
         this._question = ProviderQuestion.aboutText(editor, $eq.delegates.bound(this, this.edited), $eq.delegates.bound(this, this.check), (error) => this.failed?.(error));
     }
 
-    _editor!: CodeEditorController;
-    _question!: ProviderQuestion;
+    _editor: CodeEditorController = null!;
+    _question: ProviderQuestion = null!;
     _items!: CodeInlayHint[];
-    _lines!: any;
-    _first!: number;
-    _last!: number;
-    _enabled!: boolean;
-    _typed!: boolean;
+    _lines: any = null;
+    _first: number = 0;
+    _last: number = -1;
+    _enabled: boolean = false;
+    _typed: boolean = false;
     providers!: any[];
     delay!: TimeSpan;
     viewDelay!: TimeSpan;
-    changed!: (() => void) | null;
-    failed!: ((exception: Error) => void) | null;
+    changed: (() => void) | null = null;
+    failed: ((exception: Error) => void) | null = null;
     static leastAround: number = 30;
 
     get enabled(): boolean {

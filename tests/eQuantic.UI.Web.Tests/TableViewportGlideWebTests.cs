@@ -24,7 +24,7 @@ public class TableViewportGlideWebTests
         scroll.Arrange(new Size(900, 600), columns.Total, rows.Total, 96, 28, reduceMotion: true);
         if (across != 0 || down != 0)
             scroll.Apply(new TableScrollRequest(1) { Offset = new TableOffset(across, down) }, rows, columns, 1, 1);
-        var viewport = new TableViewport(rows, columns, scroll) { PinnedRows = 1, PinnedColumns = 1 };
+        var viewport = new TableViewport(rows, columns, scroll, pinnedRows: 1, pinnedColumns: 1);
         viewport.Add(new TableViewCell(row, 2, new Box(new BoxStyle())));
         viewport.Add(new TableViewCell(row, 2, new Box(new BoxStyle()), mark: true,
             glide: new MotionSpec(200, Curve.Standard)) { Key = "cursor" });

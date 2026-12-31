@@ -1008,7 +1008,7 @@ describe('a component that stands in the share of a line', () => {
     ['over the whole share', {}, false],
   ])('leaves the group around it %s', async (_, size, keeps) => {
     const line = sized(size);
-    const { page, container } = mount(() => share(new Group(line as never, { label: 'group' })));
+    const { page, container } = mount(() => share(new Group(line as never, 'group')));
 
     expect(await changed(page, container)).toBe(0);
     const style = styleOf(container.querySelector('[role="group"]'));
@@ -1030,7 +1030,7 @@ describe('a component that stands in the share of a line', () => {
   it('is read again by the group around the component it stands in', async () => {
     const inside = sized({ width: 60 });
     const line = new Line('outer', () => new Pressable(inside as never, () => {}, 'press'));
-    const { page, container } = mount(() => share(new Group(line as never, { label: 'group' })));
+    const { page, container } = mount(() => share(new Group(line as never, 'group')));
 
     expect(await changed(page, container)).toBe(0);
     expect(await changed(page, container)).toBe(0);
@@ -1040,7 +1040,7 @@ describe('a component that stands in the share of a line', () => {
   it('is lowered with the group once it builds, whatever renders it stood in before', async () => {
     const resizing = new Resizing();
     const { page, container } = mount(() =>
-      share(new Group(resizing as never, { label: 'group' })),
+      share(new Group(resizing as never, 'group')),
     );
     const group = container.querySelector('[role="group"]');
     // No render of every position between the two, which would lower it and mark it read.

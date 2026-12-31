@@ -24,7 +24,7 @@ export function CodeDiffer$regions(original: string[], modified: string[]) {
         while (i < a.length && removed[i]) i = i + 1 | 0;
         while (j < b.length && added[j]) j = j + 1 | 0;
         if (i === fromI && j === fromJ) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'The two sides of the diff lost their alignment.');
-        $eq.collections.listAdd(changes, new CodeLineChange(fromI, i - fromI | 0, fromJ, j - fromJ | 0, []));
+        $eq.collections.listAdd(changes, new CodeLineChange(fromI, i - fromI | 0, fromJ, j - fromJ | 0, $eq.held([], 'eQuantic.UI.Code.CodeInnerChange[]')));
     }
     return changes;
 }

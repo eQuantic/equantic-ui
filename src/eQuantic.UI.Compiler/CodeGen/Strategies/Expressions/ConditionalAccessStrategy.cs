@@ -101,7 +101,7 @@ public class ConditionalAccessStrategy : IConversionStrategy
         // Nothing is open to declare one: an initializer, which runs outside any statement. C# lets
         // no initializer await, so the arrow that binds the receiver there runs once and never
         // suspends; a tail that awaits anywhere else would have a statement around it.
-        if (AwaitsInItsOwnBody(whenNotNull))
+        if (whenNotNull.AwaitsInItsOwnBody())
             return context.Unhandled(node,
                 "null-conditional access (an argument that awaits, where no statement can declare the receiver's temporary)");
         return $"(({placeholder}) => {placeholder} == null ? null : {converted})({receiver})";
@@ -137,13 +137,6 @@ public class ConditionalAccessStrategy : IConversionStrategy
         receiver is ThisExpressionSyntax
         || receiver is IdentifierNameSyntax
             && context.SemanticHelper.GetSymbol(receiver) is ILocalSymbol or IParameterSymbol;
-
-    /// <summary>Whether the tail awaits in the function it is written in: an <c>await</c> inside a
-    /// lambda of its own belongs to that lambda, which is async on its own account.</summary>
-    private static bool AwaitsInItsOwnBody(ExpressionSyntax tail) =>
-        tail.DescendantNodesAndSelf(node => node is not AnonymousFunctionExpressionSyntax)
-            .OfType<AwaitExpressionSyntax>()
-            .Any();
 
     /// <summary>The leftmost binding of the tail — the `.B` of `?.B.C(x)`, the `[i]` of `?[i]` —
     /// which is where the receiver is implicitly attached. Null for a tail this does not model.</summary>

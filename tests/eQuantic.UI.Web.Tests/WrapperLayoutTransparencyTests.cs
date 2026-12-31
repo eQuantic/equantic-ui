@@ -57,7 +57,7 @@ public class WrapperLayoutTransparencyTests
         { "Adjustable", new Adjustable(CappedCard(), _ => { }) },
         { "Progress", new Progress(CappedCard()) },
         { "LiveRegion", new LiveRegion(CappedCard()) },
-        { "Group", new Group(CappedCard()) { Label = "Shipping" } },
+        { "Group", new Group(CappedCard(), label: "Shipping") },
         // The third role-bearing host, and the one that forwarded NEITHER half (#241): its
         // block div took the container's width while the sheet inside kept its own.
         { "SheetSurface", new SheetSurface(CappedCard(), new SheetController()) },
@@ -372,7 +372,7 @@ public class WrapperLayoutTransparencyTests
         new Grid([GridTrack.Auto]) { Width = SizeValue.Fill },
         new Stack { Width = SizeValue.Fill },
         new ScrollView(new Text("x")) { Width = SizeValue.Fill },
-        new TableViewport(new UniformTableSpans(1, 20), new UniformTableSpans(1, 60), new TableScroll()) { Width = SizeValue.Fill },
+        new TableViewport(new UniformTableSpans(1, 20), new UniformTableSpans(1, 60), new TableScroll(), width: SizeValue.Fill),
         new Drawing(new VectorDrawing(0, 0, 10, 10, [new VectorShape("M0 0 L10 0 L0 10 Z", VectorPaint.Solid(new Color(17, 24, 39, 255)))]), SizeValue.Fill),
         new Canvas(_ => { }, height: 40),
         new WebFrame(WebContent.Document("<p>x</p>"), "x"),

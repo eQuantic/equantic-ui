@@ -101,7 +101,11 @@ public class DocumentSlotsTests
         var runs = new List<string>();
         void Walk(LayoutNode node)
         {
-            if (node.Source is Text text && text.Color == ink) runs.Add(text.Content);
+            if (node.Source is Text text)
+            {
+                if (text.Color == ink) runs.Add(text.Content);
+                runs.AddRange((text.Spans ?? []).Where(run => run.Color == ink).Select(run => run.Content));
+            }
             foreach (var child in node.Children) Walk(child);
         }
         Walk(host.LastFrame!.Root);

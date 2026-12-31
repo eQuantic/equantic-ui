@@ -198,7 +198,7 @@ public class ComboBoxAndDialogSemanticsTests
         var column = new Column(gap: 8);
         column.Add(new Text("Delivery", TypeRole.BodyM));
         column.Add(new Checkbox(true, () => { }));
-        var host = Render(new Group(column) { Label = "Shipping" });
+        var host = Render(new Group(column, label: "Shipping"));
 
         var semantics = host.Semantics();
         semantics.Select(node => node.Role).Should().Equal(

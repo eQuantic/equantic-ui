@@ -29,6 +29,7 @@ public class LocalFunctionStatementStrategy : IStatementStrategy
         // the declaration and the references drifted.
         var name = LocalFunctionName.Of(localFn, context);
         var isAsync = localFn.Modifiers.Any(SyntaxKind.AsyncKeyword);
+        Expressions.AwaiterOfAType.RefuseItsBuilder(localFn, context.SemanticHelper.GetDeclaredSymbol(localFn), context.Report);
 
         // A parameter the body never reads takes an underscore and keeps its place (UnreadParameters,
         // #1992), as a method's always did: the runtime's build refuses an unused name.

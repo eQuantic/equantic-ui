@@ -33,10 +33,10 @@ public class ADowncastToAVocabularyNodeTests
     {
         var ts = Compile(Source, "Slots").TypeScript;
 
-        ts.Should().Contain("(node as Box).child", "a member the cast's type declares kept its cast already");
-        ts.Should().Contain("(node as Pressable).child", "Pressable inherits Child from SingleChildNode");
-        ts.Should().Contain("(node as Row).children", "Row inherits Children from FlexNode");
-        ts.Should().Contain("(node as Column).children", "Column inherits Children from FlexNode");
+        ts.Should().Contain("$x instanceof Box, 'eQuantic.UI.Primitives.Box') as Box).child", "a member the cast's type declares kept its cast already");
+        ts.Should().Contain("$x instanceof Pressable, 'eQuantic.UI.Primitives.Pressable') as Pressable).child", "Pressable inherits Child from SingleChildNode");
+        ts.Should().Contain("$x instanceof Row, 'eQuantic.UI.Primitives.Row') as Row).children", "Row inherits Children from FlexNode");
+        ts.Should().Contain("$x instanceof Column, 'eQuantic.UI.Primitives.Column') as Column).children", "Column inherits Children from FlexNode");
         ts.Should().MatchRegex(@"import \{[^}]*\bPressable\b[^}]*\} from ""@equantic/runtime""",
             "the cast names the runtime's twin, which the module imports from the runtime");
     }

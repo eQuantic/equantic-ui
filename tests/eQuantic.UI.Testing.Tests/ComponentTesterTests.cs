@@ -711,7 +711,7 @@ public class ComponentTesterTests
         var columns = new eQuantic.UI.Components.UniformTableSpans(2, 96);
         var scroll = new eQuantic.UI.Components.TableScroll();
         scroll.Arrange(new Size(400, 300), columns.Total, rows.Total, 96, 28, reduceMotion: true);
-        var viewport = new TableViewport(rows, columns, scroll) { Label = "Ledger", Role = TableRole.Table };
+        var viewport = new TableViewport(rows, columns, scroll, label: "Ledger", role: TableRole.Table);
         foreach (var (row, column) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) })
             viewport.Add(new TableViewCell(row, column, Text($"{row}:{column}")));
         using var tester = new ComponentTester();

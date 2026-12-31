@@ -67,13 +67,13 @@ public class AControlNamedByItsContentReadsItsPicturesTests
     private static VisualNode Control(string holding) => holding switch
     {
         "a labelled icon" => Button(new Icon(Icons.Close, label: "Close")),
-        "a named part over its text" => Button(new Semantics(new Text("x")) { Label = "Close" }),
+        "a named part over its text" => Button(new Semantics(new Text("x"), label: "Close")),
         "a labelled icon beside words" => Button(Beside(new Icon(Icons.Mail, label: "Mail"), new Text("Send"))),
         "a labelled image" => Button(new Image("img/ana.png", 24, 24, label: "Avatar")),
         "a labelled drawing" => Button(new Drawing(Art, 24, label: "Logo")),
         "a labelled vector" => Button(new Vector(Icons.Heart, 24, label: "Star")),
         "words beside a part a reader passes over" => Button(Beside(new Text("Save"), new ExcludeSemantics(new Text("hidden")))),
-        "a labelled group beside words" => Button(Beside(new Group(new Text("***")) { Label = "4 stars" }, new Text("Rate"))),
+        "a labelled group beside words" => Button(Beside(new Group(new Text("***"), label: "4 stars"), new Text("Rate"))),
         _ => Button(Beside(new Icon(Icons.Mail), new Text("Save"))),
     };
 
@@ -91,10 +91,10 @@ public class AControlNamedByItsContentReadsItsPicturesTests
     {
         VisualNode words = title == "a labelled icon"
             ? new Icon(Icons.Search, label: "Rename")
-            : new Semantics(new Text("x")) { Label = "Rename" };
+            : new Semantics(new Text("x"), label: "Rename");
         VisualNode description = title == "a labelled icon"
             ? new Icon(Icons.Info, label: "Letters only")
-            : new Semantics(new Text("y")) { Label = "Letters only" };
+            : new Semantics(new Text("y"), label: "Letters only");
         var column = new Column(gap: 8);
         column.Add(new LabelPart(words));
         column.Add(new DescriptionPart(description));

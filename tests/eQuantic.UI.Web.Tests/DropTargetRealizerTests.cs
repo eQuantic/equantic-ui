@@ -29,7 +29,7 @@ public class DropTargetRealizerTests
     public void ADisabledDropArea_SaysItIsOff()
     {
         var element = WebRealizer.Lower(
-            new DropTarget(new Box(new BoxStyle { Width = 10, Height = 10 }), _ => { }) { Enabled = false }, Theme);
+            new DropTarget(new Box(new BoxStyle { Width = 10, Height = 10 }), _ => { }, enabled: false), Theme);
 
         element.Should().BeOfType<RealizedElement>().Subject
             .RawAttributes.Should().Contain("data-eq-drop", "off");

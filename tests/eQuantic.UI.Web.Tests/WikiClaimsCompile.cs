@@ -1199,6 +1199,18 @@ public class WikiClaimsCompile
         }
     }
 
+    /// <summary>Uploads' "Waiting for an upload's end": the file is one step of what the page does (#3388).</summary>
+    private sealed class OrderPage(IUploads uploads, Func<UploadedFile, Task> saveModel)
+    {
+        private Task SaveModel(UploadedFile model) => saveModel(model);
+
+        public async Task Order(PickedFile file)
+        {
+            var upload = uploads.Start(file, Uploads.Models);
+            if (await upload.WaitForEndAsync() is { } model) await SaveModel(model);
+        }
+    }
+
     /// <summary>ServerIntegration's UseLayout: a layout takes the page as its one constructor
     /// parameter, keeps its own state, and reads the location the page is shown at.</summary>
     private sealed class ConsoleLayout(VisualNode body) : Primitives.StatefulComponent

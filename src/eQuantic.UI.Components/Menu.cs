@@ -35,22 +35,23 @@ public sealed class Menu : StatefulComponent
     private int _highlight;
 
     public Menu(VisualNode trigger, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null,
-        MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null)
+        MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null,
+        AnchorPlacement placement = AnchorPlacement.BottomStart)
     {
         Trigger = trigger;
         Items = items;
         OnSelect = onSelect;
         Style = style;
         ItemBuilder = itemBuilder;
+        Placement = placement;
     }
 
     public VisualNode Trigger { get; private set; }
     public IReadOnlyList<MenuItem> Items { get; private set; }
     public Action<int>? OnSelect { get; private set; }
-    /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept
-    /// across the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
-    public AnchorPlacement Placement { get => _placement; init => _placement = value; }
-    private AnchorPlacement _placement = AnchorPlacement.BottomStart;
+
+    /// <summary>Where the panel opens: under the trigger, its start on the trigger's, unless told.</summary>
+    public AnchorPlacement Placement { get; private set; }
 
     /// <summary>
     /// This menu's own style, member by member ahead of the theme's <see cref="IAppTheme.Menu"/> slot: a
@@ -74,7 +75,7 @@ public sealed class Menu : StatefulComponent
         OnSelect = fresh.OnSelect;
         Style = fresh.Style;
         ItemBuilder = fresh.ItemBuilder;
-        _placement = fresh.Placement;
+        Placement = fresh.Placement;
     }
 
     public override VisualNode Build(ComponentContext context)

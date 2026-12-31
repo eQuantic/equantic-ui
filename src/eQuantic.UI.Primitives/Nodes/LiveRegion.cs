@@ -41,9 +41,11 @@ public sealed class LiveRegion : SingleChildNode
 {
     public override string NodeKind => "liveRegion";
 
-    public LiveRegion(VisualNode child)
+    public LiveRegion(VisualNode child, LiveRegionUrgency urgency = LiveRegionUrgency.Polite, string label = "")
         : base(child)
     {
+        Urgency = urgency;
+        Label = label;
     }
 
     /// <summary>
@@ -51,14 +53,14 @@ public sealed class LiveRegion : SingleChildNode
     /// because assertive is a cost paid by every other announcement on the page: a component asks
     /// for it when the user cannot go on without hearing this, and not to be noticed.
     /// </summary>
-    public LiveRegionUrgency Urgency { get; init; } = LiveRegionUrgency.Polite;
+    public LiveRegionUrgency Urgency { get; }
 
     /// <summary>
     /// What the region is FOR, when the subtree alone does not say it — "Upload status" beside a
     /// bar whose own text is only a percentage. Left empty the announcement is the content, which
     /// is what a Banner or a Toast wants: its text already reads as a sentence.
     /// </summary>
-    public string Label { get; init; } = "";
+    public string Label { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

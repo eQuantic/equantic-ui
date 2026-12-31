@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 
@@ -25,7 +26,14 @@ internal static class MemberTwinNameExtensions
     };
 
     /// <summary>The name <paramref name="member"/> is written under in its twin: a field's slot, and every
-    /// other member's declared name through <see cref="eQuantic.UI.TwinName"/>.</summary>
+    /// other member's declared name through <see cref="eQuantic.UI.TwinName"/>, after its interface's where the
+    /// interface keeps it for itself (<see cref="InterfacesOwnMemberExtensions"/>).</summary>
     internal static string MemberTwinName(this ISymbol member) =>
-        member is IFieldSymbol field ? field.TwinSlot() : TwinName.Of(member.DeclaredName());
+        member is IFieldSymbol field ? field.TwinSlot() : member.OnATwin(TwinName.Of(member.DeclaredName()));
+
+    /// <summary>The same of a property as it is declared, asked of <paramref name="model"/> where it knows the file.</summary>
+    internal static string MemberTwinName(this PropertyDeclarationSyntax property, SemanticModel? model) =>
+        model?.SyntaxTree == property.SyntaxTree && model.GetDeclaredSymbol(property) is IPropertySymbol declared
+            ? declared.MemberTwinName()
+            : TwinName.Of(property.Identifier.ValueText);
 }

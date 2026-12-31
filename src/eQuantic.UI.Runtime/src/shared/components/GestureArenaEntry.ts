@@ -4,17 +4,14 @@ import { GestureArenaPointer } from "./GestureArenaPointer";
 
 export class GestureArenaEntry {
     constructor(arena: GestureArena, pointer: GestureArenaPointer, member: any) {
-        this._arena = null!;
-        this._pointer = null!;
-        this._member = null;
         this._arena = arena;
         this._pointer = pointer;
         this._member = member;
     }
 
-    _arena!: GestureArena;
-    _pointer!: GestureArenaPointer;
-    _member!: any;
+    _arena: GestureArena = null!;
+    _pointer: GestureArenaPointer = null!;
+    _member: any = null;
 
     get pointer(): number {
         return this._pointer.pointer;

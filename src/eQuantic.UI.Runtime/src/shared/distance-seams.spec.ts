@@ -14,13 +14,14 @@ import { describe, expect, it } from 'vitest';
 import { withPatch } from '../eq';
 import { Sortable } from './sortable-nodes';
 import { EdgeInsets, Space } from './value-types';
-import { Anchored, Box, Column, type EqConfig, Grid, GridTrack, Pinned, Positioned, Row, Spacer } from './vocabulary';
+import { Anchored, Box, Column, Grid, GridTrack, Pinned, Positioned, Row, Spacer } from './vocabulary';
 
 const box = (): Box => new Box();
 const columns = (): GridTrack[] => [GridTrack.flex()];
 /** `insets with { Top = 12 }` as eqc writes it: the number goes in the patch. */
 const changed = (patch: object): EdgeInsets => withPatch(new EdgeInsets(), patch as Partial<EdgeInsets>);
-const sorted = (config: EqConfig): Sortable => new Sortable(box(), 'list', () => {}, null, null, config);
+const sorted = (indent: number): Sortable =>
+  new Sortable(box(), 'list', () => {}, null, null, '', 'vertical', false, null, null, true, '', indent);
 
 const seams: Record<string, (dp: number) => unknown> = {
   'Anchored(gap)': (dp) => new Anchored(box(), box(), 'bottomStart', null, dp).gap,
@@ -52,7 +53,7 @@ const seams: Record<string, (dp: number) => unknown> = {
   'Positioned.Top': (dp) => new Positioned(box(), null, null, null, null, { top: dp }).top,
   'Row(gap)': (dp) => new Row(dp).gap,
   'Row(runGap)': (dp) => new Row(0, 'start', 'center', true, dp).runGap,
-  'Sortable.Indent': (dp) => sorted({ indent: dp }).indent,
+  'Sortable(indent)': (dp) => sorted(dp).indent,
   'Spacer.FixedLength': (dp) => new Spacer(1, { fixedLength: dp }).fixedLength,
 };
 

@@ -4,11 +4,10 @@ import { CodeRange } from "./CodeRange";
 
 export class CodeDocument {
     constructor(lines: string[]) {
-        this._lines = null!;
         this._lines = lines;
     }
 
-    _lines!: string[];
+    _lines: string[] = null!;
 
     get lines(): string[] {
         return this._lines;
@@ -59,7 +58,7 @@ export class CodeDocument {
     }
 
     static fromLines(lines: string[]) {
-        return new CodeDocument($eq.collections.count(lines) === 0 ? [''] : lines.slice());
+        return new CodeDocument($eq.collections.count(lines) === 0 ? [''] : $eq.linq.toArray(lines));
     }
 
     static fromText(text: string) {

@@ -992,7 +992,7 @@ describe('a scroll view that fills its viewport', () => {
   const draw = () => {};
   it.each([
     ['a canvas', new Canvas(draw), 'eq-ink eq-fill-w'],
-    ['a canvas that listens', new Canvas(draw, undefined, undefined, { onPointerDown: () => {} }), 'eq-fill-w'],
+    ['a canvas that listens', new Canvas(draw, undefined, undefined, () => {}), 'eq-fill-w'],
     ['a canvas of a width of its own', new Canvas(draw, 96, 48), 'eq-ink'],
     ['a drawing', new Drawing(artwork, SizeValue.fill), 'eq-ink eq-fill-w'],
     ['a drawing of a width of its own', new Drawing(artwork, 240), 'eq-ink'],

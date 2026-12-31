@@ -1187,7 +1187,7 @@ export type UiDispatcherMembers = [
 export type UploadMembers = [
     Reads<Upload, 'file' | 'policy' | 'sent' | 'size' | 'state'>,
     MayRead<Upload, 'error' | 'refusal' | 'result'>,
-    Calls<Upload, 'cancel' | 'pause' | 'resume' | 'subscribe'>,
+    Calls<Upload, 'cancel' | 'pause' | 'resume' | 'subscribe' | 'waitForEndAsync'>,
 ];
 
 export type UploadPolicyMembers = [

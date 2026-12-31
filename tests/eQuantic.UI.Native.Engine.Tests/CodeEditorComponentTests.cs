@@ -624,11 +624,11 @@ public class CodeEditorComponentTests
         pane.Resize(SizeValue.Hug);
         frame = Settle(host);
 
-        // The last line's number (only the gutter says 400) and the first line's name (only its code
-        // says line0): the two ends of the file, one screen of lines apart from where it was.
+        // The last line's number (only the gutter says 400) and the first line's text: the two ends of the
+        // file, one screen of lines apart from where it was.
         Count(frame.Root, node => node.Source is Text { Content: "400" }).Should().Be(1,
             "an editor with no viewport shows every one of its 400 lines, the last");
-        Count(frame.Root, node => node.Source is Text { Content: "line0" }).Should().Be(1, "…and the first");
+        Count(frame.Root, node => node.Source is Text { Content: "var line0 = 0;" }).Should().Be(1, "…and the first");
     }
 
     /// <summary>

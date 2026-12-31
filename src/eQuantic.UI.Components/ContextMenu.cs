@@ -22,13 +22,14 @@ public sealed class ContextMenu : StatefulComponent
     private Point? _at;
 
     public ContextMenu(VisualNode child, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null,
-        MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null)
+        MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null, bool enabled = true)
     {
         Child = child;
         Items = items;
         OnSelect = onSelect;
         Style = style;
         ItemBuilder = itemBuilder;
+        Enabled = enabled;
     }
 
     /// <summary>What the menu is of.</summary>
@@ -39,9 +40,8 @@ public sealed class ContextMenu : StatefulComponent
     /// <summary>The index of the item chosen; the menu closes after it.</summary>
     public Action<int>? OnSelect { get; private set; }
 
-    /// <summary>Whether a request opens the menu. Backed by a field, so <see cref="AdoptConfig"/> can carry it.</summary>
-    public bool Enabled { get => _enabled; init => _enabled = value; }
-    private bool _enabled = true;
+    /// <summary>Whether a request opens the menu.</summary>
+    public bool Enabled { get; private set; }
 
     /// <summary>
     /// This context menu's own style, member by member ahead of the theme's <see cref="IAppTheme.Menu"/> slot: a
@@ -65,13 +65,13 @@ public sealed class ContextMenu : StatefulComponent
         OnSelect = fresh.OnSelect;
         Style = fresh.Style;
         ItemBuilder = fresh.ItemBuilder;
-        _enabled = fresh.Enabled;
+        Enabled = fresh.Enabled;
     }
 
     public override VisualNode Build(ComponentContext context)
     {
         var panel = MenuPanel.Build(context, Items, _open, _highlight, Choose, Style, ItemBuilder);
-        VisualNode menu = new Anchored(new ContextTarget(Child, Request) { Enabled = _enabled && Items.Count > 0 }, panel,
+        VisualNode menu = new Anchored(new ContextTarget(Child, Request, enabled: Enabled && Items.Count > 0), panel,
             at: _at,
             placement: AnchorPlacement.BottomStart,
             open: _open,

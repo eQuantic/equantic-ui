@@ -27,9 +27,6 @@ import type { NodeElement } from './components/NodeElement';
 import type { ElementFrame } from './element-frame';
 import { configurationName } from '../core/component-identity';
 
-/** The interfaces a node state's class declares, as a compiled twin declares them: it is disposable. */
-export const DISPOSABLE: readonly string[] = ['System.IDisposable'];
-
 /** What every node state is: it lets go of what it holds when its position leaves the tree. */
 export interface NodeState {
   dispose(): void;

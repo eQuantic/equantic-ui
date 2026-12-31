@@ -49,11 +49,11 @@ for (const drawn of ['mounted', 'hydrated'] as const) {
     const field = page.locator('#cell-probe input');
     await field.click();
     await expect(field).toBeFocused();
-    const byTheClick = await presses(page);
+    expect(await presses(page), 'the click is the field\'s, and not the row\'s (#2747)').toBe(0);
     await page.keyboard.type('Rio de Janeiro');
     await page.keyboard.press('Enter');
     await expect(field).toHaveValue('Rio de Janeiro');
-    expect(await presses(page), 'no key of the field pressed the row').toBe(byTheClick);
+    expect(await presses(page), 'no key of the field pressed the row').toBe(0);
   });
 
   test(`Enter and Space press the pressable around it, and scroll nothing, ${drawn} (#2844)`, async ({ page }) => {

@@ -4,13 +4,11 @@ export class SheetStep {
     static $interfaces = ['System.IDisposable'];
 
     constructor(document: SheetDocument) {
-        this._document = null!;
-        this._ended = false;
         this._document = document;
     }
 
-    _document!: SheetDocument;
-    _ended!: boolean;
+    _document: SheetDocument = null!;
+    _ended: boolean = false;
 
     dispose() {
         if (this._ended) return;

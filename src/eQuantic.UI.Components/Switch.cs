@@ -14,30 +14,33 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Switch : StatelessComponent
 {
-    public Switch(bool on, Action? onChanged = null, SelectionControlsTheme? style = null)
+    public Switch(bool on, Action? onChanged = null, SelectionControlsTheme? style = null, string? label = null,
+        bool disabled = false)
     {
         On = on;
         OnChanged = onChanged;
         Style = style;
+        Label = label;
+        Disabled = disabled;
     }
 
     /// <summary>Track 52, thumb 26, inset 3 each side — what is left is what the thumb can cross.</summary>
 
-    public bool On { get; init; }
-    public Action? OnChanged { get; init; }
-    public bool Disabled { get; init; }
+    public bool On { get; }
+    public Action? OnChanged { get; }
+    public bool Disabled { get; }
 
     /// <summary>What this switch is FOR — "Dark mode", "Notifications" — which is the accessible
     /// name. The on/off STATE is announced by the role's own attribute, so it never goes here.
     /// Null is acceptable when a visible Text beside the switch labels it for sighted users too,
     /// though pointing both at the same words is better.</summary>
-    public string? Label { get; init; }
+    public string? Label { get; }
 
     /// <summary>
     /// This switch's own style, member by member ahead of the theme's <see cref="IAppTheme.SelectionControls"/>
     /// slot: a member left null is the slot's, and one the slot leaves null is the default.
     /// </summary>
-    public SelectionControlsTheme? Style { get; init; }
+    public SelectionControlsTheme? Style { get; }
 
     public override VisualNode Build(ComponentContext context)
     {

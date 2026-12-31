@@ -153,7 +153,7 @@ public class ScrollViewRealizerTests
     public static TheoryData<VisualNode, string?> PicturesAndFrames() => new()
     {
         { new Canvas(_ => { }), "eq-ink eq-fill-w" },
-        { new Canvas(_ => { }) { OnPointerDown = _ => { } }, "eq-fill-w" },
+        { new Canvas(_ => { }, onPointerDown: _ => { }), "eq-fill-w" },
         { new Canvas(_ => { }, 96, 48), "eq-ink" },
         { new Drawing(SvgDocument.Parse("<svg viewBox=\"0 0 24 12\"/>"), SizeValue.Fill), "eq-ink eq-fill-w" },
         { new Drawing(SvgDocument.Parse("<svg viewBox=\"0 0 24 12\"/>"), 240), "eq-ink" },

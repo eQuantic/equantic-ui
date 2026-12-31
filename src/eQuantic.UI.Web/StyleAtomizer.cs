@@ -486,6 +486,14 @@ public sealed class StyleSink
     /// <summary>A <see cref="Primitives.Control"/>'s host, enabled or not: where the control around it stops.</summary>
     private const string AnyControl = $":is(.{ControlMarker}, .{DisabledControlMarker})";
 
+    /// <summary>Whatever takes a press from the pressable around it, which then neither runs nor looks pressed (#2747): a
+    /// control, a drawing's shape, a link, a field, a surface of code or of cells, and what stands over the page from inside
+    /// the pressable's element, an anchored panel or an overlay. The TypeScript twin is <c>TAKES_THE_PRESS</c>
+    /// (<c>press-owner.ts</c>), which the click's own rule reads.</summary>
+    internal const string TakesThePress =
+        ".eq-pressable,.eq-shape,a[href],input,textarea,select,[contenteditable=\"true\"],[contenteditable=\"\"],"
+        + "[data-eq-code],[data-eq-sheet],.eq-anchor-panel,.eq-overlay";
+
     /// <summary>A <see cref="Primitives.Control"/> a stop inside it shows the focus of, and no control nested in it
     /// does: a nested control's focus is its own.</summary>
     private const string FocusedNode =
@@ -515,9 +523,10 @@ public sealed class StyleSink
     /// enabled control carries <c>eq-pressable</c>, so they select every box inside one in that
     /// state, and NOT a box of a control nested in it (#616): a button in a pressed row is not
     /// pressed. A press reaches the ANCESTORS of what is pressed (<c>:active</c> matches them), so the
-    /// pressed control is the active one holding no active control, and a box under a control that
-    /// is not active is under a control nobody pressed; a pressed button leaves its row as it is, as
-    /// on Photon, whose host presses the one control under the pointer. A focus is the one element's,
+    /// pressed control is the active one holding nothing active that takes the press from it
+    /// (<see cref="TakesThePress"/>), and a box under a control that is not active is under a control
+    /// nobody pressed; a pressed button leaves its row as it is, as on Photon, whose host presses the
+    /// one control under the pointer. A focus is the one element's,
     /// so a box under a control inside the focused one is that inner control's. Photon's twin scopes
     /// its press and focus to the nearest control the same way.
     /// <para>
@@ -553,7 +562,7 @@ public sealed class StyleSink
         ControlFocus =>
             $".eq-pressable:focus-visible .{className}:not(:where(.eq-pressable:focus-visible .eq-pressable .{className}))",
         ControlPressed =>
-            $".eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .{className}"
+            $".eq-pressable.eq-pressable:active:not(:where(:has(:is({TakesThePress}):active))) .{className}"
             + $":not(:where(.eq-pressable:not(:active) .{className}))",
         // The same three of a control of several nodes (#2602). Every part of the control rides in a :where(), so
         // the weight is the box's own class written two, three and four times: the pressable families' order.

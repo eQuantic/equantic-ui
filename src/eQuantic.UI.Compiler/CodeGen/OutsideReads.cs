@@ -54,21 +54,28 @@ internal sealed class OutsideReads(Compilation compilation)
     {
         if (Construction.Varies(code, model)) return true;
         foreach (var node in code.DescendantNodesAndSelf())
+        {
+            // What C# calls there with no name to say so is called all the same.
+            calls.AddRange(CalledByCSharp.At(node, model).Select(CodeOf));
             switch (node is SimpleNameSyntax or BaseObjectCreationExpressionSyntax ? model.GetSymbolInfo(node).Symbol : null)
             {
                 case IFieldSymbol { IsStatic: true, IsConst: false, IsReadOnly: false } or IPropertySymbol { IsStatic: true, SetMethod: not null }:
                     return true;
-                case IMethodSymbol { MethodKind: MethodKind.Constructor, IsImplicitlyDeclared: true } made:
-                    calls.Add(made.ContainingType.OriginalDefinition);
-                    break;
-                case IMethodSymbol method:
-                    calls.Add((method.ReducedFrom ?? method).OriginalDefinition);
-                    break;
-                case IPropertySymbol property:
-                    calls.Add(property.OriginalDefinition);
+                case (IMethodSymbol or IPropertySymbol) and { } called:
+                    calls.Add(CodeOf(called));
                     break;
             }
+        }
 
         return false;
     }
+
+    /// <summary>What holds the code a call of <paramref name="called"/> runs: the type, for a constructor nothing writes, whose
+    /// code is the initializers of its members.</summary>
+    private static ISymbol CodeOf(ISymbol called) => called switch
+    {
+        IMethodSymbol { MethodKind: MethodKind.Constructor, IsImplicitlyDeclared: true } => called.ContainingType.OriginalDefinition,
+        IMethodSymbol { ReducedFrom: { } extension } => extension.OriginalDefinition,
+        _ => called.OriginalDefinition,
+    };
 }

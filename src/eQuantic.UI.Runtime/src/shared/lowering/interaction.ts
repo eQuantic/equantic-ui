@@ -21,6 +21,7 @@ import type { AdjustableNode, ContextTargetNode, ControlNode, DragDismissNode, D
 import type { TextDirectionValue } from '../enums.generated';
 import { readsRightToLeft } from '../../dom/reading-direction';
 import { installPressKeys } from '../../dom/press-keys';
+import { installLinkGuard } from '../../dom/press-owner';
 import { declareShortcut, shortcutMark } from '../../dom/shortcuts';
 import { Motion } from '../design-system.generated';
 import { motionTime } from '../css-values';
@@ -103,6 +104,7 @@ export function lowerLink(node: LinkNode, context: LoweringContext, path: string
   }
   const child = lowerNode(node.child, context, null, path + '/0');
   if (child) anchor.children.push(child);
+  installLinkGuard();
   return anchor;
 }
 
@@ -496,7 +498,12 @@ export function lowerPressable(
   // menu's item, keeps every press inside it from moving the keyboard: its panel closes with what took it (#1812).
   if (pressable.canRequestFocus === false) {
     if (!lent) node.attributes['tabindex'] = '-1';
-    node.events['mousedown'] = (lent ? keepTheKeyboard : (event: MouseEvent) => event.preventDefault()) as unknown as EventHandler;
+    node.events['mousedown'] = (lent
+      ? keepTheKeyboard
+      : (event: MouseEvent) => {
+          // A field inside it is typed into, and takes the keyboard all the same.
+          if (!typedIntoAField(event)) event.preventDefault();
+        }) as unknown as EventHandler;
   }
 
   // Interaction states (spec §01): mechanics live in the generated stylesheet — every enabled

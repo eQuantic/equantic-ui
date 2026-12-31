@@ -7,17 +7,14 @@ export class CodeHighlighter {
     constructor(language: any) {
         this._tokens = [];
         this._endStates = [];
-        this.semantics = null;
-        this.language = null;
-        this.languageChanged = null;
         this.language = language;
     }
 
     _tokens!: CodeToken[][];
     _endStates!: number[];
-    semantics!: CodeSemanticLayer | null;
-    language!: any;
-    languageChanged!: (() => void) | null;
+    semantics: CodeSemanticLayer | null = null;
+    language: any = null;
+    languageChanged: (() => void) | null = null;
 
     useLanguage(language: any) {
         this.language = language;

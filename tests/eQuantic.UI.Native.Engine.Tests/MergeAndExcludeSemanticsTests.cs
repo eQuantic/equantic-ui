@@ -105,10 +105,8 @@ public class MergeAndExcludeSemanticsTests
     public void AnExcludedSubtree_IsHeardByNoOne_AndOneNotExcludingIsReadAsIfItWereNotThere()
     {
         VisualNode Build(bool excluding) => Line(
-            new ExcludeSemantics(Line(new Icon(Icons.Check, IconSize.Sm, label: "Done"), new Text("Decoration", TypeRole.BodyM)))
-            {
-                Excluding = excluding,
-            },
+            new ExcludeSemantics(Line(new Icon(Icons.Check, IconSize.Sm, label: "Done"), new Text("Decoration", TypeRole.BodyM)),
+                excluding: excluding),
             new Text("Shown", TypeRole.BodyM));
 
         Photon(Build(true)).Semantics().Select(stop => stop.Label).Should().Equal("Shown");

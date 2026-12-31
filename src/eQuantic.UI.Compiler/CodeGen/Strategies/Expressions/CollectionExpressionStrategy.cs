@@ -18,6 +18,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 ///   element type's equality, because the elements are only half of what `[…]` means: the TARGET
 ///   TYPE says what is being built. `HashSet&lt;string&gt; _selected = ["#3841"]` lowered to a plain
 ///   array, and every `Add`/`Remove`/`Count` on it then threw at the first click.
+/// - a type of the APP's -> the type, through its builder or its constructor and its Add
+///   (<see cref="CollectionOfAType"/>, #3286).
 /// - a DICTIONARY, QUEUE, STACK or LINKED LIST target -> the runtime's class, as `new()` builds it
 ///   (#1144). None of them has the `Add` an element is added by, so C# allows only `[]` and
 ///   `with(…)`, whose capacity the class keeps. `Dictionary&lt;string, int&gt; ids = []`, the form the
@@ -37,6 +39,10 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
         var collection = (CollectionExpressionSyntax)node;
+
+        // A type of the app's is what C# makes of it, its with(…) included, which is an argument of its own constructor.
+        if (CollectionOfAType.Of(collection, (element, held) => ConvertElement(element, held, context), spread => Sequence(spread, context), context) is { } made)
+            return made;
 
         // C# 15 `with(…)` element: constructor arguments for the built collection. Capacity is a
         // pre-allocation hint an array or a set has no use for, dropped there and handed on to a class
@@ -99,7 +105,7 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
                 : JsExpr.Call(set, array);
         }
 
-        return array;
+        return context.SemanticHelper.GetOperation(collection) is ICollectionExpressionOperation listed ? Boxing.Made(listed, array, context) : array;
     }
 
     private static JsExpr ConvertElement(CollectionElementSyntax element, ITypeSymbol? held, ConversionContext context)
@@ -109,14 +115,20 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
             case ExpressionElementSyntax expr:
                 return context.Converter.ConvertIr(expr.Expression);
             case SpreadElementSyntax spread:
-                var before = context.Diagnostics.Count;
-                var spreadExpr = context.Converter.ConvertIr(spread.Expression);
-                if (context.Diagnostics.Count == before)
-                    IterableTwin.FenceEnumeration(context.SemanticHelper.GetType(spread.Expression), spread.Expression, context);
-                return JsExpr.Spread(Converted(spread, held, spreadExpr, context));
+                return JsExpr.Spread(Converted(spread, held, Sequence(spread, context), context));
             default:
                 return JsExpr.Opaque(context.Unhandled(element, "collection expression"));
         }
+    }
+
+    /// <summary>The sequence a spread copies, refused where its enumeration stays on the server.</summary>
+    private static JsExpr Sequence(SpreadElementSyntax spread, ConversionContext context)
+    {
+        var before = context.Diagnostics.Count;
+        var sequence = context.Converter.ConvertIr(spread.Expression);
+        if (context.Diagnostics.Count == before)
+            IterableTwin.FenceEnumeration(context.SemanticHelper.GetType(spread.Expression), spread.Expression, context);
+        return sequence;
     }
 
     /// <summary>

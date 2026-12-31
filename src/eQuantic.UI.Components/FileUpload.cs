@@ -139,11 +139,9 @@ public sealed class FileUpload : StatefulComponent
         }, invitation);
 
         var column = new Column(gap: Space.S3) { Width = SizeValue.Fill };
-        column.Add(new DropTarget(area, files => Send(uploads, files))
-        {
-            OnDragOverChanged = over => SetState(() => _over = over),
-            Enabled = enabled,
-        });
+        column.Add(new DropTarget(area, files => Send(uploads, files),
+            onDragOverChanged: over => SetState(() => _over = over),
+            enabled: enabled));
         foreach (var upload in _uploads) column.Add(RowOf(upload, theme));
         column.Add(new LiveRegion(new Text(_announcement, TypeRole.Caption, theme.TextSecondary, maxLines: 3)));
         return column;
@@ -171,10 +169,8 @@ public sealed class FileUpload : StatefulComponent
         var row = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         row.Add(heading);
         row.Add(new ProgressBar(Fraction(upload), failed ? Variant.Destructive
-            : state == UploadState.Completed ? Variant.Success : Variant.Primary)
-        {
-            Label = SdkStrings.UploadProgress(upload.File.Name),
-        });
+            : state == UploadState.Completed ? Variant.Success : Variant.Primary,
+            label: SdkStrings.UploadProgress(upload.File.Name)));
         if (failed && ReasonOf(upload) is { Length: > 0 } reason)
             row.Add(new Text(reason, TypeRole.Caption, theme.Colors(Variant.Destructive).Base, maxLines: 3));
 
