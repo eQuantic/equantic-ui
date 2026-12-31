@@ -220,6 +220,8 @@ import {
   comparerOrder,
   copyRangeTo,
   copyTo,
+  createdEquality,
+  equalTo,
   find,
   findIndex,
   findLast,
@@ -239,6 +241,7 @@ import {
   removeAll,
   removeAt as listRemoveAt,
   removeRange as listRemoveRange,
+  stringEquality,
   stringOrder,
 } from './utils/list';
 import { boolConvert, boolParse, boolTryParse } from './utils/boolean-text';
@@ -309,7 +312,7 @@ import {
   unboxTuple,
   values as enumValues,
 } from './utils/box';
-import { anonymousObject, asReference, boxingItems, held } from './utils/marks';
+import { anonymousObject, asReference, boxingItems, held, sequenceOf } from './utils/marks';
 import { itemOfAny, setItemOfAny } from './utils/list-of-any';
 import { boxedAt, isPair, isTuple, pair, unboxAny } from './utils/tuples';
 import { lockGate, newObject } from './utils/net-object';
@@ -409,6 +412,8 @@ export const $eq = {
   /** A sequence converted to a face that says nothing of what it holds, which keeps the box each element is handed over in (#3169). */
   boxingItems,
   boxedAt,
+  /** A collection handed on as a sequence of a base of what it holds, which keeps what it is a collection of (#3315). */
+  sequenceOf,
   /** A list or an array converted to `object` or an interface, compared and hashed by its identity from then on (#954). */
   reference: asReference,
   held,
@@ -731,6 +736,10 @@ export const $eq = {
     order,
     stringOrder,
     comparerOrder,
+    /** What LINQ's `Contains` asks of each element, by the comparer it is handed (#3282). */
+    equalTo,
+    stringEquality,
+    createdEquality,
     /** `IComparable<T>.CompareTo`, by what the value is (#3290). */
     comparedTo,
     listSort,

@@ -22,7 +22,8 @@
  */
 import { hash } from './hash';
 import { answersEquatable, hasEquals, hasOwnEquality, sameBy, sameKey, type Equality, type KeyEquality } from './key-equality';
-import { implementsInterface } from './runtime-types';
+import { itemNameOf } from './marks';
+import { implementsInterface, interfacesOf } from './runtime-types';
 
 /** An entry: the key it is found by. A dictionary's carries its value beside it. */
 export interface Slot<K> {
@@ -60,6 +61,22 @@ export const BARE_COLLECTION = 'System.Collections.ICollection';
  *  `Set` or `Map`, and a class that says it. */
 export function isCollection(source: unknown): boolean {
   return Array.isArray(source) || source instanceof Set || source instanceof Map || implementsInterface(source, COLLECTION);
+}
+
+/**
+ * Whether a source is an `ICollection<T>` of the elements it is asked as a sequence of, which .NET names `element` where that may
+ * be a base of what the collection holds: C# hands a bag of texts on as an `IEnumerable<object>`, and .NET, whose `ICollection<T>`
+ * is of one type alone, walks it. A class says which it is a collection of beside the interface's name, unless a type parameter
+ * of its own does. That one and the runtime's own collections say it where C# handed them on as such a sequence (`sequenceOf`), and
+ * are taken for one of these otherwise. `element` is null in generic code, which can't name it: a collection handed on so is walked.
+ */
+export function isCollectionOf(source: unknown, element: string | null | undefined): boolean {
+  if (!isCollection(source)) return false;
+  if (element === undefined) return true;
+  const kept = itemNameOf(source as object);
+  if (element === null) return kept === undefined;
+  const said = interfacesOf(source).filter((name) => name.startsWith(`${COLLECTION}[`));
+  return said.length === 0 ? (kept ?? element) === element : said.includes(`${COLLECTION}[${element}]`);
 }
 
 /**
