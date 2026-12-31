@@ -24,14 +24,12 @@ public class ForEachStatementStrategy : IStatementStrategy
         // A string enumerates its chars, the UTF-16 code units, where JavaScript's iterator gives code
         // points: `foreach (var c in "a😀b")` counted three where .NET counts four (#524). A type that
         // may hold one (`object`, `IEnumerable`, `IEnumerable<char>`) asks the value what it is.
-        var source = context.Converter.ConvertIr(foreachStmt.Expression);
+        var source = ValueCopies.Walked(foreachStmt, context.Converter.ConvertIr(foreachStmt.Expression), context);
         var sourceType = context.SemanticHelper.GetType(foreachStmt.Expression);
         IterableTwin.FenceForEach(foreachStmt, sourceType, context);
         // A class's public GetEnumerator() beside the interface's, which C#'s foreach binds and its
-        // iteration does not, is called as the loop binds it (IterableTwin.ForEachSource).
-        var bound = foreachStmt.AwaitKeyword.Value == null && context.SemanticHelper.ForEachInfo(foreachStmt) is { } info
-            ? IterableTwin.ForEachSource(info, sourceType, source, context.UsedHelpers)
-            : null;
+        // iteration does not, is called as the loop binds it, and so is an extension's (IterableTwin.ForEachSource).
+        var bound = IterableTwin.ForEachSource(foreachStmt, sourceType, source, context);
         var collection = JsExprWriter.Write(sourceType switch
         {
             _ when bound is not null => bound,

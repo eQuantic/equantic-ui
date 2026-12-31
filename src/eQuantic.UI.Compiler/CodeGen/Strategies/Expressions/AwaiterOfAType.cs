@@ -26,17 +26,8 @@ internal static class AwaiterOfAType
         if (IsAPromise(asked.ReturnType)) return awaiter;
         if (asked.ReturnType is not INamedTypeSymbol own || !ImpliedCall.TwinCarries(own)) return Refused(awaited, asked.ReturnType, context);
 
-        var members = AskedOf(info, own).Select(member => member switch
-        {
-            IMethodSymbol method => TwinMethodName.Of(method),
-            { } property => property.MemberTwinName(),
-            null => null,
-        }).ToArray();
-        // The runtime asks for the names C# gives them: what the type holds under another is named.
-        var named = Array.FindLastIndex(members, 2, name => name is not null && Array.IndexOf(Members, name) != Array.IndexOf(members, name));
         context.UsedHelpers.Add(Eq.Import);
-        return JsExpr.Call(JsExpr.Identifier(Eq.TaskAwaited),
-            [awaiter, .. members.Take(named + 1).Select((name, at) => JsExpr.Literal($"'{name ?? Members[at]}'"))]);
+        return JsExpr.Call(JsExpr.Identifier(Eq.TaskAwaited), [awaiter, .. ImpliedCall.Told(AskedOf(info, own), Members)]);
     }
 
     /// <summary>The members C# calls to await <paramref name="awaited"/>: the <c>GetAwaiter</c>, and those of the awaiter it answers.</summary>

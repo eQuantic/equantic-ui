@@ -860,6 +860,14 @@ public static class Eq
     /// its type's own <c>GetEnumerator()</c> returns (#612). One arg: the enumerator.</summary>
     public const string LinqIterate = "$eq.linq.iterate";
 
+    /// <summary>The walk of an <c>await foreach</c> over the enumerator the <c>GetAsyncEnumerator</c> C# binds answers
+    /// (<c>utils/async-sequence.ts</c>, #3373). One arg: the enumerator.</summary>
+    public const string LinqIterateAsync = "$eq.linq.iterateAsync";
+
+    /// <summary>The sequence an async iterator answers, which runs its body for each loop, item by item (#2889). One arg, the body, and
+    /// then, where the body writes a parameter, what answers those it starts from.</summary>
+    public const string LinqProduced = "$eq.linq.produced";
+
     /// <summary><c>Enumerable.Repeat(element, count)</c>: the one element, count times.</summary>
     public const string LinqRepeat = "$eq.linq.repeat";
 }

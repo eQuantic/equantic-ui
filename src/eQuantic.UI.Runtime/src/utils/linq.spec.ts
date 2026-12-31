@@ -150,6 +150,21 @@ describe("iterate (a twin's [Symbol.iterator], #612)", () => {
     expect(log).toEqual(['disposed']);
   });
 
+  it('walks one by the names it is told its twin holds the members under', () => {
+    const log: string[] = [];
+    let n = 0;
+    const cursor = {
+      ...countdown(9, log),
+      moveNext$1: () => ++n < 3,
+      get current$1() {
+        return n * 10;
+      },
+      dispose$1: () => log.push('own'),
+    };
+    expect([...iterate(cursor, 'moveNext$1', 'current$1', 'dispose$1')]).toEqual([10, 20]);
+    expect(log).toEqual(['own']);
+  });
+
   it("refuses a null enumerator with .NET's NullReferenceException", () => {
     let thrown: unknown;
     try {

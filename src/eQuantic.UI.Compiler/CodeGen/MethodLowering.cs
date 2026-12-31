@@ -309,6 +309,8 @@ internal sealed class MethodLowering
     /// </summary>
     public bool IsAsync(MethodDeclarationSyntax method)
     {
+        // An async iterator answers a sequence at once, and its body is the async function (FunctionBody).
+        if (method.IsAsyncIterator()) return false;
         if (method.Modifiers.Any(SyntaxKind.AsyncKeyword)) return true;
         var model = _modelFor(method.ReturnType);
         var returned = model?.GetSymbolInfo(method.ReturnType).Symbol as ITypeSymbol
@@ -337,7 +339,7 @@ internal sealed class MethodLowering
     /// mapped no line (#487).
     /// </para>
     /// <para>
-    /// An iterator's and an async method's of a struct that write <c>this</c> run on a copy of it, which C# makes when it is
+    /// An async method's of a struct, and an iterator's that writes <c>this</c>, run on a copy of it, which C# makes when it is
     /// called (<see cref="ValueCopies.StartsOnACopy"/>, #2857).
     /// </para>
     /// </summary>
@@ -347,6 +349,8 @@ internal sealed class MethodLowering
         if (owner is null || _modelFor(owner)?.GetDeclaredSymbol(owner) is not IMethodSymbol method
             || !ValueCopies.StartsOnACopy(method, _converter.Compilation))
             return Lowered(block, expressionBody);
+        // Each loop over what an async iterator answers starts from what `this` was when it was called.
+        if (block is not null && owner.IsAsyncIterator()) return FunctionBody.Of(block, _converter, method.ContainingType);
         // The function stands one level into the body, and its block converts at the depth it is laid out at.
         var depth = _converter.Depth + 1;
         var body = _converter.InBlock(() => Lowered(block, expressionBody));

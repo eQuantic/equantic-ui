@@ -233,9 +233,7 @@ internal sealed class BoundArguments
         if (handed.Length == 0 || BoundaryShape.IsPlatform(method.ContainingType)) return handed;
         // A reduced extension's receiver is an argument of the method the bound tree calls, and none of the call's.
         var receiver = bound.TargetMethod.Parameters.Length - handed.Length;
-        // Asked of the definition: a generic one, one of a generic class, or an extension called on its receiver, is constructed
-        // here, and names no other half.
-        var every = (method.ReducedFrom ?? method).OriginalDefinition.PartialImplementationPart is not null || !throughBase && RunsWhatItFinds(method);
+        var every = IsInTwoHalves(method) || !throughBase && RunsWhatItFinds(method);
         foreach (var argument in bound.Arguments)
             if (argument is { ArgumentKind: ArgumentKind.DefaultValue, Parameter: { } parameter } && parameter.Ordinal >= receiver
                 && (every || !IsItsParametersOwn(argument)))
@@ -245,6 +243,26 @@ internal sealed class BoundArguments
                         ? JsExpr.Literal(ConstantLiteral.Write(text.Written, parameter.Type, context)!)
                         : LeftOut(argument, context));
         return handed;
+    }
+
+    /// <summary>
+    /// What a call the code does not write hands <paramref name="method"/>, which takes nothing the code gives: a loop's, of the
+    /// <c>GetEnumerator</c> or the <c>GetAsyncEnumerator</c> it binds (#3373). The bound tree shows no argument of it, so each is
+    /// read from its parameter: what it declares, its type's zero, and an empty list for a <c>params</c> one. One the twin's method declares
+    /// for itself is left to it, as in a call the code writes.
+    /// </summary>
+    /// <param name="method">The method, an extension's without its receiver.</param>
+    /// <param name="context">The conversion.</param>
+    internal static IReadOnlyList<JsExpr> NoneGiven(IMethodSymbol method, ConversionContext context)
+    {
+        var every = IsInTwoHalves(method) || RunsWhatItFinds(method);
+        return Completed([], [.. method.Parameters.Select(parameter =>
+            parameter.IsParams ? TakesAnArray(parameter) ? JsExpr.Array([]) : null
+            : parameter.HasExplicitDefaultValue && !every ? null
+            : parameter is { HasExplicitDefaultValue: true, ExplicitDefaultValue: { } constant } && ConstantLiteral.Write(constant, parameter.Type, context) is { } literal
+                ? VariableReference.Given(parameter, JsExpr.Literal(literal))
+            : IsOpenZero(parameter.Type) ? null
+            : VariableReference.Given(parameter, JsExpr.Opaque(DefaultValue.Of(parameter.Type, context))))]);
     }
 
     /// <summary>
@@ -297,6 +315,12 @@ internal sealed class BoundArguments
         || method is { IsStatic: false, ContainingType: { } type }
             && (type.TypeKind == TypeKind.Interface
                 || (method.IsVirtual || method.IsAbstract || method is { IsOverride: true, IsSealed: false }) && !type.IsSealed);
+
+    /// <summary>Whether <paramref name="method"/> is a partial one, whose half that runs may declare no default. Asked of the
+    /// definition: a generic one, one of a generic class, or an extension called on its receiver, is constructed, and names no
+    /// other half.</summary>
+    private static bool IsInTwoHalves(IMethodSymbol method) =>
+        (method.ReducedFrom ?? method).OriginalDefinition.PartialImplementationPart is not null;
 
     /// <summary>Whether what C# hands for an omitted argument is the default its parameter declares, which a caller-info
     /// parameter's is not where the caller is known.</summary>
