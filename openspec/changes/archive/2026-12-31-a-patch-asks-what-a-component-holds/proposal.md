@@ -17,8 +17,8 @@ of the text it draws. None of them was asked again when a component inside chang
 
 The server's page and a whole render were right, so the page changed under a gesture and mended itself at the next one.
 
-Every kind of node was then drawn around a component that changes, in 9,372 cases, and the page a patch leaves compared with
-the one a whole render draws: 245 of them differed, all in those readers, and the code surface was found by the same suite.
+Every kind of node was then drawn around a component that changes what it draws, and the page each change leaves compared with
+the one a whole render draws: 26 of 265 cases differed, all in those readers, and the code surface was found by that suite.
 
 ## Prior art
 

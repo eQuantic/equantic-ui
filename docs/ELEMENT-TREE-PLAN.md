@@ -649,8 +649,12 @@ the parity rows it closes flip.
    replayed only where the replay gives back the drawn root exactly. A component a parent read or walked
    into (a shortcut's marker, a box sized from its child, an anchored menu's numbered rows) is lowered with
    the nearest record above it that nothing reached into, the page in the end, which lowers whole as
-   before. The shortcuts a patch lowered again give way to the ones they declare now, and every other
-   binding stays. The DOM a patch leaves is the DOM a whole lowering leaves, which every spec of the slice
+   before. A parent that decides by one thing about all its child holds (whether a Tab stop is in it, whether it
+   is one control) asks through `ask`, which keeps the question and the answer with each component it was
+   answered through: the component answers again when it is lowered alone, and the page lowers whole only when
+   the answer changed (#3383). `patched-as-whole.spec.ts` puts every kind of node around a component that
+   changes what it draws. The shortcuts a patch lowered again give way to the ones they declare now, and every
+   other binding stays. The DOM a patch leaves is the DOM a whole lowering leaves, which every spec of the slice
    compares. The served runtime grows by the records and the replay, recorded in its budget.
 4. **E4, the server.** An owner per request; a prefetch rebuilds its subtree; the five Web channels
    and the Primitives ones the tree owns move to the owner. Proof: the SSR fixtures unchanged, and a

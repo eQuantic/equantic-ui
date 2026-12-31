@@ -954,7 +954,10 @@ nearest component above it that nothing reached into, and the page SHALL lower w
 component lowered alone leaves another label or another control to be named to what stands above it. What a
 parent writes on the component's root by a rule that reads that root alone (only where it says nothing itself, or
 in the place of what it says) SHALL be decided again on the new root, in its place among what the other parents did,
-and SHALL NOT take the component out of what is lowered alone. The shortcuts the components lowered declared SHALL replace the ones they declared before,
+and SHALL NOT take the component out of what is lowered alone. What a node decides from one thing about all it holds,
+however deep (whether a Tab stop is in it, whether a control nobody can use is, whether it holds one control and nothing else),
+SHALL be asked of the component again once it is lowered alone: while it answers as it did it SHALL stay lowered alone, and
+when it answers another way the page SHALL lower whole. The shortcuts the components lowered declared SHALL replace the ones they declared before,
 and every other binding SHALL stay.
 
 #### Scenario: One component changes its state
@@ -1018,6 +1021,35 @@ and every other binding SHALL stay.
 - **WHEN** a component that is the child of a `Sortable` or of a `DropZone` with a label changes its state, and its root
   gains a role, or loses the one it had
 - **THEN** one component is lowered, and its element carries its own role, or is the group the label names
+
+#### Scenario: The only stop in a scroll view goes
+
+- **WHEN** a component in a scroll view, in a box or not, draws a button, and then a text
+- **THEN** the scroll view takes `tabindex="0"`, so the keyboard still reaches it, and gives it back once the button is drawn
+  again
+
+#### Scenario: A component that answers as it did
+
+- **WHEN** a component in a scroll view changes from one button to another, or, after a button the scroll view holds already,
+  from a text to a button
+- **THEN** one component is lowered, and the DOM is the DOM a whole lowering leaves
+
+#### Scenario: A button that comes to stand in a pressable
+
+- **WHEN** a component in a pressable draws a text, and then a button
+- **THEN** the pressable is a `button` around the text and a `span` around the button, and no `button` is inside another
+
+#### Scenario: A stop that comes to stand in code
+
+- **WHEN** a component in a code surface draws a text, and then a button
+- **THEN** the button is written `tabindex="-1"`, as every stop in the code is
+
+#### Scenario: Every kind of node
+
+- **WHEN** each kind the vocabulary declares that may hold a component is drawn around one that draws, one after another, a
+  text, a button, a field, a press around a button, two buttons, a disabled button, a box that fills, a button in a node that
+  draws no box, a button as wide as its room and a checkbox, by itself or through a component of its own
+- **THEN** after each change the DOM is the DOM a whole lowering leaves, whether the component stood in the last render or not
 
 ### Requirement: A tree's error boundary is its own
 
