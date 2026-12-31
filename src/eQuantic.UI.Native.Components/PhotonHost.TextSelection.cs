@@ -152,7 +152,7 @@ public sealed partial class PhotonHost
     /// <summary>
     /// A finger went down on a handle: it moves that end of the selection, or the caret, from the start, and nothing under it
     /// is pressed. The handle whose drawing is nearest has it where two are in reach, and past the drawing itself a control
-    /// next to it goes first.
+    /// or another field next to it goes first.
     /// </summary>
     private bool GripText(Point point)
     {
@@ -167,8 +167,8 @@ public sealed partial class PhotonHost
             (nearest, least) = (handle, distance);
         }
         if (nearest is not { } held) return false;
-        if (!held.Drawn.Inflate(4).Contains(point)
-            && TargetAt(point) is { Swallowed: true } or { Pressable: >= 0 } or { Taker.Link: not null }) return false;
+        if (!held.Drawn.Inflate(4).Contains(point) && TargetAt(point) is var beside && (beside is { Swallowed: true } or { Pressable: >= 0 }
+            || beside.Taker is { } taker && !ReferenceEquals(taker.At, _textAt))) return false;
         // The drop under a caret may be over the word that is touched twice.
         if (FieldAt(_textAt) is >= 0 and var i) TouchedFirst(i, point);
         // Another finger that was moving an end lets go of it.

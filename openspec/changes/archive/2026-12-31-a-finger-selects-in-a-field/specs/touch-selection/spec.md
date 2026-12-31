@@ -56,7 +56,8 @@ the 500 ms SHALL be a scroll or a drag and hold nothing. A control drawn over th
 
 A selection a finger made SHALL have a handle at each end, and a finger that lands on one SHALL move that end while the other stays. An
 end SHALL not pass the other, and at least one character SHALL stay selected. A caret a finger put SHALL be moved by a finger that lands on it, or on its
-handle where the platform draws one, and moves. The finger SHALL keep its distance to the line it moves. An end SHALL never fall inside a character of two
+handle where the platform draws one, and moves. A finger that misses a handle
+by a little, on a control or on another field, SHALL go to that one. The finger SHALL keep its distance to the line it moves. An end SHALL never fall inside a character of two
 code units. A finger past the edge of a field of several lines, or of a line longer than its field, SHALL scroll it that way for as long as it stays there. The handles SHALL
 be drawn over the page, SHALL not be drawn where the field is scrolled away or covered, and SHALL go when anything but a finger changes the text or the selection.
 

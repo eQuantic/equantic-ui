@@ -24,9 +24,12 @@ public class EveryFingerHoldsItsOwnTests
 
     private static Box Tall(float height) => new(new BoxStyle { Width = 200, Height = height, Background = Rest });
 
-    private static PhotonHost Open(VisualNode root, bool glides = false)
+    private static PhotonHost Open(VisualNode root, bool glides = false, KeyboardConvention convention = KeyboardConvention.Standard)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 600, 400) { SmoothScroll = glides };
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 600, 400)
+        {
+            SmoothScroll = glides, KeyboardConvention = convention,
+        };
         Draw(host, 0);
         Draw(host, 16);
         return host;
@@ -372,12 +375,18 @@ public class EveryFingerHoldsItsOwnTests
         _said.Should().Equal("outside");
     }
 
-    [Fact]
-    public void AFieldASecondFingerTakes_IsNoLongerTheFirstOnesSelection()
+    [Theory]
+    [InlineData(KeyboardConvention.Apple)]
+    [InlineData(KeyboardConvention.Standard)]
+    public void AFieldASecondFingerTakes_IsNoLongerTheFirstOnesSelection(KeyboardConvention convention)
     {
         var first = new TextEntry("hello world", _ => { });
         var second = new TextEntry("another one", _ => { });
-        var host = Open(new Column { new Box(new BoxStyle { Width = 300, Height = 40 }, first), new Box(new BoxStyle { Width = 300, Height = 40 }, second) });
+        // Apart, so that the handles of the first field hang over no text of the second.
+        var host = Open(new Column(gap: 48)
+        {
+            new Box(new BoxStyle { Width = 300, Height = 40 }, first), new Box(new BoxStyle { Width = 300, Height = 40 }, second),
+        }, convention: convention);
         var fields = host.LastFrame!.TextRegions.Select(f => f.Bounds).ToArray();
 
         // A finger selects from the word it held (#3432).

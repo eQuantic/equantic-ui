@@ -281,7 +281,6 @@ public class TouchSelectionTests
         phone.Host.TextMenu.Should().NotBeNull();
     }
 
-    /// <summary>Each word the finger goes on to joins the one the hold took, whichever way it goes.</summary>
     /// <summary>A platform counts the touches by where and when they land, and knows nothing of the fields.</summary>
     [Fact]
     public void AQuickTouchOnAnotherField_IsTheFirstThere()
@@ -618,6 +617,25 @@ public class TouchSelectionTests
         phone.Tap(new Point(ball.X + 16, phone.Bounds.Bottom + 9));
 
         phone.Page.Pressed.Should().Be(1);
+    }
+
+    /// <summary>Nor from the field below, which the handles of the one above hang over.</summary>
+    [Theory]
+    [InlineData(KeyboardConvention.Apple)]
+    [InlineData(KeyboardConvention.Standard)]
+    public void AFieldBesideAHandle_IsEditedByATapOnIt(KeyboardConvention convention)
+    {
+        var phone = new Phone("send it today", page => page.Around = entry => new Column(gap: 0)
+        {
+            entry, new TextEntry("the one below", _ => { }, label: "Below"),
+        }, convention);
+        phone.HoldAndLift(phone.InWindow(phone.On(6)));
+        var edge = phone.Handles().Max(handle => handle.X + handle.Width);
+
+        phone.Tap(new Point(edge + 6, phone.Bounds.Bottom + 9));
+
+        phone.Host.TextTarget!.Label.Should().Be("Below");
+        phone.Host.HasSelection.Should().BeFalse();
     }
 
     [Fact]
