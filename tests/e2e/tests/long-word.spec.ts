@@ -21,8 +21,10 @@ const drawn = (page: Page, selector: string): Promise<Drawn> =>
     const text = document.querySelector<HTMLElement>(selector)!;
     const range = document.createRange();
     range.selectNodeContents(text);
-    const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
     const [at, around] = [text.getBoundingClientRect(), text.parentElement!.getBoundingClientRect()];
+    // A text that keeps so many lines draws no other, and the range answers for the ones it leaves out too.
+    const keeps = getComputedStyle(text).webkitLineClamp !== 'none';
+    const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && !(keeps && rect.top >= at.bottom - 1));
     return {
       lines: new Set(rects.map((rect) => Math.round(rect.bottom / 4))).size,
       before: at.left - Math.min(...rects.map((rect) => rect.left)),
@@ -63,7 +65,8 @@ test('a word wider than its text breaks inside it, as the server wrote it (#2912
       linked.id = 'linked';
       linked.querySelector('a')!.textContent = word + word;
       plain.id = 'plain';
-      plain.textContent = word + word;
+      // The page's subtitle, which keeps two lines: four words are more than that in every font.
+      plain.textContent = word.repeat(4);
     }, WORD);
     for (const id of ['heading', 'linked', 'plain']) holds(await drawn(page, `#${id}`), `${how}, ${id}`);
     await context.close();
