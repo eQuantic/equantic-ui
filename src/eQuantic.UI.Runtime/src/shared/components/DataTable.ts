@@ -163,7 +163,7 @@ export class DataTable extends StatefulComponent {
     heading(theme: any, slot: any, index: number) {
         let column = $eq.collections.item(this._config.columns, index);
         let sorted = index === this._config.sortColumn && this._config.sortDirection !== 'none';
-        let label = new Row(slot?.headerIconGap ?? 4, column.align === 'start' ? 'start' : 'end', 'center', false, null, null, SizeValue.fill);
+        let label = new Row(slot?.headerIconGap ?? Space.fromFloat(4), column.align === 'start' ? 'start' : 'end', 'center', false, null, null, SizeValue.fill);
         let sortedColor = slot?.sortedHeaderColor ?? theme.textPrimary;
         let headerColor = sorted ? sortedColor : slot?.dataHeaderColor ?? theme.textMuted;
         let build: any; 
@@ -293,7 +293,7 @@ export class DataTable extends StatefulComponent {
 
     static cell(child: VisualNode, align: $TextAlignmentValue, slot: any, cut: boolean = true, height: number = 0) {
         let $n19: any; let $n20: any; let $n21: any; 
-        let row = new Row(($n19 = 0, $n20 = EdgeInsets.symmetric(Space.fromFloat(slot?.cellPaddingX ?? 12), Space.fromFloat(slot?.cellPaddingY ?? 8)), $n21 = (() => { const $s = align; if ($s === 'center') return 'center'; if ($s === 'end') return 'end'; return 'start'; })(), $n19), $n21, 'center', false, null, $n20, SizeValue.fill, SizeValue.fill);
+        let row = new Row(($n19 = 0, $n20 = EdgeInsets.symmetric(slot?.cellPaddingX ?? Space.fromFloat(12), slot?.cellPaddingY ?? Space.fromFloat(8)), $n21 = (() => { const $s = align; if ($s === 'center') return 'center'; if ($s === 'end') return 'end'; return 'start'; })(), $n19), $n21, 'center', false, null, $n20, SizeValue.fill, SizeValue.fill);
         row.add(child);
         return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: height, clip: cut }), row);
     }

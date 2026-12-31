@@ -1,4 +1,4 @@
 {
-  "deltaBytes": -54,
+  "deltaBytes": -24,
   "bought": "the layout nodes take every knob as an argument, and a row and a column share one constructor (#2146)"
 }
