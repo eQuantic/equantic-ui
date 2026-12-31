@@ -191,9 +191,12 @@ public class HeroPhotonTests
     public void WhatThePictureClips_IsClippedWhereItFlies()
     {
         // A clip is baked in device space when the picture is taken: one that did not move and shrink with it would cut
-        // the picture where it was, or not at all.
-        var clipped = new Box(new BoxStyle { Width = 400, Height = 240, Clip = true, CornerRadius = new CornerRadii(24) },
-            Fill(Picture, 400, 240));
+        // the picture where it was, or not at all. The square that flies shows the middle of the picture, so the box that
+        // clips stands there, corners and all.
+        var clipped = new Stack { Width = 400, Height = 240 };
+        clipped.Add(new Positioned(new Box(
+            new BoxStyle { Width = 240, Height = 240, Clip = true, CornerRadius = new CornerRadii(24) },
+            Fill(Picture, 240, 240))) { Start = 80, Top = 0 });
         var (host, _) = Fly(() => Detail(child: clipped));
 
         var first = Frame(host, 1000);

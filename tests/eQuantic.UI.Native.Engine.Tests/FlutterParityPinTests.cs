@@ -392,6 +392,9 @@ public class FlutterParityPinTests
         ["Image"] = () => HasMember("Image", "HeightAt") && HasMember("Image", "AspectRatio") && HasMember("ImageSource", "Aspect"),
         ["AspectRatio"] = () => HasMember("Image", "AspectRatio") && HasMember("BoxStyle", "AspectRatio"),
         ["ResizeImage"] = () => !Has("ResizeImage") && !HasMember("Image", "CacheWidth") && !HasMember("Image", "DecodeWidth"),
+        // Photon's alone, for a browser keeps its own, and with no limit an app sets (#3421).
+        ["ImageCache"] = () => HasMember("DecodedImageCache", "Clear") && !HasMember("DecodedImageCache", "MaximumSizeBytes")
+            && !HasMember("PhotonHost", "ImageBudget"),
         ["SvgPicture"] = () => HasMember("Drawing", "Aspect") && HasMember("Drawing", "HeightAt"),
         ["Gradient"] = () => HasMember("BoxStyle", "Background") && HasMember("Brush", "Linear") && HasMember("Brush", "Radial")
             && HasMember("Brush", "Layered") && HasMember("LinearGradient", "Line") && HasMember("RadialGradient", "Extent")

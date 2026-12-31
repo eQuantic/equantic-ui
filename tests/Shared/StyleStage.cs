@@ -155,9 +155,14 @@ internal sealed class StyleStage
         }
         // A state's size needs both of the box's sides stated (#2569), so it is asked of a box that states its height too;
         // every other member is asked of one whose height hugs what it holds.
-        return path.Steps.Any(step => step.Owner == typeof(StyleDiff)
-                && step.Member is nameof(StyleDiff.Width) or nameof(StyleDiff.Height))
-            ? new StyleStage(stage._box with { Height = 150 }, stage._nodes)
+        if (path.Steps.Any(step => step.Owner == typeof(StyleDiff)
+                && step.Member is nameof(StyleDiff.Width) or nameof(StyleDiff.Height)))
+            return new StyleStage(stage._box with { Height = 150 }, stage._nodes);
+        // A state's border lies in the room the box's own keeps, and a box that clips holds its content inside that room,
+        // so over the content or under it, it covers nothing (#3422). It is asked of a box its content goes past.
+        return path.Last.Owner == typeof(Border) && path.Last.Member == nameof(Border.Overlay)
+                && path.Steps.Any(step => step.Owner == typeof(StyleDiff))
+            ? new StyleStage(stage._box with { Clip = false }, stage._nodes)
             : stage;
     }
 

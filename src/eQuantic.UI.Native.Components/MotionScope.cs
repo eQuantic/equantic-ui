@@ -39,7 +39,7 @@ internal sealed class MotionScope
     public Framework.ITextRasterizer? TextRasterizer { get; init; }
     public TextRasterCache? TextCache { get; init; }
     public Framework.IImageLoader? ImageLoader { get; init; }
-    public Dictionary<string, TextureData?>? ImageCache { get; init; }
+    public DecodedImageCache? ImageCache { get; init; }
 
     /// <summary>W4: the platform icon service + per-host raster cache (null = disc placeholder).</summary>
     public Framework.IIconRasterizer? IconRasterizer { get; init; }
@@ -59,6 +59,11 @@ internal sealed class MotionScope
     /// </summary>
     public Matrix2D Root { get; init; } = Matrix2D.Identity;
 
+    /// <summary>The window, in device space: what <see cref="Shows"/> asks a picture's box to meet. Null for what is drawn
+    /// apart from the frame, a carried item's copy or a Hero's picture, which is moved once it is drawn and is drawn
+    /// whole.</summary>
+    public Rect? Surface { get; init; }
+
     public float RenderScale { get; init; } = 1f;
     public TypeScale TypeScale { get; init; } = TypeScale.None;
     public bool Active { get; set; }
@@ -76,25 +81,29 @@ internal sealed class MotionScope
     public TransitionClock? Transitions { get; init; }
 
     /// <summary>
-    /// This clock without the clocks that REMEMBER (presences, transitions and flights), for a subtree drawn a second
-    /// time as a picture: a sortable item's copy (#1537). Its paint would otherwise become the subtree's
-    /// exit snapshot, and its resting colours a transition the subtree glides toward and back every frame.
-    /// </summary>
-    /// <summary>
-    /// <paramref name="source"/> decoded by the host's image loader, once per source (<see cref="ImageCache"/>):
-    /// what an <see cref="Image"/> draws and an <see cref="ImagePattern"/> tiles, so a source both use is
-    /// decoded once. Null with no loader, or where the loader could not decode it.
+    /// <paramref name="source"/> decoded by the host's image loader, once per source while it is kept
+    /// (<see cref="ImageCache"/>): what an <see cref="Image"/> draws and an <see cref="ImagePattern"/> tiles, so a source
+    /// both use is decoded once. Null with no loader, or where the loader could not decode it. Asked only for what
+    /// <see cref="Shows"/>, for a picture asked for counts as drawn by this frame and is kept.
     /// </summary>
     public TextureData? Decoded(string source)
     {
         if (ImageLoader is not { } loader) return null;
-        if (ImageCache is { } cache && cache.TryGetValue(source, out var known)) return known;
-        var decoded = loader.Load(source);
-        var data = decoded is null ? null : TextureData.Rgba(decoded.Width, decoded.Height, decoded.Rgba);
-        ImageCache?[source] = data;
-        return data;
+        return ImageCache is { } cache ? cache.Get(loader, source) : DecodedImageCache.Decode(loader, source);
     }
 
+    /// <summary>
+    /// Whether any of <paramref name="box"/> can be seen in the window, inside the clips around it (#3421). The walk
+    /// paints a scrolled page whole, what stands past the window's edge included, and a picture there is neither decoded
+    /// nor drawn: a page of photographs would hold every one of them, and count each as drawn at every frame.
+    /// </summary>
+    public bool Shows(DisplayListBuilder builder, in Rect box) => Surface is not { } surface || builder.Reaches(box, surface);
+
+    /// <summary>
+    /// This clock without the clocks that REMEMBER (presences, transitions and flights), for a subtree drawn a second
+    /// time as a picture: a sortable item's copy (#1537). Its paint would otherwise become the subtree's
+    /// exit snapshot, and its resting colours a transition the subtree glides toward and back every frame.
+    /// </summary>
     public MotionScope Still() => new(TimeMs, Reduced)
     {
         ViewportW = ViewportW,

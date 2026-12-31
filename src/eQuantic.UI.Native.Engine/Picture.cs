@@ -13,7 +13,7 @@ namespace eQuantic.UI.Native.Engine;
 /// </summary>
 public sealed class Picture
 {
-    internal Picture(DrawCommand[] commands, TextureData?[] textures)
+    internal Picture(DrawCommand[] commands, TextureData?[]? textures)
     {
         Commands = commands;
         Textures = textures;
@@ -22,9 +22,19 @@ public sealed class Picture
     /// <summary>The commands, transforms and clips baked as they were recorded.</summary>
     internal DrawCommand[] Commands { get; }
 
-    /// <summary>The texture each command draws, index for index, or null for a command that draws none.</summary>
-    internal TextureData?[] Textures { get; }
+    /// <summary>The texture each command draws, index for index, or null for a command that draws none. Null where no
+    /// command draws one.</summary>
+    internal TextureData?[]? Textures { get; }
 
     /// <summary>How many commands the picture holds.</summary>
     public int Count => Commands.Length;
+
+    /// <summary>This picture without its commands inside <paramref name="ranges"/>, each from its first command to the one
+    /// after its last.</summary>
+    public Picture Without(IReadOnlyList<(int From, int End)> ranges)
+    {
+        var kept = Enumerable.Range(0, Count).Where(at => !ranges.Any(range => at >= range.From && at < range.End)).ToArray();
+        return kept.Length == Count ? this
+            : new Picture([.. kept.Select(at => Commands[at])], Textures is { } textures ? [.. kept.Select(at => textures[at])] : null);
+    }
 }

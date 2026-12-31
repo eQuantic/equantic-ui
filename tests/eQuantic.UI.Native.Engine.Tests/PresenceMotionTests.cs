@@ -147,17 +147,24 @@ public class PresenceMotionTests
 
     // ---- Exit: the departed subtree replays its snapshot ----------------------------------------
 
+    private static Picture Drawn()
+    {
+        var builder = new DisplayListBuilder();
+        builder.FillRRect(new RRect(new Rect(0, 0, 10, 10)), Paint.Solid(new Color(0, 0, 0, 255)));
+        return builder.PictureFrom(0);
+    }
+
     [Fact]
     public void Clock_Departure_SpawnsAnExit_ThatFallsOverFast_AndEvictsWhenDone()
     {
         var clock = new PresenceClock();
         var tree = new Tree();
-        var commands = new[] { new DrawCommand { Kind = DrawCommandKind.FillRRect } };
+        var picture = Drawn();
 
         clock.BeginFrame(0);
         var at = tree.Shown();
         clock.Progress(at, 0, false);
-        clock.Snapshot(at, PresenceMotion.SlideUp, commands, 0);
+        clock.Snapshot(at, PresenceMotion.SlideUp, picture, 0);
 
         // The frame its position leaves in starts the exit, from the last snapshot.
         clock.BeginFrame(300);
@@ -166,7 +173,7 @@ public class PresenceMotionTests
         mid.Should().ContainSingle();
         mid[0].Alpha.Should().Be(0.5f, "smoothstep(50/Fast) — the layer alpha falls with the exit");
         mid[0].Drop.Should().Be(8f, "SlideUp reverses: eased × SlideDistance downward");
-        mid[0].Commands.Should().BeSameAs(commands);
+        mid[0].Picture.Should().BeSameAs(picture);
         clock.AnyActive.Should().BeTrue("the host keeps scheduling until the exit lands");
 
         // Past Fast the exit is done and evicted — nothing replays, nothing schedules.
@@ -183,7 +190,7 @@ public class PresenceMotionTests
         clock.BeginFrame(0);
         var at = tree.Shown();
         clock.Progress(at, 0, true);
-        clock.Snapshot(at, PresenceMotion.SlideUp, [new DrawCommand()], 0);
+        clock.Snapshot(at, PresenceMotion.SlideUp, Drawn(), 0);
 
         clock.BeginFrame(200);
         tree.Gone();

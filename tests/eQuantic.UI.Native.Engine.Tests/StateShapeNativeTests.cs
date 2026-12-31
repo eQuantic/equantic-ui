@@ -134,7 +134,7 @@ public class StateShapeNativeTests
 
         var frame = Frame(new Simulated(SimulatedState.Pressed, Control(box)));
 
-        Fill(frame, Dot).Clip!.Value.Radii.Should().Be(new CornerRadii(8));
+        Fill(frame, Dot).Clip!.Value.Radii.Should().Be(new CornerRadii(7), "the state's 8, inside the border of 1");
     }
 
     [Fact]

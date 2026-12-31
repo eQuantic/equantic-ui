@@ -253,10 +253,13 @@ public sealed partial class PhotonHost
             ? KeyboardConvention.Apple
             : KeyboardConvention.Standard;
 
+    /// <summary>The pictures the host keeps decoded.</summary>
+    internal DecodedImageCache Images => _imageCache;
+
     /// <summary>W4: the platform image service (null = SurfaceSubtle placeholder boxes).</summary>
     public Framework.IImageLoader? ImageLoader { get; set; }
 
-    private readonly Dictionary<string, TextureData?> _imageCache = new();
+    private readonly DecodedImageCache _imageCache = new();
     private readonly IconRasterCache _iconCache = new();
     private readonly PatternTileCache _patternCache = new();
     private readonly OpacityStopCache _opacityStopCache = new();
@@ -436,12 +439,13 @@ public sealed partial class PhotonHost
             nodePool: RecycleFrames ? _nodePool : null,
             windowControlsInsets: WindowControlsInsets, sizedLike: previousFrame, discarded: TakeDiscarded(),
             rebuildAll: rebuildAll, log: Log, surfaceChanged: _surfaceChanged, lift: _lift, heroes: _heroes,
-            caretUpstream: _caretUpstream, caretMoved: _caretMoved);
+            caretUpstream: _caretUpstream, caretMoved: _caretMoved, covered: covered);
         // Every detector this build drew keeps its recognizers, handed what the build wrote (#1563).
         KeepDetectors();
         // The carried item's copy goes over everything the frame drew, as the web's lies over the page.
         PaintSort(builder, sortScrolled);
         PaintZone(builder, sortScrolled);
+        _imageCache.EndFrame();
         if (_lift != 0) builder.Pop();
         if (RenderScale != 1f) builder.Pop();
         // The frame shows what the app made of the keyboard's edit. A composition in a text the app

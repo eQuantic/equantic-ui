@@ -433,7 +433,7 @@ public sealed class DisplayList
         return painted.IsNumber ? painted : new Bounds(0, 0, width, height);
     }
 
-    private static (float X, float Y) SpreadOf(in DrawCommand layer)
+    internal static (float X, float Y) SpreadOf(in DrawCommand layer)
     {
         var (x, y) = layer.DeviceBlur;
         return (MathF.Ceiling(x * SpreadInDeviations), MathF.Ceiling(y * SpreadInDeviations));
@@ -518,6 +518,18 @@ public sealed class DisplayList
     /// </summary>
     internal static RhiScissor ScissorOf(in DrawCommand command, int width, int height) =>
         Scissor(Reach(in command), width, height);
+
+    /// <summary>Whether anything painted inside <paramref name="device"/>, a box of device pixels cut by
+    /// <paramref name="clip"/> and spread by <paramref name="spread"/> pixels of blur, lies on <paramref name="surface"/>. A
+    /// box with an edge that is not a number does, as a command's reach would.</summary>
+    internal static bool Meets(Rect device, RRect? clip, float spread, Rect surface)
+    {
+        var reach = Edges(device);
+        if (clip is { } cut) reach = reach.Cut(Edges(cut.Rect));
+        return !reach.Grown(spread, spread).Cut(Edges(surface)).IsEmpty;
+
+        static Bounds Edges(Rect rect) => new(rect.Left, rect.Top, rect.Right, rect.Bottom);
+    }
 
     /// <summary>The pixels of a surface <paramref name="width"/> by <paramref name="height"/> that a region
     /// painted through <paramref name="region"/>, a device-space rounded rectangle, can reach: its rect widened by the
@@ -957,15 +969,38 @@ public sealed class DisplayListBuilder
     /// <summary>Ends the last <see cref="PushTransform"/>, <see cref="PushPaintTransform"/> or <see cref="PushPlace"/>.</summary>
     public void Pop() => (_current, _placed) = _stack.Pop();
 
-    /// <summary>The clip around each open layer, which is the clip again when the layer ends.</summary>
-    private readonly Stack<RRect?> _layers = new();
+    /// <summary>What was around each open layer, and is again when the layer ends: the clip, and how far the blur of the
+    /// layers around it spreads what is drawn.</summary>
+    private readonly Stack<(RRect? Clip, float Spread)> _layers = new();
+
+    /// <summary>How far, in device pixels, the blur of the open layers spreads what is drawn now.</summary>
+    private float _spread;
+
+    /// <summary>Opens <paramref name="layer"/>'s scope. What cuts a blurred layer cuts what the blur made of it, so nothing it
+    /// holds takes the clip around it, and what it holds shows as far as the blur spreads it.</summary>
+    private void Enter(in DrawCommand layer)
+    {
+        _layers.Push((_clip, _spread));
+        if (!(layer.LayerBlur > 0)) return;
+        var (x, y) = DisplayList.SpreadOf(in layer);
+        _spread += MathF.Max(x, y);
+        _clip = null;
+    }
+
+    /// <summary>
+    /// Whether anything drawn inside <paramref name="box"/>, given in the current transform's space, can show on
+    /// <paramref name="surface"/>, a rectangle of device pixels: under the transform, inside the clip and with the spread of
+    /// every blur pushed now.
+    /// </summary>
+    internal bool Reaches(in Rect box, in Rect surface) =>
+        DisplayList.Meets(_current.TransformBounds(box), _clip, _spread, surface);
 
     /// <summary>Commands recorded so far — marks a subtree's start for presence-exit snapshots.</summary>
     public int CommandCount => _commands.Count;
 
     /// <summary>Where the next command goes: after which commands, under which transform and inside which clip.
     /// <see cref="DrawAgain"/> comes back to it, and <see cref="PushPlace"/> to its transform alone.</summary>
-    public DrawingPlace Place => new(_commands.Count, _current, _placed, _clip);
+    public DrawingPlace Place => new(_commands.Count, _current, _placed, _clip, _spread);
 
     /// <summary>
     /// Draws a part of the frame over again, in the part's own place in the paint order: the commands recorded from
@@ -979,25 +1014,16 @@ public sealed class DisplayListBuilder
     /// <param name="draw">Draws the part, or null to leave nothing there.</param>
     public void DrawAgain(DrawingPlace place, int end, Action<DisplayListBuilder>? draw)
     {
-        var after = CommandsFrom(end);
+        var after = _commands.GetRange(end, _commands.Count - end);
         _commands.RemoveRange(place.Index, _commands.Count - place.Index);
         if (draw is not null)
         {
-            var (current, placed, clip) = (_current, _placed, _clip);
-            (_current, _placed, _clip) = (place.Transform, place.Placed, place.Clip);
+            var (current, placed, clip, spread) = (_current, _placed, _clip, _spread);
+            (_current, _placed, _clip, _spread) = (place.Transform, place.Placed, place.Clip, place.Spread);
             draw(this);
-            (_current, _placed, _clip) = (current, placed, clip);
+            (_current, _placed, _clip, _spread) = (current, placed, clip, spread);
         }
         _commands.AddRange(after);
-    }
-
-    /// <summary>Copies the commands recorded since <paramref name="start"/> — the presence-exit
-    /// snapshot (a departed subtree replays these while its exit motion runs).</summary>
-    public DrawCommand[] CommandsFrom(int start)
-    {
-        var slice = new DrawCommand[_commands.Count - start];
-        _commands.CopyTo(start, slice, 0, slice.Length);
-        return slice;
     }
 
     /// <summary>
@@ -1010,12 +1036,12 @@ public sealed class DisplayListBuilder
     {
         var commands = new DrawCommand[(end ?? _commands.Count) - start];
         _commands.CopyTo(start, commands, 0, commands.Length);
-        var textures = new TextureData?[commands.Length];
+        TextureData?[]? textures = null;
         for (var i = 0; i < commands.Length; i++)
         {
             if (commands[i].Kind is DrawCommandKind.Texture or DrawCommandKind.TiledTexture
                 || commands[i].OpacityMask is not null)
-                textures[i] = _textures[commands[i].TextureId];
+                (textures ??= new TextureData?[commands.Length])[i] = _textures[commands[i].TextureId];
         }
         return new Picture(commands, textures);
     }
@@ -1032,7 +1058,7 @@ public sealed class DisplayListBuilder
         var textures = picture.Textures;
         for (var i = 0; i < commands.Length; i++)
         {
-            Replay(textures[i] is { } texture
+            Replay(textures?[i] is { } texture
                 ? commands[i] with { TextureId = RegisterTexture(texture) }
                 : commands[i], offset);
         }
@@ -1058,27 +1084,47 @@ public sealed class DisplayListBuilder
     /// </summary>
     public void Replay(in DrawCommand command, in Matrix2D offset)
     {
-        // A replayed layer opens and closes as a pushed one does, so Build refuses a replay that leaves
-        // one open: the renderer composites a layer from the target its whole scope drew into (#1952).
-        if (command.Kind == DrawCommandKind.BeginLayer) _layers.Push(_clip);
-        else if (command.Kind == DrawCommandKind.EndLayer)
+        if (command.Kind == DrawCommandKind.EndLayer)
         {
             // Checked before the count moves, so a refused replay leaves the builder as it was.
             if (_layers.Count == 0)
                 throw new InvalidOperationException("Replay of an EndLayer with no layer open: the replayed commands are not a whole scope.");
-            _clip = _layers.Pop();
+            (_clip, _spread) = _layers.Pop();
         }
         var moved = offset.IsIdentity ? command : command.MovedBy(offset);
         if (_clip is not null) moved = moved with { Clip = moved.Clip is { } baked ? Within(baked) : _clip };
         _commands.Add(moved);
-        // What cuts a blurred layer cuts what the blur made of it, so nothing it holds takes the clip around it, as in PushLayer.
-        if (command.LayerBlur > 0) _clip = null;
+        // A replayed layer opens and closes as a pushed one does, so Build refuses a replay that leaves
+        // one open: the renderer composites a layer from the target its whole scope drew into (#1952).
+        if (moved.Kind == DrawCommandKind.BeginLayer) Enter(in moved);
     }
 
     /// <summary><paramref name="device"/>, a rounded rectangle in device space, inside the clip around it.</summary>
-    private RRect Within(in RRect device) => _clip is { } outer
-        ? new RRect(outer.Rect.Intersect(device.Rect), device.Radii).Normalized()
-        : device;
+    private RRect Within(in RRect device)
+    {
+        if (_clip is not { } outer) return device;
+        var inner = device;
+        var room = outer.Rect.Intersect(inner.Rect);
+        return new RRect(room, new CornerRadii(
+            Rounder(static radii => radii.TopLeft, static rect => rect.Left, static rect => rect.Top),
+            Rounder(static radii => radii.TopRight, static rect => rect.Right, static rect => rect.Top),
+            Rounder(static radii => radii.BottomRight, static rect => rect.Right, static rect => rect.Bottom),
+            Rounder(static radii => radii.BottomLeft, static rect => rect.Left, static rect => rect.Bottom))).Normalized();
+
+        float Rounder(Func<CornerRadii, float> radius, Func<Rect, float> side, Func<Rect, float> edge) => MathF.Max(
+            Cut(radius(outer.Radii), side(room) - side(outer.Rect), edge(room) - edge(outer.Rect)),
+            Cut(radius(inner.Radii), side(room) - side(inner.Rect), edge(room) - edge(inner.Rect)));
+
+        // How round a curve leaves a corner that stands so far inside its own: the radius that cuts as deep there, which
+        // is its own at its own corner. A thousandth of a pixel is what the edge of a rectangle loses to its width.
+        static float Cut(float radius, float across, float down)
+        {
+            if (MathF.Abs(across) < 0.001f && MathF.Abs(down) < 0.001f) return radius;
+            var (x, y) = (radius - MathF.Abs(across), radius - MathF.Abs(down));
+            if (x <= 0 || y <= 0) return 0;
+            return MathF.Max(0, MathF.Sqrt(x * x + y * y) - radius) / (MathF.Sqrt(2) - 1);
+        }
+    }
 
     /// <summary>
     /// Begins a GROUP-opacity layer: everything until <see cref="PopLayer"/> composites as one
@@ -1092,14 +1138,11 @@ public sealed class DisplayListBuilder
     /// </summary>
     public void PushLayer(float alpha, float blur = 0)
     {
-        _layers.Push(_clip);
         var layer = new DrawCommand { Kind = DrawCommandKind.BeginLayer, StrokeWidth = Math.Clamp(alpha, 0f, 1f) };
         if (blur > 0)
-        {
             layer = layer with { Shape = new RRect(default, new CornerRadii(blur, blur, blur, blur)), Transform = _current, Clip = _clip };
-            _clip = null;
-        }
         _commands.Add(layer);
+        Enter(in layer);
     }
 
     /// <summary>
@@ -1126,8 +1169,7 @@ public sealed class DisplayListBuilder
                 $"A mask's stops are the R32Float texture MaskStops lays out: rows of 1 to {MaskStops.TextureWidth} offsets, "
                 + "then as many rows of opacities.",
                 nameof(stops));
-        _layers.Push(_clip);
-        _commands.Add(new DrawCommand
+        var layer = new DrawCommand
         {
             Kind = DrawCommandKind.BeginLayer,
             Shape = new RRect(OnDevicePixels(local)),
@@ -1136,7 +1178,9 @@ public sealed class DisplayListBuilder
             TextureId = RegisterTexture(stops),
             Transform = _current,
             Clip = _clip,
-        });
+        };
+        _commands.Add(layer);
+        Enter(in layer);
     }
 
     /// <summary>
@@ -1148,16 +1192,18 @@ public sealed class DisplayListBuilder
     {
         if (_layers.Count == 0)
             throw new InvalidOperationException("PopLayer without an open PushLayer: no layer is open to end.");
-        _clip = _layers.Pop();
+        (_clip, _spread) = _layers.Pop();
         _commands.Add(new DrawCommand { Kind = DrawCommandKind.EndLayer });
     }
 
     /// <summary>
     /// Pushes a rounded-rect clip, given in the CURRENT transform's local space and baked to device
     /// space (v1 fence: the baked rect is the transform's AABB of the shape — exact under
-    /// translation/scale, approximate under rotation). Nested clips intersect their RECTS (AABB) and
-    /// keep the INNERMOST radii — exact for the dominant case (nested scroll viewports); fully
-    /// general rrect∩rrect joins with a real clip-stack primitive if ever needed.
+    /// translation/scale, approximate under rotation). Nested clips intersect their RECTS (AABB), and
+    /// each corner of what is left is as round as the rounder of the two makes it there (#3422): a picture
+    /// that fills a round box keeps the box's corners, and a curve that ends before the corner leaves it
+    /// square. Exact where a corner is one of theirs. Where one cuts the other's curve, a rounded
+    /// rectangle holds the depth cut off the corner and not its outline.
     /// </summary>
     public void PushClip(in RRect shape)
     {
@@ -1188,6 +1234,7 @@ public sealed class DisplayListBuilder
         _current = Matrix2D.Identity;
         _placed = null;
         _clip = null;
+        _spread = 0;
         _layers.Clear();
     }
 
