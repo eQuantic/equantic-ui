@@ -158,8 +158,10 @@ public static class ValueFlow
             return translated;
 
         // A boxing a call's own lowering reads through, by the value's type (Boxing.ReadThrough), is left to it,
-        // and so is a list that only passes through object's statics, which compare it by its type.
-        if (conversion.GetConversion().IsBoxing && Boxing.ReadThrough(conversion)) return translated;
+        // and so is a list, or a tuple that holds one and nothing else a box carries, that only passes through object's statics,
+        // which compare it by its type.
+        if (conversion.GetConversion().IsBoxing && (Boxing.ReadThrough(conversion) || Boxing.IsPrinted(conversion)
+                || !Boxing.IsBoxed(conversion.Operand.Type) && Boxing.PassesThrough(conversion))) return translated;
         if (conversion.GetConversion().IsReference && Boxing.PassesThrough(conversion)) return translated;
 
         return Apply(conversion.GetConversion(), conversion.Operand.Type, conversion.Type,
@@ -189,19 +191,22 @@ public static class ValueFlow
         if (convertedConstant is not null && Constant(convertedConstant, to) is { } folded)
             return folded;
 
-        // A VALUE HELD AS OBJECT keeps the type the browser cannot read from it (Boxing): an enum member and a float
-        // are boxed with it, an unboxing asks the box, and any other whose type alone says how it is compared or what
-        // .NET writes for it carries that (#552, #768, #954, #2883).
-        if (kind.IsBoxing && Boxing.Carries(from) && Boxing.IsABox(to)) return Boxing.Box(from!, translated, context);
-        if (kind.IsUnboxing && Boxing.Unbox(to, translated, context) is { } unboxed) return unboxed;
+        // A VALUE HELD AS OBJECT keeps the type the browser cannot read from it (Boxing): an enum member, a float and a
+        // char are boxed with it, alone and inside a tuple, an unboxing asks the box, any other whose type alone says how it is
+        // compared or what .NET writes for it carries that, and a sequence of what is boxed keeps the box its elements go into
+        // (#552, #768, #954, #2883, #3169).
+        if (Boxing.IntoADynamic(from, to, translated, context) is { } untold) return untold;
+        if (kind.IsUnboxing && Boxing.Unbox(to, translated, context, from) is { } unboxed) return unboxed;
 
         // A DOWNCAST, the explicit conversion between two reference types, is checked as .NET checks it (#3050), and before
         // what the value is told of its type below: a list cast to an interface it has not is refused, never told its text.
         if (kind is { IsReference: true, IsImplicit: false } && ReferenceCast.Checked(to, translated, context) is { } cast)
             translated = cast;
 
-        if ((kind.IsReference || kind.IsBoxing) && Boxing.IsKept(from, to, at, printed)
-            && Boxing.Held(from, to, Sized(kind, from, to, at is IConversionOperation boxing ? ValueCopies.Boxed(boxing, translated, context) : translated, context), context) is { } held)
+        if ((kind.IsReference || kind.IsBoxing)
+            && Boxing.AsHeld(from, to, Boxing.IsKept(from, to, at, printed),
+                value => Sized(kind, from, to, at is IConversionOperation boxing ? ValueCopies.Boxed(boxing, value, context) : value, context),
+                translated, context) is { } held)
             return held;
 
         // A null array, or a null text, is a segment or a span of NOTHING in .NET, and no array at all here, whose length nothing reads.

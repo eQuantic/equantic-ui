@@ -7,8 +7,8 @@ namespace eQuantic.UI.Conformance.Tests;
 /// A primitive's own <c>Equals(object)</c> is true only for a value of its own type that is equal, and
 /// builds for every primitive (#956, #957). The browser holds an int and a double as one kind of number
 /// and a char and a text of one as one kind of string, so the type is read where the bound tree still shows
-/// it, before the boxing. A value already held as <c>object</c> has lost it (#552): such a pair of an int
-/// and a double of one value, or a char and a text, cannot be told apart.
+/// it, before the boxing. A number already held as <c>object</c> has lost it (#552): such a pair of an int
+/// and a double of one value cannot be told apart. A char there is in a box that says what it is (#3169).
 /// </summary>
 public class PrimitiveEqualsConformanceTests
 {

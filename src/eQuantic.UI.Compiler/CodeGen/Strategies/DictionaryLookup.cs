@@ -80,9 +80,10 @@ internal static class DictionaryLookup
         // The parts the out reads (an element's array and index) are evaluated where it was written.
         var at = arguments.IndexOf(valueArgument);
         var place = OutArgument.Place(valueArgument, context, part => parts.Add(at, $"t{parts.Count}", part));
-        var fallback = OutArgument.Missed(method?.Parameters.ElementAtOrDefault(key + 1)?.Type, context);
+        var type = method?.Parameters.ElementAtOrDefault(key + 1)?.Type;
+        var found = JsExprWriter.Write(OutArgument.Given(valueArgument, type, JsExpr.Opaque(Get), context));
         string Assigned(string value) => ValueCopies.Assigned(valueArgument.Expression, place, value, context);
-        return parts.Template($"({Has} ? (({Assigned(Get)}), {hit}) : (({Assigned(fallback)}), false))");
+        return parts.Template($"({Has} ? (({Assigned(found)}), {hit}) : (({Assigned(OutArgument.Missed(type, context))}), false))");
     }
 
     /// <summary>

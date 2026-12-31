@@ -11,7 +11,7 @@ namespace eQuantic.UI.Compiler.Tests.Strategies;
 public class AValueToldItsTextTests
 {
     [Theory]
-    [InlineData("object o = (1, 0.1f);", "let o = $eq.held([1, Math.fround(0.1)], ($v) => $eq.text.tuple($v, ['int32', 'single']));")]
+    [InlineData("object o = (1, 0.1f);", "let o = $eq.held((($t) => $eq.boxedAt([$t[0], $eq.box($t[1], 'System.Single')], 1))([1, Math.fround(0.1)]), ($v) => $eq.text.tuple($v, ['int32', 'single']));")]
     [InlineData("var t = (1, 2); object o = t;", "let o = $eq.held([...t], ($v) => $eq.text.tuple($v, ['int32', 'int32']));")]
     [InlineData("object o = new[] { 1 };", "let o = $eq.reference([1], 'System.Int32[]');")]
     [InlineData("object o = new List<int>();", "let o = $eq.reference([], 'System.Collections.Generic.List`1[System.Int32]');")]

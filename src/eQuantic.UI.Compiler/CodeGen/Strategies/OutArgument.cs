@@ -28,6 +28,12 @@ internal static class OutArgument
     public static string Missed(ITypeSymbol? type, ConversionContext context) =>
         DefaultValue.Of(type, context) is var value && value == "null" && context.TypeAnnotations ? "null!" : value;
 
+    /// <summary>What the variable <paramref name="argument"/> names is given of <paramref name="value"/>, an out of
+    /// <paramref name="type"/>. An object and a dynamic are one type to C#, which shows no conversion where a <c>dynamic</c>
+    /// takes an <c>object</c>: its box is taken off here.</summary>
+    public static JsExpr Given(ArgumentSyntax argument, ITypeSymbol? type, JsExpr value, ConversionContext context) =>
+        Boxing.IntoADynamic(type, context.SemanticHelper.GetType(argument.Expression), value, context) ?? value;
+
     /// <summary><c>out _</c>, <c>out var _</c> and <c>out T _</c>: a discard, which nothing reads.
     /// Converted as a name, <c>_</c> read as a member of the component: <c>this._ = …</c> gave it a
     /// property nobody declared.</summary>

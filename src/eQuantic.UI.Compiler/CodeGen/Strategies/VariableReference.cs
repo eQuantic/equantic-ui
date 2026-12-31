@@ -168,6 +168,10 @@ internal static class VariableReference
     public static bool IsToAVariable(IArgumentOperation argument) => argument.Parameter is { } parameter && Is(parameter)
         && (!IsOnlyRead(parameter) || argument.ArgumentKind == ArgumentKind.Explicit && IsAVariable(argument.Value));
 
+    /// <summary>Whether a call is lent the variable <paramref name="argument"/> names, by <c>ref</c> or <c>out</c> to any method and by
+    /// <c>in</c> to one that takes references: its name is written as the variable, never as a value made of what it holds.</summary>
+    public static bool Lends(IArgumentOperation argument) => argument.Parameter?.RefKind is RefKind.Ref or RefKind.Out || IsToAVariable(argument);
+
     /// <summary>A reference to a variable of its own, which nothing else reads: a discard, and a part a deconstruction
     /// takes (<see cref="DeconstructionPattern"/>). It starts as <paramref name="zero"/> where the body may fill it a member
     /// at a time.</summary>
@@ -226,7 +230,11 @@ internal static class VariableReference
         // A parameter that is a reference is handed on as it is, but to a T that is told what it reads.
         var tells = onlyRead && parameter.OriginalDefinition.Type is ITypeParameterSymbol
             && !ReferenceEquals(Boxing.HeldAsAParameter(whole, JsExpr.This, context), JsExpr.This);
-        if (held.Count == 0 && self is null && !readsACopy && !tells && Is(context.SemanticHelper.GetSymbol(target)) && context.Converter.ConvertIr(target) is JsMember { Target: var reference })
+        // An object and a dynamic are one type to C#, which lends either as the other: a box is taken off on its way to the dynamic.
+        string IntoADynamic(ITypeSymbol? from, ITypeSymbol? to, string value) =>
+            Boxing.IntoADynamic(from, to, JsExpr.Opaque(value), context) is { } untold ? JsExprWriter.Write(untold) : value;
+        var isOneType = IntoADynamic(whole, parameter.Type, Value) == Value && IntoADynamic(parameter.Type, whole, Value) == Value;
+        if (held.Count == 0 && self is null && !readsACopy && !tells && isOneType && Is(context.SemanticHelper.GetSymbol(target)) && context.Converter.ConvertIr(target) is JsMember { Target: var reference })
             return onlyRead ? reference : Widened(target, parameter, reference, context);
 
         var names = new List<string>();
@@ -250,7 +258,7 @@ internal static class VariableReference
             held.Where(value => ValueCopies.Replaces(type, value.Type!)).Select(Object)
                 .Concat(self is not null && ValueCopies.Replaces(type, self) ? [own ??= Taken(JsExpr.This)] : [])
                 .Distinct().Select(name => $"{variable} === {name}"));
-        var read = readsACopy ? JsExprWriter.Write(ValueCopies.Copy(whole!, JsExpr.Identifier(place))) : place;
+        var read = readsACopy ? JsExprWriter.Write(ValueCopies.Copy(whole!, JsExpr.Identifier(place))) : IntoADynamic(whole, parameter.Type, place);
         if (onlyRead)
         {
             if (parameter.OriginalDefinition.Type is ITypeParameterSymbol)
@@ -268,7 +276,7 @@ internal static class VariableReference
         // `this` has no other value in JavaScript: what is written there is its state.
         var write = target is ThisExpressionSyntax ? $"Object.assign({place}, $v);"
             : whole is not null && Holds(place, whole) is { Length: > 0 } one ? $"if ({one}) Object.assign({place}, $v); else {{ {copies}{place} = $v; }}"
-            : $"{copies}{place} = $v;";
+            : $"{copies}{place} = {IntoADynamic(parameter.Type, whole, "$v")};";
         if (zero is not null && target is not ThisExpressionSyntax)
         {
             (read, write) = ($"$z ?? {read}", $"$z = null; {write}");
