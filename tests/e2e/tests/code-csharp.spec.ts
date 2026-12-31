@@ -66,8 +66,8 @@ test('a type its file does not import is written with its using, and one undo ta
   await page.keyboard.type('JsonSerializer');
   const entry = page.getByRole('option', { name: /^JsonSerializer, System\.Text\.Json\b/ });
   await expect(entry).toBeVisible({ timeout: 30_000 });
-  // The entry says what it is before it is written, so what it writes is known.
-  await expect(note(page, 'class System.Text.Json.JsonSerializer')).toBeVisible();
+  // The entry says what it is before it is written, so what it writes is known: its whole name, and what is said of it after.
+  await expect(page.getByText(/^class System\.Text\.Json\.JsonSerializer\b/)).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('option')).toHaveCount(0);
   await expect(code).toContainText('using System.Text.Json;');
