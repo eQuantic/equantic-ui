@@ -553,6 +553,59 @@ public class OverloadedMethodTests
         error.Message.Should().Contain("'Answering.Name' answers 'ITitled.Name'").And.Contain("explicit implementation of 'INamedThing.Name'");
     }
 
+    /// <summary>
+    /// The <c>Add</c> and the <c>Remove</c> a dictionary takes a pair by hold a name of their own, which the runtime calls where C#
+    /// binds <c>ICollection&lt;T&gt;</c>'s. Another interface's member the same method answers is reached by its own name, which the
+    /// ones that take a key hold, so the class is refused: a call through it ran those, with the pair (#3288).
+    /// </summary>
+    [Theory]
+    [InlineData("", null)]
+    [InlineData(", ISink", "'Bag.Add' answers 'ISink.Add'")]
+    [InlineData(", IDrain", "'Bag.Remove' answers 'IDrain.Remove'")]
+    [InlineData(", ITakes<KeyValuePair<string, int>>", "'Bag.Add' answers 'ITakes.Add'")]
+    public void ADictionarysMemberOverAPair_ThatAnswersAnotherInterface_IsRefused(string also, string? message)
+    {
+        var results = new ComponentCompiler().CompileSource($$"""
+            using System.Collections;
+            using System.Collections.Generic;
+
+            public interface ISink { void Add(KeyValuePair<string, int> item); }
+            public interface IDrain { bool Remove(KeyValuePair<string, int> item); }
+            public interface ITakes<T> { void Add(T item); }
+
+            public sealed class Bag : IDictionary<string, int>{{also}}
+            {
+                private readonly Dictionary<string, int> _held = new();
+                public int this[string key] { get => _held[key]; set => _held[key] = value; }
+                public ICollection<string> Keys => _held.Keys;
+                public ICollection<int> Values => _held.Values;
+                public int Count => _held.Count;
+                public bool IsReadOnly => false;
+                public void Add(string key, int value) => _held.Add(key, value);
+                public void Add(KeyValuePair<string, int> item) => _held.Add(item.Key, item.Value);
+                public bool Contains(KeyValuePair<string, int> item) => _held.ContainsKey(item.Key);
+                public bool ContainsKey(string key) => _held.ContainsKey(key);
+                public bool Remove(string key) => _held.Remove(key);
+                public bool Remove(KeyValuePair<string, int> item) => _held.Remove(item.Key);
+                public bool TryGetValue(string key, out int value) => _held.TryGetValue(key, out value);
+                public void Clear() => _held.Clear();
+                public void CopyTo(KeyValuePair<string, int>[] array, int at) { }
+                public IEnumerator<KeyValuePair<string, int>> GetEnumerator() { foreach (var entry in _held) yield return entry; }
+                IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+            }
+            """, "Probe.cs");
+
+        var errors = results.Single(result => result.ComponentName == "Bag").Errors;
+        if (message is null)
+        {
+            errors.Should().BeEmpty();
+            return;
+        }
+        var error = errors.Should().ContainSingle().Subject;
+        error.Code.Should().Be("EQ1007");
+        error.Message.Should().Contain(message).And.Contain("the one that takes a key, with the pair");
+    }
+
     private const string Sequences = """
         using System.Collections;
         using System.Collections.Generic;

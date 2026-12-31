@@ -194,7 +194,9 @@ internal static class ObjectInitializer
             add?.ReportIfHostOnly(element, context, targetType);
             var declaring = add?.ContainingType;
             if (add is null ? targetType.IsDictionary() : declaring.IsDictionary())
-                return arguments.Count == 2 ? Types.DictionaryStrategy.Add(receiver, Part(arguments[0]), Part(arguments[1])) : null;
+                return arguments.Count == 2
+                    ? Types.DictionaryStrategy.Add(DictionaryFace.Of(receiver, declaring ?? targetType, context), Part(arguments[0]), Part(arguments[1]))
+                    : null;
 
             var owner = declaring?.OriginalDefinition.ToDisplayString() ?? "";
             if (owner is "System.Collections.Generic.HashSet<T>" or "System.Collections.Generic.ISet<T>"
