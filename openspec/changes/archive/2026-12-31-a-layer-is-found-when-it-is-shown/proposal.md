@@ -1,6 +1,6 @@
 # Proposal
 
-Closes #3391, a Bug.
+Closes #3391, a Bug under #3142.
 
 ## Why
 
@@ -23,8 +23,9 @@ the component too. Photon walks the positions and was right.
 
 ## Prior art
 
-- **Flutter** has no such index. An element holds its own render object, and an overlay's entry is an element of the tree like any
-  other, built in the frame that shows it, so nothing asks where an instance stood in the frame before.
+- **Flutter** has no such index. An element keeps its own state and, where it draws, its render object, and an overlay's entry is
+  an element of the tree like any other, built in the frame that shows it, so nothing asks where an instance stood in the frame
+  before.
 - **Blazor** gives every component an id of its own, and a parent's render tree names the child by that id. The id lives and dies
   with the position, so a position that left is not asked again.
 - **.NET MAUI** keeps the handler on the view itself, one for each view.
@@ -39,7 +40,9 @@ Flutter's: a layer is part of the frame once the frame has built it.
 - **A component lowered alone takes in what stands in it** (`relowerRecord`), since one that stands in a layer is lowered with no
   layer shown.
 
-No signature moves.
+No signature moves, and an app writes nothing new. It follows §4 of `docs/PRINCIPLES.md`, written once and realized per target:
+the two halves of the web take the same step, and Photon is held to the same answers. It follows §9 too: the index is mended, and
+not each reader of it.
 
 ## Impact
 

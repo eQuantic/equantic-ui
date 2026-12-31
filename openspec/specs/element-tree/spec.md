@@ -422,7 +422,8 @@ where one instance holds several of them. A layer the web lowers (an overlay's c
 anchored panel, one kept mounted while closed for its motion included) SHALL be shown in its
 position's deferred slot before it lowers; a layer the web does not lower SHALL leave the tree when
 the frame ends. Until it is shown, what a layer holds is the last frame's, and a component SHALL NOT
-be found in it. Of an adaptive node, the arm its element holds SHALL lower from its positions and the
+be found in it, save one the browser lowers alone, which is found with what it holds in a layer the
+frame does not show. Of an adaptive node, the arm its element holds SHALL lower from its positions and the
 other arms as a tree drawn once does. A component, or a layer's holder, that the frame has no
 position for SHALL be refused with an exception. The host's components SHALL build through the error
 boundary with a measurer that has no font, and the host SHALL note which build asked it, so a
@@ -481,9 +482,10 @@ unmeasured mark included. The browser's lowering SHALL find a component the same
 
 #### Scenario: A component kept in a field moves in a layer
 
-- **WHEN** a page keeps a component in a field and draws it in an open panel, whatever the panel's role, in an overlay, a
-  layout builder or an animated builder, and the next frame draws a text above it there while the component says something else
-- **THEN** the component is drawn after the text and says what it says now, on the server and in the browser
+- **WHEN** a page keeps a component in a field and draws it in an open panel, whatever the panel's role, in an overlay or in
+  an animated builder, and the next frame draws a text above it there while the component says something else
+- **THEN** the component is drawn after the text and says what it says now, on the server and in the browser, and in a layout
+  builder too, whose child the browser alone draws
 
 #### Scenario: A component kept in a field changes layers
 

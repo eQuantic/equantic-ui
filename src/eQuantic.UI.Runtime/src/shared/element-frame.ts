@@ -181,7 +181,7 @@ function componentAbove(element: Element): Element | null {
 }
 
 /**
- * The one member of a `NodeElement` the frame calls, declared here rather than read off the
+ * The one member of a `NodeElement` the frame calls that is declared here rather than read off the
  * generated class: its return type is inferred from `updateChild`, whose own inference runs back
  * through it, and asking for it first from outside the engine's modules is a circularity tsc reports
  * against the generated `Element.ts` (TS7023), a file nobody may annotate by hand.

@@ -99,6 +99,8 @@ describe('a component that moves in what a layer or a builder holds', () => {
   }
 });
 
+// From the page into a panel after it, and from a panel to the page after it, were right before the index left the layers
+// out, and stay so.
 describe('a component that moves between a page and its layers', () => {
   const PLACES: Record<string, (kept: unknown, moved: boolean) => VisualNodeValue> = {
     'from the page into a panel after it': (kept, moved) =>
