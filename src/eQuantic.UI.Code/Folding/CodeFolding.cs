@@ -36,6 +36,9 @@ public sealed class CodeFolding
     // Where the regions go in a formatting being written, and the headers of those that are folded.
     private List<CodeFold>? _carried;
     private List<int> _carriedFolded = [];
+
+    /// <summary>How many of the edits of the step being made, its first, were written away from the carets.</summary>
+    private int _away;
     private readonly ProviderQuestion _question;
 
     internal CodeFolding(CodeEditorController editor)
@@ -357,6 +360,8 @@ public sealed class CodeFolding
             AskAgain();
             return;
         }
+        var away = _away;
+        _away = 0;
         var shifts = new List<CodeShift>();
         var moved = false;
         foreach (var edit in change.Edits)
@@ -367,14 +372,14 @@ public sealed class CodeFolding
         }
         if (moved)
         {
-            Carry(change.Edits, shifts);
+            Carry(change.Edits, shifts, away);
             Apply();
         }
         else
         {
             var shown = false;
-            foreach (var edit in change.Edits)
-                if (Reveal(edit.Range.Start.Line)) shown = true;
+            for (var at = away; at < change.Edits.Count; at++)
+                if (Reveal(change.Edits[at].Range.Start.Line)) shown = true;
             if (shown) Apply();
         }
         AskAgain();
@@ -393,9 +398,16 @@ public sealed class CodeFolding
     private static bool StaysInItsLine(CodeEdit edit, CodeShift shift) =>
         edit.Range.Start.Line == edit.Range.End.Line && shift.Lines == 0;
 
+    /// <summary>
+    /// Says that the first <paramref name="edits"/> edits of the step being made were written away from the carets
+    /// (#2947): the import of a name accepted from a list. They move what is folded and open none of it, since nobody is
+    /// writing there.
+    /// </summary>
+    internal void WrittenAway(int edits) => _away = edits;
+
     /// <summary>Every region put where <paramref name="edits"/> took its lines, each one's shift in
-    /// <paramref name="shifts"/>.</summary>
-    private void Carry(IReadOnlyList<CodeEdit> edits, List<CodeShift> shifts)
+    /// <paramref name="shifts"/>, the first <paramref name="away"/> of them opening none.</summary>
+    private void Carry(IReadOnlyList<CodeEdit> edits, List<CodeShift> shifts, int away)
     {
         var regions = new List<CodeFold>();
         var folded = new List<bool>();
@@ -420,7 +432,7 @@ public sealed class CodeFolding
                     continue;
                 }
                 // An edit that reaches a hidden line shows it.
-                if (isFolded && to > start) isFolded = false;
+                if (isFolded && to > start && at >= away) isFolded = false;
                 var carried = shifts[at].Carry(new CodeRange(new CodePosition(start, 0), new CodePosition(end, LineEnd)));
                 // An edit from above the header that takes text of the header line, or leaves the header after
                 // text of the line above, removed the header line: the lines above it deleted leave it a line. So

@@ -46,6 +46,15 @@ public sealed record CodeCompletionItem(string Label, CodeCompletionKind Kind = 
     public CodeSnippet? Snippet { get; init; }
 
     /// <summary>
+    /// What accepting writes away from the caret as well (#2947): the import a name needs, at the top of the file. LSP's
+    /// <c>additionalTextEdits</c>. They are written once, however many carets there are, and are one undo step with the entry.
+    /// Each stands in the document as it was when the provider was asked, as <see cref="Replacing"/> does, and none may overlap
+    /// another or what the entry replaces. A provider that says them only of a resolved item sets
+    /// <see cref="WrittenOnceResolved"/>, or the item is written without them when it is accepted first.
+    /// </summary>
+    public IReadOnlyList<CodeTextEdit>? AdditionalEdits { get; init; }
+
+    /// <summary>
     /// Whether what accepting writes is too costly to say for every item, and is said by
     /// <see cref="ICodeCompletionProvider.ResolveAsync"/>: a whole method for a name. Accepted before it is resolved, the item
     /// is written once it is, unless the text, the caret or the selection moved meanwhile.

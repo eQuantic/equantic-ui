@@ -152,11 +152,12 @@ public class CSharpProjectTests
     public async Task TheUsings_AreThoseOfANewProject_AndTheOnesSaid()
     {
         const string word = "class Program { void M() { Li| } }";
+        // A name that is not imported is offered too, with its namespace beside it.
+        async Task<string?> NamespaceOfAList(CSharpProject project) => (await project.File("P.cs").InvokedAsync(word)).The("List<>").Detail;
 
-        (await new CSharpProject().File("P.cs").InvokedAsync(word)).Labels().Should().Contain("List<>");
-        (await new CSharpProject(new() { ImplicitUsings = false }).File("P.cs").InvokedAsync(word)).Labels().Should().NotContain("List<>");
-        (await new CSharpProject(new() { ImplicitUsings = false, Usings = ["System.Collections.Generic"] }).File("P.cs").InvokedAsync(word))
-            .Labels().Should().Contain("List<>");
+        (await NamespaceOfAList(new CSharpProject())).Should().BeNull();
+        (await NamespaceOfAList(new CSharpProject(new() { ImplicitUsings = false }))).Should().Be("System.Collections.Generic");
+        (await NamespaceOfAList(new CSharpProject(new() { ImplicitUsings = false, Usings = ["System.Collections.Generic"] }))).Should().BeNull();
     }
 
     [Fact]

@@ -188,6 +188,12 @@ part took from them.
   its own [language server](https://github.com/dotnet/roslyn/tree/main/src/LanguageServer/Protocol), and
   [OmniSharp](https://github.com/OmniSharp/omnisharp-roslyn), which asks the public services alone.
 - Dart: [DartPad](https://github.com/dart-lang/dart-pad), over the [analysis server](https://github.com/dart-lang/sdk/tree/main/pkg/analysis_server).
+- An entry that writes away from the caret: the protocol's
+  [`additionalTextEdits`](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocument_completion),
+  VS Code's [`suggestController.ts`](https://github.com/microsoft/vscode/blob/main/src/vs/editor/contrib/suggest/browser/suggestController.ts), which
+  writes them before the entry and holds the view, and Roslyn's
+  [`ImportCompletionItem.cs`](https://github.com/dotnet/roslyn/blob/main/src/Features/Core/Portable/Completion/Providers/ImportCompletionProvider/ImportCompletionItem.cs),
+  which lists what a file does not import after what it does.
 - A page that asks a server: [MirrorSharp](https://github.com/ashmind/mirrorsharp), the editor of SharpLab, over a socket for each editor, and
   Blazor's [`CircuitOptions.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Server/src/CircuitOptions.cs) for what a server
   keeps of a page, and for how long.
