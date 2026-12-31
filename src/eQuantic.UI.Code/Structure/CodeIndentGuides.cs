@@ -10,7 +10,7 @@ namespace eQuantic.UI.Code;
 /// </summary>
 public sealed class CodeIndentGuides
 {
-    private readonly CodeLanguageRules _rules;
+    private readonly ICodeLanguage _language;
     private readonly int _step;
     private readonly Dictionary<int, int> _levels = new();
     // The block last asked about: the line it was asked by, the level of its guide or 0 for none, how far that guide was
@@ -22,12 +22,12 @@ public sealed class CodeIndentGuides
     private bool _starts;
     private bool _ends;
 
-    /// <summary>The guides of <paramref name="document"/>, by the <paramref name="rules"/> of its language.</summary>
-    public CodeIndentGuides(CodeDocument document, CodeLanguageRules rules)
+    /// <summary>The guides of <paramref name="document"/>, by what its <paramref name="language"/> says of a block.</summary>
+    public CodeIndentGuides(CodeDocument document, ICodeLanguage language)
     {
         Document = document;
-        _rules = rules;
-        _step = Math.Max(rules.IndentWidth, 1);
+        _language = language;
+        _step = Math.Max(language.Rules.IndentWidth, 1);
     }
 
     /// <summary>The text they are the guides of.</summary>
@@ -126,7 +126,7 @@ public sealed class CodeIndentGuides
     private int Between(int above, int below)
     {
         if (above < 0 || below < 0) return 0;
-        if (above == below || (above > below && _rules.BlocksEndByIndentation)) return Steps(below);
+        if (above == below || (above > below && _language.Rules.BlocksEndByIndentation)) return Steps(below);
         return 1 + Math.Min(above, below) / _step;
     }
 
@@ -135,8 +135,6 @@ public sealed class CodeIndentGuides
     private bool Closes(int line)
     {
         if (line >= Document.LineCount) return false;
-        var text = Document.Line(line);
-        var at = Document.IndentOf(line).Length;
-        return at < text.Length && _rules.OutdentOn.Contains(text[at]);
+        return _language.ClosesBlock(Document.Line(line)[Document.IndentOf(line).Length..]);
     }
 }

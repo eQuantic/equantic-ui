@@ -1,0 +1,5 @@
+#nullable enable
+eQuantic.UI.Components.CodeBlock.CodeMetrics.Slanted.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Components.CodeBlock.CodeMetrics.Slanted.init -> void
+eQuantic.UI.Components.CodeBlock.CodeMetrics.Strong.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Components.CodeBlock.CodeMetrics.Strong.init -> void

@@ -1,6 +1,7 @@
 import { $eq } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeStringStart } from "./CodeStringStart";
+import { CodeStringStop } from "./CodeStringStop";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class CLanguage extends CurlyBraceLanguage {
@@ -59,11 +60,14 @@ export class CLanguage extends CurlyBraceLanguage {
         return quote < line.length && (($0) => ($0 === '"' || $0 === '\''))(line[quote]) ? super.stringAt(line, quote) : null;
     }
 
-    stringEnd(line: string, from: number, state: number, depth: number) {
-        if (state === CurlyBraceLanguage.stateText) return this.messageEnd(line, from);
-        if (state !== CLanguage.stateHeader) return super.stringEnd(line, from, state, depth);
+    stringStop(line: string, from: number, state: number, expressions: boolean) {
+        if (state === CurlyBraceLanguage.stateText) {
+            let end: any; 
+            return (($0) => ($0 >= 0 && (end = $0, true)))(this.messageEnd(line, from)) ? new CodeStringStop(end, end, false) : null;
+        }
+        if (state !== CLanguage.stateHeader) return super.stringStop(line, from, state, expressions);
         let close = $eq.text.indexOfChar(line, '>', from);
-        return close < 0 ? -1 : close + 1 | 0;
+        return close < 0 ? null : new CodeStringStop(close, close + 1 | 0, false);
     }
 
     wordEnd(line: string, index: number) {
@@ -81,8 +85,8 @@ export class CLanguage extends CurlyBraceLanguage {
         let quotes = true;
         for (let i = from; i < line.length; i = i + 1 | 0) {
             if (line[i] === '"' && quotes) {
-                let end = this.scanQuoted(line, i + 1 | 0, '"', CurlyBraceLanguage.mostNested);
-                if (end < 0) quotes = false; else i = end - 1 | 0;
+                let closed: any; 
+                if ((closed = this.scanQuoted(line, i + 1 | 0, '"', CurlyBraceLanguage.stateQuoted, false)) != null) i = closed.past - 1 | 0; else quotes = false;
             } else if (line[i] === '/' && (i + 1 | 0) < line.length && line[i + 1 | 0] === '/') return i; else if (line[i] === '/' && (i + 1 | 0) < line.length && line[i + 1 | 0] === '*') {
                 let close = $eq.text.indexOf(line, '*/', i + 2 | 0, 'ordinal');
                 if (close < 0) return i;

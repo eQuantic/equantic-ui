@@ -28,13 +28,13 @@ public sealed class RustLanguage : CurlyBraceLanguage
         return base.StringAt(line, i);
     }
 
-    protected override int StringEnd(string line, int from, int state, int depth)
+    protected override CodeStringStop? StringStop(string line, int from, int state, bool expressions)
     {
-        if (state < StateRawString) return base.StringEnd(line, from, state, depth);
+        if (state < StateRawString) return base.StringStop(line, from, state, expressions);
         var hashes = state - StateRawString;
         for (var i = from; i < line.Length; i++)
-            if (line[i] == '"' && Repeats(line, i + 1, '#', hashes)) return i + 1 + hashes;
-        return -1;
+            if (line[i] == '"' && Repeats(line, i + 1, '#', hashes)) return new CodeStringStop(i, i + 1 + hashes, false);
+        return null;
     }
 
     /// <summary>A plain string goes on over its lines too.</summary>

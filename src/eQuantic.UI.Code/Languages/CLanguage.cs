@@ -21,12 +21,12 @@ public class CLanguage : CurlyBraceLanguage
         return quote < line.Length && line[quote] is '"' or '\'' ? base.StringAt(line, quote) : null;
     }
 
-    protected override int StringEnd(string line, int from, int state, int depth)
+    protected override CodeStringStop? StringStop(string line, int from, int state, bool expressions)
     {
-        if (state == StateText) return MessageEnd(line, from);
-        if (state != StateHeader) return base.StringEnd(line, from, state, depth);
+        if (state == StateText) return MessageEnd(line, from) is var end and >= 0 ? new CodeStringStop(end, end, false) : null;
+        if (state != StateHeader) return base.StringStop(line, from, state, expressions);
         var close = line.IndexOf('>', from);
-        return close < 0 ? -1 : close + 1;
+        return close < 0 ? null : new CodeStringStop(close, close + 1, false);
     }
 
     /// <summary>A directive is a word, its mark included, at the head of its line: <c>#include</c>, <c># define</c>.</summary>
@@ -51,10 +51,9 @@ public class CLanguage : CurlyBraceLanguage
         {
             if (line[i] == '"' && quotes)
             {
-                var end = ScanQuoted(line, i + 1, '"', MostNested);
                 // A quote that closes nowhere is a character of the message, and so is every one after it.
-                if (end < 0) quotes = false;
-                else i = end - 1;
+                if (ScanQuoted(line, i + 1, '"', StateQuoted, false) is { } closed) i = closed.Past - 1;
+                else quotes = false;
             }
             else if (line[i] == '/' && i + 1 < line.Length && line[i + 1] == '/') return i;
             else if (line[i] == '/' && i + 1 < line.Length && line[i + 1] == '*')
