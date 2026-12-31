@@ -664,7 +664,7 @@ export class CodeGoTo {
 
     static placeEntry(place: CodeLocation, document: CodeDocument) {
         let start = place.range.start;
-        let where = $eq.text.format(start.line + 1 | 0, null, undefined, undefined, 'int32') + ':' + $eq.text.format(start.column + 1 | 0, null, undefined, undefined, 'int32');
+        let where = $eq.text.plain(start.line + 1 | 0, 'int32') + ':' + $eq.text.plain(start.column + 1 | 0, 'int32');
         let other: any; 
         if ((other = place.document) != null) {
             let $n13: CodeGoToEntry; 

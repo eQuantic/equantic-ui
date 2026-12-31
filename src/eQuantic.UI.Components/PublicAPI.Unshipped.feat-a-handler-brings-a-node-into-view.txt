@@ -1,3 +1,0 @@
-#nullable enable
-eQuantic.UI.Components.TableScroll.GoTo(eQuantic.UI.Primitives.TableOffset offset, bool animated) -> void
-eQuantic.UI.Components.TableScroll.Reach.get -> eQuantic.UI.Primitives.TableOffset
