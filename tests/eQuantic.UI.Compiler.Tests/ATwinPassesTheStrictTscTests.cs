@@ -86,6 +86,22 @@ public sealed class ATwinPassesTheStrictTscTests
         twin.Should().Contain("mark(depth: number) {").And.Contain("visit(node: Node): void {");
     }
 
+    /// <summary>What a class under it may answer otherwise says the enum, whose members TypeScript would infer from the body alone and
+    /// refuse in the class that answers another (TS2416). One nobody writes again is left to inference.</summary>
+    [Fact]
+    public void AMethodAClassMayWriteAgain_DeclaresItsEnum()
+    {
+        var twin = Compile("""
+            public enum Tone { Quiet, Loud, Odd }
+            protected virtual Tone ToneOf(int depth) => depth > 0 ? Tone.Loud : Tone.Quiet;
+            protected virtual Tone? MaybeTone(int depth) => depth > 0 ? Tone.Loud : null;
+            private static Tone Own(int depth) => depth > 0 ? Tone.Loud : Tone.Quiet;
+            """);
+
+        twin.Should().MatchRegex(@"toneOf\(depth: number\): \S").And.MatchRegex(@"maybeTone\(depth: number\): .*null \{")
+            .And.Contain("static own(depth: number) {");
+    }
+
     /// <summary>What the twin returns: a method with an <c>out</c> what its C# returns, since the <c>out</c> is a reference it
     /// is handed (#2653), and one that returns its task, unmarked, a promise.</summary>
     [Theory]

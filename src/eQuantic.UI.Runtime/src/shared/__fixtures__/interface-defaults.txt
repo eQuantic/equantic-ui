@@ -35,6 +35,7 @@ ICodeCompletionProvider.resolveAsync
 ICodeCompletionProvider.triggerCharacters
 ICodeLanguage.closesBlock
 ICodeLanguage.continues
+ICodeLanguage.endsBlock
 ICodeLanguage.folds
 ICodeLanguage.keywords
 ICodeLanguage.opensBlock
