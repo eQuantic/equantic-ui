@@ -671,8 +671,8 @@ public static class PatternConverter
                 ?? Strategies.TypesTheirValuesSay.Test(asked, access, context)) is { } said)
             return said;
 
-        // Nothing the browser holds says a value is one: a Guid is a string there, every delegate a function, and it has no
-        // Uri at all. The test was for null, so the first of these arms took every value.
+        // Nothing the browser holds says a value is one: every delegate is a function there, and it has no Uri at all. The test
+        // was for null, so the first of these arms took every value.
         context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
             $"A type test of '{type.ToDisplayString()}' over a value held as '{input?.ToDisplayString() ?? "object"}' has no JavaScript "
             + "translation: nothing the browser holds says a value is one. Test for the other types the value may be, or hold it in a "

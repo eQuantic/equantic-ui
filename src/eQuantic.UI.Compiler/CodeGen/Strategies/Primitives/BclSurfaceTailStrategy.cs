@@ -54,10 +54,6 @@ public class BclSurfaceTailStrategy : IExpressionIrStrategy
         if (name is "Equals" && argCount == 1 && home.ContainingNamespace?.Name == "System" && home.Name is "Delegate" or "MulticastDelegate")
             return $"{Eq.EqualsInstance}({{0}}, {{1}})";
 
-        // Guids ride as strings, which compare exactly with ===.
-        if (name is "Equals" && argCount == 1 && home is { Name: "Guid", ContainingNamespace.Name: "System" })
-            return "({0} === {1})";
-
         // Dispose through the INTERFACE — the runtime's disposable contract is a `dispose()`
         // method on every twin that hands one out (subscriptions, tickers), and the `using`
         // statement already lowers to the same call. Bound to a CONCRETE type, Dispose translates
