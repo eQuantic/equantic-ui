@@ -825,11 +825,11 @@ export class PartStyle implements Settled {
   hover: PartDiff | null = null;
   focus: PartDiff | null = null;
   pressed: PartDiff | null = null;
-  disabled: PartDiff | null = null;
   /** What a populated control changes (C# `PartStyle.Populated`, #3010). */
   populated: PartDiff | null = null;
   /** The colour of the caret of an entry inside the part (C# `PartStyle.Caret`). */
   caret: ThemeColor | null = null;
+  disabled: PartDiff | null = null;
 
   constructor(
     config?: Partial<Omit<PartStyle, 'width' | 'height'>> & {

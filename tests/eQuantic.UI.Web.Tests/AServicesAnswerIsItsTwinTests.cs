@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using eQuantic.UI.Code;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 
@@ -26,7 +27,8 @@ public class AServicesAnswerIsItsTwinTests
     [Fact]
     public void EveryValueAServiceHandsOver_IsBuiltAsItsTwin()
     {
-        var contracts = typeof(VisualNode).Assembly.GetExportedTypes().Where(type => type.IsInterface)
+        var contracts = new[] { typeof(VisualNode).Assembly, typeof(ICodeServer).Assembly }
+            .SelectMany(assembly => assembly.GetExportedTypes()).Where(type => type.IsInterface)
             .ToDictionary(type => type.Name, StringComparer.Ordinal);
         var sources = Directory.GetFiles(Path.Combine(Shared(), "devices"), "*.ts").Where(path => !path.EndsWith(".spec.ts", StringComparison.Ordinal))
             .Select(File.ReadAllText).ToList();
