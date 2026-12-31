@@ -248,7 +248,7 @@ public class CodeSemanticTokensTwinTests
     }
 
     private static string SessionProgram(string runtime, IReadOnlyList<Name> names, IReadOnlyList<List<Step>> sessions) => $$"""
-        import { $eq, CodeDocument, CodeEditorController, CodeLanguages, CodePosition, CodeRange, CodeSemanticToken } from '{{runtime}}';
+        import { $eq$time$timeSpan, CodeDocument, CodeEditorController, CodeLanguages, CodePosition, CodeRange, CodeSemanticToken } from '{{runtime}}';
         const text = {{JsonSerializer.Serialize(Source)}};
         const kinds = {{JsonSerializer.Serialize(Enum.GetNames<CodeTokenKind>().Select(name => char.ToLowerInvariant(name[0]) + name[1..]))}};
         const names = {{JsonSerializer.Serialize(names.Select(name => new[] { name.Line, name.Start, name.End, name.Kind }))}};

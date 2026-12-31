@@ -392,14 +392,14 @@ public static class ConformanceRunner
 
     /// <summary>
     /// The import a page's module would have for <paramref name="js"/>: every export of the served bundle
-    /// it names, or nothing where it names none.
+    /// it names, or nothing where it names none. A name after a dot is a member's, and one after a spread's three is not.
     /// </summary>
     internal static string ImportOfWhatItNames(string js)
     {
         var url = RuntimeJsUrl()
             ?? throw new InvalidOperationException("Could not locate the bundled runtime.js.");
         var named = RuntimeExports.Value
-            .Where(name => Regex.IsMatch(js, $@"(?<![\w$.]){Regex.Escape(name)}(?![\w$])"))
+            .Where(name => Regex.IsMatch(js, $@"(?<![\w$]|(?<!\.\.)\.){Regex.Escape(name)}(?![\w$])"))
             .ToList();
         return named.Count == 0 ? "" : $"import {{ {string.Join(", ", named)} }} from '{url}';\n";
     }

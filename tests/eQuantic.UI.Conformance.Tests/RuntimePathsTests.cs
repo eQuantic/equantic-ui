@@ -54,6 +54,11 @@ public class RuntimePathsTests
             .ToList();
 
         helpers.Should().NotBeEmpty().And.OnlyContain(helper => helper.StartsWith("$eq$"));
-        RuntimePaths.Missing(helpers).Should().BeEmpty("a page that meets one of these throws a TypeError");
+        // A constant that ends where a name goes on is a family's, which a strategy completes with the member's: a guard's
+        // method, a function of the class builder's.
+        var families = helpers.Where(helper => helper.EndsWith('$')).ToList();
+        families.Should().OnlyContain(family => ConformanceRunner.RuntimeExports.Value.Any(name => name.StartsWith(family, StringComparison.Ordinal)),
+            "a family none of the runtime's names begins with is one a page finds nothing in");
+        RuntimePaths.Missing(helpers.Except(families)).Should().BeEmpty("a page that meets one of these throws a TypeError");
     }
 }

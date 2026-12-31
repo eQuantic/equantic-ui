@@ -285,7 +285,7 @@ public class CodeActionTwinTests
 
     private static string SessionProgram(string runtime, IReadOnlyList<(int Line, int From, int To)> problems,
         IReadOnlyList<List<Step>> sessions) => $$"""
-        import { $eq, CodeAction, CodeDiagnostic, CodeDocumentEdit, CodeEditorController, CodeLanguages, CodePosition, CodeRange,
+        import { $eq$time$timeSpan, CodeAction, CodeDiagnostic, CodeDocumentEdit, CodeEditorController, CodeLanguages, CodePosition, CodeRange,
           CodeTextEdit, FocusAttachment, FocusManager, Rect, TraversalStop } from '{{runtime}}';
         const text = {{JsonSerializer.Serialize(Source)}};
         const formatted = {{JsonSerializer.Serialize(Formatted)}};
