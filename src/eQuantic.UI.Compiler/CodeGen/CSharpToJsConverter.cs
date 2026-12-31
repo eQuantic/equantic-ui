@@ -685,8 +685,8 @@ public class CSharpToJsConverter
         // any strategy is (#964).
         if (PlatformMemberRead.ReportIfPackageStatic(expression, _context)) return JsExpr.Identifier("undefined");
 
-        // What generic code compares through its type parameter is known here, where it is closed, and nowhere inside it.
-        ComparedParameters.ReportIfUnordered(expression, _context);
+        // What generic code does with the values of its type parameter is known here, where it is closed, and nowhere inside it.
+        GenericCode.ReportIfRefused(expression, _context);
 
         var strategy = _strategyRegistry.FindStrategy(expression, _context);
         if (strategy != null)

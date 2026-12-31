@@ -22,8 +22,8 @@ public class HeldValueTextConformanceTests
     [InlineData("IComparable c = 2.5; return \"v=\" + c;")]
     [InlineData("string Join<T>(T v) => \"v=\" + v; return Join(2.5);")]
     [InlineData("IFormattable x = 1.5; return x.ToString();")]
-    // A negative integer, a decimal and a float, each by its own text.
-    [InlineData("string Show<T>(T v) => $\"{v}\"; return Show(-5) + \"|\" + Show(2.5m) + \"|\" + Show(1.25f);")]
+    // A negative integer and a decimal by their own text, and a float by its digits: nothing in the browser tells one from a double (#3365).
+    [InlineData("string Show<T>(T v) => $\"{v}\"; string Digits<T>(T v) where T : IFormattable => $\"{v:N2}\"; return Show(-5) + \"|\" + Show(2.5m) + \"|\" + Digits(1.25f);")]
     // A value with nothing to do with the culture still writes .NET's text.
     [InlineData("string Show<T>(T v) => \"v=\" + v; return Show(true) + \"|\" + Show(\"a\") + \"|\" + Show('c');")]
     [InlineData("string Show<T>(T v) where T : class => \"v=\" + v; string none = null; return Show(none);")]
