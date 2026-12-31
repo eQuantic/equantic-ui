@@ -9,6 +9,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// The colour of each bracket by how deep its pair is (#1125), as the engine reads it: a line of digits under the code
 /// says which of the three each one has, and an <c>x</c> one that closes nothing.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeBracketColoursTests
 {
     /// <summary>Under each bracket the number of its colour, or <c>x</c>, and a dot under everything else.</summary>
