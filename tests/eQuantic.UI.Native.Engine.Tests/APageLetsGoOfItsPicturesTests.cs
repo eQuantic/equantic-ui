@@ -188,6 +188,42 @@ public class APageLetsGoOfItsPicturesTests
         photographs.Reads.Keys.Should().Equal("linen");
     }
 
+    /// <summary>A pattern draws a tile made of its picture, and asks for the picture at every frame to know its proportions. So the
+    /// picture is kept as long as the pattern is on the screen, and so is the tile: a page whose tiles are more than their own
+    /// budget holds neither decodes nor composites in a frame that shows nothing new.</summary>
+    [Fact]
+    public void AFeedOfPatternsLongerThanBothBudgets_DecodesAndTilesEachOnce_WhileItIsShown()
+    {
+        const int feed = 40, scale = 3;
+        (feed * 4L * (int)Width * scale * (int)Row * scale).Should().BeGreaterThan(PatternTileCache.BudgetBytes);
+        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        for (var i = 0; i < feed; i++)
+            page.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = Row, Background = new ImagePattern($"cover-{i}", Width) }));
+        var photographs = new Photographs();
+        var host = Open(new ScrollView(page) { Height = SizeValue.Fill }, photographs);
+        host.RenderScale = scale;
+
+        var first = Textures(host, 0, DrawCommandKind.TiledTexture);
+        first.Should().HaveCount(3, "three rows of 200 fill a window of 600");
+        photographs.Read.Should().Be(3, "what the window does not show is not decoded");
+
+        float time = 0;
+        foreach (var step in new[] { Height, -Height })
+        {
+            for (var moved = 0f; moved < feed * Row; moved += Height)
+            {
+                host.ScrollBy(Width / 2, Height / 2, 0, step);
+                var tiles = Textures(host, time += 16, DrawCommandKind.TiledTexture);
+                var read = photographs.Read;
+                Textures(host, time += 16, DrawCommandKind.TiledTexture).Should().Equal(tiles, "the same tiles are drawn again");
+                photographs.Read.Should().Be(read, "a frame that shows nothing new decodes nothing");
+            }
+        }
+
+        photographs.Reads.Should().HaveCount(feed, "every pattern was shown on the way");
+        photographs.Reads["cover-0"].Should().Be(2, "its picture was let go on the way down, and read once more at the top");
+    }
+
     /// <summary>A blur spreads what stands past the window's edge into the window, so what it blurs is drawn as far as it
     /// spreads: three deviations.</summary>
     [Theory]
@@ -277,13 +313,13 @@ public class APageLetsGoOfItsPicturesTests
         fading.Should().Equal(shown[1], shown[2]);
     }
 
-    /// <summary>The texture each command of the frame draws, in order.</summary>
-    private static List<TextureData> Textures(PhotonHost host, float timeMs)
+    /// <summary>The texture each command of <paramref name="kind"/> draws in the frame, in order.</summary>
+    private static List<TextureData> Textures(PhotonHost host, float timeMs, DrawCommandKind kind = DrawCommandKind.Texture)
     {
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, timeMs);
         var frame = builder.Build();
-        return [.. frame.Commands.ToArray().Where(command => command.Kind == DrawCommandKind.Texture)
+        return [.. frame.Commands.ToArray().Where(command => command.Kind == kind)
             .Select(command => frame.Textures[command.TextureId])];
     }
 
