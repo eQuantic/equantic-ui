@@ -40,6 +40,53 @@ public class ProvedTextTests
                 + "string Of(Shape shape) => shape + \"-\";")
             .Contains("$eq.text.plain(shape)").Should().Be(isGuarded);
 
+    /// <summary>An object is asked as a text is: one the code makes, tests or stands in is there, and one it is handed is not said to be.</summary>
+    [Theory]
+    [InlineData("string Of() => \"-\" + new Shape();", false)]
+    [InlineData("string Of() { var made = new Shape(); return \"-\" + made; }", false)]
+    [InlineData("string Of(object o) => o is Shape shape ? \"-\" + shape : \"\";", false)]
+    [InlineData("string Of(Shape shape) => \"-\" + shape;", true)]
+    [InlineData("string Of(Shape[] shapes) => $\"{shapes[0]}\";", true)]
+    [InlineData("Shape Held = new(); string Of() => \"-\" + Held;", true)]
+    [InlineData("string Of() { try { return \"\"; } catch (System.InvalidOperationException e) { return \"-\" + e; } }", false)]
+    public void AnObject_IsAskedWhetherItIsThere(string member, bool isGuarded) =>
+        TestHelper.ConvertClass($"#nullable enable\npublic class Shape {{ public override string ToString() => \"s\"; }}\n{member}")
+            .Contains("?? ''").Should().Be(isGuarded);
+
+    [Fact]
+    public void AnObjectsOwnText_AsksNothingOfItself() =>
+        TestHelper.ConvertClass("public override string ToString() => \"s\"; string Of() => \"-\" + this;").Should().Contain("'-' + this").And.NotContain("??");
+
+    /// <summary>What a method claims of the value it takes is no test, by whatever part of the code it takes it: an <c>await</c>, a loop and a
+    /// member of .NET's a type of the app's may answer among them. A value beside it is asked as before.</summary>
+    [Theory]
+    [InlineData("async System.Threading.Tasks.Task<string> Of() { string? x = One(); await x; return \"-\" + x; }", false)]
+    [InlineData("async System.Threading.Tasks.Task<string> Of() { string? x = One(); if (x is null) return \"\"; await Later(x); return \"-\" + x; }", true)]
+    [InlineData("string Of() { string? x = One(); foreach (var each in x) { } return \"-\" + x; }", true)]
+    [InlineData("string Of() { Held? x = null; foreach (var each in x) { } return \"-\" + x; }", false)]
+    [InlineData("async System.Threading.Tasks.Task<string> Of() { Shut? x = null; await x; return \"-\" + x; }", false)]
+    [InlineData("string Of() { Shut? x = null; foreach (var each in x) { } return \"-\" + x; }", false)]
+    [InlineData("string Of<T>() where T : System.IParsable<T> { string? x = One(); return T.TryParse(x, null, out var made) ? \"-\" + x : \"\"; }", false)]
+    [InlineData("string Of() { string? x = One(); return int.TryParse(x, out var made) ? \"-\" + x : \"\"; }", true)]
+    public void WhatAMethodClaimsOfAValue_IsNoTest(string member, bool isProved) =>
+        TestHelper.ConvertClass($$"""
+            #nullable enable
+            {{member}}
+            static string? One() => null; static System.Threading.Tasks.Task Later(string x) => System.Threading.Tasks.Task.CompletedTask;
+            }
+            public class Held { public override string ToString() => "h"; }
+            public class Shut { public override string ToString() => "s"; }
+            public static class Claims
+            {
+                extension([System.Diagnostics.CodeAnalysis.NotNull] Shut? s)
+                {
+                    public System.Runtime.CompilerServices.TaskAwaiter GetAwaiter() => default;
+                    public List<int>.Enumerator GetEnumerator() => default;
+                }
+                public static System.Runtime.CompilerServices.TaskAwaiter GetAwaiter([System.Diagnostics.CodeAnalysis.NotNull] this string? s) => default;
+                public static List<int>.Enumerator GetEnumerator([System.Diagnostics.CodeAnalysis.NotNull] this Held? s) => default;
+            """).Contains("?? ''").Should().Be(!isProved);
+
     [Theory]
     [InlineData("var x = \"a\".Trim();", "x", true)]
     [InlineData("var x = string.Empty;", "x", true)]
@@ -66,6 +113,9 @@ public class ProvedTextTests
     [InlineData("string? x = One(); if (string.IsNullOrEmpty(x)) return;", "x", true)]
     [InlineData("string? x = One(); if (x is null) return; System.Func<string> later = () => \"b\" + x;", "x", true)]
     [InlineData("string? x; x = One(); if (x is null) return; System.Func<string> later = () => \"b\" + x;", "x", false)]
+    [InlineData("foreach (var x in new[] { \"a\", One() }) if (x is not null)", "x", true)]
+    [InlineData("foreach (var x in new string[] { \"a\", \"b\" })", "x", true)]
+    [InlineData("foreach (var x in new string[] { \"a\", Two() })", "x", false)]
     public void AVariable_IsAskedForEachOfItsValues(string statements, string read, bool isProved) =>
         TestHelper.ConvertClass($"#nullable enable\nvoid Of() {{ {statements} Take(\"-\" + {read}); }}\n"
                 + "void Take(string text) { } void Fill(ref string text) { } string? One() => null; string Two() => null!;")

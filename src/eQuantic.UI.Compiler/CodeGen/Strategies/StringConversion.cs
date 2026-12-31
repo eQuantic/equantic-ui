@@ -114,15 +114,15 @@ public static class StringConversion
     private static bool IsHeldAsAnObject(ITypeSymbol? type) =>
         type is { SpecialType: SpecialType.System_Object or SpecialType.System_ValueType or SpecialType.System_Enum } or { TypeKind: TypeKind.Interface };
 
-    /// <summary>A value read from <paramref name="read"/> as text: a <c>string</c> nothing proves to hold one
-    /// (<see cref="ProvedText"/>) reads as itself or as nothing.</summary>
-    private static JsExpr OfRead(ExpressionSyntax read, ITypeSymbol type, JsExpr converted, ConversionContext context) =>
-        (type.SpecialType == SpecialType.System_String ? ProvedText.Is(read, context) : null) switch
-        {
-            true => converted,
-            false => OrNothing(converted),
-            null => Of(type, converted, context),
-        };
+    /// <summary>A value read from <paramref name="read"/> as text: a <c>string</c>, or an object JavaScript asks for its text as it is,
+    /// that nothing proves to be there (<see cref="ProvedText"/>) reads as itself or as nothing.</summary>
+    private static JsExpr OfRead(ExpressionSyntax read, ITypeSymbol type, JsExpr converted, ConversionContext context)
+    {
+        if (type.SpecialType == SpecialType.System_String && ProvedText.Is(read, context) is { } isAText) return isAText ? converted : OrNothing(converted);
+        var text = Of(type, converted, context);
+        return ReferenceEquals(text, converted) && type is { IsReferenceType: true, TypeKind: not TypeKind.Error, SpecialType: not SpecialType.System_String }
+            && ProvedText.Is(read, context) == false ? OrNothing(converted) : text;
+    }
 
     /// <summary>What a user-defined conversion to a text answers, as the text C# adds: its operator may answer null, and a
     /// nullable value that holds none is converted to one.</summary>
@@ -578,9 +578,10 @@ public static class StringConversion
     internal static JsExpr ToText(ExpressionSyntax operand, JsExpr converted, ConversionContext context)
     {
         var text = ToDotNetString(operand, converted, context);
-        return ReferenceEquals(text, converted)
+        // An object or nothing (OfRead) is no text on its own either.
+        return (ReferenceEquals(text, converted) || text is JsBinary { Operator: "??", Left: var held } && ReferenceEquals(held, converted))
             && context.SemanticHelper.GetType(operand)?.SpecialType != SpecialType.System_String
-            ? JsExpr.Callish($"String({JsExprWriter.Write(converted)})")
+            ? JsExpr.Callish($"String({JsExprWriter.Write(text)})")
             : text;
     }
 
@@ -638,8 +639,9 @@ public static class StringConversion
     {
         var real = type.UnwrapNullable();
         return SaysNone(real)
-            || real is INamedTypeSymbol { TypeKind: TypeKind.Class, IsSealed: false } open && context.SemanticModel is { Compilation: var compilation }
-                && DerivedClasses.Of(open, compilation).Any(SaysNone);
+            // The whole build, where a class of the app's derives from one of a library's.
+            || real is INamedTypeSymbol { TypeKind: TypeKind.Class, IsSealed: false } open && (context.ProjectCompilation ?? context.SemanticModel?.Compilation) is { } build
+                && DerivedClasses.Of(open, build).Any(SaysNone);
 
         bool SaysNone(ITypeSymbol? type)
         {

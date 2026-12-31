@@ -24,6 +24,45 @@ public class ATextThatHoldsNoneConformanceTests
         public struct Token { public string V; public static implicit operator string(Token t) => t.V; }
         public sealed class Cut { public int Length => 2; public string Slice(int start, int length) => null!; }
         public struct Mute { public static string operator +(string a, Mute m) => null!; }
+        public static class Words
+        {
+            extension([NotNullWhen(true)] string? s) { public bool HasWords() => true; public bool IsWordy => true; }
+            extension([DoesNotReturnIf(false)] bool ok) { public void OrStop() { } }
+        }
+        public class Guard
+        {
+            public Guard([DoesNotReturnIf(false)] bool ok) { }
+            public static Guard operator +(Guard g, [NotNull] string? s) => g;
+        }
+        public class Shape
+        {
+            public static implicit operator string(Shape? s) => null!;
+            public static implicit operator Shape([NotNull] string? s) => new();
+        }
+        public class Same
+        {
+            public override string ToString() => "same"; public override bool Equals(object? o) => true; public override int GetHashCode() => 0;
+            public static bool operator ==(Same? a, Same? b) => false; public static bool operator !=(Same? a, Same? b) => true;
+            public static Same operator ++(Same s) => null!;
+        }
+        public class Claimed
+        {
+            private static string? None() => null;
+            private static Same? NoSame() => null;
+            public string OnAReceiver() { string? s = None(); return s.HasWords() ? s + "a" : "none"; }
+            public string OnAProperty() { string? s = None(); return s.IsWordy ? s + "a" : "none"; }
+            public string OnAnOperator() { string? s = None(); var g = new Guard(true) + s; return s + "a"; }
+            public string OnACompound() { string? s = None(); var g = new Guard(true); g += s; return s + "a"; }
+            public string OnAConversion() { string? s = None(); Shape shape = s; return s + "a"; }
+            public string ByAConstructor() { string? s = None(); new Guard(s != null); return s + "a"; }
+            public string ByAReceiver() { string? s = None(); (s != null).OrStop(); return s + "a"; }
+            public string Handed([DisallowNull] string? s) => s + "a";
+            private string _kept = "";
+            [DisallowNull] public string? Kept { get => _kept; set => _kept = value + "a"; }
+            public string Set() { Kept = null!; return _kept; }
+            public string Compared() { Same? s = NoSame(); return s != null ? s + "a" : "none"; }
+            public string Stepped() { var s = new Same(); s++; return s + "a"; }
+        }
         public class Tested
         {
             private string? _held = "x"; private void Let() => _held = null;
@@ -116,6 +155,43 @@ public class ATextThatHoldsNoneConformanceTests
             ("a variable a loop writes again", "return new Tested().Looped();"),
             ("an operator of the app's that answers none", "return new Tested().Muted();"),
             ("a variable a local function empties", "return new Tested().Emptied();"));
+
+    /// <summary>What an annotation of the app's says of a null, wherever the value it says it of is written (#2894).</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhatAnAnnotationClaims(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("of an extension block's receiver", "var c = new Claimed(); return c.OnAReceiver() + c.OnAProperty();"),
+            ("of an operator's operand", "var c = new Claimed(); return c.OnAnOperator() + c.OnACompound() + c.OnAConversion();"),
+            ("of a call that may not return", "var c = new Claimed(); return c.ByAConstructor() + c.ByAReceiver();"),
+            ("of a parameter, and of a property's value", "var c = new Claimed(); return c.Handed(null!) + c.Set();"),
+            ("of a null, by an operator the app writes", "return new Claimed().Compared();"));
+
+    /// <summary>A type's own conversion to a text answers what it likes, and an array declared to hold texts holds what it is given.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhatFillsAVariable(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("a type's own conversion", "var shape = new Shape(); string x = shape; string? y = null; y ??= shape; return x + \"a\" + y + \"b\";"),
+            ("a type's own conversion, taken apart", "(string x, int n) = (new Shape(), 1); return x + \"a\" + n;"),
+            ("a type's own conversion of an element", "var s = \"\"; foreach (string x in new[] { new Shape() }) s += x + \"a\"; return s;"),
+            ("a comparison with what a type's own conversion makes", "string? x = (new string[1])[0]; var s = new Shape(); return x == s ? x + \"a\" : \"other\";"),
+            ("an array that says it holds no null", "string? Find() => null; var s = \"\"; foreach (var x in new string[] { Find()! }) s += x + \"a\"; "
+                + "foreach (var x in new string[] { (new string[1])[0] }) s += x + \"b\"; return s;"));
+
+    /// <summary>An object declared to be there may hold none too, and a text takes nothing for it.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnObjectThatIsNotThere(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("an element", "var xs = new Shown[1]; return xs[0] + \"a\" + $\"{xs[0]}|\" + string.Concat(xs[0], \"b\") + Convert.ToString(xs[0]);"),
+            ("one forgiven", "Shown x = null!; var s = \"s\"; s += x; return s + x;"),
+            ("one a builder takes", "var xs = new Shown[1]; return new System.Text.StringBuilder().Append(xs[0]).Append('a').ToString();"),
+            ("one an operator steps to none", "return new Claimed().Stepped();"),
+            ("one that is there", "var x = new Shown(); try { throw new InvalidOperationException(\"m\"); } catch (InvalidOperationException e) { return x + \"a\" + (e.ToString().Length > 0); }"));
 
     [SkippableTheory]
     [InlineData(true)]

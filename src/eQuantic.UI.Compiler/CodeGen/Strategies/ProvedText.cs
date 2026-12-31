@@ -22,6 +22,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// variable each of whose values is one, a member of the app's whose body answers nothing else. Whatever is not proved is read as itself or
 /// as the empty text. What the proof misses costs that, and never an answer.
 /// </para>
+/// <para>An object added to a text is asked the same way, since a class declared to be there may hold none too (<c>(new Shape[1])[0]</c>).</para>
 /// </summary>
 internal static class ProvedText
 {
@@ -51,7 +52,7 @@ internal static class ProvedText
         ? constant is not null
         : value switch
         {
-            IInterpolatedStringOperation or IObjectCreationOperation => true,
+            IInterpolatedStringOperation or IObjectCreationOperation or IInstanceReferenceOperation => true,
             // `name ?? throw …`: what throws hands on nothing.
             IThrowOperation => true,
             IBinaryOperation or ICompoundAssignmentOperation when value.Type is { SpecialType: SpecialType.System_String } => IsAConcatenation(value),
@@ -124,21 +125,29 @@ internal static class ProvedText
         var writes = WritesAround(read);
         var written = writes.Of.GetValueOrDefault(variable) ?? [];
         // What a caller hands a parameter is what its type says it may be, and no more is known of it.
-        var handed = variable is IParameterSymbol { Type: var declared } ? new[] { new Write(null, SaysNone: declared.NullableAnnotation == NullableAnnotation.Annotated) } : [];
+        var handed = variable is IParameterSymbol parameter ? new[] { new Write(null, SaysNone: OwnsUpToNone(parameter)) } : [];
         var isTested = saysNotNull && !writes.IsTaught && !writes.Taught.Contains(variable)
             && (!writes.Shared.Contains(variable) || !written.Any(each => each.IsAgain));
         return written.Count + handed.Length > 0 && handed.Concat(written).All(each => each switch
         {
             { IsAText: true } => true,
             { SaysNone: true } => isTested,
-            { Value: { } value } => isTested && FlowSays(value, NullableFlowState.MaybeNull) || Is(value, asked, context),
+            { Value: { } value } => isTested && !each.IsDeclared && FlowSays(value, NullableFlowState.MaybeNull) || Is(value, asked, context),
             _ => false,
         });
     }
 
-    /// <summary>What flow says of a value where it is written, which it says nothing of where nullable is off.</summary>
+    /// <summary>Whether a parameter's type says it may hold none, so that only a test has flow say it holds one. Flow takes one marked
+    /// <c>[DisallowNull]</c>, or the <c>value</c> of a property marked so, for a text from the start.</summary>
+    private static bool OwnsUpToNone(IParameterSymbol parameter) =>
+        parameter.Type.NullableAnnotation == NullableAnnotation.Annotated && !Says(parameter, "DisallowNullAttribute")
+        && !(parameter.ContainingSymbol is IMethodSymbol { AssociatedSymbol: { } property } && Says(property, "DisallowNullAttribute"));
+
+    /// <summary>What flow says of a value where it is written, which it says nothing of where nullable is off. One a type's own conversion
+    /// made is written as the object it was made from, and is what the conversion answered.</summary>
     private static bool FlowSays(IOperation value, NullableFlowState state) =>
-        value.Syntax is ExpressionSyntax written && value.SemanticModel?.GetTypeInfo(written).Nullability.FlowState == state;
+        value.Syntax is ExpressionSyntax written && value.SemanticModel?.GetTypeInfo(written) is { } said
+        && (value is IConversionOperation { IsImplicit: true } ? said.ConvertedNullability : said.Nullability).FlowState == state;
 
     /// <summary>Whether the value is written with a <c>!</c>, which has flow say it is not null and the bound tree say nothing.</summary>
     private static bool IsForgiven(IOperation value)
@@ -183,8 +192,9 @@ internal static class ProvedText
 
     /// <summary>What is written to a variable: a value, a text for certain (<c>o is string s</c>, a loop over what <c>Split</c> answers), a null
     /// its declaration owns up to, or something nothing is known of. One written <c>IsAgain</c> is no part of the variable's declaration, so a
-    /// loop may write it many times to the one variable.</summary>
-    private readonly record struct Write(IOperation? Value, bool IsAText = false, bool SaysNone = false, bool IsAgain = false);
+    /// loop may write it many times to the one variable, and one that <c>IsDeclared</c> goes through a type that says it is never null, which
+    /// flow believes with no test.</summary>
+    private readonly record struct Write(IOperation? Value, bool IsAText = false, bool SaysNone = false, bool IsAgain = false, bool IsDeclared = false);
 
     /// <summary>
     /// A member's variables: what is written to each, which a nested function shares, and which flow may have been taught by an annotation and
@@ -217,6 +227,9 @@ internal static class ProvedText
                 case IVariableDeclaratorOperation declared when (declared.Initializer ?? (declared.Parent as IVariableDeclarationOperation)?.Initializer) is { Value: var first }:
                     Add(declared.Symbol, new Write(first));
                     break;
+                case ICatchClauseOperation { ExceptionDeclarationOrExpression: IVariableDeclaratorOperation { Symbol: var thrown } }:
+                    Add(thrown, new Write(null, IsAText: true));
+                    break;
                 case IForEachLoopOperation { LoopControlVariable: IVariableDeclaratorOperation { Symbol: var each } } loop:
                     foreach (var element in Elements(loop)) Add(each, element);
                     break;
@@ -229,6 +242,9 @@ internal static class ProvedText
                 // An operator of the app's answers what it likes.
                 case ICompoundAssignmentOperation { OperatorMethod: not null, Target: var target } when Variable(target) is { } added:
                     Add(added, new Write(operation, IsAgain: true));
+                    break;
+                case IIncrementOrDecrementOperation { OperatorMethod: not null, Target: var target } when Variable(target) is { } stepped:
+                    Add(stepped, default);
                     break;
                 case IDeconstructionAssignmentOperation apart:
                     Take(apart.Target, apart.Value);
@@ -250,7 +266,7 @@ internal static class ProvedText
             }
             if (Variable(operation) is { } named && IsShared(operation, named)) written.Shared.Add(named);
             foreach (var taught in TaughtBy(operation).SelectMany(each => each.DescendantsAndSelf()).Select(Variable).OfType<ISymbol>()) written.Taught.Add(taught);
-            written.IsTaught |= operation is IInvocationOperation { TargetMethod: var called } && IsSaidNotToReturn(called);
+            written.IsTaught |= IsSaidNotToReturn(operation);
         }
         return written;
 
@@ -279,36 +295,79 @@ internal static class ProvedText
 
     /// <summary>What flow may take for no null after <paramref name="operation"/> on the word of an annotation. A constant, and a value that is
     /// never null, say what they are.</summary>
-    private static IEnumerable<IOperation> TaughtBy(IOperation operation) => operation switch
+    private static IEnumerable<IOperation> TaughtBy(IOperation operation) =>
+        Filled(operation).Where(each => Teaches(each.Parameter)).Select(each => each.Value).Concat(Compared(operation));
+
+    /// <summary>What a comparison and an <c>Equals</c> teach with no attribute of their own to read. One the app writes is asked with a
+    /// constant too, since it answers what it likes of a null.</summary>
+    private static IEnumerable<IOperation> Compared(IOperation operation) => operation switch
     {
-        IBinaryOperation { OperatorKind: BinaryOperatorKind.Equals or BinaryOperatorKind.NotEquals, LeftOperand: var left, RightOperand: var right }
-            when !SaysWhatItIs(left) && !SaysWhatItIs(right) => [left, right],
+        IBinaryOperation { OperatorKind: BinaryOperatorKind.Equals or BinaryOperatorKind.NotEquals, LeftOperand: var left, RightOperand: var right } compared
+            when compared.OperatorMethod is { IsImplicitlyDeclared: false } own && !BoundaryShape.IsPlatform(own.ContainingType)
+                || !SaysWhatItIs(left) && !SaysWhatItIs(right) => [left, right],
         IInvocationOperation { TargetMethod.Name: nameof(Equals) or nameof(ReferenceEquals) } asked => asked.ChildOperations,
-        IArgumentOperation { Parameter: { ContainingType: var type } parameter } handed when !BoundaryShape.IsPlatform(type)
-            && Says(parameter, "NotNullAttribute", "NotNullWhenAttribute") => [handed.Value],
         _ => [],
     };
+
+    /// <summary>The parameters a value fills with no more than the code written here, each with its value: an argument's, the receiver of an
+    /// extension block, the operand of an operator and of a conversion of a type's own.</summary>
+    private static IEnumerable<(IParameterSymbol Parameter, IOperation Value)> Filled(IOperation operation) => operation switch
+    {
+        IArgumentOperation { Parameter: { } parameter, Value: var value } => [(parameter, value)],
+        IInvocationOperation { TargetMethod: var called, Instance: { } value } when called.ExtensionBlockReceiver() is { } receiver => [(receiver, value)],
+        IPropertyReferenceOperation { Property: var read, Instance: { } value } when read.ExtensionBlockReceiver() is { } receiver => [(receiver, value)],
+        IConversionOperation { OperatorMethod.Parameters: [var parameter], Operand: var value } => [(parameter, value)],
+        IBinaryOperation { OperatorMethod.Parameters: [var first, var second], LeftOperand: var left, RightOperand: var right } => [(first, left), (second, right)],
+        // One of an instance's own takes what is added alone.
+        ICompoundAssignmentOperation { OperatorMethod.Parameters: [.., var last], Value: var value } => [(last, value)],
+        // No node names what an extension's `GetAwaiter` and its `GetEnumerator` are called on.
+        IAwaitOperation { Syntax: AwaitExpressionSyntax written, Operation: var value }
+            when Taker(operation.SemanticModel?.GetAwaitExpressionInfo(written).GetAwaiterMethod) is { } receiver => [(receiver, value)],
+        IForEachLoopOperation { Syntax: CommonForEachStatementSyntax written, Collection: var value }
+            when Taker(operation.SemanticModel?.GetForEachStatementInfo(written).GetEnumeratorMethod) is { } receiver => [(receiver, value)],
+        _ => [],
+    };
+
+    /// <summary>The parameter an extension that <c>await</c> or a loop calls takes the value by. C# hands on a classic one as it is declared.</summary>
+    private static IParameterSymbol? Taker(IMethodSymbol? called) =>
+        called is { IsExtensionMethod: true, Parameters: [var first, ..] } ? first : called?.ExtensionBlockReceiver();
+
+    /// <summary>Whether a parameter is said to hold no null once its method returned, where that method is one of the app's or one of .NET's a
+    /// type of the app's may answer (<c>IParsable&lt;T&gt;.TryParse</c>).</summary>
+    private static bool Teaches(IParameterSymbol parameter) => Says(parameter, "NotNullAttribute", "NotNullWhenAttribute")
+        && !(BoundaryShape.IsPlatform(parameter.ContainingType) && IsFixed(parameter.ContainingSymbol));
 
     private static bool SaysWhatItIs(IOperation value) =>
         Unconverted(value) is { ConstantValue.HasValue: true } or { Type: { IsValueType: true, OriginalDefinition.SpecialType: not SpecialType.System_Nullable_T } };
 
-    private static bool IsSaidNotToReturn(IMethodSymbol method) =>
-        !BoundaryShape.IsPlatform(method.ContainingType) && Says(method, "DoesNotReturnAttribute")
-        || method.Parameters.Any(parameter => Says(parameter, "DoesNotReturnIfAttribute"));
+    private static bool IsSaidNotToReturn(IOperation operation) =>
+        operation is IInvocationOperation { TargetMethod: var called } && !BoundaryShape.IsPlatform(called.ContainingType) && Says(called, "DoesNotReturnAttribute")
+        || Filled(operation).Any(each => Says(each.Parameter, "DoesNotReturnIfAttribute"));
 
     private static bool Says(ISymbol symbol, params string[] attributes) =>
         symbol.GetAttributes().Any(attribute => attributes.Contains(attribute.AttributeClass?.Name));
 
     /// <summary>What a loop hands its variable, one at a time: the elements of an array written in the loop, those of what .NET answers
     /// (<c>text.Split(' ')</c>), whose word is taken, and of any other collection only that it says a null is among them.</summary>
-    private static IEnumerable<Write> Elements(IForEachLoopOperation loop) => Unconverted(loop.Collection) switch
+    private static IEnumerable<Write> Elements(IForEachLoopOperation loop)
     {
-        IArrayCreationOperation { Initializer.ElementValues: { Length: > 0 } values } => values.Select(value => new Write(value)),
-        IInvocationOperation { TargetMethod.OriginalDefinition: { ReturnType: IArrayTypeSymbol { ElementType: var element } } method } when IsOfDotNet(method, element) =>
-            [new Write(null, IsAText: true)],
-        _ => [new Write(null, SaysNone: loop.Syntax is CommonForEachStatementSyntax written
-            && loop.SemanticModel?.GetForEachStatementInfo(written).ElementType is { NullableAnnotation: NullableAnnotation.Annotated })],
-    };
+        var walked = loop.Syntax is CommonForEachStatementSyntax written ? loop.SemanticModel?.GetForEachStatementInfo(written) : null;
+        // What a type's own conversion makes of each element is what the variable takes.
+        if (walked?.ElementConversion is { IsUserDefined: true, MethodSymbol: { } made })
+            return [new Write(null, SaysNone: made.ReturnNullableAnnotation == NullableAnnotation.Annotated)];
+        // Only the array's own type says what C# inferred of `new[] { "a", Find() }`.
+        var element = loop.Syntax is CommonForEachStatementSyntax { Expression: var collection } && loop.SemanticModel?.GetTypeInfo(collection).Type is IArrayTypeSymbol array
+            ? array.ElementNullableAnnotation
+            : walked?.ElementType?.NullableAnnotation;
+        var ownsUp = element == NullableAnnotation.Annotated;
+        return Unconverted(loop.Collection) switch
+        {
+            IArrayCreationOperation { Initializer.ElementValues: { Length: > 0 } values } => values.Select(value => new Write(value, IsDeclared: !ownsUp)),
+            IInvocationOperation { TargetMethod.OriginalDefinition: { ReturnType: IArrayTypeSymbol { ElementType: var answered } } method } when IsOfDotNet(method, answered) =>
+                [new Write(null, IsAText: true)],
+            _ => [new Write(null, SaysNone: ownsUp)],
+        };
+    }
 
     /// <summary>What a pattern that names a variable is matched with, where the code spells it: the value of the <c>is</c> or the <c>switch</c>
     /// it stands in, or its own part of a tuple written there. The bound tree keeps nothing else for it.</summary>
@@ -353,9 +412,10 @@ internal static class ProvedText
         return false;
     }
 
+    /// <summary>A value before the conversions C# makes around it, up to one a type of its own makes, which answers another value.</summary>
     private static IOperation Unconverted(IOperation operation)
     {
-        while (operation is IConversionOperation { IsImplicit: true } conversion) operation = conversion.Operand;
+        while (operation is IConversionOperation { IsImplicit: true, OperatorMethod: null } conversion) operation = conversion.Operand;
         return operation;
     }
 }

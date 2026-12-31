@@ -21,12 +21,20 @@ itself or as the empty text everywhere else, whatever its type says and whatever
 - a method, a getter or a conversion of the app's that nothing overrides, each `return` of which hands back a proved text,
 - a variable each of whose values is a proved text, an element of an array written in the loop or of one .NET answers (`text.Split(' ')`), what a
   pattern that takes no null named (`o is string s`), or a value C# says may be null where its flow analysis says the variable holds none, which
-  a test of the variable settled. A `!` SHALL settle nothing, in the read (`s!`) or in a value the variable takes (`s = s!`), and nor SHALL what
-  an annotation says: a comparison with a value that may hold none (`s == parts[0]`), an `Equals`, an argument the app marks `[NotNull]` or
-  `[NotNullWhen]`, a method of the app's marked `[DoesNotReturn]` and `Debug.Assert`. A variable that a lambda or a local function shares and that
-  is written after its declaration SHALL be proved by its values alone, and one held by reference, or that a `ref` local names, by nothing,
+  a test of the variable settled. A `!` SHALL settle nothing, in the read (`s!`) or in a value the variable takes (`s = s!`), and nor SHALL a type
+  that says a null never arrives, an array's (`new string[] { Find() }`) or a parameter's marked `[DisallowNull]`, or what an annotation says: a
+  comparison with a value that may hold none (`s == parts[0]`) or by an operator the app writes, an `Equals`, a value that fills a parameter marked
+  `[NotNull]` or `[NotNullWhen]`, a method of the app's marked `[DoesNotReturn]`, and a value that fills one marked `[DoesNotReturnIf]`,
+  `Debug.Assert`'s among them. A value fills a parameter as an argument, as the receiver of an extension, as the operand of an operator or of a
+  type's own conversion, in an `await` and in a loop, and a parameter of .NET's SHALL be believed only where no type of the app's may answer in its
+  place (`IParsable<T>.TryParse`). A variable that a lambda or a local function shares and that is written after its declaration SHALL be proved by
+  its values alone, and one held by reference, or that a `ref` local names, by nothing,
 - a conditional, a `switch`, a `??`, a cast and an assignment, by the values they hand on, a type's own conversion on the left of a `??` among
-  them. An `as` proves a text only of a text. A `throw` in the place of a value hands on none.
+  them. An `as` proves a text only of a text. A `throw` in the place of a value hands on none. A value a type's own conversion made SHALL be what
+  that conversion answers, in an assignment, a deconstruction and a loop alike, and never the object it was made from.
+
+An object added to a text, or read into one, SHALL be read as itself or as the empty text wherever nothing proves it is there, whatever its type says:
+one the code makes, `this`, one a pattern named, one a `catch` caught and one a test of its variable settled are there.
 
 A type's own conversion to a text SHALL be what is added, a class's and a struct's alike, and a null of a nullable struct
 SHALL be converted to a null, with no call to the operator, which adds nothing. On the left of a `??` it SHALL run over the
@@ -121,6 +129,33 @@ throwing.
 - **WHEN** `string? s = None(); var parts = new string[1]; if (s == parts[0]) return s + "a";` runs, over a `None` that answers null
 - **THEN** it answers `a`, as .NET does, where C#'s flow analysis takes `s` for a text
 
+#### Scenario: A receiver and an operand an annotation speaks of
+
+- **WHEN** `s.HasWords() ? s + "a" : ""` runs over a null `s` and `extension([NotNullWhen(true)] string? s) { public bool HasWords() => true; }`, and
+  `new Guard(s != null); return s + "a";` over a constructor whose parameter is marked `[DoesNotReturnIf(false)]` and that throws nothing
+- **THEN** each answers `a`, as .NET does; each answered `nulla`
+
+#### Scenario: A parameter that says no null is handed to it
+
+- **WHEN** `static string Of([DisallowNull] string? s) => s + "a";` is called as `Of(null!)`
+- **THEN** it answers `a`, as .NET does
+
+#### Scenario: A type's own conversion that answers none
+
+- **WHEN** `string x = shape; return x + "a";` runs, and `(string x, int n) = (shape, 1); return x + "a";`, over a class whose implicit conversion to
+  `string` answers a null
+- **THEN** each answers `a`, as .NET does
+
+#### Scenario: An array written in a loop that says it holds no null
+
+- **WHEN** `foreach (var x in new string[] { Find() }) s += x + "a";` runs over a `Find` that answers a null
+- **THEN** `s` is `a`, as in .NET
+
+#### Scenario: An object that is not there
+
+- **WHEN** `xs[0] + "a" + $"{xs[0]}"` runs over `var xs = new Shape[1]`
+- **THEN** it answers `a`, as .NET does; it answered `nullanull`
+
 #### Scenario: Another object read as a text
 
 - **WHEN** `object o = 5; var s = o as string; return s + "a";` runs
@@ -150,9 +185,9 @@ throwing.
 ### Requirement: A null a value answers is no text
 
 A null SHALL add nothing to a text it is added to or written into, whichever way it arrives: from a `ToString` nothing proves to answer a text, the
-type's, that of what the type derives from or that of a class of the app's that derives from the type, called or reached through a concatenation, a hole,
-`string.Concat`, `string.Join` or `string.Format`, a `dynamic` that holds none, an interface that holds none, a type's own conversion to a `string`
-and a null constant.
+type's, that of what the type derives from or that of a class of the app's that derives from the type, a library's type included, called or reached
+through a concatenation, a hole, `string.Concat`, `string.Join` or `string.Format`, a `dynamic` that holds none, an interface that holds none, a
+type's own conversion to a `string` and a null constant.
 
 #### Scenario: A ToString that answers null
 
@@ -163,6 +198,12 @@ and a null constant.
 
 - **WHEN** `Plain x = new Mute(); return x + "a";` runs over `class Plain { }` and `class Mute : Plain { public override string? ToString() => null; }`
 - **THEN** it answers `a`, as .NET does; it answered `nulla`
+
+#### Scenario: A library's class an app derives from
+
+- **WHEN** a library writes `shape + "!"` over its `class Shape { public override string? ToString() => "shape"; }`, and the app declares
+  `class Quiet : Shape { public override string? ToString() => null; }`
+- **THEN** the library's module asks the value for its text and adds nothing for a null, and a save that changes what `Quiet` answers writes it again
 
 #### Scenario: A null dynamic
 

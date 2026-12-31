@@ -19,6 +19,8 @@ Each was measured on .NET 10 and on the compiled JavaScript.
 - A `string` is added to a text as it is only where the build proves it holds one, by what makes it. Everything else is read as itself or as the empty
   text. What the type is declared to be decides nothing.
 - A `ToString` and a conversion to a `string` of the app's are asked the same way: by what their body answers.
+- An object added to a text is asked the same question, where JavaScript would read its text itself: `(new Shape[1])[0] + "a"` wrote `nulla` too.
+- A class of the app's that derives from a library's is asked by the library's module, which adds the object to a text.
 - A read that the old rule guarded and the proof settles loses its guard.
 
 ## Capabilities

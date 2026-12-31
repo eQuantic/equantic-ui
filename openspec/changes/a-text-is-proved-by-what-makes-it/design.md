@@ -46,12 +46,28 @@ A variable declared `string?` and tested is a text, and only flow says it was te
 variable took is a proved text, or one flow itself says may be null, so a test is what changed the answer. A variable a nested function shares and writes
 again is outside it, since flow follows the text of the code and not who runs when.
 
-What teaches flow is a short list, and part of it rests on an annotation: a comparison with a value only declared to be there, an `Equals`, the
-attributes `[NotNull]`, `[NotNullWhen]` and `[DoesNotReturn]` on the app's own members, and `Debug.Assert`, which returns in a build that is not
-a debug one. A variable one of them names, or every variable where a call is said not to return, takes no word of flow's.
+What teaches flow is a short list, and part of it rests on an annotation: a comparison with a value only declared to be there or by an operator the app
+writes, an `Equals`, the attributes `[NotNull]`, `[NotNullWhen]`, `[DoesNotReturn]` and `[DoesNotReturnIf]` on the app's own members, and
+`Debug.Assert`, which returns in a build that is not a debug one. A variable one of them names, or every variable where a call is said not to return,
+takes no word of flow's. The attribute is asked of the parameter a value fills and not of an argument, because C# fills one in six places and writes an
+argument in one: a receiver, an operator's operand, a conversion's, an `await`'s and a loop's hold none in the bound tree.
+
+Flow believes a type as well, with no test at all: a parameter marked `[DisallowNull]` starts as not null, and so does each element of an array that says
+it holds none. Neither is a null flow itself saw, so neither gives its word any weight.
 
 A `!` changes flow's answer too, and tests nothing. So a read written with one (`s!`) takes no word of flow's, and a variable that takes its own
 value (`s = s!`, `s = (any ? s : "x")!`) is a text only where flow says so of that very read.
+
+### An object is asked the same question
+
+`(new Shape[1])[0] + "a"` is the same null in the same place, and JavaScript writes `null` for it too. The type was believed there for one rule longer, and the
+annotation of `string? ToString()`, which this change stops reading, was what guarded some of them. So the proof is asked of an object where JavaScript
+would read its text itself. Most objects a text takes are made, tested or caught just before, and keep the plain JavaScript.
+
+### A library is compiled beside its app
+
+The class of an app's that derives from a library's is in no compilation of the library's. The whole build is asked instead, as it is for the interfaces an
+app takes. The body it reads is noted as read by the library's module, so a save that changes that body alone writes the module again.
 
 ### Bodies are read once
 
