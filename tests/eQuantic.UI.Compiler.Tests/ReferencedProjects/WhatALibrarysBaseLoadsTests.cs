@@ -124,7 +124,7 @@ public class WhatALibrarysBaseLoadsTests
 
     /// <summary>
     /// A base says the same of itself wherever it is declared: the slot of a property an override has a store of its own
-    /// for, the one of a captured parameter whose name its base has too (#2772), whether it crosses or is only handed, and
+    /// for, the one of a captured parameter, which names its type (#2772, #2866), whether it crosses or is only handed, and
     /// an object of the app's whose code the browser runs (#2922).
     /// </summary>
     [Fact]
@@ -195,7 +195,7 @@ public class WhatALibrarysBaseLoadsTests
             .And.Contain(entry => entry.StartsWith("$note:", StringComparison.Ordinal))
             .And.Contain(entry => entry.StartsWith("_basket: { same:", StringComparison.Ordinal));
         Adopted(library, "Shelf").Should().BeEquivalentTo(Adopted(app, "Shelf"));
-        Handed(app, "Shelf").Should().Contain(["'focus$Stock'", "'focus'", "'title$Stock'"]);
+        Handed(app, "Shelf").Should().Contain(["'focus$Stock'", "'focus$Shell'", "'title$Stock'"]);
         Handed(library, "Shelf").Should().BeEquivalentTo(Handed(app, "Shelf"));
     }
 
@@ -262,7 +262,7 @@ public class WhatALibrarysBaseLoadsTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        Adopted(built, "PriceList").Should().Equal("_items: ['decimal']", "first: 'decimal'", "_count: 'declared'");
+        Adopted(built, "PriceList").Should().Equal("_items: ['decimal']", "first$Page: 'decimal'", "_count: 'declared'");
         Said(built, "App:App.PriceList").Should().Equal("Common.Page`1._items Field", "Common.Page`1.first CapturedParameter", "Common.Prices._count Field");
     }
 
@@ -341,7 +341,7 @@ public class WhatALibrarysBaseLoadsTests
 
         built.Failed.Should().BeFalse(built.Errors);
         Said(built, "App:App.Row").Should().BeEquivalentTo([.. OfLoading, "Common.Loading.heading CapturedParameter"]);
-        Handed(built, "Row").Should().Contain(["'heading'", "'focus'"]);
+        Handed(built, "Row").Should().Contain(["'heading$Loading'", "'focus$Loading'"]);
     }
 
     /// <summary>A page of a plain library, which holds a service the container hands it.</summary>
@@ -654,7 +654,7 @@ public class WhatALibrarysBaseLoadsTests
 
         built.Failed.Should().BeFalse(built.Errors);
         Said(built, "App:App.Row").Should().Equal(OfLoading);
-        built.Module("Row").Should().MatchRegex(@"static get \$handed\(\) \{\s*return \[[^\]]*'focus'");
+        built.Module("Row").Should().MatchRegex(@"static get \$handed\(\) \{\s*return \[[^\]]*'focus\$Row'");
     }
 
     /// <summary>One mistake in a base, met by the two components that stand on it in its own file, is told once, and a second

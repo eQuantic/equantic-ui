@@ -69,7 +69,7 @@ public class PrimaryCtorCaptureTests
     {
         var typeScript = TypeScriptOf(Source);
 
-        Assert.Contains("this.onHeadingSeen(this.headingId, visible)", typeScript);
+        Assert.Contains("this.onHeadingSeen$TocEntry(this.headingId$TocEntry, visible)", typeScript);
         Assert.DoesNotContain("=> onHeadingSeen(", typeScript);
     }
 
@@ -80,7 +80,7 @@ public class PrimaryCtorCaptureTests
     {
         var typeScript = TypeScriptOf(Source);
 
-        Assert.Contains("this.onHeadingSeen == null", typeScript);
+        Assert.Contains("this.onHeadingSeen$TocEntry == null", typeScript);
     }
 
     /// <summary>…and from a private METHOD, which is where the reported one lives: the guard and
@@ -111,7 +111,7 @@ public class PrimaryCtorCaptureTests
             }
             """);
 
-        Assert.Contains("this.onHeadingSeen(this.headingId, visible)", typeScript);
+        Assert.Contains("this.onHeadingSeen$TocEntry(this.headingId$TocEntry, visible)", typeScript);
         Assert.DoesNotContain("=> onHeadingSeen(", typeScript);
     }
 
@@ -137,7 +137,7 @@ public class PrimaryCtorCaptureTests
             }
             """);
 
-        Assert.Contains("this.onHeadingSeen(this.headingId, visible)", typeScript);
+        Assert.Contains("this.onHeadingSeen$TocPage(this.headingId$TocPage, visible)", typeScript);
         Assert.DoesNotContain("=> onHeadingSeen(", typeScript);
     }
 }

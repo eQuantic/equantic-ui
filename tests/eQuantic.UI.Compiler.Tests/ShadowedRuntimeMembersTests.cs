@@ -47,9 +47,9 @@ public class ShadowedRuntimeMembersTests
     [InlineData("StatelessComponent", "serviceProvider")]
     [InlineData("StatefulComponent", "setState")]
     [InlineData("StatefulComponent", "key")]
-    public void APrimaryConstructorParameter_MayNotTakeAMemberTheRuntimeUses(string @base, string member)
+    public void AField_MayNotTakeAMemberTheRuntimeUses(string @base, string member)
     {
-        var result = Compile($"public class C(string {member}) : {@base} {{ "
+        var result = Compile($"public class C : {@base} {{ private string {member} = \"\"; "
                              + $"  public override IComponent Build(RenderContext c) => new Text({member}); }}");
 
         result.Success.Should().BeFalse();
@@ -57,6 +57,26 @@ public class ShadowedRuntimeMembersTests
         result.Errors[0].Message.Should().Contain($"this.{member}",
             "a diagnostic that names only the C# side leaves the reader to work out what it hit — "
             + "the emission is the half they cannot see");
+    }
+
+    /// <summary>
+    /// A captured parameter may have any name: it is held under its name and its type's (<c>key$C</c>), as C# keeps it in a
+    /// field no other member shares (#2866), and that is no name of the runtime's.
+    /// </summary>
+    [Theory]
+    [InlineData("StatelessComponent", "render")]
+    [InlineData("StatelessComponent", "key")]
+    [InlineData("StatelessComponent", "constructor")]
+    [InlineData("StatelessComponent", "gridSpan")]
+    [InlineData("StatefulComponent", "setState")]
+    [InlineData("StatefulComponent", "_mounted")]
+    public void ACapturedParameter_TakesNoNameOfTheRuntimes(string @base, string member)
+    {
+        var result = Compile($"public class C(string {member}) : {@base} {{ "
+                             + $"  public override IComponent Build(RenderContext c) => new Text({member}); }}");
+
+        result.Errors.Should().BeEmpty();
+        result.TypeScript.Should().Contain($"this.{member}$C");
     }
 
     /// <summary>
@@ -126,7 +146,7 @@ public class ShadowedRuntimeMembersTests
     [InlineData("gridSpan")]
     public void AStatelessComponentRefusesTheNodesMembers(string member)
     {
-        Compile($"public class C(string {member}) : StatelessComponent {{ "
+        Compile($"public class C : StatelessComponent {{ private string {member} = \"\"; "
                 + $"  public override IComponent Build(RenderContext c) => new Text({member}); }}")
             .Errors.Should().Contain(error => error.Code == "EQ2011");
     }
@@ -310,7 +330,7 @@ public class ShadowedRuntimeMembersTests
     [Fact]
     public void EvenConstructor_WhichLooksLikePlumbingAndIsAMember()
     {
-        var result = Compile("public class C(string constructor) : StatelessComponent { "
+        var result = Compile("public class C : StatelessComponent { private string constructor = \"\"; "
                              + "  public override IComponent Build(RenderContext c) => new Text(constructor); }");
 
         result.Errors.Should().ContainSingle().Which.Code.Should().Be("EQ2011");

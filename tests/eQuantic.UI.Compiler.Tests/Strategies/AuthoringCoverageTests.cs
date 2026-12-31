@@ -180,19 +180,19 @@ public class AuthoringCoverageTests
     public void PrimaryConstructor_ParamsBecomeAssignedFields()
     {
         // C# 12 primary ctor: params are captured as instance state, assigned in the constructor and
-        // referenced as `this.<name>` in members. (Previously dropped entirely → `label`/`id` undefined.)
+        // referenced as `this.<name>$<type>` in members. (Previously dropped entirely → `label`/`id` undefined.)
         var ts = Ts("public class C(int id, string label) : StatelessComponent { " +
                     "public override IComponent Build(RenderContext ctx) => new Text(label + id); }");
-        ts.Should().Contain("this.id = id");
-        ts.Should().Contain("this.label = label");
+        ts.Should().Contain("this.id$C = id");
+        ts.Should().Contain("this.label$C = label");
         // An int's text is the culture's: a negative one's minus sign is (#454).
-        ts.Should().Contain("this.label + $eq.text.plain(this.id, 'int32')");
+        ts.Should().Contain("this.label$C + $eq.text.plain(this.id$C, 'int32')");
     }
 
     /// <summary>
     /// …INCLUDING inside a lambda, which is where it silently was not.
     /// <para>
-    /// A guard reading the same parameter one line above emitted <c>this.onSeen</c> while the lambda
+    /// A guard reading the same parameter one line above emitted <c>this.onSeen$C</c> while the lambda
     /// body emitted a bare <c>onSeen</c>. Nothing complains at build time and the page renders: the
     /// ReferenceError arrives whenever the callback finally fires, and surfaces from inside the
     /// reconciler as a TypeError about something else entirely. Every component that hands a
@@ -207,7 +207,7 @@ public class AuthoringCoverageTests
                     "  if (onSeen == null) return new Text(label); " +
                     "  return new Button(label, () => onSeen(true)); } }");
 
-        ts.Should().Contain("this.onSeen(true)",
+        ts.Should().Contain("this.onSeen$C(true)",
             "the lambda captures the same instance state the guard above it reads");
         ts.Should().NotContain("=> onSeen(",
             "a bare capture is a ReferenceError the moment the callback runs, far from here");

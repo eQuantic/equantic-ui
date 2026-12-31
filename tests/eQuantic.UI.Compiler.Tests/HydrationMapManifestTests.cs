@@ -87,8 +87,8 @@ public class HydrationMapManifestTests
         // because the map lists it, not because the instance holds it.
         var twin = Twin("Quote");
 
-        Assert.Contains("return { symbol: 'declared' };", twin);
-        Assert.Contains("this.symbol", twin);
+        Assert.Contains("return { symbol$Quote: 'declared' };", twin);
+        Assert.Contains("this.symbol$Quote", twin);
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public class HydrationMapManifestTests
     [Fact]
     public void AServerValueReadOnlyForItsPresence_IsAnEmptyPlainProjection()
     {
-        Assert.Contains("return { identity: { members: {} } };", ServerTwin("LoginPage"));
+        Assert.Contains("return { identity$LoginPage: { members: {} } };", ServerTwin("LoginPage"));
     }
 
     /// <summary>The twin of <paramref name="component"/>. What it says its parent hands it, the build's manifest says too:
@@ -175,8 +175,7 @@ public class HydrationMapManifestTests
     }
 
     /// <summary>The members the manifest of <paramref name="project"/> says <paramref name="component"/>'s parent hands it,
-    /// by the slots of its twin: an override's store names its type, and so does a captured parameter a base has a member of
-    /// the name of (#2772).</summary>
+    /// by the slots of its twin: an override's store names its type, and so does a captured parameter (#2866).</summary>
     private static string[] HandedIn(Compilation project, string component)
     {
         var entries = project.Assembly.GetAttributes().Where(entry => Of(entry, 0).Split('.', '+')[^1] == component).ToList();
@@ -190,20 +189,13 @@ public class HydrationMapManifestTests
         {
             var type = project.GetTypeByMetadataName(declaring)!;
             var name = char.ToLowerInvariant(member[0]) + member[1..];
-            return kinds.TryGetValue((declaring, member), out var kind) ? kind switch
-            {
-                HydratedMemberKind.BackingField => "$" + name + (type.GetMembers(member).Single().IsOverride ? "$" + type.Name : ""),
-                HydratedMemberKind.CapturedParameter when IsInherited(type, member) => name + "$" + type.Name,
-                _ => name,
-            } : name;
+            return kinds.TryGetValue((declaring, member), out var kind) && kind == HydratedMemberKind.BackingField
+                ? "$" + name + (type.GetMembers(member).Single().IsOverride ? "$" + type.Name : "")
+                : IsCaptured(type, member) ? name + "$" + type.Name : name;
         }
 
-        static bool IsInherited(INamedTypeSymbol type, string member)
-        {
-            for (var holder = type.BaseType; holder is not null; holder = holder.BaseType)
-                if (holder.GetMembers().Any(held => held.Name.Equals(member, StringComparison.OrdinalIgnoreCase))) return true;
-            return false;
-        }
+        static bool IsCaptured(INamedTypeSymbol type, string member) =>
+            type.GetMembers(member).IsEmpty && type.InstanceConstructors.Any(made => made.Parameters.Any(parameter => parameter.Name == member));
 
         static string Of(AttributeData entry, int at) => (string)entry.ConstructorArguments[at].Value!;
     }
@@ -632,8 +624,8 @@ public class HydrationMapManifestTests
             }
             """, "Quote");
 
-        Assert.Equal(["chosen", "symbol"], NamesOf(twin, "$handed"));
-        Assert.Equal(["symbol"], NamesOf(twin, "$loads"));
+        Assert.Equal(["chosen$Quote", "symbol$Quote"], NamesOf(twin, "$handed"));
+        Assert.Equal(["symbol$Quote"], NamesOf(twin, "$loads"));
     }
 
     /// <summary>The container hands a page its service, which its twin keeps where the browser reads it alone. A parent
@@ -641,8 +633,8 @@ public class HydrationMapManifestTests
     /// manifest to the same.</summary>
     [Theory]
     [InlineData("[Page(\"/about\")]", "_title", "")]
-    [InlineData("[Page(\"/about\")]", "$\"{_title} {options.Title}\"", "options")]
-    [InlineData("", "_title", "options")]
+    [InlineData("[Page(\"/about\")]", "$\"{_title} {options.Title}\"", "options$About")]
+    [InlineData("", "_title", "options$About")]
     public void AServiceAPageLoadsFrom_IsHanded_WhereItsBrowserReadsIt(string route, string drawn, string handed)
     {
         var twin = GeneratedTwin($$"""
@@ -706,7 +698,7 @@ public class HydrationMapManifestTests
             }
             """, "Row");
 
-        Assert.Equal(["editor"], NamesOf(twin, "$handed"));
+        Assert.Equal(["editor$Row"], NamesOf(twin, "$handed"));
         Assert.Contains("return { _lines: 'declared' };", twin);
     }
 
@@ -758,7 +750,7 @@ public class HydrationMapManifestTests
     [Fact]
     public void ACapturedParameter_IsHanded_AndAComponentHandedNothing_SaysNothing()
     {
-        Assert.Contains("return ['symbol'];", Twin("Quote"));
+        Assert.Contains("return ['symbol$Quote'];", Twin("Quote"));
         Assert.DoesNotContain("$handed", Twin("Stats"));
         Assert.DoesNotContain("$handed", Twin("Badge"));
     }

@@ -675,7 +675,6 @@ public class OverloadedMethodTests
     /// </summary>
     public static TheoryData<string, string, string> MembersOnAnIndexersNames => new()
     {
-        { "Box", "public class Box(int item) { public int this[int i] => i + item; }", "Rename 'Box(item)'" },
         { "Flag", "public class Flag { private readonly int[] _v = new int[2]; public bool SetItem { get; set; } = true; public int this[int i] { get => _v[i]; set => _v[i] = value; } }", "Rename 'SetItem'" },
         { "Cells", "public class Cells { private readonly int[] _v = new int[2]; public int Item = 3; [System.Runtime.CompilerServices.IndexerName(\"Cell\")] public int this[int i] { get => _v[i]; set => _v[i] = value; } }", "Rename 'Item'" },
         { "Ev", "public class Ev { public event System.Action SetItem; private readonly int[] _v = new int[2]; public int this[int i] { get => _v[i]; set => _v[i] = value; } public void Fire() => SetItem?.Invoke(); }", "Rename 'SetItem'" },
@@ -747,15 +746,12 @@ public class OverloadedMethodTests
     /// <summary>
     /// A record's or a struct's instance members that differ only in the case of their first letter
     /// land on one member of the twin, which holds its state on each instance and its methods and
-    /// computed properties on its prototype. Two states shared one slot (`struct S(int x) { X = x * 2 }`
-    /// answered "6|6" for "3|6"), and a state beside an accessor of its name was written over the
+    /// computed properties on its prototype. Two states shared one slot, and a state beside an accessor of its name was written over the
     /// getter, which threw at `new`.
     /// </summary>
     public static TheoryData<string, string, string> StateOnOneName => new()
     {
-        { "S", "public struct S(int x) { public int X { get; } = x * 2; public int Raw() => x; }", "'S.X' lowers to `x`" },
         { "R", "public record R(int Count) { private readonly int count = Count * 10; public int Scaled => count; }", "'R.count' lowers to `count`" },
-        { "Money", "public readonly struct Money(decimal amount) { public decimal Amount => amount; }", "'Money.Amount' lowers to `amount`" },
         { "Temperature", "public struct Temperature { private double celsius; public double Celsius => celsius; public Temperature(double c) { celsius = c; } }", "'Temperature.Celsius' lowers to `celsius`" },
         { "Tally", "public record Tally { public int Total { get; init; } public int total() => Total; }", "'Tally.total()' lowers to `total`" },
     };
@@ -771,19 +767,21 @@ public class OverloadedMethodTests
     }
 
     /// <summary>
-    /// A plain class's primary constructor parameter that a member reads is held on each instance under
-    /// its name, as a struct's is (#583), so one that lands on another member's name would hide it, and
-    /// a getter or a method of that name would answer the parameter: refused, naming both.
+    /// A captured parameter is held in a slot that names its type, so it stands beside a member of its name, a base's, a
+    /// derived type's or the type's own (#2866), where it was refused or read for the other.
     /// </summary>
     [Theory]
-    [InlineData("Greeter", "public class Greeter(string name) { public string Name => name.ToUpper(); }", "'Greeter(name)' lowers to `name`")]
-    [InlineData("Clock", "public class Clock(int tick) { public int Tick() => tick + 1; }", "'Clock(tick)' lowers to `tick`")]
-    public void AClassesHeldParameterOnAMembersName_IsRefused(string name, string source, string named)
+    [InlineData("Greeter", "public class Greeter(string name) { public string Name => name.ToUpper(); }", "this.name$Greeter")]
+    [InlineData("Clock", "public class Clock(int tick) { public int Tick() => tick + 1; }", "this.tick$Clock")]
+    [InlineData("S", "public struct S(int x) { public int X { get; } = x * 2; public int Raw() => x; }", "this.x$S")]
+    [InlineData("Money", "public readonly struct Money(decimal amount) { public decimal Amount => amount; }", "this.amount$Money")]
+    [InlineData("Box", "public class Box(int item) { public int this[int i] => i + item; }", "this.item$Box")]
+    public void ACapturedParameterOnAMembersName_IsHeldBesideIt(string name, string source, string held)
     {
-        var errors = Compile(source, name).Errors;
+        var result = Compile(source, name);
 
-        errors.Should().ContainSingle().Which.Should().Match<CompilationError>(error =>
-            error.Code == "EQ1007" && error.Message.Contains(named) && error.Message.Contains("Rename the parameter"));
+        result.Errors.Should().BeEmpty();
+        result.TypeScript.Should().Contain(held);
     }
 
     /// <summary>
@@ -965,20 +963,19 @@ public class OverloadedMethodTests
     }
 
     /// <summary>
-    /// A component's instance holds a parameter of its primary constructor where a member reads it, as a class's does,
-    /// and there it takes the key of its name: it hid a method (<c>Caption()</c> was "not a function" wherever a caption
-    /// was handed over), a property and an indexer's method (<c>item</c> for its getter, <c>setItem</c> for its setter).
-    /// The refusal is the one a class's gets, at the parameter where a member has its name.
+    /// A component's instance holds a parameter of its primary constructor where a member reads it, as a class's does, in a
+    /// slot that names the component, so it stands beside a method, a property and an indexer of its name. On the name itself
+    /// it hid them: <c>Caption()</c> was "not a function" wherever a caption was handed over.
     /// </summary>
     [Theory]
-    [InlineData("Tile(string caption) : StatelessComponent", "public string Caption() => caption;", 4, "'Tile(caption)' lowers to `caption`, and so does 'Caption()' (line 6)")]
-    [InlineData("Tile(string? policyHref = null) : StatefulComponent", "public string? PolicyHref => policyHref?.Trim();", 4, "'Tile(policyHref)' lowers to `policyHref`, and so does 'PolicyHref' (line 6)")]
-    [InlineData("Tile(int count) : StatelessComponent", "public int Count { get; set; } = count; public int Asked() => count;", 4, "'Tile(count)' lowers to `count`, and so does 'Count' (line 6)")]
-    [InlineData("Tile(string item) : StatelessComponent", "public int this[int i] => i * item.Length;", 6, "'Tile.this[int]' lowers to `item()`, and so does 'Tile(item)' (line 4)")]
-    [InlineData("Tile(string setItem) : StatefulComponent", "public int this[int i] { get => setItem.Length; set { } }", 6, "'Tile.this[int]'s setter' lowers to `setItem()`, and so does 'Tile(setItem)' (line 4)")]
-    public void AComponentsParameter_HoldsItsKey_WhereAMemberReadsIt(string declaration, string member, int line, string named)
+    [InlineData("Tile(string caption) : StatelessComponent", "public string Caption() => caption;", "caption")]
+    [InlineData("Tile(string? policyHref = null) : StatefulComponent", "public string? PolicyHref => policyHref?.Trim();", "policyHref")]
+    [InlineData("Tile(int count) : StatelessComponent", "public int Count { get; set; } = count; public int Asked() => count;", "count")]
+    [InlineData("Tile(string item) : StatelessComponent", "public int this[int i] => i * item.Length;", "item")]
+    [InlineData("Tile(string setItem) : StatefulComponent", "public int this[int i] { get => setItem.Length; set { } }", "setItem")]
+    public void AComponentsParameterOnAMembersName_IsHeldBesideIt(string declaration, string member, string parameter)
     {
-        var error = Compile($$"""
+        var result = Compile($$"""
             using eQuantic.UI.Primitives;
 
             [Page("/probe")]
@@ -987,10 +984,10 @@ public class OverloadedMethodTests
                 {{member}}
                 public override VisualNode Build(ComponentContext context) => new Text("", TypeRole.BodyM);
             }
-            """, "Tile").Errors.Should().ContainSingle().Subject;
+            """, "Tile");
 
-        error.Should().BeEquivalentTo(new { Code = "EQ1007", Line = line });
-        error.Message.Should().StartWith(named);
+        result.Errors.Should().BeEmpty();
+        result.TypeScript.Should().Contain($"this.{parameter}$Tile");
     }
 
     /// <summary>

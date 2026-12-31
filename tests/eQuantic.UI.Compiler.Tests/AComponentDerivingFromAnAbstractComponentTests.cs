@@ -163,7 +163,7 @@ public sealed class AComponentDerivingFromAnAbstractComponentTests
         var super = dial.IndexOf("super(", StringComparison.Ordinal);
         dial.IndexOf("clock = $eq.services", StringComparison.Ordinal).Should().BeInRange(0, super,
             $"the clock is resolved before the base's constructor reads it:\n{dial}");
-        dial.IndexOf("this.clock = clock", StringComparison.Ordinal).Should().BeGreaterThan(super,
+        dial.IndexOf("this.clock$Dial = clock", StringComparison.Ordinal).Should().BeGreaterThan(super,
             $"and held on the component once the base has run, where its members read it:\n{dial}");
     }
 

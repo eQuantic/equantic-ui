@@ -29,21 +29,21 @@ public sealed class AComponentsInitializersTests
     {
         var twin = Twin("Both", $"public sealed class Both(string name) : StatefulComponent {{ private string _name = name; public string Again() => name; {Build} }}");
 
-        twin.IndexOf("this.name = name", StringComparison.Ordinal).Should().BePositive()
-            .And.BeLessThan(twin.IndexOf("this._name = this.name", StringComparison.Ordinal), twin);
+        twin.IndexOf("this.name$Both = name", StringComparison.Ordinal).Should().BePositive()
+            .And.BeLessThan(twin.IndexOf("this._name = this.name$Both", StringComparison.Ordinal), twin);
     }
 
-    /// <summary>A base that writes a parameter's name without reading it, as an argument's or in <c>nameof</c>, keeps no value
-    /// under it, so the derived type's stands under its own name, as the server's does.</summary>
+    /// <summary>A captured parameter is held under its name and its type's, whatever a base makes of one of its name: C# keeps
+    /// each in a field of its own.</summary>
     [Theory]
-    [InlineData("Say(title: _head)", "this.title = title")]
-    [InlineData("_head + nameof(title)", "this.title = title")]
-    [InlineData("_head + title", "this.title$Home = title")]
-    public void AParameterOfABasesName_TakesANameOfItsOwnOnlyBesideOneTheBaseKeeps(string read, string stored)
+    [InlineData("Say(title: _head)")]
+    [InlineData("_head + nameof(title)")]
+    [InlineData("_head + title")]
+    public void ACapturedParameter_IsHeldUnderItsTypesName_WhateverABaseKeeps(string read)
     {
         var twin = Twin("Home", $"public abstract class Shell(string title) : StatelessComponent {{ private readonly string _head = title; protected string Head() => {read}; private static string Say(string title) => title; }} public sealed class Home(string title) : Shell(title) {{ public string Shown => title + Head(); {Build} }}");
 
-        twin.Should().Contain(stored);
+        twin.Should().Contain("this.title$Home = title").And.Contain("this.title$Home + ");
     }
 
     [Fact]
