@@ -1,6 +1,7 @@
 import { $eq } from "../runtime-exports";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeStringStart } from "./CodeStringStart";
+import { CodeStringStop } from "./CodeStringStop";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class RustLanguage extends CurlyBraceLanguage {
@@ -86,11 +87,11 @@ export class RustLanguage extends CurlyBraceLanguage {
         return super.stringAt(line, i);
     }
 
-    stringEnd(line: string, from: number, state: number, depth: number) {
-        if (state < CurlyBraceLanguage.stateRawString) return super.stringEnd(line, from, state, depth);
+    stringStop(line: string, from: number, state: number, expressions: boolean) {
+        if (state < CurlyBraceLanguage.stateRawString) return super.stringStop(line, from, state, expressions);
         let hashes = state - CurlyBraceLanguage.stateRawString | 0;
-        for (let i = from; i < line.length; i = i + 1 | 0) if (line[i] === '"' && CurlyBraceLanguage.repeats(line, i + 1 | 0, '#', hashes)) return (i + 1 | 0) + hashes | 0;
-        return -1;
+        for (let i = from; i < line.length; i = i + 1 | 0) if (line[i] === '"' && CurlyBraceLanguage.repeats(line, i + 1 | 0, '#', hashes)) return new CodeStringStop(i, (i + 1 | 0) + hashes | 0, false);
+        return null;
     }
 
     spansLines(line: string, state: number) {

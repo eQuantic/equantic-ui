@@ -9,11 +9,11 @@ public sealed class GoLanguage : CurlyBraceLanguage
     protected override CodeStringStart? StringAt(string line, int index) =>
         line[index] == '`' ? new CodeStringStart(index + 1, StateMultilineString) : base.StringAt(line, index);
 
-    protected override int StringEnd(string line, int from, int state, int depth)
+    protected override CodeStringStop? StringStop(string line, int from, int state, bool expressions)
     {
-        if (state != StateMultilineString) return base.StringEnd(line, from, state, depth);
+        if (state != StateMultilineString) return base.StringStop(line, from, state, expressions);
         var close = line.IndexOf('`', from);
-        return close < 0 ? -1 : close + 1;
+        return close < 0 ? null : new CodeStringStop(close, close + 1, false);
     }
 
     public override CodeLanguageRules Rules { get; } = SharedRules with { Quotes = ['"', '\'', '`'], InsertSpaces = false };

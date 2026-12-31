@@ -1,12 +1,11 @@
 import { $eq } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeIndentGuide } from "./CodeIndentGuide";
-import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeLineCells } from "./CodeLineCells";
 
 export class CodeIndentGuides {
-    constructor(document: CodeDocument, rules: CodeLanguageRules) {
-        this._rules = null!;
+    constructor(document: CodeDocument, language: any) {
+        this._language = null;
         this._step = 0;
         this._levels = $eq.collections.dictionary<number, number>();
         this._asked = -1;
@@ -17,11 +16,11 @@ export class CodeIndentGuides {
         this._ends = false;
         this.document = null!;
         this.document = document;
-        this._rules = rules;
-        this._step = Math.max(rules.indentWidth, 1);
+        this._language = language;
+        this._step = Math.max(language.rules.indentWidth, 1);
     }
 
-    _rules!: CodeLanguageRules;
+    _language!: any;
     _step!: number;
     _levels!: any;
     _asked!: number;
@@ -93,15 +92,13 @@ export class CodeIndentGuides {
 
     between(above: number, below: number) {
         if (above < 0 || below < 0) return 0;
-        if (above === below || above > below && this._rules.blocksEndByIndentation) return this.steps(below);
+        if (above === below || above > below && this._language.rules.blocksEndByIndentation) return this.steps(below);
         return 1 + $eq.num.intDiv(Math.min(above, below), this._step) | 0;
     }
 
     closes(line: number) {
         if (line >= this.document.lineCount) return false;
-        let text = this.document.line(line);
-        let at = this.document.indentOf(line).length;
-        return at < text.length && this._rules.outdentOn.includes(text[at]);
+        return this._language.closesBlock(this.document.line(line).slice(this.document.indentOf(line).length));
     }
 
     toString(): string {

@@ -47,12 +47,12 @@ public sealed class PythonLanguage : ICodeLanguage
     /// the constants.</summary>
     public IReadOnlyList<string> Keywords => Words;
 
-    public int Tokenize(string line, int state, List<CodeToken> into)
+    public CodeState Tokenize(string line, CodeState state, List<CodeToken> into)
     {
         var i = 0;
-        if (state != Normal)
+        if (state.Value != Normal)
         {
-            var marker = state == TripleDouble ? "\"\"\"" : "'''";
+            var marker = state.Value == TripleDouble ? "\"\"\"" : "'''";
             var close = line.IndexOf(marker, StringComparison.Ordinal);
             if (close < 0)
             {
@@ -168,14 +168,5 @@ public sealed class PythonLanguage : ICodeLanguage
         return '\0';
     }
 
-    private static void Add(List<CodeToken> into, int start, int length, CodeTokenKind kind)
-    {
-        if (length <= 0) return;
-        if (into.Count > 0 && into[^1].Kind == kind && into[^1].End == start)
-        {
-            into[^1] = into[^1] with { Length = into[^1].Length + length };
-            return;
-        }
-        into.Add(new CodeToken(start, length, kind));
-    }
+    private static void Add(List<CodeToken> into, int start, int length, CodeTokenKind kind) => CodeTokenLayer.Add(into, start, length, kind);
 }

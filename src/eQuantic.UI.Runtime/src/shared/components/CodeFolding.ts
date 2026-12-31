@@ -396,7 +396,7 @@ export class CodeFolding {
         this._question.start(pause, (number: number) => {
             let document = this._editor.document;
             let providers: any[] = $eq.collections.listCopy(this.providers);
-            if (providers.length === 0) $eq.collections.listAdd(providers, new IndentationFoldProvider(this._editor.rules.indentWidth));
+            if (providers.length === 0) $eq.collections.listAdd(providers, this._editor.highlighter.language.folds ?? new IndentationFoldProvider(this._editor.rules.indentWidth));
             this._question.every(number, providers, (provider, cancellation) => provider.foldsAsync(document, cancellation)!, (answers) => {
                 let answered: any[] = [];
                 for (const answer of $eq.collections.sequenceWalk(answers)) {

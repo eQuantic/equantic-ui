@@ -10,27 +10,41 @@ export class CodeBracketLayer {
     constructor() {
         this._brackets = [];
         this._open = [];
+        this._languages = [];
+        this._outer = [];
     }
 
     _brackets!: CodeToken[][];
     _open!: (CodeOpenBracket | null)[];
+    _languages!: any[];
+    _outer!: (CodeOpenBracket | null)[];
 
     trimTo(line: number) {
         if (line >= this._brackets.length) return;
         $eq.collections.listRemoveRange(this._brackets, line, this._brackets.length - line | 0);
         $eq.collections.listRemoveRange(this._open, line, this._open.length - line | 0);
+        $eq.collections.listRemoveRange(this._languages, line, this._languages.length - line | 0);
+        $eq.collections.listRemoveRange(this._outer, line, this._outer.length - line | 0);
     }
 
     of(highlighter: CodeHighlighter, document: CodeDocument, line: number) {
         if (line < 0 || line >= document.lineCount) return [];
-        let pairs = highlighter.language.rules.coloredBrackets ?? highlighter.language.rules.brackets;
-        if ($eq.collections.count(pairs) === 0) return [];
-        let literals = (($as: any) => $as instanceof CurlyBraceLanguage ? $as : null)(highlighter.language) ?? (CodeLanguages.cSharp as CurlyBraceLanguage);
         while (this._brackets.length <= line) {
             let index = this._brackets.length;
+            let language = highlighter.languageOf(document, index);
+            let own = language === highlighter.language;
+            let outer = index === 0 ? null : this._outer[index - 1 | 0];
+            let open = own ? outer : index > 0 && this._languages[index - 1 | 0] === language ? this._open[index - 1 | 0] : null;
+            let pairs = language.rules.coloredBrackets ?? language.rules.brackets;
             let found: CodeToken[] = [];
-            $eq.collections.listAdd(this._open, CodeBracketLayer.read(document.line(index), highlighter.grammarFor(document, index), literals, pairs, index === 0 ? null : this._open[index - 1 | 0], found));
+            if ($eq.collections.count(pairs) > 0) {
+                let literals = (($as: any) => $as instanceof CurlyBraceLanguage ? $as : null)(language) ?? (CodeLanguages.cSharp as CurlyBraceLanguage);
+                open = CodeBracketLayer.read(document.line(index), highlighter.grammarFor(document, index), literals, pairs, open, found);
+            }
             $eq.collections.listAdd(this._brackets, found);
+            $eq.collections.listAdd(this._open, open);
+            $eq.collections.listAdd(this._languages, language);
+            $eq.collections.listAdd(this._outer, own ? open : outer);
         }
         return this._brackets[line];
     }

@@ -7,5 +7,5 @@ internal sealed class IndentedCSharp(CodeLanguageRules rules) : ICodeLanguage
 
     public CodeLanguageRules Rules => rules;
 
-    public int Tokenize(string line, int state, List<CodeToken> into) => CodeLanguages.CSharp.Tokenize(line, state, into);
+    public CodeState Tokenize(string line, CodeState state, List<CodeToken> into) => CodeLanguages.CSharp.Tokenize(line, state, into);
 }
