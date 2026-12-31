@@ -639,7 +639,7 @@ internal sealed class TwinConstructor
             .Select(name => model.GetSymbolInfo(name).Symbol).ToHashSet<ISymbol?>(SymbolEqualityComparer.Default);
         return constructor.ParameterList.Parameters.Any(parameter => named.Contains(parameter.Identifier.ValueText)
                 && model.GetDeclaredSymbol(parameter) is { } declared
-                && (held.Contains(declared) || declared.RefKind == RefKind.None && ValueCopies.Writes(evaluated, declared, model.Compilation)))
+                && (held.Contains(declared) || declared.RefKind == RefKind.None && ValueCopies.Writes(evaluated, declared, _converter.ProjectCompilation ?? model.Compilation)))
             || chain.ArgumentList.Arguments.SelectMany(argument => ExpressionVariableScanner.Names(argument.Expression)).Any(named.Contains);
     }
 
