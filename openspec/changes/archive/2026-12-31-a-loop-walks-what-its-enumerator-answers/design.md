@@ -15,7 +15,14 @@
 - **The body is an async arrow and not an async generator.** A JavaScript generator runs once, waits for a promise it is asked to yield, where C#
   hands the task on, and cannot be an arrow, so `this` and `base` inside a local function would be lost. The arrow is handed a function it gives
   each item to and waits on (`await $give$(item)`), and `$eq.linq.produced` is the coroutine around it.
-- **A loop that leaves throws into the body where it yields.** C# lets no `catch` hold a `yield`, so what is thrown there meets only the `finally`s.
+- **A body whose loop left returns from where it yields** (`if (await $give$(item)) return;`). C# lets no `catch` and no `finally` hold a `yield`, so a
+  `return` there is always the body's own. Throwing into the body would run the `finally`s too, but JavaScript drops what closing a `for…of` throws
+  where the loop is left by a throw, and .NET hands it on.
+- **The writer braces a branch that ends in an `if` with no `else`.** A `yield return` is such an `if` now, and `if (one) yield return 1; else yield return 2;`
+  gave its `else` to it. The rule is the writer's, since any lowering may be one.
+- **What a loop disposes is asked as C# asks it.** The compiler binds `Dispose` by its name on a `ref struct` alone, and the runtime is told that
+  name. For any other enumerator of a `foreach`, C# asks the object whether it is an `IDisposable`, and the twin of each class says so
+  (`$interfaces`). An `await foreach` never asks the object, so the runtime is told of nothing where the type declares nothing.
 - **A parameter the body writes is its run's own**, handed to the body again for each loop. One it only reads is the function's, and the module says
   nothing about it. A struct's `this` is copied once at the call and once for each loop, as C# copies it, whether the
   body writes it or only reads it: a member that asked for the sequence may write `this` before the loop starts. An `async` method of a struct had

@@ -19,7 +19,9 @@ import { exception, receiver } from './exceptions';
 import { sameBy } from './key-equality';
 import { comparerOf, type Ordering } from './ordering';
 import { checked } from './overflow';
+import { DISPOSABLE } from './protocols';
 import { eachOf, nonEnumeratedCount, Query } from './query';
+import { implementsInterface } from './runtime-types';
 import { comparisonOf, type SortOrder } from './sort';
 import { collectionCount, isCollection } from './slots';
 import { readAsACollection } from './sorted';
@@ -505,13 +507,15 @@ export function enumerable<T>(source: Iterable<T> | string): Iterable<T> {
  * enumerator an iterator method filled, or a sequence's own, is iterated as it is. A null one is
  * .NET's NullReferenceException, which `MoveNext` on it throws.
  *
- * @param moveNext the name the enumerator's twin holds the method under, as `current` and `dispose` name the other two members
+ * @param moveNext the name the enumerator's twin holds the method under, as `current` names its property
+ * @param dispose the name it holds its `Dispose` under where C# finds that by its name, on a `ref struct`. Left out, the walk asks the
+ * enumerator whether it is an `IDisposable` when it ends, and calls no `Dispose` of one that is not
  */
 export function iterate<T = any>(
   enumerator: any,
   moveNext = 'moveNext',
   current = 'current',
-  dispose = 'dispose',
+  dispose?: string,
 ): IterableIterator<T> {
   receiver(enumerator);
   const own = enumerator[Symbol.iterator];
@@ -526,12 +530,13 @@ function* walk<T>(
   enumerator: any,
   moveNext: string,
   current: string,
-  dispose: string,
+  dispose?: string,
 ): Generator<T> {
   try {
     while (enumerator[moveNext]()) yield enumerator[current];
   } finally {
-    enumerator[dispose]?.();
+    if (dispose || implementsInterface(enumerator, DISPOSABLE[0]))
+      enumerator[dispose ?? 'dispose']();
   }
 }
 

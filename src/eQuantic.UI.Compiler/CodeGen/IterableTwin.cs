@@ -115,13 +115,21 @@ internal static class IterableTwin
         // The loop steps a variable of its own, and the method may answer a cursor something else keeps.
         if (enumerator is not null && Strategies.ValueCopies.IsMutableValue(bound.ReturnType)) enumerator = Strategies.ValueCopies.Copy(bound.ReturnType, enumerator);
         context.UsedHelpers.Add(Eq.Import);
+        var disposes = info.IsAsynchronous || info.DisposeMethod is { ContainingType.TypeKind: not TypeKind.Interface } ? info.DisposeMethod : null;
         return JsExpr.Call(JsExpr.Identifier(info.IsAsynchronous ? Eq.LinqIterateAsync : Eq.LinqIterate),
-            [enumerator ?? source, .. Strategies.Expressions.ImpliedCall.Told([info.MoveNextMethod, info.CurrentProperty, info.DisposeMethod], info.IsAsynchronous ? AsyncSteps : PlainSteps)]);
+            [enumerator ?? source, .. Strategies.Expressions.ImpliedCall.Told([info.MoveNextMethod, info.CurrentProperty, disposes], info.IsAsynchronous ? AsyncSteps : PlainSteps)]);
     }
 
-    /// <summary>The names the runtime steps an enumerator by, its next item's method, its item's property and its disposal. A method that
-    /// answers an interface's holds the interface's name, or its type is refused (EQ1007), so what C# binds there names it too.</summary>
-    private static readonly string[] PlainSteps = ["moveNext", "current", "dispose"], AsyncSteps = ["moveNextAsync", "current", "disposeAsync"];
+    /// <summary>
+    /// The names the runtime steps an enumerator by, its next item's method, its item's property and its disposal. A method that
+    /// answers an interface's holds the interface's name, or its type is refused (EQ1007), so what C# binds there names it too.
+    /// <para>
+    /// An <c>await foreach</c> disposes what the type its enumerator is declared as disposes, and nothing where that has no
+    /// <c>DisposeAsync</c>. A <c>foreach</c> asks the enumerator itself whether it is an <c>IDisposable</c>, as the runtime does, and
+    /// finds a <c>Dispose</c> by its name on a <c>ref struct</c> alone, which is the one name the runtime is told.
+    /// </para>
+    /// </summary>
+    private static readonly string?[] PlainSteps = ["moveNext", "current", null], AsyncSteps = ["moveNextAsync", "current", "disposeAsync"];
 
     private static JsExpr Refused(CommonForEachStatementSyntax loop, IMethodSymbol method, string instead, ConversionContext context)
     {

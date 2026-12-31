@@ -22,6 +22,7 @@ Nothing said so at build. A progress that shows each step as it comes, and a clo
   the start.
 - A `foreach` and an `await foreach` walk what the enumerator C# binds answers, an extension's included.
 - A class of the app's that implements `IAsyncEnumerable<T>` is walked held as the interface too.
+- A loop disposes the enumerator C# disposes, and no other: a `Dispose` C# does not call is not called because of its name.
 - An operator of `System.Linq.AsyncEnumerable` fails the build with EQ2004, as `WithCancellation` and `ToListAsync` do. So does a loop whose
   enumerator is an extension of a package with no source, or whose `MoveNextAsync` answers no task. A class that implements
   `IAsyncEnumerable<T>` over two types fails with EQ1007, as one over two `IEnumerable<T>` does.

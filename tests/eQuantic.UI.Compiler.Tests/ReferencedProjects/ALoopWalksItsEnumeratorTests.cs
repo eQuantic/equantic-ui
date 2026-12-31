@@ -155,7 +155,7 @@ public sealed class ALoopWalksItsEnumeratorTests
 
         built.Failed.Should().Be(refused, built.Errors);
         if (refused) built.Errors.Should().Contain("error EQ2005");
-        else built.Module("Home").Should().Contain("return $eq.linq.produced(async ($give$) => {").And.Contain("await $give$(i);");
+        else built.Module("Home").Should().Contain("return $eq.linq.produced(async ($give$) => {").And.Contain("if (await $give$(i)) return;");
     }
 
     /// <summary>A module whose iterator is all it has of the runtime imports it.</summary>

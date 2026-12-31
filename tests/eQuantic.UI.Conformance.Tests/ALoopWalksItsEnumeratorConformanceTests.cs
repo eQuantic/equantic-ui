@@ -214,4 +214,102 @@ public class ALoopWalksItsEnumeratorConformanceTests
             ("a struct cursor something else keeps", "async Task<string> Go() { var r = new Rack(); var s = \"\"; await foreach (var x in r) s += x; await foreach (var x in r) s += x; return s; } return Go();"),
             ("a struct its own method writes, held by two", "async Task<string> Go() { var a = new Bag(); var b = a; await foreach (var x in b) { } return a.Asked + \"|\" + b.Asked; } return Go();"),
             ("a struct an extension walks from inside it", "async Task<string> Go() { var p = new Seen { At = 1 }; return await p.First() + p.At; } return Go();"));
+
+    private const string Closed = """
+        using System;
+        using System.Collections;
+        using System.Collections.Generic;
+        using System.Threading.Tasks;
+        public static class Log { public static string Said = ""; public static string Take() { var said = Said; Said = ""; return said; } }
+        public class Steps { private int _at; public int Current => _at; public bool MoveNext() => ++_at < 3; }
+        public class Loud : Steps { public void Dispose() => Log.Said += "loud"; }
+        public sealed class Shut : Steps { public void Dispose() => Log.Said += "shut"; }
+        public class Tidy : Steps, IDisposable { public void Dispose() => Log.Said += "tidy"; }
+        public class Both : Steps, IDisposable { public void Dispose() => Log.Said += "named"; void IDisposable.Dispose() => Log.Said += "asked"; }
+        public struct Small { private int _at; public int Current => _at; public bool MoveNext() => ++_at < 3; public void Dispose() => Log.Said += "small"; }
+        public struct Neat : IDisposable { private int _at; public int Current => _at; public bool MoveNext() => ++_at < 3; public void Dispose() => Log.Said += "neat"; }
+        public ref struct Brief { private int _at; public int Current => _at; public bool MoveNext() => ++_at < 3; public void Dispose() => Log.Said += "brief"; }
+        public class Plain : IEnumerator { private int _at; public object Current => _at; public bool MoveNext() => ++_at < 3; public void Reset() { } public void Dispose() => Log.Said += "plain"; }
+        public class Deck { }
+        public static class Decks { public static Loud GetEnumerator(this Deck deck) => new(); }
+        public class Case { }
+        public static class Cases { public static Tidy GetEnumerator(this Case box) => new(); }
+        public class OfLoud { public Loud GetEnumerator() => new(); }
+        public class OfShut { public Shut GetEnumerator() => new(); }
+        public class OfTidy { public Tidy GetEnumerator() => new(); }
+        public class OfSteps(Steps steps) { public Steps GetEnumerator() => steps; }
+        public class OfBoth { public Both GetEnumerator() => new(); }
+        public class OfSmall { public Small GetEnumerator() => new(); }
+        public class OfNeat { public Neat GetEnumerator() => new(); }
+        public class OfBrief { public Brief GetEnumerator() => new(); }
+        public class OfPlain : IEnumerable { public IEnumerator GetEnumerator() => new Plain(); }
+        public class Turns { private int _at; public int Current => _at; public async Task<bool> MoveNextAsync() { await Task.Yield(); return ++_at < 3; } }
+        public class Closes : Turns { public async Task DisposeAsync() { await Task.Yield(); Log.Said += "closes"; } }
+        public class Hidden : Turns { private async Task DisposeAsync() { await Task.Yield(); Log.Said += "hidden"; } public Task Shut() => DisposeAsync(); }
+        public class Meant : Turns, IAsyncDisposable { async ValueTask IAsyncDisposable.DisposeAsync() { await Task.Yield(); Log.Said += "meant"; } }
+        public class OfTurns(Turns turns) { public Turns GetAsyncEnumerator() => turns; }
+        public class OfCloses { public Closes GetAsyncEnumerator() => new(); }
+        public class OfHidden { public Hidden GetAsyncEnumerator() => new(); }
+        public class OfMeant { public Meant GetAsyncEnumerator() => new(); }
+        public class Harsh : IEnumerable<int>, IEnumerator<int> {
+            private int _at;
+            public int Current => _at;
+            object IEnumerator.Current => Current;
+            public bool MoveNext() => ++_at < 3;
+            public void Reset() { }
+            public void Dispose() => throw new InvalidOperationException("closing");
+            public IEnumerator<int> GetEnumerator() => new Harsh();
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        }
+        public class Rough { public Rougher GetAsyncEnumerator() => new(); }
+        public class Rougher : Turns { public async Task DisposeAsync() { await Task.Yield(); throw new InvalidOperationException("roughly"); } }
+        public class Held : IDisposable { public void Dispose() => throw new InvalidOperationException("held"); }
+        public static class Runs {
+            public static async IAsyncEnumerable<int> Over() { try { await Task.Yield(); foreach (var x in new Harsh()) yield return x; } finally { Log.Said += "f"; } }
+            public static async IAsyncEnumerable<int> Nested() { await foreach (var x in Over()) foreach (var y in new[] { x, x }) yield return y; }
+            public static async IAsyncEnumerable<int> Waiting() { await foreach (var x in new Rough()) yield return x; }
+            public static async IAsyncEnumerable<int> Using() { using var held = new Held(); await Task.Yield(); yield return 1; }
+            public static async IAsyncEnumerable<int> Chosen(bool one) { await Task.Yield(); if (one) yield return 1; else yield return 2; yield return 3; }
+            public static async Task<string> First(IAsyncEnumerable<int> of) {
+                var s = "";
+                try { await foreach (var x in of) { s += x; break; } s += "|"; }
+                catch (InvalidOperationException e) { s += e.Message; }
+                return s + Log.Take();
+            }
+        }
+        """;
+
+    /// <summary>Which enumerator a loop disposes is what C# binds: a <c>foreach</c> asks it whether it is an <c>IDisposable</c>, and finds a
+    /// <c>Dispose</c> by its name on a <c>ref struct</c> alone, where an <c>await foreach</c> reads the type it is declared as.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALoop_DisposesTheEnumeratorCSharpDisposes(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Closed, typeAnnotations,
+            ("an extension's, which only has a Dispose", "foreach (var x in new Deck()) { } return Log.Take();"),
+            ("an extension's IDisposable", "foreach (var x in new Case()) { } return Log.Take();"),
+            ("the type's own, which only has a Dispose", "foreach (var x in new OfLoud()) { } foreach (var x in new OfShut()) break; return Log.Take();"),
+            ("the type's own IDisposable", "foreach (var x in new OfTidy()) { } foreach (var x in new OfTidy()) break; return Log.Take();"),
+            ("one whose class alone is an IDisposable", "foreach (var x in new OfSteps(new Tidy())) { } foreach (var x in new OfSteps(new Loud())) { } return Log.Take();"),
+            ("one with a Dispose beside the interface's", "foreach (var x in new OfBoth()) { } return Log.Take();"),
+            ("a struct's, which only has a Dispose", "foreach (var x in new OfSmall()) { } return Log.Take();"),
+            ("a struct's IDisposable", "foreach (var x in new OfNeat()) { } return Log.Take();"),
+            ("a ref struct's Dispose, found by its name", "foreach (var x in new OfBrief()) { } return Log.Take();"),
+            ("an IEnumerator that is no IDisposable", "foreach (var x in new OfPlain()) { } return Log.Take();"),
+            ("an awaited one, by its name", "async Task<string> Go() { await foreach (var x in new OfCloses()) { } await foreach (var x in new OfCloses()) break; return Log.Take(); } return Go();"),
+            ("an awaited one whose class alone has it", "async Task<string> Go() { await foreach (var x in new OfTurns(new Closes())) { } await foreach (var x in new OfTurns(new Meant())) { } return Log.Take(); } return Go();"),
+            ("an awaited one that keeps it private", "async Task<string> Go() { await foreach (var x in new OfHidden()) { } return Log.Take(); } return Go();"),
+            ("an awaited one's interface", "async Task<string> Go() { await foreach (var x in new OfMeant()) { } return Log.Take(); } return Go();"));
+
+    /// <summary>A loop that leaves an async iterator closes the loops its body stands in, and has what closing one throws.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALoopThatLeavesAnAsyncIterator_HasWhatClosingItsLoopsThrows(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Closed, typeAnnotations,
+            ("a foreach of the body", "return Runs.First(Runs.Over());"),
+            ("one iterator inside another", "return Runs.First(Runs.Nested());"),
+            ("an await foreach of the body", "return Runs.First(Runs.Waiting());"),
+            ("a using of the body", "return Runs.First(Runs.Using());"),
+            ("a body that closes nothing", "async Task<string> Go() => await Runs.First(Runs.Chosen(true)) + await Runs.First(Runs.Chosen(false)); return Go();"));
 }

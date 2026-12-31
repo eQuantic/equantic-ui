@@ -9,7 +9,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Statements;
 /// <c>yield return</c>/<c>yield break</c>. Inside an iterator the converter names a buffer
 /// (<see cref="ConversionContext.Iterator"/>): a yield pushes into it and a break returns it,
 /// since every sequence in the emitted world is an array. Inside an async one a yield hands its item to the loop and waits for it to
-/// ask for the next, and a break returns (#2889). With none in force the body was not lowered as an
+/// ask for the next, a loop that left by then has it return, and so does a break (#2889). With none in force the body was not lowered as an
 /// iterator's (<see cref="FunctionBody"/>), and a <c>yield</c> written as JavaScript's own is one no module loads
 /// with (#2884), so the build fails.
 /// </summary>
@@ -36,9 +36,9 @@ public class YieldStatementStrategy : IStatementStrategy
         // What the value declares is hoisted in front, as a return's is (enclosing block).
         var declared = ExpressionVariableScanner.InFrontOf(yieldStmt, yieldStmt.Expression, context);
         var value = context.Converter.ConvertIr(yieldStmt.Expression!);
-        return JsStatement.Hoisted(declared, JsStatement.Expression(target.IsAsync
-            ? JsExpr.Prefix("await", JsExpr.Call(JsExpr.Identifier(target.Name), value))
-            : JsExpr.Call(JsExpr.Member(JsExpr.Identifier(target.Name), "push"), value)));
+        return JsStatement.Hoisted(declared, target.IsAsync
+            ? JsStatement.If(JsExpr.Prefix("await", JsExpr.Call(JsExpr.Identifier(target.Name), value)), JsStatement.Return(null), null)
+            : JsStatement.Expression(JsExpr.Call(JsExpr.Member(JsExpr.Identifier(target.Name), "push"), value)));
     }
 
     public int Priority => 10;

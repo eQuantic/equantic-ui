@@ -65,4 +65,27 @@ public class SubstatementBracingTests
         JsStatementWriter.Write(JsStatement.DoWhile(HoistedBody(), condition), JsLayout.Compact, 0)
             .Should().Be("do {let v;items.push(v);} while (go);");
     }
+
+    /// <summary>An <c>else</c> belongs to the nearest <c>if</c> that has none, so a branch that ends in such an <c>if</c>, which only a
+    /// lowering makes, stands in a block of its own.</summary>
+    [Fact]
+    public void ABranchThatEndsInAnIfWithNoElse_KeepsTheElseThatFollowsIt()
+    {
+        JsExpr Name(string name) => JsExpr.Identifier(name);
+        JsStatement Open(string name) => JsStatement.If(Name(name), JsStatement.Return(null), null);
+        string Written(JsStatement then, JsStatement? otherwise) =>
+            JsStatementWriter.Write(JsStatement.If(Name("a"), then, otherwise), JsLayout.Compact, 0);
+
+        Written(Open("b"), Push("x")).Should().Be("if (a) {if (b) return;} else items.push(x);");
+        Written(JsStatement.Headed("for (;;)", Open("b")), Push("x")).Should().Be("if (a) {for (;;) if (b) return;} else items.push(x);");
+        Written(JsStatement.While(Name("go"), Open("b")), Push("x")).Should().Be("if (a) {while (go) if (b) return;} else items.push(x);");
+        Written(JsStatement.If(Name("b"), Push("y"), Open("c")), Push("x")).Should().Be("if (a) {if (b) items.push(y); else if (c) return;} else items.push(x);");
+        Written(Open("b"), null).Should().Be("if (a) if (b) return;", "nothing follows it that it could take");
+        Written(JsStatement.If(Name("b"), Push("y"), Push("z")), Push("x")).Should().Be("if (a) if (b) items.push(y); else items.push(z); else items.push(x);");
+
+        JsStatementWriter.Write(JsStatement.If(Name("a"), Open("b"), Push("x")), JsLayout.Pretty, 0).Should().Be(
+            "if (a) {\n" +
+            "    if (b) return;\n" +
+            "} else items.push(x);");
+    }
 }

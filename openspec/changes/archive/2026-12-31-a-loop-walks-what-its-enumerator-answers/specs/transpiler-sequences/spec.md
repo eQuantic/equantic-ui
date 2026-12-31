@@ -7,7 +7,9 @@
 A `foreach` SHALL walk what the `GetEnumerator()` C# binds answers and an `await foreach` what the `GetAsyncEnumerator()` it binds answers: the
 type's own, the interface's or an extension's, a classic one or an extension block's, over a class, a struct or an interface, whether the item
 is taken whole, converted or taken apart. An enumerator the app writes SHALL be walked by its `MoveNext` or `MoveNextAsync` and its `Current`, and
-disposed once when the walk ends, however it ends, each the member C# binds where one hides another. The method SHALL be handed what C# hands
+disposed once when the walk ends, however it ends, where C# disposes it, each the member C# binds where one hides another. A `foreach` disposes an
+enumerator that is an `IDisposable`, whatever its type says, and a `ref struct` with a `Dispose()`. An `await foreach` disposes one whose type
+has a `DisposeAsync()` C# can call. Any other SHALL be left as it is, a method of that name included. The method SHALL be handed what C# hands
 for the parameters a loop gives nothing for. It SHALL run on the variable the loop walks where C# runs it there, so a struct that writes itself
 in it changes and nothing it was copied to does, and the loop SHALL step a struct enumerator of its own, whatever else keeps the one the
 method answered. A class that implements `IAsyncEnumerable<T>` SHALL be walked so held as the interface too. A loop
@@ -24,6 +26,11 @@ it with EQ1007.
 
 - **WHEN** an `await foreach` over a class whose `GetAsyncEnumerator()` answers a cursor of the app's leaves at the first item
 - **THEN** the cursor's `DisposeAsync` has run once when the loop is left, as in .NET
+
+#### Scenario: An enumerator C# does not dispose
+
+- **WHEN** a `foreach` walks a cursor of a class with a public `Dispose()` that is no `IDisposable`, and an `await foreach` one whose `DisposeAsync()` is private
+- **THEN** neither method has run when the loops end, as in .NET
 
 #### Scenario: Two on one class
 
@@ -54,8 +61,8 @@ it with EQ1007.
 
 A method or a local function that is `async` and yields SHALL answer a sequence an `await foreach` walks: its body SHALL run when a loop asks for the
 first item, up to each `yield return` as the next one is asked for, and end at its `yield break`. One that never ends SHALL build, and be read
-until its loop leaves it. A loop that leaves, by a `break`, a `return` or an exception, SHALL run the body's `finally` blocks before what is
-after it. What the body throws SHALL reach the loop after the items before it. Each loop SHALL run the body from the start, over the arguments
+until its loop leaves it. A loop that leaves, by a `break`, a `return` or an exception, SHALL run the body's `finally` blocks and close the loops
+its `yield return` stands in before what is after it, and what one of them throws SHALL reach a loop left by a `break` or a `return`. What the body throws SHALL reach the loop after the items before it. Each loop SHALL run the body from the start, over the arguments
 the call was handed, an extension block's receiver and a struct held as a `T` among them, and, in a struct, over what `this` was when it was called. A task it yields SHALL be handed on and not waited for. An
 operator of `System.Linq.AsyncEnumerable` SHALL fail the build with EQ2004.
 
@@ -68,6 +75,11 @@ operator of `System.Linq.AsyncEnumerable` SHALL fail the build with EQ2004.
 
 - **WHEN** `await foreach (var t in Endless()) { if (t == 2) break; }` runs over `try { for (var i = 0; ; i++) { await Task.Yield(); yield return i; } } finally { … }`
 - **THEN** the loop ends at 2, and the `finally` has run when it does, as in .NET
+
+#### Scenario: What closing a loop of the body throws
+
+- **WHEN** an async iterator yields inside a `foreach` whose enumerator's `Dispose` throws, and its loop leaves with a `break`
+- **THEN** the exception leaves the loop, as in .NET
 
 #### Scenario: Two loops over one sequence
 

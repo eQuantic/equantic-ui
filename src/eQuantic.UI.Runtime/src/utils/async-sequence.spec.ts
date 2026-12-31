@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { iterateAsync, produced } from './async-sequence';
+import { iterate } from './linq';
 
 const all = async <T>(sequence: AsyncIterable<T>): Promise<T[]> => {
   const items: T[] = [];
@@ -39,7 +40,7 @@ describe('produced', () => {
     const said: string[] = [];
     const sequence = produced<number>(async (give) => {
       try {
-        for (let i = 0; ; i++) await give(i);
+        for (let i = 0; ; i++) if (await give(i)) return;
       } finally {
         await Promise.resolve();
         said.push('closed');
@@ -67,7 +68,7 @@ describe('produced', () => {
       (async () => {
         for await (const _ of produced<number>(async (give) => {
           try {
-            await give(1);
+            if (await give(1)) return;
           } finally {
             await Promise.reject(new Error('closing'));
           }
@@ -75,6 +76,30 @@ describe('produced', () => {
           break;
       })(),
     ).rejects.toThrow('closing');
+  });
+
+  it('hands on what closing a loop of the body throws, when the loop over it leaves', async () => {
+    const items = {
+      moveNext: () => true,
+      current: 1,
+      close: () => {
+        throw new Error('closing');
+      },
+    };
+    const inner = () =>
+      produced<number>(async (give) => {
+        for (const item of iterate<number>(items, 'moveNext', 'current', 'close'))
+          if (await give(item)) return;
+      });
+    const outer = produced<number>(async (give) => {
+      for await (const item of inner()) if (await give(item)) return;
+    });
+    for (const sequence of [inner(), outer])
+      await expect(
+        (async () => {
+          for await (const _ of sequence) break;
+        })(),
+      ).rejects.toThrow('closing');
   });
 
   it('hands on a promise as an item, without waiting for it', async () => {
@@ -133,18 +158,16 @@ describe('iterateAsync', () => {
     expect(said).toEqual(['disposed', 'disposed', 'disposed']);
   });
 
-  it('walks one with nothing to dispose, and one an async iterator fills as it is', async () => {
-    let n = 0;
-    expect(
-      await all(
-        iterateAsync({
-          get current() {
-            return n;
-          },
-          moveNextAsync: () => ++n < 3,
-        }),
-      ),
-    ).toEqual([1, 2]);
+  it('disposes nothing where it is told so, whatever the enumerator has', async () => {
+    const said: string[] = [];
+    expect(await all(iterateAsync(upTo(2, said), 'moveNextAsync', 'current', null))).toEqual([
+      1, 2,
+    ]);
+    for await (const _ of iterateAsync(upTo(2, said), 'moveNextAsync', 'current', null)) break;
+    expect(said).toEqual([]);
+  });
+
+  it('walks one an async iterator fills as it is', async () => {
     expect(
       await all(
         iterateAsync(
