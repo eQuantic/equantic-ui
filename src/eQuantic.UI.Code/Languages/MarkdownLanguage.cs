@@ -338,11 +338,7 @@ public sealed class MarkdownLanguage : ICodeLanguage
         (index == 0 || !CodeDocument.IsWordChar(line[index - 1]))
             && (string.CompareOrdinal(line, index, "https://", 0, 8) == 0 || string.CompareOrdinal(line, index, "http://", 0, 7) == 0);
 
-    private static int PastSpace(string line, int index)
-    {
-        while (index < line.Length && char.IsWhiteSpace(line[index])) index++;
-        return index;
-    }
+    private static int PastSpace(string line, int index) => CodeLineScan.PastSpace(line, index);
 
     private static void Add(List<CodeToken> into, int start, int length, CodeTokenKind kind) => CodeTokenLayer.Add(into, start, length, kind);
 }

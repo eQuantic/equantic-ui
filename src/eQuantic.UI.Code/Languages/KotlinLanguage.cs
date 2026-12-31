@@ -19,6 +19,14 @@ public sealed class KotlinLanguage : CurlyBraceLanguage
     protected override int ExpressionStart(string line, int index, int state) =>
         state != StateSingleQuoted && line[index] == '$' && Repeats(line, index + 1, '{', 1) ? index + 2 : index;
 
+    /// <summary>And names on their own: <c>"$name"</c>.</summary>
+    protected override int NameEnd(string line, int index, int state)
+    {
+        if (state == StateSingleQuoted || line[index] != '$' || index + 1 >= line.Length || char.IsDigit(line[index + 1])) return index;
+        var end = WordCharsEnd(line, index + 1);
+        return end > index + 1 ? end : index;
+    }
+
     protected override int WordEnd(string line, int index) =>
         line[index] == '`' ? QuotedNameEnd(line, index) : base.WordEnd(line, index);
 

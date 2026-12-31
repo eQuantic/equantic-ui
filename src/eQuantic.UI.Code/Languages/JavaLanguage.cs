@@ -19,7 +19,7 @@ public sealed class JavaLanguage : CurlyBraceLanguage
         for (var i = from; i < line.Length; i++)
         {
             if (line[i] == '\\') i++;
-            else if (Repeats(line, i, '"', 3)) return new CodeStringStop(i, i + 3, false);
+            else if (Repeats(line, i, '"', 3)) return new CodeStringStop(i, i + 3, CodeStringStopKind.Closes);
         }
         return null;
     }
