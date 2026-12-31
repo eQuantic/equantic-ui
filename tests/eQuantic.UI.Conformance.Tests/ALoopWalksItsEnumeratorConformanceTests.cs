@@ -157,7 +157,7 @@ public class ALoopWalksItsEnumeratorConformanceTests
             public new async ValueTask DisposeAsync() { await Task.Yield(); Said += "f"; }
         }
         public class Fast { public Faster GetAsyncEnumerator() => new(); }
-        public struct Counter { private int _at; public int Current => _at; public ValueTask<bool> MoveNextAsync() => new(++_at < 3); }
+        public struct Counter { private int _at; public int Current => _at; public Task<bool> MoveNextAsync() => Task.FromResult(++_at < 3); }
         public class Rack { public Counter Start; public Counter GetAsyncEnumerator() => Start; }
         public struct Bag { public int Asked; public Counter GetAsyncEnumerator() { Asked++; return new Counter(); } }
         public struct Seen { public int At; public async Task<string> Loop() { var s = ""; await foreach (var x in this) { s += x; } return s; } public Task<string> First() { var loop = Loop(); At = 5; return loop; } }
