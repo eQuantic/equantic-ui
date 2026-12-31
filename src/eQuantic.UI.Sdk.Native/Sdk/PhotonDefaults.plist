@@ -19,5 +19,13 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<!--
+	    What the system draws in the app is in the phone's language: the menu of the text a finger
+	    selected (#3432), a system sheet. UIKit writes its own words in the languages the bundle says it
+	    has, and a Photon app's are in .NET's catalogs, which it knows nothing of, so without this they
+	    are in English on every phone.
+	-->
+	<key>CFBundleAllowMixedLocalizations</key>
+	<true/>
 </dict>
 </plist>
