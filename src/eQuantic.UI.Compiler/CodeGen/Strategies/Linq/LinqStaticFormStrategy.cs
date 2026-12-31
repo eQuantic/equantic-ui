@@ -13,8 +13,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 /// refused here, above every strategy that could claim it, in words that say what to write.
 /// <para>
 /// <c>Max</c> and <c>Min</c> pass: <see cref="MinMaxStrategy"/> binds their arguments by parameter,
-/// and the conformance suite runs both forms. Any other operator that learns to do the same leaves
-/// this list the same way, with its cases.
+/// and the conformance suite runs both forms, as <see cref="LinqContainsStrategy"/>, above this one, does
+/// <c>Contains</c>'. Any other operator that learns to do the same leaves this list the same way, with its cases.
 /// </para>
 /// </summary>
 internal class LinqStaticFormStrategy : IExpressionIrStrategy

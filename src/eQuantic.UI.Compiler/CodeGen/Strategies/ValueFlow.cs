@@ -198,6 +198,9 @@ public static class ValueFlow
         if (kind.IsUnboxing && Boxing.Unbox(to, translated, context, from) is { } unboxed) return unboxed;
         if (kind is { IsReference: true, IsExplicit: true } && to?.SpecialType == SpecialType.System_String && Boxing.IsABox(from))
             return Boxing.AText(translated, context);
+        // A collection handed on as a sequence of a base of what it holds is no ICollection<T> of that base, which LINQ asks (#3315).
+        if (kind is { IsReference: true, IsImplicit: true } && Linq.SequenceOfABase.ItemNoLongerSaid(from, to) is { } ofABase)
+            translated = Linq.SequenceOfABase.Kept(ofABase, translated, context);
         if ((kind.IsReference || kind.IsBoxing)
             && Boxing.AsHeld(from, to, Boxing.IsKept(from, to, at, printed),
                 value => Sized(kind, from, to, at is IConversionOperation boxing ? ValueCopies.Boxed(boxing, value, context) : value, context),
