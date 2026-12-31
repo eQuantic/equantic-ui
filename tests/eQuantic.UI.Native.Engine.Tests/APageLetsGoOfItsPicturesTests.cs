@@ -7,7 +7,7 @@ using Xunit;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// What a host keeps decoded follows what it shows (#3421). Every picture was kept until the app closed: a list of
+/// The handoff's A11 Image: what a host keeps decoded follows what it shows (#3421). Every picture was kept until the app closed: a list of
 /// photographs grew by some six megabytes for each one that was scrolled past, and a phone closes the app that does. Each
 /// picture here is 1024 by 1024, four mebibytes of pixels, whatever the size it is drawn at.
 /// </summary>
@@ -215,23 +215,74 @@ public class APageLetsGoOfItsPicturesTests
         Drawn(host, 16).Should().Be(1);
     }
 
-    /// <summary>The copy of a carried card is drawn whole, what its list hides included, since the pointer takes it out of
-    /// there.</summary>
-    [Fact]
-    public void TheCopyOfACarriedCard_HoldsThePicturesItsListHides()
+    /// <summary>The copy of a carried card is drawn whole, what its list or the window's edge hides included, since the
+    /// pointer takes it out of there.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheCopyOfACarriedCard_HoldsThePicturesHiddenInItsPlace(bool byItsList)
     {
         var card = new Column(gap: 0);
         card.Add(new Image("shown", 100, 100));
         card.Add(new Image("hidden", 100, 100));
-        var list = new Sortable(new Column(gap: 0) { new SortableItem(card, "card") }, "list", _ => { });
+        VisualNode list = new Sortable(new Column(gap: 0) { new SortableItem(card, "card") }, "list", _ => { });
+        if (byItsList) list = new Box(new BoxStyle { Width = 100, Height = 100 }, new ScrollView(list));
+        var top = byItsList ? 0 : Height - 100;
+        var page = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        page.Add(new Positioned(list, top: top, start: 0));
         var photographs = new Photographs();
-        var host = Open(new Box(new BoxStyle { Width = 100, Height = 100 }, new ScrollView(list)), photographs);
-        Drawn(host).Should().Be(1);
+        var host = Open(page, photographs);
+        Drawn(host);
+        photographs.Reads.Keys.Should().Equal("shown");
 
-        host.PressDown(50, 50);
-        host.PointerMove(80, 80);
+        host.PressDown(50, top + 50);
+        host.PointerMove(80, top + 20);
         Drawn(host, 16);
 
         photographs.Reads.Keys.Should().BeEquivalentTo("shown", "hidden");
+    }
+
+    /// <summary>What leaves is drawn from what it recorded, and draws its own pictures: a picture of the page that went
+    /// out of sight in the same moment moves every texture of the frame by one.</summary>
+    [Fact]
+    public void ALayerThatFadesOut_DrawsItsOwnPictures_WhenThePageDrawsFewer()
+    {
+        var page = new Leaving();
+        var host = Open(page, new Photographs());
+        var shown = Textures(host, 1000);
+        shown.Should().HaveCount(3, "two pictures of the page, and the one that will leave");
+
+        page.Leave();
+        Textures(host, 2000);
+        var fading = Textures(host, 2050);
+
+        fading.Should().Equal(shown[1], shown[2]);
+    }
+
+    /// <summary>The texture each command of the frame draws, in order.</summary>
+    private static List<TextureData> Textures(PhotonHost host, float timeMs)
+    {
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder, timeMs);
+        var frame = builder.Build();
+        return [.. frame.Commands.ToArray().Where(command => command.Kind == DrawCommandKind.Texture)
+            .Select(command => frame.Textures[command.TextureId])];
+    }
+
+    /// <summary>Two pictures, and a third in a layer. Left, the first and the layer go.</summary>
+    private sealed class Leaving : StatefulComponent
+    {
+        private bool _left;
+
+        public void Leave() => SetState(() => _left = true);
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var page = new Column(gap: 0);
+            if (!_left) page.Add(new Image("first", 50, 50) { Key = "first" });
+            page.Add(new Image("second", 50, 50) { Key = "second" });
+            if (!_left) page.Add(new Presence(new Image("leaving", 50, 50)) { Key = "layer" });
+            return page;
+        }
     }
 }

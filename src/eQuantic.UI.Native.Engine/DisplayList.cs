@@ -1000,7 +1000,7 @@ public sealed class DisplayListBuilder
 
     /// <summary>Where the next command goes: after which commands, under which transform and inside which clip.
     /// <see cref="DrawAgain"/> comes back to it, and <see cref="PushPlace"/> to its transform alone.</summary>
-    public DrawingPlace Place => new(_commands.Count, _current, _placed, _clip);
+    public DrawingPlace Place => new(_commands.Count, _current, _placed, _clip, _spread);
 
     /// <summary>
     /// Draws a part of the frame over again, in the part's own place in the paint order: the commands recorded from
@@ -1014,25 +1014,16 @@ public sealed class DisplayListBuilder
     /// <param name="draw">Draws the part, or null to leave nothing there.</param>
     public void DrawAgain(DrawingPlace place, int end, Action<DisplayListBuilder>? draw)
     {
-        var after = CommandsFrom(end);
+        var after = _commands.GetRange(end, _commands.Count - end);
         _commands.RemoveRange(place.Index, _commands.Count - place.Index);
         if (draw is not null)
         {
-            var (current, placed, clip) = (_current, _placed, _clip);
-            (_current, _placed, _clip) = (place.Transform, place.Placed, place.Clip);
+            var (current, placed, clip, spread) = (_current, _placed, _clip, _spread);
+            (_current, _placed, _clip, _spread) = (place.Transform, place.Placed, place.Clip, place.Spread);
             draw(this);
-            (_current, _placed, _clip) = (current, placed, clip);
+            (_current, _placed, _clip, _spread) = (current, placed, clip, spread);
         }
         _commands.AddRange(after);
-    }
-
-    /// <summary>Copies the commands recorded since <paramref name="start"/> — the presence-exit
-    /// snapshot (a departed subtree replays these while its exit motion runs).</summary>
-    public DrawCommand[] CommandsFrom(int start)
-    {
-        var slice = new DrawCommand[_commands.Count - start];
-        _commands.CopyTo(start, slice, 0, slice.Length);
-        return slice;
     }
 
     /// <summary>
@@ -1045,12 +1036,12 @@ public sealed class DisplayListBuilder
     {
         var commands = new DrawCommand[(end ?? _commands.Count) - start];
         _commands.CopyTo(start, commands, 0, commands.Length);
-        var textures = new TextureData?[commands.Length];
+        TextureData?[]? textures = null;
         for (var i = 0; i < commands.Length; i++)
         {
             if (commands[i].Kind is DrawCommandKind.Texture or DrawCommandKind.TiledTexture
                 || commands[i].OpacityMask is not null)
-                textures[i] = _textures[commands[i].TextureId];
+                (textures ??= new TextureData?[commands.Length])[i] = _textures[commands[i].TextureId];
         }
         return new Picture(commands, textures);
     }
@@ -1067,7 +1058,7 @@ public sealed class DisplayListBuilder
         var textures = picture.Textures;
         for (var i = 0; i < commands.Length; i++)
         {
-            Replay(textures[i] is { } texture
+            Replay(textures?[i] is { } texture
                 ? commands[i] with { TextureId = RegisterTexture(texture) }
                 : commands[i], offset);
         }

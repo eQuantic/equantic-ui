@@ -675,7 +675,7 @@ public static class PhotonRealizer
                     ? Matrix2D.Translation(0, exit.Drop * renderScale)
                     : Matrix2D.Identity;
                 builder.PushLayer(exit.Alpha);
-                foreach (var command in exit.Commands) builder.Replay(command, offset);
+                builder.DrawPicture(exit.Picture, offset);
                 builder.PopLayer();
             }
         }

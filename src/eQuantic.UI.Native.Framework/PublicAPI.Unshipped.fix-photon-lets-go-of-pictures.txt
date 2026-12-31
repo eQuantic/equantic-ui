@@ -1,0 +1,11 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Commands.get -> eQuantic.UI.Native.Engine.DrawCommand[]!
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Deconstruct(out eQuantic.UI.Native.Engine.DrawCommand[]! Commands, out float Alpha, out float Drop) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.ExitFrame(eQuantic.UI.Native.Engine.DrawCommand[]! Commands, float Alpha, float Drop) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.Snapshot(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.PresenceMotion kind, eQuantic.UI.Native.Engine.DrawCommand[]! commands, int from) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Commands.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Picture.get -> eQuantic.UI.Native.Engine.Picture!
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Deconstruct(out eQuantic.UI.Native.Engine.Picture! Picture, out float Alpha, out float Drop) -> void
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.ExitFrame(eQuantic.UI.Native.Engine.Picture! Picture, float Alpha, float Drop) -> void
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.Snapshot(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.PresenceMotion kind, eQuantic.UI.Native.Engine.Picture! picture, int from) -> void
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Picture.init -> void
