@@ -32,7 +32,15 @@ export DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 MSBUILDDISABLENODEREUSE=1
 WRAPPER=(${BENCH_BUILD_WRAPPER:-})
 
 now() { python3 -c 'import time; print(f"{time.time():.3f}")'; }
-build() { "${WRAPPER[@]+"${WRAPPER[@]}"}" "$@"; }
+
+# build <command...> : quiet while it works, and everything it said when it fails. On a machine nobody watches,
+# an exit code alone does not say which line of which app no longer compiles (#3385).
+build() {
+  local said; said="$(mktemp)"
+  if "${WRAPPER[@]+"${WRAPPER[@]}"}" "$@" >"$said" 2>&1; then rm -f "$said"; return 0; fi
+  cat "$said" >&2; rm -f "$said"
+  return 1
+}
 
 declare -a BUILD_TIMES=()
 
@@ -42,13 +50,13 @@ publish() {
   local id="$1" project="$2"
   echo "== building $id"
   if [ "$QUICK" = 0 ]; then
-    build dotnet publish "$project" -c Release -o "$ARTIFACTS/$id" -p:UseSharedCompilation=false >/dev/null
+    build dotnet publish "$project" -c Release -o "$ARTIFACTS/$id" -p:UseSharedCompilation=false
     rm -rf "$ARTIFACTS/$id" "$(dirname "$project")/bin" "$(dirname "$project")/obj"
     if [ "$id" = "blazor-webassembly" ]; then rm -rf "$(dirname "$project")/../BenchBoard.BlazorWebAssembly.Client/bin" "$(dirname "$project")/../BenchBoard.BlazorWebAssembly.Client/obj"; fi
     if [ "$id" = "equantic-ui" ]; then rm -rf "$(dirname "$project")/wwwroot/_equantic"; fi
   fi
   local started; started="$(now)"
-  build dotnet publish "$project" -c Release -o "$ARTIFACTS/$id" -p:UseSharedCompilation=false >/dev/null
+  build dotnet publish "$project" -c Release -o "$ARTIFACTS/$id" -p:UseSharedCompilation=false
   if [ "$QUICK" = 0 ]; then
     BUILD_TIMES+=(--build-seconds "$id=$(python3 -c "print(f'{$(now) - $started:.1f}')")")
   fi
@@ -61,8 +69,8 @@ publish blazor-server "$APPS/blazor-server/BenchBoard.BlazorServer.csproj"
 publish blazor-webassembly "$APPS/blazor-webassembly/BenchBoard.BlazorWebAssembly/BenchBoard.BlazorWebAssembly.csproj"
 
 echo "== building the proxy and the harness"
-build dotnet publish "$ROOT/benchmarks/infra/BenchBoard.Proxy" -c Release -o "$ARTIFACTS/proxy" -p:UseSharedCompilation=false >/dev/null
-build dotnet publish "$ROOT/benchmarks/harness/BenchBoard.Harness" -c Release -o "$ARTIFACTS/harness" -p:UseSharedCompilation=false >/dev/null
+build dotnet publish "$ROOT/benchmarks/infra/BenchBoard.Proxy" -c Release -o "$ARTIFACTS/proxy" -p:UseSharedCompilation=false
+build dotnet publish "$ROOT/benchmarks/harness/BenchBoard.Harness" -c Release -o "$ARTIFACTS/harness" -p:UseSharedCompilation=false
 
 echo "== the browser"
 PLAYWRIGHT_CLI=("$ARTIFACTS"/harness/.playwright/node/*/node "$ARTIFACTS/harness/.playwright/package/cli.js")

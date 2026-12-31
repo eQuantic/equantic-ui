@@ -21,17 +21,12 @@ import { CodeSignatureCard$build } from "./CodeSignatureCard$build";
 import { SdkStrings } from "./SdkStrings";
 
 export class CodeOffers {
-    constructor() {
-        this._listTop = 0;
-        this._listColumns = 0;
-        this._measured = null;
-        this.room = null;
-    }
+    constructor() {}
 
-    _listTop!: number;
-    _listColumns!: number;
-    _measured!: CodeCompletionMatch[] | null;
-    room!: SurfaceRoom | null;
+    _listTop: number = 0;
+    _listColumns: number = 0;
+    _measured: CodeCompletionMatch[] | null = null;
+    room: SurfaceRoom | null = null;
 
     keep(room: SurfaceRoom, shows: boolean, build: (action: () => void) => void) {
         let known: any; 
@@ -130,7 +125,7 @@ export class CodeOffers {
                 $eq.collections.listAdd(notes, new Positioned(panel, underList ? Math.max(at.y, Math.fround(offeredAt.y + listHeight)) : at.y, null, null, at.x));
             }
         }
-        return [offered, offeredAt, highlighted, notes];
+        return [offered, offeredAt, highlighted, $eq.held(notes, 'System.Collections.Generic.List`1[eQuantic.UI.Primitives.Positioned]')];
     }
 
     static inSight(line: Rect, room: SurfaceRoom) {

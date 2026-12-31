@@ -46,6 +46,8 @@ internal static class TwinMethodName
     {
         var slot = Slot(method);
         if (TypedEquals(slot)) return TypedEqualsName(slot);
+        // What a record's text is written by is found by its shape, and an app's method of its name is another (#3176).
+        if (OwnPrintMembers.Is(slot)) return OwnPrintMembers.TwinName;
         if (Hidden(slot) is { } hidden) return Next(NameOf(hidden));
         var own = SimpleName(slot).ToCamelCase();
         return ExplicitBeside(slot) is not null ? Next(own) : own;

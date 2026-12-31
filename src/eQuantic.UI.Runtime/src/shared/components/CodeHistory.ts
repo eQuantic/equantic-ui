@@ -10,14 +10,12 @@ export class CodeHistory {
     constructor() {
         this._past = [];
         this._future = [];
-        this._runEnds = null;
-        this.limit = 500;
     }
 
     _past!: CodeStep[];
     _future!: CodeStep[];
-    _runEnds!: CodePosition[] | null;
-    limit!: number;
+    _runEnds: CodePosition[] | null = null;
+    limit: number = 500;
 
     get canUndo(): boolean {
         return this._past.length > 0;
@@ -31,7 +29,7 @@ export class CodeHistory {
         if ($eq.collections.count(step.edits) === 0) return;
         $eq.collections.listClear(this._future);
         if (this._runEnds != null && this._past.length > 0 && CodeHistory.continues(this._runEnds, step)) {
-            (($0) => $eq.collections.listSet($0, $0.length - 1, CodeHistory.joined((($0) => $0[$0.length - 1])(this._past), step)))(this._past);
+            { const $0 = this._past; $eq.collections.listSet($0, $0.length - 1, CodeHistory.joined((($0) => $0[$0.length - 1])(this._past), step)); }
             this._runEnds = CodeHistory.ends((($0) => $0[$0.length - 1])(this._past));
             return;
         }
@@ -75,7 +73,7 @@ export class CodeHistory {
             let edit = $eq.collections.item(step.edits, k);
             $eq.collections.listAdd(edits, $eq.withPatch(before, { insertedText: before.insertedText + edit.insertedText, selectionAfter: edit.selectionAfter }));
         }
-        return new CodeStep(edits, previous.before, step.after);
+        return new CodeStep($eq.held(edits, 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeEdit]'), previous.before, step.after);
     }
 
     break() {

@@ -50,70 +50,19 @@ import { FocusNode } from "./FocusNode";
 
 export class CodeEditorController {
     constructor(text: string = '', language: any = null) {
-        this._document = null!;
         this._selection = CodeRange.$zero();
-        this._readOnly = false;
         this._others = [];
-        this.highlighter = null!;
         this.history = new CodeHistory();
-        this.completion = null!;
-        this.diagnostics = null!;
-        this.hover = null!;
-        this.signatureHelp = null!;
-        this.snippet = null!;
-        this.symbols = null!;
-        this.definitions = null!;
-        this.references = null!;
-        this.goTo = null!;
-        this.jumpList = null!;
-        this.folding = null!;
-        this.find = null!;
-        this.occurrences = null!;
-        this.rename = null!;
-        this.actions = null!;
-        this.formatting = null!;
-        this.semanticTokens = null!;
-        this.inlayHints = null!;
-        this.openRequested = null;
-        this.editRequested = null;
         this._view = new Rect();
-        this._scrollVersion = 0;
-        this.verticalScroll = null;
-        this.horizontalScroll = null;
-        this.scrollRequested = null;
-        this.pendingChord = null;
         this.keyBindings = [];
-        this.singleLine = false;
-        this.tabMovesFocus = false;
-        this.changed = null;
-        this.selectionChanged = null;
-        this.pasted = null;
-        this._desiredAdvance = -1;
         this._cells = $eq.collections.dictionary<number, CodeLineCells>();
         this._advances = $eq.collections.dictionary<number, CodeLineAdvances>();
-        this._widths = null;
-        this._widthsTabs = 0;
-        this._widest = 0;
         this._grid = CodeGrid.default;
-        this._rowsFromFolds = true;
-        this._dragging = false;
-        this._linkPress = -1;
-        this._revealVersion = 0;
         this.focusNode = new FocusNode();
-        this._composition = null;
         this._compositionReplaced = '';
         this._compositionSelection = CodeRange.$zero();
-        this._step = null;
-        this._stepMoved = false;
-        this._ahead = null;
         this._unheard = [];
-        this._raising = false;
-        this._unheardMoved = false;
-        this._copied = null;
         this._copiedText = '';
-        this._wholeLineCopy = null;
-        this._occurrence = null;
-        this._column = null;
         this._document = CodeDocument.fromText(text);
         this._selection = new CodeRange(CodePosition.start);
         this.highlighter = new CodeHighlighter(language ?? CodeLanguages.plainText);
@@ -139,70 +88,70 @@ export class CodeEditorController {
         this.focusNode.changed = $eq.delegates.combine(this.focusNode.changed, $eq.delegates.bound(this, this.keyboardMoved));
     }
 
-    _document!: CodeDocument;
+    _document: CodeDocument = null!;
     _selection!: CodeRange;
-    _readOnly!: boolean;
+    _readOnly: boolean = false;
     _others!: CodeCaret[];
-    highlighter!: CodeHighlighter;
+    highlighter: CodeHighlighter = null!;
     history!: CodeHistory;
-    completion!: CodeCompletion;
-    diagnostics!: CodeDiagnostics;
-    hover!: CodeHoverSession;
-    signatureHelp!: CodeSignatureHelpSession;
-    snippet!: CodeSnippetSession;
-    symbols!: CodeSymbols;
-    definitions!: CodeDefinitions;
-    references!: CodeReferences;
-    goTo!: CodeGoTo;
-    jumpList!: CodeJumpList;
-    folding!: CodeFolding;
-    find!: CodeFind;
-    occurrences!: CodeOccurrences;
-    rename!: CodeRename;
-    actions!: CodeActions;
-    formatting!: CodeFormatting;
-    semanticTokens!: CodeSemanticTokens;
-    inlayHints!: CodeInlayHints;
-    openRequested!: ((codeLocation: CodeLocation) => void) | null;
-    editRequested!: ((value: CodeDocumentEdit[]) => void) | null;
+    completion: CodeCompletion = null!;
+    diagnostics: CodeDiagnostics = null!;
+    hover: CodeHoverSession = null!;
+    signatureHelp: CodeSignatureHelpSession = null!;
+    snippet: CodeSnippetSession = null!;
+    symbols: CodeSymbols = null!;
+    definitions: CodeDefinitions = null!;
+    references: CodeReferences = null!;
+    goTo: CodeGoTo = null!;
+    jumpList: CodeJumpList = null!;
+    folding: CodeFolding = null!;
+    find: CodeFind = null!;
+    occurrences: CodeOccurrences = null!;
+    rename: CodeRename = null!;
+    actions: CodeActions = null!;
+    formatting: CodeFormatting = null!;
+    semanticTokens: CodeSemanticTokens = null!;
+    inlayHints: CodeInlayHints = null!;
+    openRequested: ((codeLocation: CodeLocation) => void) | null = null;
+    editRequested: ((value: CodeDocumentEdit[]) => void) | null = null;
     _view!: Rect;
-    _scrollVersion!: number;
-    verticalScroll!: ScrollRequest | null;
-    horizontalScroll!: ScrollRequest | null;
-    scrollRequested!: (() => void) | null;
-    pendingChord!: KeyChord | null;
+    _scrollVersion: number = 0;
+    verticalScroll: ScrollRequest | null = null;
+    horizontalScroll: ScrollRequest | null = null;
+    scrollRequested: (() => void) | null = null;
+    pendingChord: KeyChord | null = null;
     keyBindings!: CodeKeyBinding[];
-    singleLine!: boolean;
-    tabMovesFocus!: boolean;
-    changed!: ((codeChange: CodeChange) => void) | null;
-    selectionChanged!: ((codeRange: CodeRange) => void) | null;
-    pasted!: (() => void) | null;
-    _desiredAdvance!: number;
+    singleLine: boolean = false;
+    tabMovesFocus: boolean = false;
+    changed: ((codeChange: CodeChange) => void) | null = null;
+    selectionChanged: ((codeRange: CodeRange) => void) | null = null;
+    pasted: (() => void) | null = null;
+    _desiredAdvance: number = -1;
     _cells!: any;
     _advances!: any;
-    _widths!: number[] | null;
-    _widthsTabs!: number;
-    _widest!: number;
+    _widths: number[] | null = null;
+    _widthsTabs: number = 0;
+    _widest: number = 0;
     _grid!: CodeGrid;
-    _rowsFromFolds!: boolean;
-    _dragging!: boolean;
-    _linkPress!: number;
-    _revealVersion!: number;
+    _rowsFromFolds: boolean = true;
+    _dragging: boolean = false;
+    _linkPress: number = -1;
+    _revealVersion: number = 0;
     focusNode!: FocusNode;
-    _composition!: CodeRange | null;
+    _composition: CodeRange | null = null;
     _compositionReplaced!: string;
     _compositionSelection!: CodeRange;
-    _step!: CodeEdit[] | null;
-    _stepMoved!: boolean;
-    _ahead!: CodePosition | null;
+    _step: CodeEdit[] | null = null;
+    _stepMoved: boolean = false;
+    _ahead: CodePosition | null = null;
     _unheard!: CodeChange[];
-    _raising!: boolean;
-    _unheardMoved!: boolean;
-    _copied!: string[] | null;
+    _raising: boolean = false;
+    _unheardMoved: boolean = false;
+    _copied: string[] | null = null;
     _copiedText!: string;
-    _wholeLineCopy!: string | null;
-    _occurrence!: string | null;
-    _column!: CodeCaret | null;
+    _wholeLineCopy: string | null = null;
+    _occurrence: string | null = null;
+    _column: CodeCaret | null = null;
     static caretWidth: number = 2;
     static readingLines: number = 10;
     static editPerMatch: number = 1000;
@@ -224,7 +173,7 @@ export class CodeEditorController {
         this.diagnostics.reset();
         this.goTo.reset();
         this._revealVersion = this._revealVersion + 1 | 0;
-        this.raise(new CodeChange([], true), false);
+        this.raise(new CodeChange($eq.held([], 'eQuantic.UI.Code.CodeEdit[]'), true), false);
         this.jumpList.reset();
     }
 
@@ -1055,7 +1004,7 @@ export class CodeEditorController {
         let edit = new CodeEdit(ordered, removed, next.textIn(new CodeRange(ordered.start, caret)), before, this._selection, false);
         this.took(edit);
         if (this._others.length > 0) this.carryOthers(edit);
-        this.raise(new CodeChange([edit]));
+        this.raise(new CodeChange($eq.held([edit], '<>z__ReadOnlySingleElementList`1[eQuantic.UI.Code.CodeEdit]')));
         return new CodeRange(ordered.start, caret);
     }
 
@@ -1198,8 +1147,8 @@ export class CodeEditorController {
         let step: any; 
         if ((step = this._step) != null) $eq.collections.listAdd(step, edit); else {
             if (this._others.length > 0) this.carryOthers(edit);
-            this.history.record(new CodeStep([edit], found, this.selections));
-            this.raise(new CodeChange([edit]));
+            this.history.record(new CodeStep($eq.held([edit], '<>z__ReadOnlySingleElementList`1[eQuantic.UI.Code.CodeEdit]'), found, this.selections));
+            this.raise(new CodeChange($eq.held([edit], '<>z__ReadOnlySingleElementList`1[eQuantic.UI.Code.CodeEdit]')));
         }
         return true;
     }
@@ -1221,9 +1170,9 @@ export class CodeEditorController {
             return edits() || step.length > 0;
         } finally {
             this._step = null;
-            this.history.record(new CodeStep(step, found, this.selections));
+            this.history.record(new CodeStep($eq.held(step, 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeEdit]'), found, this.selections));
             if (this._stepMoved) this.history.break();
-            if (step.length > 0) this.raise(new CodeChange(this.heard(step, before))); else if (this._stepMoved) this.selectionChanged?.(this._selection);
+            if (step.length > 0) this.raise(new CodeChange($eq.held(this.heard(step, before), 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeEdit]'))); else if (this._stepMoved) this.selectionChanged?.(this._selection);
         }
     }
 
@@ -2348,7 +2297,7 @@ export class CodeEditorController {
         this.merge();
         this._revealVersion = this._revealVersion + 1 | 0;
         this._desiredAdvance = -1;
-        this.raise(new CodeChange(this.heard(made, before)));
+        this.raise(new CodeChange($eq.held(this.heard(made, before), 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeEdit]')));
     }
 
     took(edit: CodeEdit) {

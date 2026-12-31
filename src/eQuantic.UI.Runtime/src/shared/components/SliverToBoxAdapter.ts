@@ -8,11 +8,10 @@ import { Sliver } from "./Sliver";
 export class SliverToBoxAdapter extends Sliver {
     constructor(child: VisualNode) {
         super();
-        this.child = null!;
         this.child = child;
     }
 
-    child!: VisualNode;
+    child: VisualNode = null!;
 
     get placeKey(): string | null {
         return SliverExtents.keyOf(this.child);
@@ -25,7 +24,7 @@ export class SliverToBoxAdapter extends Sliver {
     }
 
     build(_constraints: SliverConstraints, context: SliverContext) {
-        let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, key: this.child.key });
+        let column = new Column(undefined, 'start', 'stretch', false, null, null, { width: SizeValue.fill, key: this.child.key });
         column.add(this.child);
         return context.measure(column);
     }

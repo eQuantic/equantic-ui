@@ -6,26 +6,18 @@ export class HoldThenDrag extends GestureRecognizer {
 
     constructor() {
         super();
-        this._pointer = null;
         this._start = new Point();
-        this._heldLongEnough = false;
-        this._won = false;
-        this._dragging = false;
-        this.onHeld = null;
-        this.onMoved = null;
-        this.onReleased = null;
-        this.onCancelled = null;
     }
 
-    _pointer!: number | null;
+    _pointer: number | null = null;
     _start!: Point;
-    _heldLongEnough!: boolean;
-    _won!: boolean;
-    _dragging!: boolean;
-    onHeld!: (() => void) | null;
-    onMoved!: ((point: Point) => void) | null;
-    onReleased!: ((point: Point) => void) | null;
-    onCancelled!: (() => void) | null;
+    _heldLongEnough: boolean = false;
+    _won: boolean = false;
+    _dragging: boolean = false;
+    onHeld: (() => void) | null = null;
+    onMoved: ((point: Point) => void) | null = null;
+    onReleased: ((point: Point) => void) | null = null;
+    onCancelled: (() => void) | null = null;
 
     isPointerAllowed(down: PointerEvent) {
         return this._pointer == null && (down.buttons & 1) !== 0;

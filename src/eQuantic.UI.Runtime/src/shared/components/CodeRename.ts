@@ -10,46 +10,33 @@ import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeRename {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
         this._at = CodePosition.$zero();
-        this._range = null;
-        this._by = 0;
         this._text = '';
-        this._focused = false;
-        this._held = false;
-        this._question = null!;
-        this._refused = null;
         this.providers = [];
-        this.hasField = false;
-        this.isOpen = false;
         this.name = '';
-        this.refusal = null;
-        this.changed = null;
-        this.opened = null;
-        this.failed = null;
         this._editor = editor;
         this._question = new ProviderQuestion((error) => this.failed?.(error));
         editor.changed = $eq.delegates.combine(editor.changed, (_) => this.moved(true));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.moved(false));
     }
 
-    _editor!: CodeEditorController;
+    _editor: CodeEditorController = null!;
     _at!: CodePosition;
-    _range!: CodeRange | null;
-    _by!: number;
+    _range: CodeRange | null = null;
+    _by: number = 0;
     _text!: string;
-    _focused!: boolean;
-    _held!: boolean;
-    _question!: ProviderQuestion;
-    _refused!: string | null;
+    _focused: boolean = false;
+    _held: boolean = false;
+    _question: ProviderQuestion = null!;
+    _refused: string | null = null;
     providers!: any[];
-    hasField!: boolean;
-    isOpen!: boolean;
+    hasField: boolean = false;
+    isOpen: boolean = false;
     name!: string;
-    refusal!: CodeRenameRefusal | null;
-    changed!: (() => void) | null;
-    opened!: (() => void) | null;
-    failed!: ((exception: Error) => void) | null;
+    refusal: CodeRenameRefusal | null = null;
+    changed: (() => void) | null = null;
+    opened: (() => void) | null = null;
+    failed: ((exception: Error) => void) | null = null;
 
     get range(): CodeRange | null {
         return this._range;

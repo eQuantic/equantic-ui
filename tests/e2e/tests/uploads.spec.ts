@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
+import { hydration } from '../support/pages';
 import { slowLine } from '../support/slow-line';
 
 /**
@@ -51,6 +52,7 @@ test.describe('Uploads', () => {
       if (request.url().includes('/api/_equantic/uploads')) parts.push(`${request.method()} ${request.headers()['upload-offset'] ?? ''}`.trim());
     });
     await page.goto('/uploads');
+    await hydration(page);
     const bytes = model(20 * 1024 * 1024 + 123);
     const sha256 = createHash('sha256').update(bytes).digest('hex');
 
@@ -73,6 +75,7 @@ test.describe('Uploads', () => {
       if (request.url().includes('/api/_equantic/uploads')) sent.push(request.method());
     });
     await page.goto('/uploads');
+    await hydration(page);
 
     await choose(page, [{ name: 'setup.exe', mimeType: 'application/octet-stream', buffer: Buffer.from([1, 2, 3]) }]);
 
@@ -91,6 +94,7 @@ test.describe('Uploads', () => {
       route.fulfill({ status: 413, body: 'The file is larger than the 64 MB accepted here.' }),
     );
     await page.goto('/uploads');
+    await hydration(page);
 
     await choose(page, [{ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') }]);
 
@@ -113,6 +117,7 @@ test.describe('Uploads', () => {
         if (method === 'DELETE') removals.push(response.status());
       });
       await page.goto(`http://localhost:${line.port}/uploads`);
+      await hydration(page);
       await choose(page, [{ name: 'bracket.stl', mimeType: 'model/stl', buffer: model(20 * 1024 * 1024) }]);
       // Past the first megabyte the server is reading the part, and holds the upload while it does.
       await expect.poll(() => line.carried, { timeout: 20_000 }).toBeGreaterThan(1024 * 1024);
@@ -133,6 +138,7 @@ test.describe('Uploads', () => {
 
   test("a page awaits an upload's end, and hands what arrived to its Server Action", async ({ page }) => {
     await page.goto('/uploads');
+    await hydration(page);
     const bytes = model(9 * 1024 * 1024);
     const sha256 = createHash('sha256').update(bytes).digest('hex');
     await choose(page, [{ name: 'part.obj', mimeType: 'model/obj', buffer: bytes }], 'Send one file');

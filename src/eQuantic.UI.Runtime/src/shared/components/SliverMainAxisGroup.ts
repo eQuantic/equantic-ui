@@ -9,14 +9,12 @@ import { Sliver } from "./Sliver";
 export class SliverMainAxisGroup extends Sliver {
     constructor(slivers: Sliver[]) {
         super();
-        this._sequence = null!;
-        this.slivers = null!;
         this.slivers = slivers;
         this._sequence = new SliverSequence(slivers);
     }
 
-    _sequence!: SliverSequence;
-    slivers!: Sliver[];
+    _sequence: SliverSequence = null!;
+    slivers: Sliver[] = null!;
 
     layout(constraints: SliverConstraints, context: SliverContext) {
         return SliverMainAxisGroup.describe(this._sequence.layOut(constraints, context), constraints);
@@ -38,7 +36,7 @@ export class SliverMainAxisGroup extends Sliver {
         }
         let paint = $eq.num.clamp(Math.fround(extent - constraints.scrollOffset), 0, constraints.remainingPaintExtent, 'single');
         if (constraints.remainingCacheExtent <= 0 || Math.fround(constraints.scrollOffset - constraints.cacheExtent) >= extent) return new SliverGeometry(extent, paint);
-        return new SliverGeometry(extent, paint, 0, 0, undefined, inner);
+        return new SliverGeometry(extent, paint, 0, 0, undefined, $eq.held(inner, 'System.Collections.Generic.List`1[eQuantic.UI.Components.SliverGeometry]'));
     }
 
     toString(): string {

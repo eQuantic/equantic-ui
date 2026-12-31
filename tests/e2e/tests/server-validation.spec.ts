@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * A Server Action refuses an argument its DataAnnotations refuse, and the form shows the verdict (#1984). The
@@ -17,6 +18,7 @@ async function fill(page: Page, email: string) {
 
 test("the server's refusal lands on the field it names", async ({ page }) => {
   await page.goto('/form');
+  await hydration(page);
   await fill(page, 'ana@equantic.tech');
 
   const answer = page.waitForResponse((response) => response.url().includes('/api/_equantic/actions'));
@@ -40,6 +42,7 @@ test("the server's refusal lands on the field it names", async ({ page }) => {
 
 test('an address the server accepts creates the account', async ({ page }) => {
   await page.goto('/form');
+  await hydration(page);
   await fill(page, 'bea@equantic.tech');
 
   const answer = page.waitForResponse((response) => response.url().includes('/api/_equantic/actions'));

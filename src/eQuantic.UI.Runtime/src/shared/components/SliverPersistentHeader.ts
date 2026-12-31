@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, Column, Pinned, SizeValue, Spacer, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, Column, Pinned, SizeValue, Space, Spacer, VisualNode } from "../runtime-exports";
 import { SliverConstraints } from "./SliverConstraints";
 import { SliverContext } from "./SliverContext";
 import { SliverGeometry } from "./SliverGeometry";
@@ -7,10 +7,6 @@ import { Sliver } from "./Sliver";
 export class SliverPersistentHeader extends Sliver {
     constructor(child: VisualNode, maxExtent: number, minExtent: number | null = null, pinned: boolean = false) {
         super();
-        this.child = null!;
-        this.maxExtent = 0;
-        this.minExtent = 0;
-        this.pinned = false;
         if (!(maxExtent >= 0)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A header\'s extent is zero or more.', { paramName: 'maxExtent', actualValue: $eq.box(maxExtent, 'System.Single') });
         let min = minExtent ?? maxExtent;
         if (!(min >= 0)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A header\'s extent is zero or more.', { paramName: 'minExtent', actualValue: $eq.box(minExtent, 'System.Single') });
@@ -21,10 +17,10 @@ export class SliverPersistentHeader extends Sliver {
         this.pinned = pinned;
     }
 
-    child!: VisualNode;
-    maxExtent!: number;
-    minExtent!: number;
-    pinned!: boolean;
+    child: VisualNode = null!;
+    maxExtent: number = 0;
+    minExtent: number = 0;
+    pinned: boolean = false;
 
     layout(constraints: SliverConstraints, _context: SliverContext) {
         return SliverPersistentHeader.geometryFor(this.maxExtent, this.minExtent, this.pinned, constraints);
@@ -47,7 +43,7 @@ export class SliverPersistentHeader extends Sliver {
     }
 
     static gap(maxExtent: number) {
-        return maxExtent > 0 ? Spacer.fixed(maxExtent) : new Column();
+        return maxExtent > 0 ? Spacer.fixed(Space.fromFloat(maxExtent)) : new Column();
     }
 
     static hold(held: VisualNode, maxExtent: number, minExtent: number, pinned: boolean, constraints: SliverConstraints) {

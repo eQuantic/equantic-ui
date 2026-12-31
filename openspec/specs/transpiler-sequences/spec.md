@@ -360,7 +360,9 @@ as the lookup's indexer and `ToLookup` compare them, by the key type's default c
 date by value, a float or a double NaN equal to itself, a class by its own `Equals` where it overrides one, and a
 null key a key like any other. The key SHALL be evaluated once, and a null lookup reached through `?.` SHALL answer
 null. A receiver typed as the concrete `Lookup<TKey, TElement>`, the class `ToLookup` builds, reached by a cast, an
-`as` or a type pattern, SHALL answer its `Contains(key)` and its indexer `lookup[key]` as the interface does. A LINQ
+`as` or a type pattern, SHALL answer its `Contains(key)` and its indexer `lookup[key]` as the interface does. A value of a
+class of the app's held as `ILookup<TKey, TElement>` SHALL answer `Count`, `Contains(key)` and the indexer through that
+class's own members, an explicit implementation's among them, with the receiver and the key read once each. A LINQ
 `Contains` over a lookup's groups, `Enumerable.Contains(lookup, group)`, is outside this requirement: it looks for
 a group, as it does over any sequence.
 
@@ -393,6 +395,16 @@ a group, as it does over any sequence.
 
 - **WHEN** browser-side code casts `new[] { 1, 2, 3 }.ToLookup(x => x % 2 == 0 ? "e" : "o")` to `Lookup<string, int>` and reads `l["o"]` and `l["z"].Count()`
 - **THEN** they answer the group `1, 3` and `0`, as in .NET, where the browser threw
+
+#### Scenario: A class of the app's held as the interface
+
+- **WHEN** a class of the app's implements `ILookup<string, int>` with a `Count` of 2, a `Contains` that answers `key == "a"` and an indexer that answers `1, 2` for `"a"`, and browser-side code holding it as the interface reads `held.Count`, `held.Contains("a")`, `held.Contains("z")` and `held["a"]`
+- **THEN** they answer `2`, `True`, `False` and `1, 2`, as in .NET, where the browser answered `undefined` for the count and threw for the others
+
+#### Scenario: One method over both
+
+- **WHEN** one browser-side method reads the three members of an `ILookup<string, int>` it is handed, once with what `ToLookup` made and once with a class of the app's
+- **THEN** each answers its own, as in .NET
 
 ### Requirement: A LINQ query reads its source when it is walked, one element at a time
 
@@ -490,8 +502,9 @@ holds none. A source that is a sequence of two types SHALL answer nothing, since
 An element type or a `T` that names a type parameter SHALL answer nothing: the element SHALL be asked, and a
 `T` that is one SHALL be refused with EQ2016. `source.Cast<T>()` SHALL hand each
 element on as `(T)(object)x` reads it, and SHALL refuse one that cast refuses. `OfType` of an enum or a float over a
-sequence that names no element type SHALL fail the build, since nothing says whether its elements are boxed, and so
-SHALL `OfType` of a type the browser has no test for over elements whose type does not answer.
+sequence that names no element type SHALL fail the build with EQ1004, since nothing says whether its elements are boxed, and
+`OfType` of a type the browser has no test for, over elements whose type does not answer, SHALL fail it with EQ2004, as `x is T`
+does.
 `Enum.GetValues(typeof(Tone))` SHALL be read as a sequence of boxed members. Over an array of an integer or of an enum,
 that one included, `OfType` and `Cast` of an integer of the same width, signed or not, or of an enum over one, SHALL hand
 every element on, as .NET does, and `OfType` of one over an interface, which may hold an array or a list, SHALL fail the
@@ -531,7 +544,7 @@ such another number, at any depth. A source that is null SHALL be refused by the
 #### Scenario: A type with no test
 
 - **WHEN** browser-side code runs `OfType<Guid>()` over an `object[]`
-- **THEN** the build fails with EQ1004
+- **THEN** the build fails with EQ2004, as `o is Guid` over an `object` does
 
 #### Scenario: An array of an enum
 

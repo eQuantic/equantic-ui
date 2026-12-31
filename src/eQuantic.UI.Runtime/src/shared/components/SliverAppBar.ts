@@ -1,4 +1,4 @@
-import { $CollapseModeValue, $eq, Box, BoxStyle, Column, EdgeInsets, Flexible, NavigationTheme, Pinned, SizeValue, Stack, StyleDiff, Transform2D, VisualNode } from "../runtime-exports";
+import { $CollapseModeValue, $eq, Box, BoxStyle, Column, EdgeInsets, Flexible, NavigationTheme, Pinned, SizeValue, Space, Stack, StyleDiff, Transform2D, VisualNode } from "../runtime-exports";
 import { FlexibleSpaceBar } from "./FlexibleSpaceBar";
 import { NavigationToolbar } from "./NavigationToolbar";
 import { SliverConstraints } from "./SliverConstraints";
@@ -9,14 +9,6 @@ import { Sliver } from "./Sliver";
 export class SliverAppBar extends Sliver {
     constructor(title: VisualNode | null = null, leading: VisualNode | null = null, actions: VisualNode[] | null = null, flexibleSpace: FlexibleSpaceBar | null = null, expandedHeight: number = 0, pinned: boolean = false, style: NavigationTheme | null = null, headingLevel: number = 1) {
         super();
-        this.title = null;
-        this.leading = null;
-        this.actions = null;
-        this.flexibleSpace = null;
-        this.expandedHeight = 0;
-        this.pinned = false;
-        this.style = null;
-        this.headingLevel = 0;
         if (!(expandedHeight >= 0)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A bar\'s height is zero or more.', { paramName: 'expandedHeight', actualValue: $eq.box(expandedHeight, 'System.Single') });
         this.title = title;
         this.leading = leading;
@@ -28,14 +20,14 @@ export class SliverAppBar extends Sliver {
         this.headingLevel = NavigationToolbar.level(headingLevel);
     }
 
-    title!: VisualNode | null;
-    leading!: VisualNode | null;
-    actions!: VisualNode[] | null;
-    flexibleSpace!: FlexibleSpaceBar | null;
-    expandedHeight!: number;
-    pinned!: boolean;
-    style!: NavigationTheme | null;
-    headingLevel!: number;
+    title: VisualNode | null = null;
+    leading: VisualNode | null = null;
+    actions: VisualNode[] | null = null;
+    flexibleSpace: FlexibleSpaceBar | null = null;
+    expandedHeight: number = 0;
+    pinned: boolean = false;
+    style: NavigationTheme | null = null;
+    headingLevel: number = 0;
     static titleInsetWithLeading: number = 72;
     static titleInset: number = 16;
     static titleBottom: number = 16;
@@ -60,8 +52,8 @@ export class SliverAppBar extends Sliver {
         if (!(flexibleSpace == null) && (background = flexibleSpace.background) != null) {
             stack.add(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, clip: true }), new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, collapsed: SliverAppBar.backgroundLook(flexibleSpace.collapseMode, collapse) }), background)));
         }
-        let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fixed(height) });
-        column.add(new Pinned(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(toolbarHeight), padding: EdgeInsets.symmetric(slot?.appBarPaddingX ?? 4, 0) }), toolbar.build(flexibleSpace == null ? this.title : null)), constraints.overlap));
+        let column = new Column(undefined, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fixed(height) });
+        column.add(new Pinned(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(toolbarHeight), padding: EdgeInsets.symmetric(Space.fromFloat(slot?.appBarPaddingX ?? 4), Space.fromFloat(0)) }), toolbar.build(flexibleSpace == null ? this.title : null)), constraints.overlap));
         let title: any; 
         if (!(flexibleSpace == null) && (title = this.title) != null) column.add(new Flexible(this.expandedTitle(toolbar, title, flexibleSpace.expandedTitleScale)));
         stack.add(column);

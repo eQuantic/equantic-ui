@@ -21,7 +21,8 @@ import { collectionModified } from './dictionary';
 import { exception } from './exceptions';
 import { refusedCapacity, throwIfNegativeCount } from './guards';
 import { sameEquality, type KeyEquality } from './key-equality';
-import { collectionCount, expandPrime, getPrime, SlotTable } from './slots';
+import { TYPE } from './protocols';
+import { COLLECTION, collectionCount, expandPrime, getPrime, SlotTable } from './slots';
 
 type Element<T> = { key: T };
 
@@ -50,6 +51,8 @@ function held<T>(value: T): T {
 }
 
 export class HashSet<T> implements Set<T> {
+  static readonly $interfaces = [COLLECTION];
+
   private readonly table: SlotTable<T, Element<T>>;
   /** Bumped when a NEW element goes in and when `TrimExcess` moves them, the changes .NET's
    *  enumerator refuses; a removal and `Clear` leave a walk running, as .NET's do (measured). */
@@ -71,6 +74,10 @@ export class HashSet<T> implements Set<T> {
 
   get [Symbol.toStringTag](): string {
     return 'HashSet';
+  }
+
+  get [TYPE](): string {
+    return 'System.Collections.Generic.HashSet`1';
   }
 
   /** `Contains`. */

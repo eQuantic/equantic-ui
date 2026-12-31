@@ -3,14 +3,12 @@ import { $eq } from "@equantic/runtime";
 export class EmittedWalk {
     constructor(depth: number) {
         this._children = [];
-        this._heard = 0;
-        this.depth = 0;
         this.depth = depth;
     }
 
     _children!: EmittedWalk[];
-    _heard!: number;
-    depth!: number;
+    _heard: number = 0;
+    depth: number = 0;
 
     get heard(): number {
         return this._heard;

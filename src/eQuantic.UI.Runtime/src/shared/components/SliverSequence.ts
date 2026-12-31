@@ -6,11 +6,10 @@ import { SliverGeometry } from "./SliverGeometry";
 
 export class SliverSequence {
     constructor(slivers: Sliver[]) {
-        this.slivers = null!;
         this.slivers = slivers;
     }
 
-    slivers!: Sliver[];
+    slivers: Sliver[] = null!;
 
     layOut(within: SliverConstraints, context: SliverContext) {
         let laid: [SliverConstraints, SliverGeometry][] = [];
@@ -35,7 +34,7 @@ export class SliverSequence {
     }
 
     static holder() {
-        return new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        return new Column(undefined, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
     }
 
     toString(): string {

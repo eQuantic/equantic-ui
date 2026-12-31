@@ -130,12 +130,12 @@ public readonly record struct Border
     /// of it for <see cref="BorderAlign.Inside"/>, half for <see cref="BorderAlign.Center"/>, none for
     /// <see cref="BorderAlign.Outside"/> or an <see cref="Overlay"/>.
     /// </summary>
-    public EdgeInsets Room
+    public ResolvedInsets Room
     {
         get
         {
             var inside = _overlay ? 0 : _align switch { BorderAlign.Center => 0.5f, BorderAlign.Outside => 0f, _ => 1f };
-            return new EdgeInsets(Start.Width * inside, Top.Width * inside, End.Width * inside, Bottom.Width * inside);
+            return new ResolvedInsets(Start.Width * inside, Top.Width * inside, End.Width * inside, Bottom.Width * inside);
         }
     }
 

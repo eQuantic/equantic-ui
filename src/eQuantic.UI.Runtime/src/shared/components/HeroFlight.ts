@@ -6,13 +6,6 @@ import { HeroSide } from "./HeroSide";
 
 export class HeroFlight {
     constructor(from: HeroSide, to: HeroSide, start: Rect, reduced: boolean, nowMs: number, pathFailed: ((exception: Error) => void) | null = null) {
-        this._run = null!;
-        this._startMs = 0;
-        this._pathFailed = null;
-        this._straight = false;
-        this._fadeStartMs = null;
-        this.from = null!;
-        this.to = null!;
         this.start = new Rect();
         $eq.guard.throwIfNull(from, 'from');
         $eq.guard.throwIfNull(to, 'to');
@@ -25,13 +18,13 @@ export class HeroFlight {
         if (reduced) this.reduce(nowMs);
     }
 
-    _run!: CurveSimulation;
-    _startMs!: number;
-    _pathFailed!: ((exception: Error) => void) | null;
-    _straight!: boolean;
-    _fadeStartMs!: number | null;
-    from!: HeroSide;
-    to!: HeroSide;
+    _run: CurveSimulation = null!;
+    _startMs: number = 0;
+    _pathFailed: ((exception: Error) => void) | null = null;
+    _straight: boolean = false;
+    _fadeStartMs: number | null = null;
+    from: HeroSide = null!;
+    to: HeroSide = null!;
     start!: Rect;
 
     get fades(): boolean {

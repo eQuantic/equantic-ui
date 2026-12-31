@@ -8,18 +8,14 @@ export abstract class GestureRecognizer {
     constructor() {
         this._entries = $eq.collections.dictionary<number, GestureArenaEntry>();
         this._tracked = [];
-        this._router = null;
-        this._primary = null;
-        this.position = null;
-        this.retired = false;
     }
 
     _entries!: any;
     _tracked!: number[];
-    _router!: GestureRouter | null;
-    _primary!: number | null;
-    position!: any;
-    retired!: boolean;
+    _router: GestureRouter | null = null;
+    _primary: number | null = null;
+    position: any = null;
+    retired: boolean = false;
 
     get trackedPointers(): number[] {
         return this._tracked;

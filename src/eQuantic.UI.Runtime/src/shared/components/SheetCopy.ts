@@ -9,10 +9,7 @@ import { TsvCodec$written } from "./TsvCodec$written";
 export class SheetCopy {
     constructor(document: SheetDocument, source: SheetRange, cut: boolean) {
         this._source = SheetRange.$zero();
-        this._cut = false;
         this._cells = [];
-        this.consumed = false;
-        this.text = null!;
         this._source = source;
         this._cut = cut;
         let held = document.heldIn(source);
@@ -21,10 +18,10 @@ export class SheetCopy {
     }
 
     _source!: SheetRange;
-    _cut!: boolean;
+    _cut: boolean = false;
     _cells!: SheetCellInput[];
-    consumed!: boolean;
-    text!: string;
+    consumed: boolean = false;
+    text: string = null!;
 
     get isCut(): boolean {
         return this._cut;

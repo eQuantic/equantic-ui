@@ -103,7 +103,9 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         // write to a dictionary's entry is the dictionary strategy's.
         var place = Place.Written(assignment.Left, context);
         if (place is not null && assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression))
-            return place.Write(context.Converter.ConvertIr(assignment.Right));
+            return assignment.Parent is ExpressionStatementSyntax
+                ? place.WriteAlone(context.Converter.ConvertIr(assignment.Right))
+                : place.Write(context.Converter.ConvertIr(assignment.Right));
 
         var leftIr = place is null ? context.Converter.ConvertIr(assignment.Left) : null;
         var rightIr = context.Converter.ConvertIr(assignment.Right);
@@ -240,6 +242,8 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
             if (Rule(binaryOp, leftType, assignment, context) is { } typed) return typed;
         }
 
+        if (op == "+=" && context.SemanticHelper.GetOperation(assignment) is Microsoft.CodeAnalysis.Operations.ICompoundAssignmentOperation added)
+            StringConversion.ReportUndecided(assignment, added.Target, added.Value, context);
         // A text added to a target that may hold none starts from the empty one, as C#'s does (#2665).
         return StringConversion.Appending(assignment, context);
     }

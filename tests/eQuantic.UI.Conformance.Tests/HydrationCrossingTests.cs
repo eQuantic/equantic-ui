@@ -258,6 +258,20 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     }
 
     [Fact]
+    public async Task ADistance_CrossesAsTheSpaceItIs_ALiteralAsItsBareNumber()
+    {
+        var (html, drawn) = await CrossAsync("/crossing-distances", nameof(CrossingDistancesPage));
+
+        var expected = ("gap 12.5 True True | step 24 True False | none True | plain 20 10 True | stepped 24 2 True"
+            + " | node True 24").Split(" | ");
+        foreach (var line in expected) html.Should().Contain(line);
+        html.Should().Contain("{\"start\":16,\"top\":8,\"end\":4,\"bottom\":2}", "insets of literals cross as they did when each side was a number")
+            .And.Contain("{\"step\":\"s2\",\"value\":2}");
+        drawn[0].Split(" | ").Should().Equal(expected);
+        drawn[1].Should().Be(drawn[0]);
+    }
+
+    [Fact]
     public async Task WhatIsNoData_StaysWithTheSideThatMadeIt()
     {
         // The navigator, an editor's controller, a form's and a node of the tree, kept in fields: each arrived as the

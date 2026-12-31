@@ -5,13 +5,6 @@ import { Focus } from "../focus-nodes";
 
 export class NumberEntry {
     constructor(read: (value: string) => bigint | null, write: (value: bigint) => string, expected: () => string, name: (value: bigint) => string, focusNode: FocusNode | null, autofocus: boolean) {
-        this._read = null!;
-        this._write = null!;
-        this._expected = null!;
-        this._name = null!;
-        this.focusNode = null;
-        this.autofocus = false;
-        this.typing = null;
         this._read = read;
         this._write = write;
         this._expected = expected;
@@ -20,13 +13,13 @@ export class NumberEntry {
         this.autofocus = autofocus;
     }
 
-    _read!: (value: string) => bigint | null;
-    _write!: (value: bigint) => string;
-    _expected!: () => string;
-    _name!: (value: bigint) => string;
-    focusNode!: FocusNode | null;
-    autofocus!: boolean;
-    typing!: string | null;
+    _read: (value: string) => bigint | null = null!;
+    _write: (value: bigint) => string = null!;
+    _expected: () => string = null!;
+    _name: (value: bigint) => string = null!;
+    focusNode: FocusNode | null = null;
+    autofocus: boolean = false;
+    typing: string | null = null;
 
     shown(number: bigint | null) {
         let value: any; 

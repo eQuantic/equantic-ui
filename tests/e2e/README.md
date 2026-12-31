@@ -51,6 +51,11 @@ The dashboard, in Chromium, unless the spec says otherwise on a line of its own,
 for a render that landed, and `mounted` for work inside the page that waits for a module. A case passes the first time on a runner
 with three others beside it, or it is not done: run it as `npx playwright test <word> --repeat-each=10 --workers=4 --retries=0`.
 
+`await page.goto(…)` returns with the server's markup on screen and no handler behind it, so a press there reaches nothing, and a case
+that says nothing happens passes for the wrong reason. A spec that acts on a page waits first, with `settled` or `hydration`, before
+anything else, unless what it proves is that very moment (`fields-before-live.spec.ts`). `ABrowserSpecActsOnAHydratedPageTests` names the
+line that opens a page and does not wait (#2968).
+
 ### In CI
 
 The merge queue runs every one of them in one Linux job, `browser` (#286), four files at once on the dashboard. A pull request's
