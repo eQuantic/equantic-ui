@@ -1,0 +1,2011 @@
+{
+  "round": 15,
+  "framework": "equantic-ui",
+  "position": 2,
+  "warmUp": false,
+  "error": null,
+  "loads": [
+    {
+      "route": "/",
+      "cache": "cold",
+      "profile": "weak-4g",
+      "bytes": 222627,
+      "webSocketBytes": 0,
+      "fcpMs": 272,
+      "lcpMs": 272,
+      "firstClickMs": 1888.5,
+      "requests": [
+        {
+          "url": "https://equantic-ui.localhost:8443/",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 12418,
+          "type": "Document"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-af7m94ef.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 149,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-y87970zr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 183,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yfh4pbbe.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 358,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-vf6v3sq6.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 162,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-h4wnpqxm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 503,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/Button.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 686,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-0f0p4j05.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 258,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yrpnnr47.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 248,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/FormPage-fn5b7bve.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 504,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/ItemsPage.js?v=8df66edea86b4b6",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1337,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-708660rd.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 911,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-b6rem7ew.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 203,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-46atm38q.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 225,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-9e8163q4.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 219,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ava9c6bn.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 142,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zfkm9jzf.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 443,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/TextInput.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 769,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yy10vg57.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 204,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-34ee6p5t.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 406,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-rvpjajw8.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 200,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-3z1rg2k7.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 274,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-v8k95w0w.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 160,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-5qqq9662.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 439,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-nf09nj3x.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 373,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zx6csd05.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 175,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ae553w75.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 172,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-dny5rxf2.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 868,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/runtime.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3242,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-dmm3b5vm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2182,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/UI.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1904,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-hyrdp70q.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2163,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zr6d4apr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3544,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-p6wsyzrr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 5391,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-8b67jjd3.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7853,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-4n3x17mx.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 30650,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-01z5w72a.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 142709,
+          "type": "Script"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/",
+      "cache": "warm",
+      "profile": "weak-4g",
+      "bytes": 222533,
+      "webSocketBytes": 0,
+      "fcpMs": 276,
+      "lcpMs": 276,
+      "firstClickMs": 1821.8999999994412,
+      "requests": [
+        {
+          "url": "https://equantic-ui.localhost:8443/",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 12383,
+          "type": "Document"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-af7m94ef.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 149,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-y87970zr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 183,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yfh4pbbe.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 358,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-vf6v3sq6.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 162,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yrpnnr47.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 248,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-h4wnpqxm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 503,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-0f0p4j05.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 258,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/ItemsPage.js?v=8df66edea86b4b6",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1337,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/FormPage-fn5b7bve.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 504,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/Button.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 686,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-708660rd.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 911,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-46atm38q.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 225,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-b6rem7ew.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 203,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-9e8163q4.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 219,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ava9c6bn.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 142,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yy10vg57.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 204,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/TextInput.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 769,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-34ee6p5t.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 406,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-v8k95w0w.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 160,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-nf09nj3x.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 373,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zfkm9jzf.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 443,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-3z1rg2k7.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 274,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-5qqq9662.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 439,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-rvpjajw8.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 200,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-dny5rxf2.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 868,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ae553w75.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 172,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zx6csd05.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 175,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/runtime.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3183,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-dmm3b5vm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2182,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-hyrdp70q.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2163,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/UI.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1904,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zr6d4apr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3544,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-p6wsyzrr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 5391,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-8b67jjd3.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7853,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-4n3x17mx.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 30650,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-01z5w72a.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 142709,
+          "type": "Script"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/grid",
+      "cache": "cold",
+      "profile": "weak-4g",
+      "bytes": 269170,
+      "webSocketBytes": 0,
+      "fcpMs": 356,
+      "lcpMs": 356,
+      "firstClickMs": 3560.5999999996275,
+      "requests": [
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yfh4pbbe.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 358,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-y87970zr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 183,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-af7m94ef.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 149,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-vf6v3sq6.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 162,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-h4wnpqxm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 503,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-0f0p4j05.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 258,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yrpnnr47.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 248,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/FormPage-fn5b7bve.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 504,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/Button.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 686,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-708660rd.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 911,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-b6rem7ew.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 203,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-46atm38q.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 225,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-9e8163q4.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 219,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ava9c6bn.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 142,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yy10vg57.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 204,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/Checkbox.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 630,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-qdn005z2.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 798,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ea3z95ra.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 143,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zyxqk48e.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 506,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-tvqsd16s.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 464,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/TextInput.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 778,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zfkm9jzf.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 443,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-34ee6p5t.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 406,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-v8k95w0w.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 160,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-nf09nj3x.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 373,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-3z1rg2k7.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 274,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-5qqq9662.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 439,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-rvpjajw8.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 200,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zx6csd05.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 175,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-dny5rxf2.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 868,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ae553w75.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 172,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/GridPage.js?v=8df66edea86b4b6",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1782,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/Table.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1517,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-dmm3b5vm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2182,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-hyrdp70q.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2163,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/UI.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1904,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/runtime.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3242,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zr6d4apr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3544,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-p6wsyzrr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 5391,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-8b67jjd3.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7853,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/grid",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 54449,
+          "type": "Document"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-4n3x17mx.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 30650,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-01z5w72a.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 142709,
+          "type": "Script"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/grid",
+      "cache": "warm",
+      "profile": "weak-4g",
+      "bytes": 269183,
+      "webSocketBytes": 0,
+      "fcpMs": 276,
+      "lcpMs": 276,
+      "firstClickMs": 2916.100000000559,
+      "requests": [
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-af7m94ef.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 149,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-y87970zr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 183,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yfh4pbbe.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 358,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/Button.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 686,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/FormPage-fn5b7bve.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 504,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-vf6v3sq6.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 162,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-0f0p4j05.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 258,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-h4wnpqxm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 503,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yrpnnr47.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 248,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-708660rd.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 911,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-b6rem7ew.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 203,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-9e8163q4.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 219,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ava9c6bn.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 142,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yy10vg57.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 204,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-46atm38q.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 225,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/Checkbox.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 630,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ea3z95ra.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 143,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-qdn005z2.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 798,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zyxqk48e.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 506,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-tvqsd16s.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 464,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/TextInput.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 769,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-34ee6p5t.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 406,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zfkm9jzf.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 443,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-v8k95w0w.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 160,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-nf09nj3x.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 373,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-5qqq9662.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 439,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-3z1rg2k7.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 274,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ae553w75.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 172,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zx6csd05.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 175,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-dny5rxf2.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 868,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-rvpjajw8.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 200,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/GridPage.js?v=8df66edea86b4b6",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1782,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/Table.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1517,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-dmm3b5vm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2182,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-hyrdp70q.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2163,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/UI.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1904,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/runtime.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3183,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zr6d4apr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3544,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-p6wsyzrr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 5391,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-8b67jjd3.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7853,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/grid",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 54521,
+          "type": "Document"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-4n3x17mx.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 30659,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-01z5w72a.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 142709,
+          "type": "Script"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/form",
+      "cache": "cold",
+      "profile": "weak-4g",
+      "bytes": 222387,
+      "webSocketBytes": 0,
+      "fcpMs": 264,
+      "lcpMs": 264,
+      "firstClickMs": 1775,
+      "requests": [
+        {
+          "url": "https://equantic-ui.localhost:8443/form",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10016,
+          "type": "Document"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-af7m94ef.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 149,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yfh4pbbe.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 358,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-y87970zr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 183,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-vf6v3sq6.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 162,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yrpnnr47.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 248,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-h4wnpqxm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 503,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-0f0p4j05.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 258,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/FormPage-fn5b7bve.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 504,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/Button.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 686,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-708660rd.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 911,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-46atm38q.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 225,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-b6rem7ew.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 203,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-9e8163q4.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 219,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/Checkbox.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 630,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ava9c6bn.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 142,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yy10vg57.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 204,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-qdn005z2.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 798,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ea3z95ra.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 143,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/TextInput.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 769,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zfkm9jzf.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 443,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-34ee6p5t.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 406,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-v8k95w0w.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 160,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-nf09nj3x.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 373,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-3z1rg2k7.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 274,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-5qqq9662.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 439,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-rvpjajw8.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 200,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zx6csd05.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 175,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-dny5rxf2.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 868,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ae553w75.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 172,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/FormPage.js?v=8df66edea86b4b6",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1898,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/runtime.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3272,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-dmm3b5vm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2182,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-hyrdp70q.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2163,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/UI.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1904,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zr6d4apr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3544,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-p6wsyzrr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 5391,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-8b67jjd3.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7853,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-4n3x17mx.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 30650,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-01z5w72a.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 142709,
+          "type": "Script"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/form",
+      "cache": "warm",
+      "profile": "weak-4g",
+      "bytes": 222222,
+      "webSocketBytes": 0,
+      "fcpMs": 244,
+      "lcpMs": 244,
+      "firstClickMs": 1745.9000000003725,
+      "requests": [
+        {
+          "url": "https://equantic-ui.localhost:8443/form",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 9940,
+          "type": "Document"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-af7m94ef.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 149,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yfh4pbbe.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 358,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-y87970zr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 183,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-vf6v3sq6.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 162,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-h4wnpqxm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 503,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/Button.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 686,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-0f0p4j05.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 258,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yrpnnr47.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 248,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/FormPage-fn5b7bve.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 504,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-708660rd.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 911,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-46atm38q.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 225,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-b6rem7ew.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 203,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-9e8163q4.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 219,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-yy10vg57.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 204,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ava9c6bn.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 142,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/Checkbox.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 630,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ea3z95ra.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 143,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-qdn005z2.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 798,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/TextInput.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 769,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zfkm9jzf.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 443,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-34ee6p5t.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 406,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-v8k95w0w.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 160,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-nf09nj3x.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 373,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-3z1rg2k7.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 274,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-5qqq9662.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 439,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-rvpjajw8.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 200,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zx6csd05.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 175,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-dny5rxf2.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 868,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-ae553w75.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 172,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/FormPage.js?v=8df66edea86b4b6",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1898,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/runtime.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3183,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-dmm3b5vm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2182,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-hyrdp70q.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2163,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/UI.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1904,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-zr6d4apr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3544,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-p6wsyzrr.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 5391,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-8b67jjd3.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7853,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-4n3x17mx.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 30650,
+          "type": "Script"
+        },
+        {
+          "url": "https://equantic-ui.localhost:8443/_equantic/runtime/b52a01c84c4410e9/chunks/runtime-01z5w72a.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 142709,
+          "type": "Script"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "interactions": [],
+  "heaps": [],
+  "sessions": [],
+  "offline": null
+}
