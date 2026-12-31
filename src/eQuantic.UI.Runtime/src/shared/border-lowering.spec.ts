@@ -4,14 +4,20 @@ import { lowerVisualNode, type LoweringContext } from './lowering';
 import { photonTheme } from './design-system.generated';
 import type { VisualNodeValue } from './nodes';
 import { withPatch } from '../eq';
-import { Border, BorderSide, CornerRadii, EdgeInsets, StyleChannels } from './value-types';
+import { Border, BorderSide, CornerRadii, EdgeInsets, Space, SpaceScale, StyleChannels, type AppTheme } from './value-types';
+import * as vocabulary from './vocabulary';
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 
 const edge = photonTheme.border;
 const strong = photonTheme.borderStrong;
 const ring = photonTheme.focusRing;
-const all = (value: number) => EdgeInsets.all(value);
+const all = (value: number | Space) => EdgeInsets.all(value);
+const S1 = new Space('s1', 1);
+const S4 = new Space('s4', 1);
+
+/** A state's border a step of the scale is too narrow for on the 4dp grid, and wide enough for on a 6dp one. */
+const pastAStep = { padding: all(S1), hover: { border: new Border(5, strong) } };
 
 /** The cases of `BorderLoweringTests` (C#), by the names its fixture holds their classes under. */
 const cases: Record<string, unknown> = {
@@ -72,6 +78,9 @@ const cases: Record<string, unknown> = {
     populated: { border: new Border(2, strong) },
     hover: { border: withPatch(new Border(2, strong), { align: 'outside' }) },
   },
+  'centred-on-a-step': { padding: all(S4), border: withPatch(new Border(2, strong), { align: 'center' }) },
+  'state-takes-a-step': { padding: EdgeInsets.symmetric(S4, 4), border: new Border(1, edge), hover: { border: new Border(3, strong) } },
+  'state-past-a-step': pastAStep,
   'outline-glides': {
     border: withPatch(new Border(1, edge), { overlay: true }),
     transition: { channels: StyleChannels.colors, durationMs: 200 },
@@ -82,18 +91,25 @@ const cases: Record<string, unknown> = {
 describe('a border’s lowering (C# cross-pin)', () => {
   /** A pinned header whose scrolled style states a border: a state of a node that is no box. */
   const pinned = 'pinned-scrolled';
-  const nodeOf = (name: string): unknown =>
-    name === pinned
-      ? {
-          nodeKind: 'pinned',
-          offset: 0,
-          child: { nodeKind: 'box', style: {} },
-          scrolledStyle: { border: Border.only(4, 1, edge) },
-        }
-      : { nodeKind: 'box', style: cases[name] };
+  /** The same box in a section on a 6dp grid. */
+  const onItsSectionsScale = 'state-fits-a-step-of-its-section';
+  const nodeOf = (name: string): unknown => {
+    if (name === pinned)
+      return {
+        nodeKind: 'pinned',
+        offset: 0,
+        child: { nodeKind: 'box', style: {} },
+        scrolledStyle: { border: Border.only(4, 1, edge) },
+      };
+    if (name === onItsSectionsScale) {
+      const six = { ...photonTheme, spacing: SpaceScale.onGrid(6) } as AppTheme;
+      return new vocabulary.Theme(six, { nodeKind: 'box', style: pastAStep } as unknown as vocabulary.VisualNode);
+    }
+    return { nodeKind: 'box', style: cases[name] };
+  };
 
   it('holds every case the server wrote', () => {
-    expect([...Object.keys(cases), pinned].sort()).toEqual(Object.keys(fixture).sort());
+    expect([...Object.keys(cases), pinned, onItsSectionsScale].sort()).toEqual(Object.keys(fixture).sort());
   });
 
   it.each(Object.entries(fixture))('%s', (name, classes) => {

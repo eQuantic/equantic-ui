@@ -46,7 +46,7 @@ public class ClassConstructionConformanceTests
         ("a base's constructor with its arguments", "return new D0(3).X;"),
         ("a primary constructor", "return new Greeter(\"ada\").Hello();"),
         ("a primary constructor with a base clause", "var s = new Sized(\"abc\"); return s.X + \"|\" + s.Text;"),
-        ("a generic class's constructors", "return new Box<int>(3).Value + \"|\" + new Box<string>().Value;"),
+        ("a generic class's constructors", "return new Box<int>(3).Value + \"|\" + new Box<string?>().Value;"),
         ("a params constructor", "return new Sum(1, 2, 3).Total + \"|\" + new Sum().Total;"),
         ("a chained constructor's body after its root's", "return new Chain().Log + \"|\" + new Chain(7).Log;"),
         ("two roots told apart by their counts", "var m = new Multi(1); var m2 = new Multi(2, \"z\"); return m.A + m.B + \"|\" + m2.A + m2.B;"),

@@ -7,7 +7,7 @@ export class GoLanguage extends CurlyBraceLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
 
     constructor() {
-        const $$$rules$GoLanguage: CodeLanguageRules = CurlyBraceLanguage.sharedRules.with({ quotes: ['"', '\'', '`'], insertSpaces: false });
+        const $$$rules$GoLanguage: CodeLanguageRules = CurlyBraceLanguage.sharedRules.with({ quotes: $eq.held(['"', '\'', '`'], '<>z__ReadOnlyArray`1[System.Char]'), insertSpaces: false });
         const $$$reservedWords$GoLanguage: Set<string> = $eq.collections.hashSetOf<string>(['break', 'case', 'chan', 'const', 'continue', 'default', 'defer', 'else', 'fallthrough', 'for', 'func', 'go', 'goto', 'if', 'import', 'interface', 'map', 'package', 'range', 'return', 'select', 'struct', 'switch', 'type', 'var']);
         const $$$typeWords$GoLanguage: Set<string> = $eq.collections.hashSetOf<string>(['any', 'bool', 'byte', 'comparable', 'complex128', 'complex64', 'error', 'float32', 'float64', 'int', 'int16', 'int32', 'int64', 'int8', 'rune', 'string', 'uint', 'uint16', 'uint32', 'uint64', 'uint8', 'uintptr']);
         const $$$constantWords$GoLanguage: Set<string> = $eq.collections.hashSetOf<string>(['false', 'iota', 'nil', 'true']);

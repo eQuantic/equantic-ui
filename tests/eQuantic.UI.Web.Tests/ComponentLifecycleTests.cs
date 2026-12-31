@@ -187,7 +187,7 @@ public class FlexConstructorTests
 
         row.Main.Should().Be(MainAlign.SpaceBetween);
         row.Cross.Should().Be(CrossAlign.Start);
-        row.Gap.Should().Be(Space.S3);
+        row.Gap.Should().Be((Space)Space.S3);
     }
 
     /// <summary>And it reaches the markup — a value the realizer never reads is a value that only
@@ -216,7 +216,7 @@ public class FlexConstructorTests
         var column = new Column(gap: Space.S2, wrap: true, runGap: Space.S4);
 
         column.Wrap.Should().BeTrue();
-        column.RunGap.Should().Be(Space.S4);
+        column.RunGap.Should().Be((Space)Space.S4);
     }
 }
 

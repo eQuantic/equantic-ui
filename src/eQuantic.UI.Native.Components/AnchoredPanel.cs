@@ -23,12 +23,12 @@ internal sealed record AnchoredPanel(VisualNode Panel, Positioned Place, Rect An
     bool Lists, int Active)
 {
     /// <summary>What <paramref name="anchored"/> asks for, shown as <paramref name="panel"/> in
-    /// <paramref name="place"/> and hung from <paramref name="anchor"/>.</summary>
-    public static AnchoredPanel Of(Anchored anchored, VisualNode panel, Positioned place, Rect anchor) => new(panel, place,
+    /// <paramref name="place"/> and hung <paramref name="gap"/> dp from <paramref name="anchor"/>.</summary>
+    public static AnchoredPanel Of(Anchored anchored, VisualNode panel, Positioned place, Rect anchor, float gap) => new(panel, place,
         anchor, anchored.At?.Y,
         anchored.At is null
             && anchored.Placement is AnchorPlacement.TopStart or AnchorPlacement.TopEnd or AnchorPlacement.TopCenter,
-        anchored.Gap, anchored.PanelRole is AnchorPanelRole.Menu or AnchorPanelRole.Listbox, anchored.ActiveIndex);
+        gap, anchored.PanelRole is AnchorPanelRole.Menu or AnchorPanelRole.Listbox, anchored.ActiveIndex);
 
     /// <summary>
     /// Puts the panel laid out in <paramref name="layer"/> where it stands in a window <paramref name="width"/> by

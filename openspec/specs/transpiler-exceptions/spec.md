@@ -14,7 +14,8 @@ A .NET exception in the browser SHALL carry the .NET types it is, the most deriv
 including an app's own class and the target-typed `new(…)`, SHALL build one with T's chain, and an
 exception the runtime throws on .NET's behalf SHALL be of the type .NET throws for the same operation.
 A JavaScript `TypeError` SHALL read as a `NullReferenceException`, and any other error without a chain
-as an `Exception` and nothing more specific. A type pattern, a switch arm and an `as` over an exception
+as an `Exception` and nothing more specific. A `throw` of a null SHALL throw a `NullReferenceException`, whatever a `!` says of
+it. A type pattern, a switch arm and an `as` over an exception
 type SHALL test that type.
 
 #### Scenario: A type pattern over exceptions
@@ -26,6 +27,12 @@ type SHALL test that type.
 
 - **WHEN** `int m = int.MaxValue; try { return checked(m + 1); } catch (DivideByZeroException) { return 1; } catch (ArithmeticException) { return 2; }` runs
 - **THEN** it answers 2, as .NET does
+
+#### Scenario: A null that is thrown
+
+- **WHEN** `try { Exception? x = null; throw x!; } catch (InvalidOperationException) { return 1; } catch (NullReferenceException) { return 2; }` runs in an
+  app, where nullable is on
+- **THEN** it answers 2, as .NET does, where the null went out as it was and no clause took it
 
 #### Scenario: A member read through null
 

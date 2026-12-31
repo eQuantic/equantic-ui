@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*static eQuantic.UI.Web.TokenCss.Edge(float? point, float? fraction) -> string?
+static eQuantic.UI.Web.TokenCss.Edge(eQuantic.UI.Primitives.Space? point, float? fraction) -> string?

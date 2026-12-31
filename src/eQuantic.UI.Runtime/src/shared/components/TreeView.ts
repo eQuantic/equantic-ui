@@ -1,4 +1,4 @@
-import { $eq, $NavigableMoveValue, Anchored, Border, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, Shortcut, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreePlace, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $NavigableMoveValue, Anchored, Border, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, Shortcut, SizeValue, SortDrop, Space, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreePlace, UiComponent, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { FocusNode } from "./FocusNode";
 import { MenuItem } from "./MenuItem";
@@ -276,7 +276,7 @@ export class TreeView extends StatefulComponent {
         if (!(this.onMoved == null)) item = new SortableItem(item, node.key, { key: key, enabled: !busy && this._editKey == null, depth: row.level - 1 | 0 });
         if (!(this.menuBuilder == null)) item = new ContextTarget(item, (request) => this.requestMenu(node, request), { key: key, enabled: !busy && !renaming });
         if (this._menuKey === node.key) {
-            item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq.delegates.bound(this, this.chooseMenu), null, null), 'bottomStart', this._menuAt, 4, true, $eq.delegates.bound(this, this.closeMenu), false, false, 'menu', this._menuHighlight, false, null, null, { key: key });
+            item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq.delegates.bound(this, this.chooseMenu), null, null), 'bottomStart', this._menuAt, null, true, $eq.delegates.bound(this, this.closeMenu), false, false, 'menu', this._menuHighlight, false, null, null, { key: key });
         }
         return item;
     }
@@ -310,7 +310,7 @@ export class TreeView extends StatefulComponent {
         let entry = new Focus(new TextEntry(this._editText, (text: string) => this._editText = text, SdkStrings.treeItemName, null, false, false, null, false, () => this.commit(serial, true), 'text', null, 'bodyM', true), null, true, (focused: boolean) => {
             if (!focused) this.commit(serial, false);
         });
-        let field: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, foreground: theme.textPrimary, border: new Border(1, theme.colors('primary').base), cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(4, 0) }), entry);
+        let field: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, foreground: theme.textPrimary, border: new Border(1, theme.colors('primary').base), cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(Space.fromFloat(4), Space.fromFloat(0)) }), entry);
         return new Shortcut(field, KeyChord.escape, () => this.closeEdit(serial), true);
     }
 
@@ -597,7 +597,8 @@ export class TreeView extends StatefulComponent {
         let line = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(2), background: TreeView.dropColor(context, slot) }));
         let stack = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fixed(this._rowHeight) });
         stack.add(surface);
-        stack.add(after ? new Positioned(line, null, 0, 0, start) : new Positioned(line, 0, 0, null, start));
+        let $n10: any; let $n11: any; let $n12: any; let $n13: any; let $n14: any; let $n15: any; let $n16: any; let $n17: any; 
+        stack.add(after ? new Positioned(($n10 = line, $n11 = 0, $n12 = start, $n13 = 0, $n10), null, $n13, $n11, $n12) : new Positioned(($n14 = line, $n15 = 0, $n16 = start, $n17 = 0, $n14), $n15, $n17, null, $n16));
         return stack;
     }
 

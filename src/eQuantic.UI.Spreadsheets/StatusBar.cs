@@ -60,7 +60,7 @@ public sealed class StatusBar : SheetView
         return new Box(new BoxStyle
         {
             Width = _config.Width,
-            Height = SizeValue.Fixed(type.LineHeight + padding.Top + padding.Bottom + 2),
+            Height = SizeValue.Fixed(type.LineHeight + padding.Resolve(theme.Spacing).Vertical + 2),
             Padding = padding,
             Background = palette.HeaderBackground,
             Border = new Border(1f, palette.Gridline),

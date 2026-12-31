@@ -23,7 +23,7 @@ export class CodeWordCompletionProvider {
             if (above >= 0) left = CodeWordCompletionProvider.read(document.line(above), above === position.line ? position.column : -1, left, seen, items);
             if (distance > 0 && below < document.lineCount && left > 0) left = CodeWordCompletionProvider.read(document.line(below), -1, left, seen, items);
         }
-        return Promise.resolve(new CodeCompletionList(items));
+        return Promise.resolve(new CodeCompletionList($eq.held(items, 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeCompletionItem]')));
     }
 
     static read(text: string, caret: number, left: number, seen: Set<string>, items: CodeCompletionItem[]) {
