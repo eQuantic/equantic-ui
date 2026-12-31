@@ -1,4 +1,0 @@
-{
-  "deltaBytes": 74,
-  "bought": "a cast to a reference type asks the value what it is and throws an InvalidCastException, as .NET does (#3050)"
-}

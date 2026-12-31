@@ -194,11 +194,13 @@
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Bounds.get -> eQuantic.UI.Primitives.Rect
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Children.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Framework.LayoutNode!>!
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.CollapseFraction.get -> float?
+[EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Distance.get -> float
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.DragOffset.get -> float
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Element.get -> eQuantic.UI.Primitives.Element?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.GetEnumerator() -> System.Collections.Generic.List<eQuantic.UI.Native.Framework.LayoutNode!>.Enumerator
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.LayoutNode(eQuantic.UI.Primitives.VisualNode! source) -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Offset(float dx, float dy) -> void
+[EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Padding.get -> eQuantic.UI.Primitives.ResolvedInsets
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Parent.get -> eQuantic.UI.Native.Framework.LayoutNode?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Presence.get -> float
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.ScrollOffset.get -> float
@@ -235,18 +237,18 @@
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Alpha.get -> float
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Alpha.init -> void
-[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Commands.get -> eQuantic.UI.Native.Engine.DrawCommand[]!
-[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Commands.init -> void
-[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Deconstruct(out eQuantic.UI.Native.Engine.DrawCommand[]! Commands, out float Alpha, out float Drop) -> void
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Deconstruct(out eQuantic.UI.Native.Engine.Picture! Picture, out float Alpha, out float Drop) -> void
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Drop.get -> float
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Drop.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Equals(eQuantic.UI.Native.Framework.PresenceClock.ExitFrame other) -> bool
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.ExitFrame() -> void
-[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.ExitFrame(eQuantic.UI.Native.Engine.DrawCommand[]! Commands, float Alpha, float Drop) -> void
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.ExitFrame(eQuantic.UI.Native.Engine.Picture! Picture, float Alpha, float Drop) -> void
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Picture.get -> eQuantic.UI.Native.Engine.Picture!
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Picture.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.LeaveOut(System.Collections.Generic.IReadOnlyList<(int From, int End)>! ranges) -> void
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.PresenceClock() -> void
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.Progress(eQuantic.UI.Primitives.Element? at, double timeMs, bool reducedMotion) -> float
-[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.Snapshot(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.PresenceMotion kind, eQuantic.UI.Native.Engine.DrawCommand[]! commands, int from) -> void
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.Snapshot(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.PresenceMotion kind, eQuantic.UI.Native.Engine.Picture! picture, int from) -> void
 [EQX0001]eQuantic.UI.Native.Framework.RgbaImage
 [EQX0001]eQuantic.UI.Native.Framework.RgbaImage.<Clone>$() -> eQuantic.UI.Native.Framework.RgbaImage!
 [EQX0001]eQuantic.UI.Native.Framework.RgbaImage.Deconstruct(out int Width, out int Height, out byte[]! Rgba) -> void
@@ -256,6 +258,7 @@
 [EQX0001]eQuantic.UI.Native.Framework.RgbaImage.Rgba.get -> byte[]!
 [EQX0001]eQuantic.UI.Native.Framework.RgbaImage.Rgba.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.RgbaImage.RgbaImage(int Width, int Height, byte[]! Rgba) -> void
+[EQX0001]eQuantic.UI.Native.Framework.RgbaImage.Turned(eQuantic.UI.Native.Engine.ImageOrientation orientation) -> eQuantic.UI.Native.Framework.RgbaImage!
 [EQX0001]eQuantic.UI.Native.Framework.RgbaImage.Width.get -> int
 [EQX0001]eQuantic.UI.Native.Framework.RgbaImage.Width.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.ScrollClock

@@ -1,3 +1,0 @@
-#nullable enable
-*REMOVED*[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.CommandsFrom(int start) -> eQuantic.UI.Native.Engine.DrawCommand[]!
-[EQX0001]eQuantic.UI.Native.Engine.Picture.Without(System.Collections.Generic.IReadOnlyList<(int From, int End)>! ranges) -> eQuantic.UI.Native.Engine.Picture!

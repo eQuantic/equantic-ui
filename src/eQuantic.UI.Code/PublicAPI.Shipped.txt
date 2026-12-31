@@ -17,6 +17,7 @@ const eQuantic.UI.Code.CurlyBraceLanguage.StateNormal = 0 -> int
 const eQuantic.UI.Code.CurlyBraceLanguage.StateQuoted = 3 -> int
 const eQuantic.UI.Code.CurlyBraceLanguage.StateRawString = 16 -> int
 const eQuantic.UI.Code.CurlyBraceLanguage.StateSingleQuoted = 4 -> int
+const eQuantic.UI.Code.CurlyBraceLanguage.StateText = 6 -> int
 eQuantic.UI.Code.CLanguage
 eQuantic.UI.Code.CLanguage.CLanguage() -> void
 eQuantic.UI.Code.CSharpLanguage
@@ -266,6 +267,8 @@ eQuantic.UI.Code.CodeCompletionContext.Trigger.get -> eQuantic.UI.Code.CodeCompl
 eQuantic.UI.Code.CodeCompletionContext.Trigger.init -> void
 eQuantic.UI.Code.CodeCompletionItem
 eQuantic.UI.Code.CodeCompletionItem.<Clone>$() -> eQuantic.UI.Code.CodeCompletionItem!
+eQuantic.UI.Code.CodeCompletionItem.AdditionalEdits.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeTextEdit>?
+eQuantic.UI.Code.CodeCompletionItem.AdditionalEdits.init -> void
 eQuantic.UI.Code.CodeCompletionItem.CodeCompletionItem(string! Label, eQuantic.UI.Code.CodeCompletionKind Kind = eQuantic.UI.Code.CodeCompletionKind.Text) -> void
 eQuantic.UI.Code.CodeCompletionItem.CommitCharacters.get -> System.Collections.Generic.IReadOnlyList<char>?
 eQuantic.UI.Code.CodeCompletionItem.CommitCharacters.init -> void
@@ -555,6 +558,7 @@ eQuantic.UI.Code.CodeEditorController.History.get -> eQuantic.UI.Code.CodeHistor
 eQuantic.UI.Code.CodeEditorController.HorizontalScroll.get -> eQuantic.UI.Primitives.ScrollRequest?
 eQuantic.UI.Code.CodeEditorController.Hover.get -> eQuantic.UI.Code.CodeHoverSession!
 eQuantic.UI.Code.CodeEditorController.Indent() -> bool
+eQuantic.UI.Code.CodeEditorController.IndentGuides.get -> eQuantic.UI.Code.CodeIndentGuides!
 eQuantic.UI.Code.CodeEditorController.InlayHints.get -> eQuantic.UI.Code.CodeInlayHints!
 eQuantic.UI.Code.CodeEditorController.Insert(string! text) -> bool
 eQuantic.UI.Code.CodeEditorController.InsertLine(eQuantic.UI.Code.CodeDirection direction) -> bool
@@ -845,7 +849,7 @@ eQuantic.UI.Code.CodeHighlighter.CodeHighlighter(eQuantic.UI.Code.ICodeLanguage!
 eQuantic.UI.Code.CodeHighlighter.Invalidate() -> void
 eQuantic.UI.Code.CodeHighlighter.Language.get -> eQuantic.UI.Code.ICodeLanguage!
 eQuantic.UI.Code.CodeHighlighter.LineChanged(eQuantic.UI.Code.CodeDocument! document, int line, int linesInserted = 0, int linesRemoved = 0) -> int
-eQuantic.UI.Code.CodeHighlighter.TokensFor(eQuantic.UI.Code.CodeDocument! document, int line) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeToken>!
+eQuantic.UI.Code.CodeHighlighter.TokensFor(eQuantic.UI.Code.CodeDocument! document, int line, bool colorBrackets = false) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeToken>!
 eQuantic.UI.Code.CodeHighlighter.UseLanguage(eQuantic.UI.Code.ICodeLanguage! language) -> void
 eQuantic.UI.Code.CodeHistory
 eQuantic.UI.Code.CodeHistory.Break() -> void
@@ -884,6 +888,21 @@ eQuantic.UI.Code.CodeHoverSession.Problems.get -> System.Collections.Generic.IRe
 eQuantic.UI.Code.CodeHoverSession.Providers.get -> System.Collections.Generic.IList<eQuantic.UI.Code.ICodeHoverProvider!>!
 eQuantic.UI.Code.CodeHoverSession.Range.get -> eQuantic.UI.Code.CodeRange
 eQuantic.UI.Code.CodeHoverSession.ShowAt(eQuantic.UI.Code.CodePosition position) -> bool
+eQuantic.UI.Code.CodeIndentGuide
+eQuantic.UI.Code.CodeIndentGuide.CodeIndentGuide() -> void
+eQuantic.UI.Code.CodeIndentGuide.CodeIndentGuide(int Level, int FirstLine, int LastLine) -> void
+eQuantic.UI.Code.CodeIndentGuide.Deconstruct(out int Level, out int FirstLine, out int LastLine) -> void
+eQuantic.UI.Code.CodeIndentGuide.Equals(eQuantic.UI.Code.CodeIndentGuide other) -> bool
+eQuantic.UI.Code.CodeIndentGuide.FirstLine.get -> int
+eQuantic.UI.Code.CodeIndentGuide.FirstLine.init -> void
+eQuantic.UI.Code.CodeIndentGuide.LastLine.get -> int
+eQuantic.UI.Code.CodeIndentGuide.LastLine.init -> void
+eQuantic.UI.Code.CodeIndentGuide.Level.get -> int
+eQuantic.UI.Code.CodeIndentGuide.Level.init -> void
+eQuantic.UI.Code.CodeIndentGuides
+eQuantic.UI.Code.CodeIndentGuides.Around(int line, int first, int last) -> eQuantic.UI.Code.CodeIndentGuide?
+eQuantic.UI.Code.CodeIndentGuides.CodeIndentGuides(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodeLanguageRules! rules) -> void
+eQuantic.UI.Code.CodeIndentGuides.LevelOf(int line) -> int
 eQuantic.UI.Code.CodeInlayHint
 eQuantic.UI.Code.CodeInlayHint.<Clone>$() -> eQuantic.UI.Code.CodeInlayHint!
 eQuantic.UI.Code.CodeInlayHint.Cells.get -> int
@@ -950,9 +969,13 @@ eQuantic.UI.Code.CodeLanguageRules
 eQuantic.UI.Code.CodeLanguageRules.<Clone>$() -> eQuantic.UI.Code.CodeLanguageRules!
 eQuantic.UI.Code.CodeLanguageRules.BlockComment.get -> (string! Open, string! Close)?
 eQuantic.UI.Code.CodeLanguageRules.BlockComment.init -> void
+eQuantic.UI.Code.CodeLanguageRules.BlocksEndByIndentation.get -> bool
+eQuantic.UI.Code.CodeLanguageRules.BlocksEndByIndentation.init -> void
 eQuantic.UI.Code.CodeLanguageRules.Brackets.get -> System.Collections.Generic.IReadOnlyList<(char Open, char Close)>!
 eQuantic.UI.Code.CodeLanguageRules.Brackets.init -> void
 eQuantic.UI.Code.CodeLanguageRules.CodeLanguageRules() -> void
+eQuantic.UI.Code.CodeLanguageRules.ColoredBrackets.get -> System.Collections.Generic.IReadOnlyList<(char Open, char Close)>?
+eQuantic.UI.Code.CodeLanguageRules.ColoredBrackets.init -> void
 eQuantic.UI.Code.CodeLanguageRules.Equals(eQuantic.UI.Code.CodeLanguageRules? other) -> bool
 eQuantic.UI.Code.CodeLanguageRules.IndentAfter.get -> System.Collections.Generic.IReadOnlyList<char>!
 eQuantic.UI.Code.CodeLanguageRules.IndentAfter.init -> void
@@ -1480,6 +1503,7 @@ eQuantic.UI.Code.PhpLanguage.PhpLanguage() -> void
 eQuantic.UI.Code.PlainTextLanguage
 eQuantic.UI.Code.PlainTextLanguage.Name.get -> string!
 eQuantic.UI.Code.PlainTextLanguage.PlainTextLanguage() -> void
+eQuantic.UI.Code.PlainTextLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
 eQuantic.UI.Code.PlainTextLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
 eQuantic.UI.Code.PythonLanguage
 eQuantic.UI.Code.PythonLanguage.Keywords.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -1506,6 +1530,7 @@ override eQuantic.UI.Code.CLanguage.ReservedWords.get -> System.Collections.Gene
 override eQuantic.UI.Code.CLanguage.SpansLines(string! line, int state) -> bool
 override eQuantic.UI.Code.CLanguage.StringAt(string! line, int index) -> eQuantic.UI.Code.CodeStringStart?
 override eQuantic.UI.Code.CLanguage.StringEnd(string! line, int from, int state, int depth) -> int
+override eQuantic.UI.Code.CLanguage.TextFollows(string! line, int start, int end) -> bool
 override eQuantic.UI.Code.CLanguage.TypeWords.get -> System.Collections.Generic.IReadOnlySet<string!>!
 override eQuantic.UI.Code.CLanguage.WordEnd(string! line, int index) -> int
 override eQuantic.UI.Code.CLanguage.WordKind(string! word, string! line, int afterIndex) -> eQuantic.UI.Primitives.CodeTokenKind
@@ -1576,6 +1601,7 @@ override eQuantic.UI.Code.CodeGutterMarker.ToString() -> string!
 override eQuantic.UI.Code.CodeHover.Equals(object? obj) -> bool
 override eQuantic.UI.Code.CodeHover.GetHashCode() -> int
 override eQuantic.UI.Code.CodeHover.ToString() -> string!
+override eQuantic.UI.Code.CodeIndentGuide.GetHashCode() -> int
 override eQuantic.UI.Code.CodeInlayHint.Equals(object? obj) -> bool
 override eQuantic.UI.Code.CodeInlayHint.GetHashCode() -> int
 override eQuantic.UI.Code.CodeInlayHint.ToString() -> string!
@@ -1720,6 +1746,8 @@ static eQuantic.UI.Code.CodeGutterMarker.operator !=(eQuantic.UI.Code.CodeGutter
 static eQuantic.UI.Code.CodeGutterMarker.operator ==(eQuantic.UI.Code.CodeGutterMarker? left, eQuantic.UI.Code.CodeGutterMarker? right) -> bool
 static eQuantic.UI.Code.CodeHover.operator !=(eQuantic.UI.Code.CodeHover? left, eQuantic.UI.Code.CodeHover? right) -> bool
 static eQuantic.UI.Code.CodeHover.operator ==(eQuantic.UI.Code.CodeHover? left, eQuantic.UI.Code.CodeHover? right) -> bool
+static eQuantic.UI.Code.CodeIndentGuide.operator !=(eQuantic.UI.Code.CodeIndentGuide left, eQuantic.UI.Code.CodeIndentGuide right) -> bool
+static eQuantic.UI.Code.CodeIndentGuide.operator ==(eQuantic.UI.Code.CodeIndentGuide left, eQuantic.UI.Code.CodeIndentGuide right) -> bool
 static eQuantic.UI.Code.CodeInlayHint.operator !=(eQuantic.UI.Code.CodeInlayHint? left, eQuantic.UI.Code.CodeInlayHint? right) -> bool
 static eQuantic.UI.Code.CodeInlayHint.operator ==(eQuantic.UI.Code.CodeInlayHint? left, eQuantic.UI.Code.CodeInlayHint? right) -> bool
 static eQuantic.UI.Code.CodeInnerChange.operator !=(eQuantic.UI.Code.CodeInnerChange left, eQuantic.UI.Code.CodeInnerChange right) -> bool
@@ -1832,6 +1860,7 @@ virtual eQuantic.UI.Code.CurlyBraceLanguage.ExpressionEnd(string! line, int inde
 virtual eQuantic.UI.Code.CurlyBraceLanguage.HasAtDecorators.get -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.HasBracketAttributes.get -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.HasRawStrings.get -> bool
+virtual eQuantic.UI.Code.CurlyBraceLanguage.HasRegexLiterals.get -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.HasTemplateStrings.get -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.HasVerbatimStrings.get -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.LeavesAt(string! line, int index) -> bool
@@ -1843,6 +1872,7 @@ virtual eQuantic.UI.Code.CurlyBraceLanguage.SoftWords.get -> System.Collections.
 virtual eQuantic.UI.Code.CurlyBraceLanguage.SpansLines(string! line, int state) -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.StringAt(string! line, int index) -> eQuantic.UI.Code.CodeStringStart?
 virtual eQuantic.UI.Code.CurlyBraceLanguage.StringEnd(string! line, int from, int state, int depth) -> int
+virtual eQuantic.UI.Code.CurlyBraceLanguage.TextFollows(string! line, int start, int end) -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
 virtual eQuantic.UI.Code.CurlyBraceLanguage.WordEnd(string! line, int index) -> int
 virtual eQuantic.UI.Code.CurlyBraceLanguage.WordKind(string! word, string! line, int afterIndex) -> eQuantic.UI.Primitives.CodeTokenKind
@@ -1858,6 +1888,8 @@ virtual eQuantic.UI.Code.CurlyBraceLanguage.WordKind(string! word, string! line,
 ~override eQuantic.UI.Code.CodeFiller.ToString() -> string
 ~override eQuantic.UI.Code.CodeGrid.Equals(object obj) -> bool
 ~override eQuantic.UI.Code.CodeGrid.ToString() -> string
+~override eQuantic.UI.Code.CodeIndentGuide.Equals(object obj) -> bool
+~override eQuantic.UI.Code.CodeIndentGuide.ToString() -> string
 ~override eQuantic.UI.Code.CodeInnerChange.Equals(object obj) -> bool
 ~override eQuantic.UI.Code.CodeInnerChange.ToString() -> string
 ~override eQuantic.UI.Code.CodeKeyBinding.Equals(object obj) -> bool

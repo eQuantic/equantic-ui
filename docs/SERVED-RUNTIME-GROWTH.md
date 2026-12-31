@@ -680,3 +680,29 @@ The base went from 189,312 to 214,848 bytes gzipped, every delta recorded since 
 | `perf-a-render-lowers-only-what-changed` | #3251 | +1,432 | A render lowers only the components that changed: the record each one keeps of what it was drawn from, and what a move or a change below it still owes the markup that stands |
 | `perf-an-edit-of-many-lines-reads-its-text-once` | #3326 | +8 | The end of an edit's text is read off its line breaks, with no document made of it, and a text is cut into its lines at once (#3325) |
 | `refactor-a-value-answers-for-itself` | #3095 | +162 | The formatter, a collection's Add, the guards, a Convert of an object, an unboxing and the hydration of a field with no spec ask a value what it is instead of naming the decimal, the dates and the sorted collections, which is what lets a page be served without them (#3044) |
+
+## The deltas 0.3.0-preview.5 folded
+
+The base went from 214,848 to 219,399 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-accepting-a-completion-writes-its-using` | #3411 | -17 | a completion that writes away from its caret too, the using of a name and the name, in one step |
+| `feat-every-tail-knob-is-a-constructor-argument` | #3402 | +40 | every knob a factory takes is its constructor's argument too, and a node's twin takes them in the same places (#2350) |
+| `feat-the-code-editor-draws-its-structure` | #3417 | +118 | The guides of the indentation, and each pair of brackets in the colour of its depth |
+| `feat-the-component-slots-take-a-space` | #3415 | +618 | a step in every distance of a component's slots (#2469): the slots, the ladders and the twins that compute with one hold a Space |
+| `feat-the-layout-takes-a-step-of-the-scale` | #3186 | +470 | a step in every member of the layout vocabulary that takes a distance (#2468): the lowering writes the scale's variable or a calc of it, and the twins, the theme's slots and a page's state hold a Space |
+| `fix-a-cancelled-upload-leaves-the-server` | #3389 | -6 | nothing in the core: what a cancelled upload and WaitForEndAsync add travels in the chunk of the pages that upload, and the core names that chunk (#3387, #3388) |
+| `fix-a-cast-to-a-reference-type-checks-its-value` | #3324 | +74 | a cast to a reference type asks the value what it is and throws an InvalidCastException, as .NET does (#3050) |
+| `fix-a-copy-asks-the-apps-collection-for-its-count` | #3381 | +344 | a copy of a collection of the app's own asks it for its Count, as many times as .NET does |
+| `fix-a-loop-walks-the-enumerator-it-binds` | #3418 | +286 | an async iterator that runs again for each loop that walks it, and the walk that calls the enumerator C# binds (#2889, #3373) |
+| `fix-a-member-c-sharp-calls-for-you-is-called` | #3375 | +77 | #3294: an await of a type of the app's waits for the awaiter its GetAwaiter answers. A module of the core of its own, utils/awaiter.ts, which asks IsCompleted, hands the rest of the method on and answers GetResult. |
+| `fix-a-merged-container-keeps-its-role` | #3413 | +1,182 | a container inside a merge heard once, its label in the merged name, what a LabelPart names keeping its name when a merge read the part's words, and a merge that says each word once, a dialog written inside it left out (#2856, #2905) |
+| `fix-a-press-inside-a-press-is-the-innermost-one` | #3398 | +664 | #2747: a press is the innermost control's under it, a control inside a link keeps it from being followed, and a pressable around one link runs before the link is followed |
+| `fix-a-text-with-no-value-adds-nothing` | #3416 | +13 | a string nothing proves to hold a text is added as nothing where it holds none (#2894) |
+| `fix-a-type-test-asks-the-value-what-it-is` | #3295 | +114 | each class of the runtime's that stands for one of .NET's says its .NET name, and a type test asks for it (#3163) |
+| `fix-a-value-is-the-text-dotnet-writes` | #3370 | +296 | #2883, #2987, #2992, #3176: a value held as an object, a dynamic, an interface or a T writes the text .NET writes for it. The table beside the values that holds what each was told, asked by the text writer, the text of a collection nobody told, and the members alone of a record's text |
+| `fix-a-word-wider-than-its-box-breaks` | #3397 | +430 | a word wider than its box breaks inside it, in one rule of the theme's sheet, a horizontal scroll view's content stands in a room as wide as it takes, one more element, the rules of that sheet say how wide a picture that fills is there, and the declarations they select by own their names (#2912, #2938) |
+| `perf-a-long-line-draws-the-columns-in-view` | #3403 | +10 | a line of code drawn as one text, and of a long one the columns in view, which saves an element a word |
+| `perf-a-loop-over-numbers-runs-fast` | #3384 | -156 | Saved: a class of the library declares a field with the constant it starts at, and a statement keeps what it reads twice in a constant, with no function made for it (#3249) |
+| `perf-a-plain-text-needs-no-formatter` | #3254 | -6 | A value with no format is written by a module that reaches neither the number pictures nor the currencies, and Math.Round by one of its own, so what a page writes no longer asks for the formatter (#3045) |

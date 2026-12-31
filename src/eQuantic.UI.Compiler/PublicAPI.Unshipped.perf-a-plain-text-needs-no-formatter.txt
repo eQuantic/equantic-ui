@@ -1,3 +1,0 @@
-#nullable enable
-const eQuantic.UI.Compiler.CodeGen.Eq.Aligned = "$eq.text.aligned" -> string!
-const eQuantic.UI.Compiler.CodeGen.Eq.PlainText = "$eq.text.plain" -> string!
