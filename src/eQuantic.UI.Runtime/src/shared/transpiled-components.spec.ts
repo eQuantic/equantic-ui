@@ -15,6 +15,7 @@ import { Column, Text, VisualNode } from './vocabulary';
 import { photonTheme } from './design-system.generated';
 import { setPhotonTheme } from './photon-context';
 import { ProgressBar } from './components/ProgressBar';
+import { SizeValue } from './value-types';
 import { RadioGroup } from './components/RadioGroup';
 import { AppThemeExtensions, ButtonTheme, PartStyle, ProgressTheme, ThemeBorder, ThemeColor, VariantStyles } from './theme-slots';
 
@@ -135,11 +136,24 @@ describe("the family's own style and option builder (real eqc output)", () => {
   };
 
   it('a retained bar adopts the style its parent hands it', () => {
-    const bar = new ProgressBar(0.4, 'primary', new ProgressTheme({ barHeight: 7 }));
+    const height = (value: number) => new ProgressTheme({ track: new PartStyle({ height: SizeValue.fixed(value) }) });
+    const bar = new ProgressBar(0.4, 'primary', height(7));
     expect(effectiveStyle(bar.render().children[0] as HtmlNode)).toContain('height: 7px');
 
-    bar.adoptConfig(new ProgressBar(0.4, 'primary', new ProgressTheme({ barHeight: 11 })));
+    bar.adoptConfig(new ProgressBar(0.4, 'primary', height(11)));
     expect(effectiveStyle(bar.render().children[0] as HtmlNode)).toContain('height: 11px');
+
+    bar.adoptConfig(new ProgressBar(0.4, 'primary', null, 'large'));
+    expect(effectiveStyle(bar.render().children[0] as HtmlNode)).toContain('height: 8px');
+  });
+
+  it('a track height stated for every size is laid over each size the slot beneath states', () => {
+    const merged = ProgressTheme.merge(
+      ProgressTheme.default,
+      new ProgressTheme({ track: new PartStyle({ height: SizeValue.fixed(6) }) }),
+    )!;
+    for (const size of ['xSmall', 'small', 'large', 'xLarge'] as const)
+      expect(merged.barSizes!.of(size)!.track!.height).toEqual(SizeValue.fixed(6));
   });
 
   it("draws what the builder gives while each radio keeps its option's name", () => {

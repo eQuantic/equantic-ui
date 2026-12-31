@@ -284,10 +284,10 @@ public class DraggableTests
         draggable.Axis.Should().Be(DragAxis.Vertical);
         draggable.Min.Should().Be(0, "a list does not pull upward past its top");
 
-        draggable.OnReleased!(PullToRefresh.Threshold - 1);
+        draggable.OnReleased!(ProgressTheme.Default.RefreshThreshold!.Value - 1);
         asked.Should().Be(0, "a short pull asks for nothing");
 
-        draggable.OnReleased!(PullToRefresh.Threshold);
+        draggable.OnReleased!(ProgressTheme.Default.RefreshThreshold!.Value);
         asked.Should().Be(1);
     }
 
@@ -348,7 +348,7 @@ public class DraggableTests
         var pull = new PullToRefresh(new Text("List")) { Refreshing = true };
         var draggable = (Draggable)((Stack)((Box)pull.Build(Ctx)).Child!).Children[1];
 
-        draggable.RestOffset.Should().Be(PullToRefresh.Threshold,
+        draggable.RestOffset.Should().Be(ProgressTheme.Default.RefreshThreshold!.Value,
             "the spinner stays uncovered until the fetch lands");
     }
 }

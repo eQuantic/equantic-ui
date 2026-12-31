@@ -277,6 +277,8 @@ public readonly record struct Curve(float X1, float Y1, float X2, float Y2)
     public static readonly Curve Decelerate = new(0f, 0f, 0f, 1f);
     /// <summary>Exits (paired with ⅔ of the enter duration).</summary>
     public static readonly Curve Accelerate = new(0.3f, 0f, 1f, 1f);
+    /// <summary>A constant rate: what a loop that never settles moves on.</summary>
+    public static readonly Curve Linear = new(0f, 0f, 1f, 1f);
 }
 
 /// <summary>Spring parameters meant for gesture releases (sheet snap, swipe settle). Shipped as a TYPE

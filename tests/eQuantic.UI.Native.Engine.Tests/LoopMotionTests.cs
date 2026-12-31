@@ -124,7 +124,7 @@ public class LoopMotionTests
     {
         var column = new Column(gap: Space.S2) { Padding = EdgeInsets.All(Space.S2) };
         column.Add(new ProgressBar());
-        column.Add(new ProgressBar(variant: Variant.Success) { Prominent = true });
+        column.Add(new ProgressBar(variant: Variant.Success, size: SizeVariant.Large));
 
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(240, 40);

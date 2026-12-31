@@ -11,6 +11,7 @@ export const Curve = {
   standard: { x1: 0.20000000298023224, y1: 0, x2: 0, y2: 1 },
   decelerate: { x1: 0, y1: 0, x2: 0, y2: 1 },
   accelerate: { x1: 0.30000001192092896, y1: 0, x2: 1, y2: 1 },
+  linear: { x1: 0, y1: 0, x2: 1, y2: 1 },
 } as const;
 export type Curve = CurveValue;
 

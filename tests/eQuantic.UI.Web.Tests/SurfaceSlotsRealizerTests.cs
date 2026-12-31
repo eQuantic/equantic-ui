@@ -30,7 +30,7 @@ public class SurfaceSlotsRealizerTests
         new Case("Notice", () => new Toast("The file was saved."),
             Photon.With(notice: new NoticeTheme { ToastMaxWidth = 611 }), "max-width:611px"),
         new Case("Progress", () => new ProgressBar(0.4f),
-            Photon.With(progress: new ProgressTheme { BarHeight = 13 }), "height:13px"),
+            Photon.With(progress: new ProgressTheme { Track = new PartStyle { Height = 13 } }), "height:13px"),
         new Case("Card", () => new Card(new Text("Hi"), CardKind.Outlined),
             Photon.With(card: new CardTheme { BorderWidth = 3 }), "border:3px solid"),
     };

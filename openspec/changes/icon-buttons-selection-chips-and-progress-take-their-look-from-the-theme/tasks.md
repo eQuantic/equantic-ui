@@ -61,18 +61,9 @@ part.
 
 ## 5. Progress, refresh and the skeleton
 
-- [ ] 5.1 `ProgressTheme`: the bar's parts, `Prominent`, `TrackExtent` and `TrackGap`, `Stop`, `Sweep` and
-      `Shimmer`, the refresh's parts and threshold, the skeleton's parts and glint, and `Default`; its nine
-      members go. `ProgressTrack`, appended to `EnumValueAbiTests`' baseline.
-- [ ] 5.2 `ProgressBar.Build`: the track whole or remaining, by the set's value, the stop where a look states one,
-      the indicator's fill by role for the bar's variant. `PullToRefresh.Build` and `Skeleton.Build` read their
-      parts and their motion.
-- [ ] 5.3 `PhotonTheme` answers the default; `MaterialTheme` the linear indicator from the design and 1.4.
-      Regenerate the pins; read the diffs.
-- [ ] 5.4 Proof: the matrix's `ProgressBar`, `PullToRefresh` and `Skeleton` files are byte for byte what 1.1
-      kept; goldens on both targets of Material's bar at 0, 40 and 100 percent, with the gap and the stop
-      asserted, and of a determinate bar under each `ProgressTrack`; the loop's duration read from the lowered
-      node and the display list under a theme that states another `Sweep`.
+Delivered by `progress-takes-its-track-and-its-motion-from-the-theme` (#2999), with 2.4 (a `MotionSpec` leaf), the
+progress half of 1.4, and the bar's part of #3057 (its size, in place of `Prominent`). What is left of this change once
+it lands is the whole family's proof and documentation, groups 6 and 7, and 1.5 with 6.4.
 
 ## 6. The census, and the proof of the whole family
 

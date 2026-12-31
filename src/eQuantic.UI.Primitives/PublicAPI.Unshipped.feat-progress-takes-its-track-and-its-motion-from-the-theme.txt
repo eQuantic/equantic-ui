@@ -1,0 +1,91 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.BarHeight.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.BarHeight.init -> void
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.BarShape.get -> eQuantic.UI.Primitives.ShapeScale?
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.BarShape.init -> void
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.ProminentBarHeight.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.ProminentBarHeight.init -> void
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.RefreshSpinner.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.SkeletonFill.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.SkeletonFill.init -> void
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.SkeletonHighlight.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.SkeletonHighlight.init -> void
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.SkeletonLineHeight.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.SkeletonLineHeight.init -> void
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.SkeletonShape.get -> eQuantic.UI.Primitives.ShapeScale?
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.SkeletonShape.init -> void
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.TrackColor.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.ProgressTheme.TrackColor.init -> void
+eQuantic.UI.Primitives.ProgressParts.Track.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ProgressParts.Track.init -> void
+eQuantic.UI.Primitives.ProgressParts.Indicator.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ProgressParts.Indicator.init -> void
+eQuantic.UI.Primitives.ProgressParts.Stop.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ProgressParts.Stop.init -> void
+static eQuantic.UI.Primitives.ProgressParts.Merge(eQuantic.UI.Primitives.ProgressParts? under, eQuantic.UI.Primitives.ProgressParts? over) -> eQuantic.UI.Primitives.ProgressParts?
+eQuantic.UI.Primitives.ProgressParts
+eQuantic.UI.Primitives.ProgressParts.<Clone>$() -> eQuantic.UI.Primitives.ProgressParts!
+eQuantic.UI.Primitives.ProgressParts.Equals(eQuantic.UI.Primitives.ProgressParts? other) -> bool
+eQuantic.UI.Primitives.ProgressParts.ProgressParts() -> void
+override eQuantic.UI.Primitives.ProgressParts.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.ProgressParts.GetHashCode() -> int
+override eQuantic.UI.Primitives.ProgressParts.ToString() -> string!
+static eQuantic.UI.Primitives.ProgressParts.operator !=(eQuantic.UI.Primitives.ProgressParts? left, eQuantic.UI.Primitives.ProgressParts? right) -> bool
+static eQuantic.UI.Primitives.ProgressParts.operator ==(eQuantic.UI.Primitives.ProgressParts? left, eQuantic.UI.Primitives.ProgressParts? right) -> bool
+eQuantic.UI.Primitives.ProgressSizes.DefaultSize.get -> eQuantic.UI.Primitives.SizeVariant?
+eQuantic.UI.Primitives.ProgressSizes.DefaultSize.init -> void
+eQuantic.UI.Primitives.ProgressSizes.Small.get -> eQuantic.UI.Primitives.ProgressParts?
+eQuantic.UI.Primitives.ProgressSizes.Small.init -> void
+eQuantic.UI.Primitives.ProgressSizes.Medium.get -> eQuantic.UI.Primitives.ProgressParts?
+eQuantic.UI.Primitives.ProgressSizes.Medium.init -> void
+eQuantic.UI.Primitives.ProgressSizes.Large.get -> eQuantic.UI.Primitives.ProgressParts?
+eQuantic.UI.Primitives.ProgressSizes.Large.init -> void
+eQuantic.UI.Primitives.ProgressSizes.XLarge.get -> eQuantic.UI.Primitives.ProgressParts?
+eQuantic.UI.Primitives.ProgressSizes.XLarge.init -> void
+eQuantic.UI.Primitives.ProgressSizes.XSmall.get -> eQuantic.UI.Primitives.ProgressParts?
+eQuantic.UI.Primitives.ProgressSizes.XSmall.init -> void
+eQuantic.UI.Primitives.ProgressSizes.Of(eQuantic.UI.Primitives.SizeVariant size) -> eQuantic.UI.Primitives.ProgressParts?
+static eQuantic.UI.Primitives.ProgressSizes.Merge(eQuantic.UI.Primitives.ProgressSizes? under, eQuantic.UI.Primitives.ProgressSizes? over) -> eQuantic.UI.Primitives.ProgressSizes?
+eQuantic.UI.Primitives.ProgressSizes
+eQuantic.UI.Primitives.ProgressSizes.<Clone>$() -> eQuantic.UI.Primitives.ProgressSizes!
+eQuantic.UI.Primitives.ProgressSizes.Equals(eQuantic.UI.Primitives.ProgressSizes? other) -> bool
+eQuantic.UI.Primitives.ProgressSizes.ProgressSizes() -> void
+override eQuantic.UI.Primitives.ProgressSizes.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.ProgressSizes.GetHashCode() -> int
+override eQuantic.UI.Primitives.ProgressSizes.ToString() -> string!
+static eQuantic.UI.Primitives.ProgressSizes.operator !=(eQuantic.UI.Primitives.ProgressSizes? left, eQuantic.UI.Primitives.ProgressSizes? right) -> bool
+static eQuantic.UI.Primitives.ProgressSizes.operator ==(eQuantic.UI.Primitives.ProgressSizes? left, eQuantic.UI.Primitives.ProgressSizes? right) -> bool
+eQuantic.UI.Primitives.ProgressTheme.Track.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ProgressTheme.Track.init -> void
+eQuantic.UI.Primitives.ProgressTheme.Indicator.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ProgressTheme.Indicator.init -> void
+eQuantic.UI.Primitives.ProgressTheme.Stop.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ProgressTheme.Stop.init -> void
+eQuantic.UI.Primitives.ProgressTheme.BarSizes.get -> eQuantic.UI.Primitives.ProgressSizes?
+eQuantic.UI.Primitives.ProgressTheme.BarSizes.init -> void
+eQuantic.UI.Primitives.ProgressTheme.TrackExtent.get -> eQuantic.UI.Primitives.ProgressTrack?
+eQuantic.UI.Primitives.ProgressTheme.TrackExtent.init -> void
+eQuantic.UI.Primitives.ProgressTheme.TrackGap.get -> float?
+eQuantic.UI.Primitives.ProgressTheme.TrackGap.init -> void
+eQuantic.UI.Primitives.ProgressTheme.Sweep.get -> eQuantic.UI.Primitives.MotionSpec?
+eQuantic.UI.Primitives.ProgressTheme.Sweep.init -> void
+eQuantic.UI.Primitives.ProgressTheme.RefreshThreshold.get -> float?
+eQuantic.UI.Primitives.ProgressTheme.RefreshThreshold.init -> void
+eQuantic.UI.Primitives.ProgressTheme.RefreshSurface.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ProgressTheme.RefreshSurface.init -> void
+eQuantic.UI.Primitives.ProgressTheme.RefreshSpinner.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ProgressTheme.Skeleton.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ProgressTheme.Skeleton.init -> void
+eQuantic.UI.Primitives.ProgressTheme.SkeletonLine.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ProgressTheme.SkeletonLine.init -> void
+eQuantic.UI.Primitives.ProgressTheme.SkeletonCircle.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ProgressTheme.SkeletonCircle.init -> void
+eQuantic.UI.Primitives.ProgressTheme.SkeletonGlint.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.ProgressTheme.SkeletonGlint.init -> void
+eQuantic.UI.Primitives.ProgressTheme.Shimmer.get -> eQuantic.UI.Primitives.MotionSpec?
+eQuantic.UI.Primitives.ProgressTheme.Shimmer.init -> void
+static eQuantic.UI.Primitives.ProgressTheme.Default.get -> eQuantic.UI.Primitives.ProgressTheme!
+eQuantic.UI.Primitives.ProgressTrack.Remaining = 1 -> eQuantic.UI.Primitives.ProgressTrack
+eQuantic.UI.Primitives.ProgressTrack
+eQuantic.UI.Primitives.ProgressTrack.Whole = 0 -> eQuantic.UI.Primitives.ProgressTrack
+static readonly eQuantic.UI.Primitives.Curve.Linear -> eQuantic.UI.Primitives.Curve

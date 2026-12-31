@@ -38,6 +38,7 @@ import type { BorderAlignValue, BorderLineValue } from './enums.generated';
 import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
 import { TransitionSpec } from './transition-spec';
 import { ContentStyle } from './content-style';
+import { MotionSpec } from './primitive-values';
 // The TYPE alone: the generated theme builds its slots with this module's builders, so a value import would be a cycle.
 import type { MotionRoles } from './design-system.generated';
 import { SheetTheme } from './sheet-theme';
@@ -53,6 +54,7 @@ import type {
   IconGlyphStyleValue,
   SegmentedOverflowValue,
   LabelPlacementValue,
+  ProgressTrackValue,
   ShapeScaleValue,
   SizeVariantValue,
   TypeRoleValue,
@@ -189,6 +191,20 @@ let defaultButtonTheme: ButtonTheme | null = null;
  * `Merge` of the record that holds it does. A family adds its records here. */
 export const slotClasses = new Set<unknown>([SizeLadder, DensityLadder, ControlsTheme, ButtonTheme]);
 
+/** A table's own member for a size, which C# reads in its `Of`; a value that is no size is refused. */
+function sized<T>(table: { small: T; medium: T; large: T; xLarge: T; xSmall: T }, size: SizeVariantValue): T {
+  switch (size) {
+    case 'small':
+    case 'medium':
+    case 'large':
+    case 'xLarge':
+    case 'xSmall':
+      return table[size];
+    default:
+      throw noSize(size, 'A size this table has no member for.');
+  }
+}
+
 /** C# `SizeStyles`: a part look per size and one laid under them all (#2570). */
 export class SizeStyles {
   all: PartStyle | null = null;
@@ -204,16 +220,7 @@ export class SizeStyles {
 
   /** C# `Of(size)`: the size's own member laid over `all`, never null; a value that is no size is refused. */
   of(size: SizeVariantValue): PartStyle {
-    switch (size) {
-      case 'small':
-      case 'medium':
-      case 'large':
-      case 'xLarge':
-      case 'xSmall':
-        return PartStyle.merge(this.all, this[size]) ?? new PartStyle();
-      default:
-        throw noSize(size, 'A size this table has no member for.');
-    }
+    return PartStyle.merge(this.all, sized(this, size)) ?? new PartStyle();
   }
 
   /** C# `SizeStyles.LookOf`: one size read through two tables, `over` the nearer. */
@@ -1675,27 +1682,123 @@ export class CardTheme {
   }
 }
 
-/** The progress slot: ProgressBar, PullToRefresh and Skeleton (E6c, #1243). */
+/** C# `ProgressParts`: the parts of a progress bar at one size (#2999). */
+export class ProgressParts {
+  track: PartStyle | null = null;
+  indicator: PartStyle | null = null;
+  stop: PartStyle | null = null;
+
+  constructor(config?: Partial<ProgressParts>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `ProgressParts.Merge`: `over`'s parts laid over `under`'s (`mergeSlot`). */
+  static merge(under: ProgressParts | null | undefined, over: ProgressParts | null | undefined): ProgressParts | null {
+    return mergeSlot(under, over);
+  }
+
+  /** C# `ProgressParts.Layered`: what lies beneath, then what is said of every size, then what is said of this one. */
+  static layered(beneath: ProgressParts | null, overEvery: ProgressParts, overOwn: ProgressParts | null): ProgressParts | null {
+    return mergeSlot(beneath === null ? null : mergeSlot(beneath, overEvery), overOwn);
+  }
+}
+slotClasses.add(ProgressParts);
+
+/** C# `ProgressSizes`: a progress bar's parts by size (#2999). */
+export class ProgressSizes {
+  defaultSize: SizeVariantValue | null = null;
+  small: ProgressParts | null = null;
+  medium: ProgressParts | null = null;
+  large: ProgressParts | null = null;
+  xLarge: ProgressParts | null = null;
+  xSmall: ProgressParts | null = null;
+
+  constructor(config?: Partial<ProgressSizes>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `Of(size)`: what the table states for it, or null; a value that is no size is refused. */
+  of(size: SizeVariantValue): ProgressParts | null {
+    return sized(this, size);
+  }
+
+  /** C# `ProgressSizes.Merge`: size by size (`mergeSlot`). */
+  static merge(under: ProgressSizes | null | undefined, over: ProgressSizes | null | undefined): ProgressSizes | null {
+    return mergeSlot(under, over);
+  }
+
+  /** C# `ProgressSizes.Layered`: what is said of every size, under each size said over and over each size beneath. */
+  static layered(
+    beneath: ProgressSizes | null,
+    overEvery: ProgressParts,
+    over: ProgressSizes | null,
+  ): ProgressSizes | null {
+    if (beneath === null) return over;
+    return new ProgressSizes({
+      defaultSize: over?.defaultSize ?? beneath.defaultSize,
+      small: ProgressParts.layered(beneath.small, overEvery, over?.small ?? null),
+      medium: ProgressParts.layered(beneath.medium, overEvery, over?.medium ?? null),
+      large: ProgressParts.layered(beneath.large, overEvery, over?.large ?? null),
+      xLarge: ProgressParts.layered(beneath.xLarge, overEvery, over?.xLarge ?? null),
+      xSmall: ProgressParts.layered(beneath.xSmall, overEvery, over?.xSmall ?? null),
+    });
+  }
+}
+slotClasses.add(ProgressSizes);
+
+/** The progress slot: ProgressBar, PullToRefresh and Skeleton (#2999). */
 export class ProgressTheme {
-  barHeight: number | null = null;
-  prominentBarHeight: number | null = null;
-  barShape: ShapeScaleValue | null = null;
-  trackColor: ColorToken | null = null;
-  refreshSpinner: number | null = null;
-  skeletonLineHeight: number | null = null;
-  skeletonShape: ShapeScaleValue | null = null;
-  skeletonFill: ColorToken | null = null;
-  skeletonHighlight: ColorToken | null = null;
+  track: PartStyle | null = null;
+  indicator: PartStyle | null = null;
+  stop: PartStyle | null = null;
+  barSizes: ProgressSizes | null = null;
+  trackExtent: ProgressTrackValue | null = null;
+  trackGap: number | null = null;
+  sweep: MotionSpec | null = null;
+  refreshThreshold: number | null = null;
+  refreshSurface: PartStyle | null = null;
+  refreshSpinner: PartStyle | null = null;
+  skeleton: PartStyle | null = null;
+  skeletonLine: PartStyle | null = null;
+  skeletonCircle: PartStyle | null = null;
+  skeletonGlint: ThemeColor | null = null;
+  shimmer: MotionSpec | null = null;
 
   constructor(config?: Partial<ProgressTheme>) {
     if (config) Object.assign(this, config);
   }
 
-  /** C# `ProgressTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  /** C# `ProgressTheme.Default`, the generated design system's copy of the C# value. */
+  static get default(): ProgressTheme {
+    if (defaultProgressTheme === null) {
+      throw new Error("ProgressTheme.default was read before the design system defined it: import './design-system.generated'.");
+    }
+    return defaultProgressTheme;
+  }
+
+  /** The generated design system hands the twin of C# `ProgressTheme.Default` over, once. */
+  static defineDefault(theme: ProgressTheme): void {
+    defaultProgressTheme = theme;
+  }
+
+  /** C# `ProgressTheme.Merge` (`mergeSlot`, then `afterMerge`). */
   static merge(under: ProgressTheme | null | undefined, over: ProgressTheme | null | undefined): ProgressTheme | null {
     return mergeSlot(under, over);
   }
+
+  /** What `over` states of a bar for every size is laid over each size `under` states (C# `ProgressTheme.Merge`). */
+  static afterMerge(merged: object, under: object, over: object): void {
+    const above = over as ProgressTheme;
+    (merged as ProgressTheme).barSizes = ProgressSizes.layered(
+      (under as ProgressTheme).barSizes,
+      new ProgressParts({ track: above.track, indicator: above.indicator, stop: above.stop }),
+      above.barSizes,
+    );
+  }
 }
+slotClasses.add(ProgressTheme);
+
+let defaultProgressTheme: ProgressTheme | null = null;
 
 /** The navigation family's slot: Tabs, BottomNavigation, NavigationRail, AppBar, Breadcrumb, Pagination and PageIndicator. */
 export class NavigationTheme {
@@ -2683,18 +2786,56 @@ export function cardTheme(data: SlotData): CardTheme {
   });
 }
 
+/** A motion as the bridge wrote it, `[durationMs, x1, y1, x2, y2]`, each point of its curve a float, as every curve the
+ * browser holds is. */
+export function slotMotion(data: unknown): MotionSpec | null {
+  if (!data) return null;
+  const [durationMs, x1, y1, x2, y2] = data as readonly [number, number, number, number, number];
+  const f = Math.fround;
+  return new MotionSpec(durationMs, { x1: f(x1), y1: f(y1), x2: f(x2), y2: f(y2) });
+}
+
+function slotProgressParts(data: unknown): ProgressParts | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new ProgressParts({
+    track: slotPartStyle(d.track),
+    indicator: slotPartStyle(d.indicator),
+    stop: slotPartStyle(d.stop),
+  });
+}
+
+function slotProgressSizes(data: unknown): ProgressSizes | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new ProgressSizes({
+    defaultSize: slotValue<SizeVariantValue>(d.defaultSize),
+    small: slotProgressParts(d.small),
+    medium: slotProgressParts(d.medium),
+    large: slotProgressParts(d.large),
+    xLarge: slotProgressParts(d.xLarge),
+    xSmall: slotProgressParts(d.xSmall),
+  });
+}
+
 /** The ProgressTheme the bridge wrote. */
 export function progressTheme(data: SlotData): ProgressTheme {
   return new ProgressTheme({
-    barHeight: slotValue<number>(data.barHeight),
-    prominentBarHeight: slotValue<number>(data.prominentBarHeight),
-    barShape: slotValue<ShapeScaleValue>(data.barShape),
-    trackColor: slotToken(data.trackColor),
-    refreshSpinner: slotValue<number>(data.refreshSpinner),
-    skeletonLineHeight: slotValue<number>(data.skeletonLineHeight),
-    skeletonShape: slotValue<ShapeScaleValue>(data.skeletonShape),
-    skeletonFill: slotToken(data.skeletonFill),
-    skeletonHighlight: slotToken(data.skeletonHighlight),
+    track: slotPartStyle(data.track),
+    indicator: slotPartStyle(data.indicator),
+    stop: slotPartStyle(data.stop),
+    barSizes: slotProgressSizes(data.barSizes),
+    trackExtent: slotValue<ProgressTrackValue>(data.trackExtent),
+    trackGap: slotValue<number>(data.trackGap),
+    sweep: slotMotion(data.sweep),
+    refreshThreshold: slotValue<number>(data.refreshThreshold),
+    refreshSurface: slotPartStyle(data.refreshSurface),
+    refreshSpinner: slotPartStyle(data.refreshSpinner),
+    skeleton: slotPartStyle(data.skeleton),
+    skeletonLine: slotPartStyle(data.skeletonLine),
+    skeletonCircle: slotPartStyle(data.skeletonCircle),
+    skeletonGlint: slotThemeColor(data.skeletonGlint),
+    shimmer: slotMotion(data.shimmer),
   });
 }
 
@@ -2772,6 +2913,7 @@ export const slotDefaults: Record<string, () => unknown> = {
   segmented: () => SegmentedTheme.default,
   input: () => InputTheme.default,
   selectionControls: () => SelectionControlsTheme.default,
+  progress: () => ProgressTheme.default,
 };
 
 /**

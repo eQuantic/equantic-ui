@@ -171,8 +171,7 @@ public static class ThemeBridge
             {
                 Comma(sb, ref first);
                 Key(sb, name);
-                sb.Append('[').Append(role.DurationMs).Append(',').Append(Exact(role.Curve.X1)).Append(',').Append(Exact(role.Curve.Y1))
-                  .Append(',').Append(Exact(role.Curve.X2)).Append(',').Append(Exact(role.Curve.Y2)).Append(']');
+                MotionJson(sb, role);
             }
             sb.Append('}');
         }
@@ -450,6 +449,9 @@ public static class ThemeBridge
             case TransitionSpec transition:
                 TransitionJson(sb, transition);
                 break;
+            case MotionSpec motion:
+                MotionJson(sb, motion);
+                break;
             case EdgeInsets insets:
                 sb.Append('[').Append(Num(insets.Start)).Append(',').Append(Num(insets.Top)).Append(',')
                   .Append(Num(insets.End)).Append(',').Append(Num(insets.Bottom)).Append(']');
@@ -475,9 +477,14 @@ public static class ThemeBridge
             default:
                 throw new NotSupportedException(
                     $"A slot member of type {value.GetType().Name} has no form in the theme's JSON: a slot holds "
-                    + "numbers, enums, colours and lists of them, insets, type styles and records of them.");
+                    + "numbers, enums, colours and lists of them, insets, motions, type styles and records of them.");
         }
     }
+
+    /// <summary>A motion, a role's or a slot's: <c>[durationMs, x1, y1, x2, y2]</c>.</summary>
+    private static void MotionJson(StringBuilder sb, in MotionSpec motion) => sb
+        .Append('[').Append(motion.DurationMs).Append(',').Append(Exact(motion.Curve.X1)).Append(',').Append(Exact(motion.Curve.Y1))
+        .Append(',').Append(Exact(motion.Curve.X2)).Append(',').Append(Exact(motion.Curve.Y2)).Append(']');
 
     /// <summary>A transition's first entry, and the ones after it in <c>others</c> where it holds any (#2728), so one entry
     /// keeps the bytes it had.</summary>

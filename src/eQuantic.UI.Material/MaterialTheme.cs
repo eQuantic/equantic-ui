@@ -411,15 +411,22 @@ public sealed class MaterialTheme : IAppTheme
     };
 
     /// <summary>
-    /// M3's linear progress indicator (Progress indicators, Specs): a 4dp track, 8dp when it is the
-    /// thick one, fully rounded, on secondary-container.
+    /// M3's linear progress indicator (Compose's <c>LinearProgressIndicatorTokens</c> and <c>ProgressIndicator.kt</c>):
+    /// a track of 4 on secondary-container over what remains, 4 from the indicator, a stop of 4 at its end, and 8 at the
+    /// large size, where the stop stands 2 from the end. It sweeps in 1750 ms on the emphasized accelerate curve.
     /// </summary>
     public ProgressTheme? Progress => field ??= new()
     {
-        BarHeight = 4,
-        ProminentBarHeight = 8,
-        BarShape = ShapeScale.Full,
-        TrackColor = _colors.Roles.SecondaryContainer,
+        Track = new PartStyle { Height = 4, Shape = ShapeScale.Full, Background = _colors.Roles.SecondaryContainer },
+        Indicator = new PartStyle { Shape = ShapeScale.Full, Background = ColorRole.Base },
+        Stop = new PartStyle { Width = 4, Height = 4, Shape = ShapeScale.Full, Background = ColorRole.Base },
+        BarSizes = new ProgressSizes
+        {
+            Large = new ProgressParts { Track = new PartStyle { Height = 8, Padding = new EdgeInsets(0, 0, 2, 0) } },
+        },
+        TrackExtent = ProgressTrack.Remaining,
+        TrackGap = 4,
+        Sweep = new MotionSpec(1750, new Curve(0.3f, 0f, 0.8f, 0.15f)),
     };
 
     /// <summary>

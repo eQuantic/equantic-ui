@@ -213,6 +213,7 @@ public class ThemeSlotsTests
                 _ when type == typeof(CornerRadii) => new CornerRadii(seed, seed + 1, seed + 2, seed + 3),
                 _ when type == typeof(SizeValue) => SizeValue.Fixed(10f * seed),
                 _ when type == typeof(TransitionSpec) => TransitionSpec.Colors(100f * seed),
+                _ when type == typeof(MotionSpec) => new MotionSpec(100 * seed, Curve.Standard),
                 _ when type == typeof(IReadOnlyList<ThemeShadow>) => new List<ThemeShadow>
                 {
                     new(seed, seed + 1, seed + 2, seed + 3, (ThemeColor)Enum.GetValues<ColorRole>()[seed - 1]),
@@ -463,6 +464,18 @@ public class ThemeSlotsTests
                         && member.Name == nameof(PartStyle.Shape) && other.Name == nameof(PartStyle.CornerRadius))
                     {
                         if (other.GetValue(merged) is not null) wrong.Add($"{record.Name}.{other.Name}: kept over the step that is nearer");
+                        continue;
+                    }
+                    // And a bar's part stated for every size is laid over each size the slot beneath states (#2999).
+                    if (record == typeof(ProgressTheme) && other.Name == nameof(ProgressTheme.BarSizes)
+                        && member.Name is nameof(ProgressTheme.Track) or nameof(ProgressTheme.Indicator) or nameof(ProgressTheme.Stop))
+                    {
+                        var beneath = (ProgressSizes)other.GetValue(under)!;
+                        var every = new ProgressParts();
+                        typeof(ProgressParts).GetProperty(member.Name)!.SetValue(every, named);
+                        foreach (var size in Enum.GetValues<SizeVariant>())
+                            if (!Equals(((ProgressSizes)other.GetValue(merged)!).Of(size), ProgressParts.Merge(beneath.Of(size), every)))
+                                wrong.Add($"{record.Name}.{other.Name}.{size}: the {member.Name} stated for every size is not laid over it");
                         continue;
                     }
                     // And in a table of kinds or of sizes (#2570) the nearest layer wins whole: a look stated for every variant is laid over what the

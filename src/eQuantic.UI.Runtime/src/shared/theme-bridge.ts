@@ -9,13 +9,13 @@
 import { ColorToken, ShadowSpec, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme } from './value-types';
 import { MotionRoles } from './design-system.generated';
-import { MotionSpec } from './primitive-values';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
 import {
   fontFamily,
   slotBuilders,
   slotDefaults,
+  slotMotion,
   typeStyle,
   wireToken as token,
   type FontFamilyData,
@@ -82,16 +82,10 @@ export interface ThemeData {
   values?: Record<string, unknown>;
 }
 
-/** The roles a theme states of its own, each point of a curve a float, as every curve the browser holds is. */
+/** The roles a theme states of its own, each read as a slot's motion is (`slotMotion`). */
 function motionRoles(roles: NonNullable<ThemeData['motionRoles']>): MotionRoles {
-  const f = Math.fround;
   return new MotionRoles(
-    Object.fromEntries(
-      Object.entries(roles).map(([role, [durationMs, x1, y1, x2, y2]]) => [
-        role,
-        new MotionSpec(durationMs, { x1: f(x1), y1: f(y1), x2: f(x2), y2: f(y2) }),
-      ]),
-    ),
+    Object.fromEntries(Object.entries(roles).map(([role, motion]) => [role, slotMotion(motion)!])),
   );
 }
 

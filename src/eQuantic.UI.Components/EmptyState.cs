@@ -109,26 +109,24 @@ public sealed class EmptyState : StatelessComponent
 /// <summary>Skeleton shapes (spec B16).</summary>
 public enum SkeletonShape : byte
 {
-    /// <summary>12dp bar, Radius.Full.</summary>
+    /// <summary>A line of text (<see cref="ProgressTheme.SkeletonLine"/>).</summary>
     Line = 0,
-    /// <summary>Avatar-sized circle.</summary>
+    /// <summary>Avatar-sized circle (<see cref="ProgressTheme.SkeletonCircle"/>).</summary>
     Circle = 1,
-    /// <summary>Radius.Md block.</summary>
+    /// <summary>A block (<see cref="ProgressTheme.Skeleton"/>).</summary>
     Block = 2,
 }
 
 /// <summary>
-/// The design system's Skeleton (spec B16): SurfaceSubtle placeholders that mirror the real
-/// layout's dimensions — content must replace them with ZERO shift — under the translating shimmer:
-/// a split 2-stop gradient layer (transparent→highlight | highlight→transparent) sweeping
-/// -100%→100% on the 1.4s clock, clipped by the placeholder's own rrect. Reduce Motion hides the
-/// decorative layer entirely (HideAtRest) — the spec's plain-SurfaceSubtle behavior.
+/// The design system's Skeleton (spec B16): placeholders that mirror the real layout's dimensions —
+/// content must replace them with ZERO shift — under the translating shimmer: a split 2-stop gradient
+/// layer (transparent→glint | glint→transparent) sweeping -100%→100% on the slot's
+/// <see cref="ProgressTheme.Shimmer"/>, clipped by the placeholder's own rrect. Each shape's look and the
+/// glint are the progress slot's. Reduce Motion hides the decorative layer entirely (HideAtRest), which
+/// leaves the placeholder whole.
 /// </summary>
 public sealed class Skeleton : StatelessComponent
 {
-    /// <summary>Spec B16 shimmer clock: every skeleton shares the phase (one document/frame clock).</summary>
-    private const int ShimmerDurationMs = 1400;
-
     public Skeleton(SkeletonShape shape, float width, float height = 0, ProgressTheme? style = null)
     {
         Shape = shape;
@@ -150,22 +148,28 @@ public sealed class Skeleton : StatelessComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // Its own style over the progress slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either names,
-        // or today's.
-        var slot = ProgressTheme.Merge(theme.Progress, Style);
-        var highlight = slot?.SkeletonHighlight ?? theme.SurfaceHighlight;
-        var height = Shape switch
+        // Its own style over the progress slot over the SDK's (docs/ELEMENT-TREE-PLAN.md §3.10).
+        var slot = ProgressTheme.Merge(ProgressTheme.Merge(ProgressTheme.Default, theme.Progress), Style)!;
+        var look = Shape switch
         {
-            SkeletonShape.Line => slot?.SkeletonLineHeight ?? 12f,
-            SkeletonShape.Circle => Width,
-            _ => Height > 0 ? Height : Width,
-        };
-        var radius = Shape switch
+            SkeletonShape.Line => slot.SkeletonLine,
+            SkeletonShape.Circle => slot.SkeletonCircle,
+            _ => slot.Skeleton,
+        } ?? new PartStyle();
+        // A line is as high as its look says, a circle as high as it is wide, a block as its caller says, or square.
+        var placeholder = look.ApplyTo(new BoxStyle
         {
-            SkeletonShape.Line => theme.Shape(ShapeScale.Full),
-            SkeletonShape.Circle => theme.Shape(ShapeScale.Full),
-            _ => theme.Shape(slot?.SkeletonShape ?? ShapeScale.Medium),
-        };
+            Width = Width,
+            Height = Shape switch
+            {
+                SkeletonShape.Line => SizeValue.Hug,
+                SkeletonShape.Circle => Width,
+                _ => Height > 0 ? Height : Width,
+            },
+            Clip = true,
+        }, theme);
+        var height = placeholder.Height;
+        var highlight = slot.SkeletonGlint?.Resolve(theme) ?? new ColorToken(Color.Transparent);
 
         // The glint: two mirrored gradients, one per half, make the symmetric highlight band. The layer is
         // full-size, so LoopMotion's own-width fractions equal placeholder fractions.
@@ -181,13 +185,8 @@ public sealed class Skeleton : StatelessComponent
             Background = Brush.Linear(GradientDirection.ToRight, highlight, new ColorToken(Color.Transparent)),
         }), 1));
 
-        return new Box(new BoxStyle
-        {
-            Width = Width,
-            Height = height,
-            Background = slot?.SkeletonFill ?? theme.SurfaceSubtle,
-            CornerRadius = new CornerRadii(radius),
-            Clip = true,
-        }, new LoopMotion(glint, LoopEffect.SlideX, -1f, 1f, ShimmerDurationMs, hideAtRest: true));
+        var shimmer = slot.Shimmer!.Value;
+        return new Box(placeholder, new LoopMotion(glint, LoopEffect.SlideX, -1f, 1f, shimmer.DurationMs,
+            shimmer.Curve == Curve.Linear ? null : shimmer.Curve, hideAtRest: true));
     }
 }

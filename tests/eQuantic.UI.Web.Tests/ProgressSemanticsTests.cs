@@ -158,7 +158,7 @@ public class ProgressSemanticsTests
     [Fact]
     public void TheFactoryCanExpressWhatTheComponentHolds()
     {
-        var host = Host(Components.UI.ProgressBar(0.6f, label: "Restoring", valueText: "60%", prominent: true));
+        var host = Host(Components.UI.ProgressBar(0.6f, label: "Restoring", valueText: "60%", size: SizeVariant.Large));
 
         host.Attributes["aria-valuenow"].Should().Be("0.6");
         host.Attributes["aria-label"].Should().Be("Restoring");
@@ -187,23 +187,23 @@ public class ProgressSemanticsTests
     /// `AdoptConfig` copied. `UiComponent.AdoptConfig`'s contract is the fresh CONFIGURATION —
     /// constructor AND init props — and the implementation this test was written against copied
     /// only the value and the variant, so a parent that renamed the bar went on announcing the old
-    /// name forever. It copies all five now, which is the regression being guarded. An `init` accessor cannot be written
+    /// name forever. It copies all of it now, which is the regression being guarded. An `init` accessor cannot be written
     /// from `AdoptConfig`, which is why the three are backed by fields.
     /// </summary>
     [Fact]
     public void ARetainedBarAdoptsItsWholeConfiguration()
     {
-        var bar = new ProgressBar(0.2f) { Label = "Uploading", ValueText = "1 of 5", Prominent = false };
+        var bar = new ProgressBar(0.2f) { Label = "Uploading", ValueText = "1 of 5" };
         Host(bar).Attributes["aria-label"].Should().Be("Uploading");
 
-        bar.AdoptConfig(new ProgressBar(0.6f) { Label = "Verifying", ValueText = "3 of 5", Prominent = true });
+        bar.AdoptConfig(new ProgressBar(0.6f, size: SizeVariant.Large) { Label = "Verifying", ValueText = "3 of 5" });
 
         var host = Host(bar);
         host.Attributes["aria-label"].Should().Be("Verifying");
         host.Attributes["aria-valuetext"].Should().Be("3 of 5");
         host.Attributes["aria-valuenow"].Should().Be("0.6");
         host.Children[0].Attributes["style"].Should().Contain("height: 8px",
-            "prominence is configuration too — the bar that adopted a new name adopted its height with it");
+            "the size is configuration too: the bar that adopted a new name adopted its height with it");
     }
 
     /// <summary>The bar's own style is configuration too (#1606): a parent that hands the retained bar a
@@ -211,10 +211,10 @@ public class ProgressSemanticsTests
     [Fact]
     public void ARetainedBarAdoptsItsStyle()
     {
-        var bar = new ProgressBar(0.4f, style: new ProgressTheme { BarHeight = 7 });
+        var bar = new ProgressBar(0.4f, style: new ProgressTheme { Track = new PartStyle { Height = 7 } });
         Host(bar).Children[0].Attributes["style"].Should().Contain("height: 7px");
 
-        bar.AdoptConfig(new ProgressBar(0.4f, style: new ProgressTheme { BarHeight = 11 }));
+        bar.AdoptConfig(new ProgressBar(0.4f, style: new ProgressTheme { Track = new PartStyle { Height = 11 } }));
 
         Host(bar).Children[0].Attributes["style"].Should().Contain("height: 11px",
             "the style the parent handed the retained bar is the one it draws");
@@ -262,7 +262,7 @@ public class ProgressSemanticsTests
         [
             ("plain", new ProgressBar(0.45f), true),
             ("labelled", new ProgressBar(0.45f) { Label = "Uploading" }, true),
-            ("prominent", new ProgressBar(0.45f) { Prominent = true }, true),
+            ("large", new ProgressBar(0.45f, size: SizeVariant.Large), true),
             ("full", new ProgressBar(1f), true),
             ("empty", new ProgressBar(0f), true),
             ("factory", Components.UI.ProgressBar(0.2f, label: "Indexing"), true),
