@@ -92,7 +92,7 @@ internal static class ProvedText
     /// <summary>Whether a call of the member runs that one, and not another a derived type puts in its place.</summary>
     private static bool IsFixed(ISymbol member) =>
         member is { IsVirtual: false, IsAbstract: false } and ({ IsOverride: false } or { IsSealed: true })
-        || member.ContainingType is { IsSealed: true } or { IsValueType: true };
+        || member.ContainingType.IsSealed;
 
     /// <summary>Whether every value a method answers is a text: .NET's own word, or the body of one of the app's.</summary>
     private static bool Answers(IMethodSymbol method, HashSet<ISymbol> asked, ConversionContext context) =>
@@ -164,8 +164,7 @@ internal static class ProvedText
         var declarations = method.ReadDeclarations();
         return CompilationOf(context) is { } compilation
             ? Returned.GetValue(compilation, _ => new(SymbolEqualityComparer.Default)).GetOrAdd(method, _ => declarations
-                .Select(reference => reference.GetSyntax() is ArrowExpressionClauseSyntax getter ? getter.Expression : reference.GetSyntax())
-                .Select(syntax => compilation.ModelOf(syntax.SyntaxTree)?.GetOperation(syntax))
+                .Select(reference => reference.GetSyntax()).Select(syntax => compilation.ModelOf(syntax.SyntaxTree)?.GetOperation(syntax))
                 .OfType<IOperation>().Select(Whole).SelectMany(Returns).ToList())
             : [];
 
