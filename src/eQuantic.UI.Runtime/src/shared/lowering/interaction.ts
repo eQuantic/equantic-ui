@@ -26,7 +26,7 @@ import { Motion } from '../design-system.generated';
 import { motionTime } from '../css-values';
 import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
-import { reachedInto, sharesWhatItHolds, writeByRule, writesBelow, writesInto } from '../lowered-records';
+import { ask, reachedInto, sharesWhatItHolds, writeByRule, writesBelow, writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, atomicAttrs, bezier, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { carryKey, liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
@@ -344,7 +344,7 @@ export function lowerControl(
 function isControl(node: HtmlNode): boolean {
   if (node.tag === 'button') return atomicDeclaration(node, 'width') !== '100%';
   if ((node.attributes['class'] ?? '').split(' ').includes(PRESSABLE_AROUND)) return true;
-  return drawsNoBox(node) && node.children.length > 0 && node.children.every(isControl);
+  return drawsNoBox(node) && node.children.length > 0 && node.children.every((child) => ask(isControl, child));
 }
 
 export function lowerPressable(
@@ -370,7 +370,7 @@ export function lowerPressable(
   // trigger open the panel — is ordinary composition, so the OUTER one yields: it keeps the press,
   // the child keeps being the real control, and the markup stays legal. The C# realizer decides
   // this the same way, from the same lowered subtree, or hydration disagrees about the whole thing.
-  const wrapping = child != null && wrapsAnInteractive(child);
+  const wrapping = child != null && ask(wrapsAnInteractive, child);
   // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (C# twin,
   // #2319): the control keeps its role and its place in the Tab order and takes the pressable's name and state, and the
   // pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button holding a
@@ -395,7 +395,7 @@ export function lowerPressable(
   // stylesheet states once (C# ThemeStylesheet, #2283): padding, background, border, font, colour (#614),
   // alignment and pointer-events, the same on every control.
   // A press around a control and nothing else hugs it, as a button hugs what it holds (#2763).
-  const around = wrapping && !treeItem && child != null && isControl(child);
+  const around = wrapping && !treeItem && child != null && ask(isControl, child);
   prependClass(node, around ? `${PRESSABLE_RESET} ${PRESSABLE_AROUND}` : PRESSABLE_RESET);
 
   if (wrapping && !lent) {
@@ -524,7 +524,7 @@ function wrapsAnInteractive(node: HtmlNode): boolean {
   // A control that is not a button element and says it is one (C# twin): an input shape of a
   // drawing (#674), or a pressable that already yielded.
   if (node.attributes?.['role'] === 'button') return true;
-  return (node.children ?? []).some(wrapsAnInteractive);
+  return (node.children ?? []).some((child) => ask(wrapsAnInteractive, child));
 }
 
 /**

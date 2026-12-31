@@ -13,6 +13,7 @@ import { getPhotonTheme, sectionInEffect } from '../photon-context';
 import type { Brush, DrawingPattern, GradientLine, GradientStop, GridPattern, ImagePattern, LayeredBrush, LinearGradient, RadialExtent, RadialGradient, SolidBrush } from '../vocabulary';
 import { Space, StyleChannels, cssFontWeight, isWellFormedFace, type Border } from '../value-types';
 import { MONO_STACK, faceStack } from '../face-stacks';
+import { ask } from '../lowered-records';
 import { CONTROL_FOCUS, CONTROL_PRESSED, HEADER_SCROLLED, NODE_POPULATED, atomizeEntries, atomizePseudo } from '../style-atomizer';
 import { fontSize, letterSpacing, lineHeight } from '../type-css';
 import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, SpaceLike, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, TypeStyleValue, VectorDrawingValue } from '../nodes';
@@ -1133,16 +1134,22 @@ export const PRESSABLE_AROUND = 'eq-press-around';
  * that control, text of its own or a name, or holds more than one thing.
  */
 export function controlAtRoot(node: HtmlNode): HtmlNode | null {
-  let at: HtmlNode | undefined = node;
-  while (at) {
-    if (at.tag === 'button' || yieldedPressable(at)) return enabled(at) ? at : null;
-    if (at.tag === 'a' || at.textContent || at.attributes['role'] || at.attributes['aria-label'] || at.attributes['aria-labelledby'])
-      return null;
-    if (at.children.length !== 1) return null;
-    at = at.children[0];
-  }
-  return null;
+  if (!ask(roleAtRoot, node)) return null;
+  let at = node;
+  while (!isPressable(at)) at = at.children[0];
+  return at;
 }
+
+/** The role of the control `controlAtRoot` answers, which the pressable around it reads, or nothing where there is none. */
+function roleAtRoot(node: HtmlNode): string {
+  if (isPressable(node)) return enabled(node) ? (node.attributes['role'] ?? 'button') : '';
+  if (node.tag === 'a' || node.textContent || node.attributes['role'] || node.attributes['aria-label'] || node.attributes['aria-labelledby'])
+    return '';
+  return node.children.length === 1 ? ask(roleAtRoot, node.children[0]) : '';
+}
+
+/** The element a pressable lowers to: a button, or the span of one that yielded. */
+const isPressable = (node: HtmlNode): boolean => node.tag === 'button' || yieldedPressable(node);
 
 /** The span a pressable lowers to when it yields to a control inside it, whatever role it states but a tree item's
  * (C# twin: `YieldedPressable`, #2319). */

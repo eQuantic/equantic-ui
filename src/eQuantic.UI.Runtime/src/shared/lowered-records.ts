@@ -17,6 +17,10 @@
  * marks the record, and a patch climbs to the nearest record above it that nothing reached into, the
  * page in the end, which lowers whole as before.
  *
+ * A parent that decides by ONE THING ABOUT ALL ITS CHILD HOLDS, however deep (whether anything in it is a Tab stop), asks
+ * it as a question (`ask`), and each component the answer was read through keeps the question and its own answer. It is
+ * still lowered alone while it answers the same, and the page lowers whole when it does not (#3383).
+ *
  * Between the two stands what a parent writes BY A RULE THAT READS THE CHILD'S ROOT: a section's direction or a
  * dragged item's Tab stop, written only where the child says none itself, or a style it takes the place of,
  * whatever the child's was. The difference it made to one root is not what it would do to another, but the rule
@@ -59,6 +63,12 @@ export interface RootRule {
   readonly after: RootSnapshot;
 }
 
+/**
+ * What an ancestor asks of all that a node holds, to decide its own element by. It says its answer as a value that
+ * compares, and asks itself of what the node holds through `ask`, so it goes no deeper than what settles it.
+ */
+export type Question<A extends boolean | string = boolean | string> = (node: HtmlNode) => A;
+
 /** What the position of a component, or of an animated builder, lowered to in the last render that lowered it. */
 export interface LoweredRecord {
   /** The position. */
@@ -88,6 +98,8 @@ export interface LoweredRecord {
    * (`leftOpen`, naming-parts.ts). A lowering alone that leaves others changes what those nodes decided.
    */
   leaves: string;
+  /** The questions its ancestors decided by, with what it answered. Null: none asked, or settled before it. */
+  answers: Map<Question, boolean | string> | null;
   /** What the lowering needs to lower it again exactly as it did: its context and its ambients. */
   inputs: unknown;
 }
@@ -206,6 +218,7 @@ export function lowerRecorded(
     slot: null,
     rules: [],
     leaves: '',
+    answers: null,
     inputs,
   };
   const lowered = lowerWithin(record, lower);
@@ -356,6 +369,24 @@ export function reachedInto(node: HtmlNode | null | undefined): void {
   // decision its own lowering fed.
   for (let record = byRoot.get(node) ?? null; record && record.root === node; record = record.parent)
     record.reachedInto = true;
+}
+
+/**
+ * What `node` answers to `question`, for an ancestor that decides by it. When the node is a component's root the answer
+ * is kept with its record, so the component may be lowered alone for as long as it answers the same (`answersAlike`).
+ */
+export function ask<A extends boolean | string>(question: Question<A>, node: HtmlNode): A {
+  const answer = question(node);
+  for (let record = byRoot.get(node) ?? null; record && record.root === node; record = record.parent)
+    (record.answers ??= new Map()).set(question, answer);
+  return answer;
+}
+
+/** Whether `next`, what the component of `record` lowered to alone, answers what its ancestors asked as it did before.
+ * It is asked for good: the answers are kept with its new record. */
+export function answersAlike(record: LoweredRecord, next: HtmlNode | null): boolean {
+  if (!record.answers) return true;
+  return next !== null && [...record.answers].every(([question, answer]) => ask(question, next) === answer);
 }
 
 /**

@@ -28,7 +28,7 @@ import { passInvalidator, setPassInvalidator } from '../pass-invalidator';
 import { adaptiveGateOpen, hashDeclaration } from '../style-atomizer';
 import { bookmarkRoom } from '../bookmark-target';
 import type { VisualNodeValue } from '../nodes';
-import { collectBuilds, declarerAmong, doesNotStand, lowerRecorded, lowerWithin, openRecord, patchableAt, recordOf, replay, standing, writeByRule, type LoweredRecord } from '../lowered-records';
+import { answersAlike, collectBuilds, declarerAmong, doesNotStand, lowerRecorded, lowerWithin, openRecord, patchableAt, recordOf, replay, standing, writeByRule, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
 import { holdsServerData, takeServerData } from './server-data';
 import { inSlot, leaveInSlotAgain, leftInSlot, lowerSlotted, outgrows, standsInSlot, type DrawnInSlot } from './slot';
@@ -239,8 +239,9 @@ export function lowerVisualNode(node: VisualNodeValue, context: LoweringContext)
  * among what built, though nothing did.
  *
  * Null when the render cannot be answered so: no pass, a component no record can stand for alone
- * (one a parent read or walked into, up to the page), a parent's change the replay cannot say, or a
- * component that now leaves another label or another control to the nodes above it.
+ * (one a parent read or walked into, up to the page), a parent's change the replay cannot say, a
+ * component that now leaves another label or another control to the nodes above it, or one that answers another way
+ * what one of them asked of all it holds.
  * The page then lowers whole, as before, and its owner builds nothing twice.
  */
 export function relowerBuilt(node: VisualNodeValue, context: LoweringContext): Relowered | null {
@@ -271,7 +272,8 @@ export function relowerBuilt(node: VisualNodeValue, context: LoweringContext): R
     for (const record of topmost) {
       const drawn = record.root!;
       const next = relowerRecord(record, frame);
-      if (next === undefined || recordOf(record.position)?.leaves !== record.leaves) return drewNothing();
+      if (next === undefined || recordOf(record.position)?.leaves !== record.leaves || !answersAlike(record, next))
+        return drewNothing();
       patches.push({ drawn, next });
     }
     // A position marked inside a layer this render did not draw builds only when its layer is shown,
