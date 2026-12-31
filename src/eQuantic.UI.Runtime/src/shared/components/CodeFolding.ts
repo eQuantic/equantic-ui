@@ -24,6 +24,7 @@ export class CodeFolding {
         this._foldedRegions = [];
         this._carried = null;
         this._carriedFolded = [];
+        this._away = 0;
         this._question = null!;
         this.providers = [];
         this._enabled = true;
@@ -44,6 +45,7 @@ export class CodeFolding {
     _foldedRegions!: CodeFold[];
     _carried!: CodeFold[] | null;
     _carriedFolded!: number[];
+    _away!: number;
     _question!: ProviderQuestion;
     providers!: any[];
     _enabled!: boolean;
@@ -284,6 +286,8 @@ export class CodeFolding {
             this.askAgain();
             return;
         }
+        let away = this._away;
+        this._away = 0;
         let shifts: CodeShift[] = [];
         let moved = false;
         for (const edit of $eq.collections.sequenceWalk(change.edits)) {
@@ -292,11 +296,11 @@ export class CodeFolding {
             if (!CodeFolding.staysInItsLine(edit, shift)) moved = true;
         }
         if (moved) {
-            this.carry(change.edits, shifts);
+            this.carry(change.edits, shifts, away);
             this.apply();
         } else {
             let shown = false;
-            for (const edit of $eq.collections.sequenceWalk(change.edits)) if (this.reveal(edit.range.start.line)) shown = true;
+            for (let at = away; at < $eq.collections.count(change.edits); at = at + 1 | 0) if (this.reveal($eq.collections.item(change.edits, at).range.start.line)) shown = true;
             if (shown) this.apply();
         }
         this.askAgain();
@@ -310,7 +314,11 @@ export class CodeFolding {
         return edit.range.start.line === edit.range.end.line && shift.lines === 0;
     }
 
-    carry(edits: CodeEdit[], shifts: CodeShift[]) {
+    writtenAway(edits: number) {
+        return this._away = edits;
+    }
+
+    carry(edits: CodeEdit[], shifts: CodeShift[], away: number) {
         let regions: CodeFold[] = [];
         let folded: boolean[] = [];
         for (let i = 0; i < this._regions.length; i = i + 1 | 0) {
@@ -328,7 +336,7 @@ export class CodeFolding {
                     end = end + shifts[at].lines | 0;
                     continue;
                 }
-                if (isFolded && to > start) isFolded = false;
+                if (isFolded && to > start && at >= away) isFolded = false;
                 let carried = shifts[at].carry(new CodeRange(new CodePosition(start, 0), new CodePosition(end, CodeFolding.lineEnd)));
                 let header = new CodePosition(start, 0);
                 if (from < start && (CodePosition.opGreaterThan(edit.range.end, header) || carried.start.column !== 0) || $eq.equals(edit.range.start, header) && to > start) {
