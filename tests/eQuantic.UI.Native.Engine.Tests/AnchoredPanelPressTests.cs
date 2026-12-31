@@ -76,7 +76,7 @@ public class AnchoredPanelPressTests
     private static PhotonHost Open(Probe probe, bool dismissable, VisualNode? under, VisualNode content, out RealizeResult frame,
         VisualNode? before = null)
     {
-        var root = new Column(gap: 0) { Width = SizeValue.Fill };
+        var root = new Column(gap: 0, width: SizeValue.Fill);
         if (before is not null) root.Add(before);
         var panel = new Box(new BoxStyle { Width = 260, Padding = EdgeInsets.All(16) }, content);
         root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }), panel,
@@ -146,7 +146,7 @@ public class AnchoredPanelPressTests
         var inside = Region(frame, kind);
 
         // The same control with no panel and nothing under it, at the same place: what its pointer is.
-        var bare = new Column(gap: 0) { Width = SizeValue.Fill };
+        var bare = new Column(gap: 0, width: SizeValue.Fill);
         bare.Add(new Box(new BoxStyle { Width = 100, Height = 40 }));
         bare.Add(new Box(new BoxStyle { Padding = new EdgeInsets(16, 20, 0, 0) }, Make(kind, "inside", probe, 200, 80)));
         var alone = new PhotonHost(bare, PhotonTheme.Instance, TestSettings.Light, 400, 500, new FixedWidthMeasurer())
@@ -301,7 +301,7 @@ public class AnchoredPanelPressTests
         var outerContent = new Column(gap: 0);
         outerContent.Add(inner);
         outerContent.Add(new Box(new BoxStyle { Width = 200 }, new TextInput("outer", _ => { })));
-        var root = new Column(gap: 0) { Width = SizeValue.Fill };
+        var root = new Column(gap: 0, width: SizeValue.Fill);
         root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }),
             new Box(new BoxStyle { Width = 260, Padding = EdgeInsets.All(16) }, outerContent),
             open: true,
@@ -369,7 +369,7 @@ public class AnchoredPanelPressTests
         var selected = -1;
         var menu = new Menu(new Text("Open menu", TypeRole.Label),
             new[] { new MenuItem("Rename"), new MenuItem("Delete") }, onSelect: i => selected = i);
-        var root = new Column(gap: 0) { Padding = EdgeInsets.All(Space.S3) };
+        var root = new Column(gap: 0, padding: EdgeInsets.All(Space.S3));
         root.Add(menu);
         var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
@@ -392,7 +392,7 @@ public class AnchoredPanelPressTests
     public void APressOnASelectsPadding_KeepsItOpen_AndChoosesNothing()
     {
         var changed = -1;
-        var root = new Column(gap: 0) { Width = SizeValue.Fill, Padding = EdgeInsets.All(Space.S4) };
+        var root = new Column(gap: 0, width: SizeValue.Fill, padding: EdgeInsets.All(Space.S4));
         root.Add(new Select(new[] { "Small", "Medium", "Large" }, selectedIndex: 0, onChanged: i => changed = i));
         var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());

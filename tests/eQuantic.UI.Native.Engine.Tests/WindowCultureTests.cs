@@ -34,7 +34,7 @@ public class WindowCultureTests
     {
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
             column.Add(new Text(SdkStrings.Find, TypeRole.Heading, context.Theme.TextPrimary));
             column.Add(new Pressable(new Text(SdkStrings.Dismiss, TypeRole.Label, context.Theme.TextPrimary),
                 () => { }));

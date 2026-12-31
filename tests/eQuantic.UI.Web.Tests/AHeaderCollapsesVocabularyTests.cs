@@ -19,7 +19,7 @@ public class AHeaderCollapsesVocabularyTests
 
     [Fact]
     public void AHeaderKeepsTheExtentItCollapsesBy() =>
-        new Pinned(Title, 56) { CollapseExtent = 144 }.CollapseExtent.Should().Be(144);
+        new Pinned(Title, 56, collapseExtent: 144).CollapseExtent.Should().Be(144);
 
     [Theory]
     [InlineData(-1f)]
@@ -29,9 +29,9 @@ public class AHeaderCollapsesVocabularyTests
     [InlineData(float.PositiveInfinity)]
     public void ANegativeOrUnboundedCollapseExtent_IsRefused_NamingIt(float extent)
     {
-        var refuse = () => new Pinned(Title) { CollapseExtent = extent };
+        var refuse = () => new Pinned(Title, collapseExtent: extent);
 
-        refuse.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("CollapseExtent");
+        refuse.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("collapseExtent");
     }
 
     [Fact]

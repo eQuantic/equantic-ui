@@ -27,11 +27,14 @@ public sealed class AdaptiveNode : VisualNode
 {
     public override string NodeKind => "adaptive";
 
-    public AdaptiveNode(VisualNode compact, VisualNode? medium = null, VisualNode? expanded = null)
+    public AdaptiveNode(VisualNode compact, VisualNode? medium = null, VisualNode? expanded = null,
+        float mediumFrom = WindowSizeClasses.MediumMinDp, float expandedFrom = WindowSizeClasses.ExpandedMinDp)
     {
         Compact = compact;
         Medium = medium;
         Expanded = expanded;
+        MediumFrom = mediumFrom;
+        ExpandedFrom = expandedFrom;
     }
 
     public VisualNode Compact { get; }
@@ -43,10 +46,10 @@ public sealed class AdaptiveNode : VisualNode
     /// <see cref="WindowSizeClass"/> threshold; override when the DESIGN switches elsewhere — a bar
     /// whose nav needs 1024dp of room has no business flipping at 600.
     /// </summary>
-    public float MediumFrom { get; init; } = WindowSizeClasses.MediumMinDp;
+    public float MediumFrom { get; }
 
     /// <summary>Where <see cref="Expanded"/> takes over (dp). See <see cref="MediumFrom"/>.</summary>
-    public float ExpandedFrom { get; init; } = WindowSizeClasses.ExpandedMinDp;
+    public float ExpandedFrom { get; }
 
     /// <summary>
     /// Which arm a window <paramref name="widthDp"/> wide shows, as its slot: 0 for <see cref="Compact"/>, 1

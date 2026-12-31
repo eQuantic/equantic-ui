@@ -65,7 +65,7 @@ public class AnAnchoredPanelOpensWhereItHasRoomTests
     /// <summary><paramref name="count"/> rows of 40, each saying when it is pressed.</summary>
     private static Column Rows(int count, List<int> pressed, SizeValue? width = null)
     {
-        var rows = new Column(gap: 0) { Width = width ?? SizeValue.Fill };
+        var rows = new Column(gap: 0, width: width ?? SizeValue.Fill);
         for (var i = 0; i < count; i++)
         {
             var row = i;

@@ -40,8 +40,8 @@ export class NavigationRail extends StatelessComponent {
         let theme = context.theme;
         let primary = theme.colors('primary');
         let slot = NavigationTheme.merge(theme.navigation, this.style);
-        let gap = slot?.railGap ?? Space.fromFloat(8);
-        let destinations = new Column(gap, 'start', 'stretch', false, null, null, { width: SizeValue.fill, cross: 'center' });
+        let gap = slot?.railGap ?? 8;
+        let destinations = new Column(gap, 'start', 'center', false, null, null, SizeValue.fill);
         for (let i = 0; i < $eq.collections.count(this.items); i = i + 1 | 0) {
             let item = $eq.collections.item(this.items, i);
             let isActive = i === this.selected;
@@ -50,18 +50,18 @@ export class NavigationRail extends StatelessComponent {
             let tint = isActive ? primary.onSubtle : slot?.inactiveColor ?? theme.textMuted;
             let iconNode = item.badgeCount > 0 ? Badge.over(icon, item.badgeCount) : icon;
             let pill = new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ iconSize: slot?.railIconSize ?? 20 }), width: slot?.railPillWidth ?? 52, height: slot?.railPillHeight ?? 30, background: isActive ? Brush.fromColorToken(primary.subtle) : null, cornerRadius: new CornerRadii(slot?.pillRadius ?? theme.shape('full')), pressed: isActive ? null : new StyleDiff({ background: primary.subtle.withOpacity(slot?.pillPressOpacity ?? Math.fround(0.4)) }) }), VisualNodeExtensions.centered(iconNode));
-            let column = new Column(slot?.pillLabelGap ?? Space.fromFloat(2), 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: slot?.railItemHeight ?? 56, main: 'center', cross: 'center' });
+            let column = new Column(slot?.pillLabelGap ?? 2, 'center', 'center', false, null, null, SizeValue.fill, slot?.railItemHeight ?? 56);
             column.add(pill);
             let type = isActive ? new TypeStyle(slot?.railSelectedLabelSize ?? 12, slot?.railSelectedLabelLineHeight ?? 16, slot?.railSelectedLabelWeight ?? 'bold', 0, TypeScaling.linear(1, Math.fround(1.3))) : null;
             let builder: any; 
             if ((builder = this.destinationBuilder) != null) column.add(new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ role: 'caption', type: type, maxLines: 1 }) }), builder(index))); else column.add(new Text(item.label, 'caption', tint, 1, null, false, false, null, 0, false, false, null, null, null, { styleOverride: type }));
             destinations.add(new Pressable(column, this.onSelect == null ? null : () => this.onSelect!(index), item.label, isActive, false, null, 'destination'));
         }
-        let rail = new Column(gap, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, cross: 'center', main: this.alignment });
+        let rail = new Column(gap, this.alignment, 'center', false, null, null, SizeValue.fill, SizeValue.fill);
         let leading: any; 
         if ((leading = this.leading) != null) rail.add(leading);
         rail.add(destinations);
-        return new Box(new BoxStyle({ width: slot?.railWidth ?? 80, height: SizeValue.fill, padding: EdgeInsets.symmetric(Space.fromFloat(0), slot?.railPaddingY ?? Space.fromFloat(12)), background: slot?.background ?? theme.surface, border: Border.only(2, slot?.railBorderWidth ?? 1, slot?.railBorderColor ?? theme.border) }), rail);
+        return new Box(new BoxStyle({ width: slot?.railWidth ?? 80, height: SizeValue.fill, padding: EdgeInsets.symmetric(Space.fromFloat(0), Space.fromFloat(slot?.railPaddingY ?? 12)), background: slot?.background ?? theme.surface, border: Border.only(2, slot?.railBorderWidth ?? 1, slot?.railBorderColor ?? theme.border) }), rail);
     }
 }
 

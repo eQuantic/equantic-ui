@@ -102,7 +102,7 @@ public sealed class DiffScreen : StatefulComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var page = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S3, width: SizeValue.Fill);
         page.Add(new Box(new BoxStyle
         {
             Width = SizeValue.Fill,

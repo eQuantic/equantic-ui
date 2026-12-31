@@ -40,7 +40,7 @@ public class PopulatedStateNativeTests
 
     private static Column Stacked(params VisualNode[] children)
     {
-        var column = new Column(gap: 0) { Cross = CrossAlign.Start };
+        var column = new Column(gap: 0, cross: CrossAlign.Start);
         foreach (var child in children)
             column.Add(child);
         return column;

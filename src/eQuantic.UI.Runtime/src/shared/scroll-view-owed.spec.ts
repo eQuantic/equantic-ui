@@ -80,8 +80,16 @@ class Page extends StatefulComponent {
   }
 
   build(): VisualNodeValue {
-    const { role, ...config } = this.config;
-    const scroller = new ScrollView(this.content() as never, 'vertical', { height: VIEWPORT, ...config });
+    const { role, offset = 0, request = null, offsetCorrection = null } = this.config;
+    const scroller = new ScrollView(
+      this.content() as never,
+      'vertical',
+      undefined,
+      VIEWPORT,
+      offsetCorrection,
+      offset,
+      request,
+    );
     return column(new Pressable(scroller, () => undefined, 'Read', null, false, null, role));
   }
 }

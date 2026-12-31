@@ -22,11 +22,9 @@ public class ACollapsingHeaderPublishesItsFractionTests
 
     private static Column Content(float? height, params VisualNode[] children)
     {
-        var column = new Column(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = height is { } fixedHeight ? SizeValue.Fixed(fixedHeight) : default,
-        };
+        var column = new Column(gap: 0,
+            width: SizeValue.Fill,
+            height: height is { } fixedHeight ? SizeValue.Fixed(fixedHeight) : default);
         foreach (var child in children) column.Add(child);
         return column;
     }
@@ -35,7 +33,7 @@ public class ACollapsingHeaderPublishesItsFractionTests
     private static List<float?> FractionsAt(VisualNode content, float offset)
     {
         var host = new PhotonHost(
-            new ScrollView(content) { Width = SizeValue.Fill, Height = Viewport, Offset = offset },
+            new ScrollView(content, width: SizeValue.Fill, height: Viewport, offset: offset),
             PhotonTheme.Instance, TestSettings.Light, 300, Viewport)
         {
             SmoothScroll = false,
@@ -59,7 +57,7 @@ public class ACollapsingHeaderPublishesItsFractionTests
     [InlineData(1000f, 1f)]
     public void ACollapsingHeader_PublishesHowFarItIsFromItsOffset_OverItsCollapseExtent(float offset, float fraction)
     {
-        var content = Content(null, new Pinned(Block(200)) { CollapseExtent = 144 }, Block(1800));
+        var content = Content(null, new Pinned(Block(200), collapseExtent: 144), Block(1800));
 
         FractionsAt(content, offset).Should().Equal(fraction);
     }
@@ -68,7 +66,7 @@ public class ACollapsingHeaderPublishesItsFractionTests
     public void AHeaderBelowItsOffset_IsNotCollapsed()
     {
         // 300 down in flow with a line at 56 less its 144: nothing has begun to collapse it.
-        var content = Content(null, Block(300), new Pinned(Block(200), offset: 56) { CollapseExtent = 144 }, Block(1800));
+        var content = Content(null, Block(300), new Pinned(Block(200), offset: 56, collapseExtent: 144), Block(1800));
 
         FractionsAt(content, 0).Should().Equal(0f);
         // Scrolled by 100 its top is at 200, still below the 56 it pins at.
@@ -80,7 +78,7 @@ public class ACollapsingHeaderPublishesItsFractionTests
     {
         // 56 down in flow, with a line at its Offset of 56: at rest it is where it pins (fraction 0), and it goes up to
         // -88, 144 higher, as it collapses.
-        var content = Content(null, Block(56), new Pinned(Block(200), offset: 56) { CollapseExtent = 144 }, Block(1800));
+        var content = Content(null, Block(56), new Pinned(Block(200), offset: 56, collapseExtent: 144), Block(1800));
 
         FractionsAt(content, 0).Should().Equal(0f);
         FractionsAt(content, 72).Should().Equal(0.5f);
@@ -93,7 +91,7 @@ public class ACollapsingHeaderPublishesItsFractionTests
         // Its section ends 260 down and the header is 200 tall: scrolled by 250 the section's end holds it at -190,
         // past the -144 it pins at. Let go, it is collapsed all the same.
         var content = Content(null,
-            Content(260, new Pinned(Block(200)) { CollapseExtent = 144 }, Block(60)),
+            Content(260, new Pinned(Block(200), collapseExtent: 144), Block(60)),
             Block(1800));
 
         FractionsAt(content, 250).Should().Equal(1f);
@@ -112,11 +110,11 @@ public class ACollapsingHeaderPublishesItsFractionTests
     [Fact]
     public void AFloatingHeader_PublishesNone_AndDoesNotGoUpByItsCollapseExtent()
     {
-        var content = Content(null, new Pinned(Block(200)) { CollapseExtent = 144, Float = true }, Block(1800));
+        var content = Content(null, new Pinned(Block(200), collapseExtent: 144, @float: true), Block(1800));
 
         FractionsAt(content, 72).Should().Equal((float?)null);
 
-        var host = new PhotonHost(new ScrollView(content) { Width = SizeValue.Fill, Height = Viewport, Offset = 72 },
+        var host = new PhotonHost(new ScrollView(content, width: SizeValue.Fill, height: Viewport, offset: 72),
             PhotonTheme.Instance, TestSettings.Light, 300, Viewport) { SmoothScroll = false };
         var tops = new List<float>();
         void Walk(LayoutNode node)
@@ -134,7 +132,7 @@ public class ACollapsingHeaderPublishesItsFractionTests
         // The outer, scrolled by 72, is half collapsed. The inner is 150 tall in the outer's 200 and collapses by 100: drawn
         // at -72, it is 72 of 100.
         var content = Content(null,
-            new Pinned(Content(200, new Pinned(Block(150)) { CollapseExtent = 100 })) { CollapseExtent = 144 },
+            new Pinned(Content(200, new Pinned(Block(150), collapseExtent: 100)), collapseExtent: 144),
             Block(1800));
 
         FractionsAt(content, 72).Should().Equal(0.5f, 0.72f);

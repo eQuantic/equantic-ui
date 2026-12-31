@@ -212,12 +212,10 @@ public class PopulatedStateRealizerTests
     [Fact]
     public void AHeadersScrolledStyle_CannotChangeTheType()
     {
-        var header = () => new Pinned(new Text("a"))
-        {
-            ScrolledStyle = new StyleDiff { Type = new TypeStyle(12f, 16f, FontWeight.Medium, 0f, TypeScaling.Fixed) },
-        };
+        var header = () => new Pinned(new Text("a"),
+            scrolledStyle: new StyleDiff { Type = new TypeStyle(12f, 16f, FontWeight.Medium, 0f, TypeScaling.Fixed) });
 
-        header.Should().Throw<ArgumentException>().WithParameterName("ScrolledStyle");
+        header.Should().Throw<ArgumentException>().WithParameterName("scrolledStyle");
     }
 
     [Fact]

@@ -21,7 +21,7 @@ public class FixedScrollerInALineTests
 
     private static Row Row400(VisualNode scroller)
     {
-        var row = new Row(gap: 0) { Width = 400 };
+        var row = new Row(gap: 0, width: 400);
         row.Add(Sized(100, 20));
         row.Add(scroller);
         return row;
@@ -30,7 +30,7 @@ public class FixedScrollerInALineTests
     [Fact]
     public void AFixedWidth_IsCappedByTheLine_AndGivesNothingBack()
     {
-        var node = Laid(Row400(new ScrollView(Sized(800, 20), ScrollAxis.Horizontal) { Width = 540, Height = 20 }));
+        var node = Laid(Row400(new ScrollView(Sized(800, 20), ScrollAxis.Horizontal, width: 540, height: 20)));
 
         node.Children[0].Bounds.Width.Should().Be(100, "a fixed box keeps its width");
         node.Children[1].Bounds.Width.Should().Be(400, "the line's width is the scroller's ceiling");
@@ -39,7 +39,7 @@ public class FixedScrollerInALineTests
     [Fact]
     public void AFixedWidthUnderTheLine_KeepsIt()
     {
-        var node = Laid(Row400(new ScrollView(Sized(800, 20), ScrollAxis.Horizontal) { Width = 200, Height = 20 }));
+        var node = Laid(Row400(new ScrollView(Sized(800, 20), ScrollAxis.Horizontal, width: 200, height: 20)));
 
         node.Children[1].Bounds.Width.Should().Be(200);
     }
@@ -47,7 +47,7 @@ public class FixedScrollerInALineTests
     [Fact]
     public void AHuggingScroller_GivesWay()
     {
-        var node = Laid(Row400(new ScrollView(Sized(800, 20), ScrollAxis.Horizontal) { Height = 20 }));
+        var node = Laid(Row400(new ScrollView(Sized(800, 20), ScrollAxis.Horizontal, height: 20)));
 
         node.Children[1].Bounds.Width.Should().Be(300);
     }
@@ -55,9 +55,9 @@ public class FixedScrollerInALineTests
     [Fact]
     public void AFixedHeightInAColumn_KeepsItsHeight()
     {
-        var column = new Column(gap: 0) { Width = 200, Height = 400 };
+        var column = new Column(gap: 0, width: 200, height: 400);
         column.Add(Sized(200, 100));
-        column.Add(new ScrollView(Sized(200, 800)) { Height = 540 });
+        column.Add(new ScrollView(Sized(200, 800), height: 540));
 
         var node = Laid(column);
 
@@ -68,8 +68,8 @@ public class FixedScrollerInALineTests
     [Fact]
     public void AFixedWidthInAColumn_IsCappedByTheColumn()
     {
-        var column = new Column(gap: 0) { Width = 200, Height = 400 };
-        column.Add(new ScrollView(Sized(800, 20), ScrollAxis.Horizontal) { Width = 540, Height = 20 });
+        var column = new Column(gap: 0, width: 200, height: 400);
+        column.Add(new ScrollView(Sized(800, 20), ScrollAxis.Horizontal, width: 540, height: 20));
 
         Laid(column).Children[0].Bounds.Width.Should().Be(200);
     }
@@ -80,9 +80,9 @@ public class FixedScrollerInALineTests
     [Fact]
     public void AFixedWidthInAColumn_StillShrinksDownIt()
     {
-        var column = new Column(gap: 0) { Width = 600, Height = 400 };
+        var column = new Column(gap: 0, width: 600, height: 400);
         column.Add(Sized(600, 100));
-        column.Add(new ScrollView(Sized(540, 800)) { Width = 540 });
+        column.Add(new ScrollView(Sized(540, 800), width: 540));
 
         var node = Laid(column);
 

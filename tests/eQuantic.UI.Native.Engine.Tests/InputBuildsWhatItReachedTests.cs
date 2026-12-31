@@ -52,7 +52,7 @@ public class InputBuildsWhatItReachedTests
         public override VisualNode Build(ComponentContext context)
         {
             builds.Add("board");
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
             if (beside is not null) column.Add(beside);
             for (var i = 0; i < 3; i++) column.Add(new Card($"card {i}", builds, mounted));
             return column;

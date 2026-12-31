@@ -399,7 +399,14 @@ describe('what stands around an AnimatedBuilder, on a frame', () => {
               ),
           ) as never,
           'vertical',
-          { fillViewport: true },
+          undefined,
+          undefined,
+          null,
+          0,
+          null,
+          null,
+          null,
+          true,
         ) as never,
     );
     await frame(100);
@@ -415,7 +422,14 @@ describe('what stands around an AnimatedBuilder, on a frame', () => {
             (value) => new Box(new BoxStyle({ width: width(value) } as never), text('x') as never),
           ) as never,
           'vertical',
-          { fillViewport: true },
+          undefined,
+          undefined,
+          null,
+          0,
+          null,
+          null,
+          null,
+          true,
         ) as never,
     );
     await frame(100);
@@ -430,9 +444,18 @@ describe('what stands around an AnimatedBuilder, on a frame', () => {
       );
     const { page, container } = await mounted(
       () =>
-        new ScrollView(moving(inner, null, 100) as never, 'vertical', {
-          fillViewport: true,
-        }) as never,
+        new ScrollView(
+          moving(inner, null, 100) as never,
+          'vertical',
+          undefined,
+          undefined,
+          null,
+          0,
+          null,
+          null,
+          null,
+          true,
+        ) as never,
     );
     // The render finds the outer run at rest, owing only its end: the frame after it is the inner builder's alone.
     clock = 100;
@@ -716,10 +739,17 @@ describe('what an AnimatedBuilder draws, once a frame is written', () => {
       column(
         moving((value) =>
           value > 0.4
-            ? new ScrollView(text('rows') as never, 'vertical', {
-                offset: 40,
-                onViewportChanged: (room) => told.push(room.height),
-              })
+            ? new ScrollView(
+              text('rows') as never,
+              'vertical',
+              undefined,
+              undefined,
+              null,
+              40,
+              null,
+              null,
+              (room) => told.push(room.height),
+            )
             : text('before'),
         ),
       ),

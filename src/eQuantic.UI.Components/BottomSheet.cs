@@ -61,9 +61,11 @@ public sealed class BottomSheet : StatelessComponent
             disabled: !Dismissible,
             label: SdkStrings.Dismiss);
 
-        var body = new Column(gap: slot?.BottomSheetGap ?? Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
+        var body = new Column(gap: slot?.BottomSheetGap ?? Space.S3,
+            width: SizeValue.Fill,
+            cross: CrossAlign.Stretch);
         // The drag handle — an affordance today, the drag-to-dismiss grip when gestures land.
-        var handleRow = new Row(gap: 0) { Width = SizeValue.Fill, Main = MainAlign.Center };
+        var handleRow = new Row(gap: 0, width: SizeValue.Fill, main: MainAlign.Center);
         handleRow.Add(new Box(new BoxStyle
         {
             Width = slot?.HandleWidth ?? 32, Height = slot?.HandleHeight ?? 4,
@@ -88,12 +90,7 @@ public sealed class BottomSheet : StatelessComponent
         // The drag-to-dismiss goes with them — there is nothing to dismiss it from.
         if (context.InFlow) return sheet;
 
-        var anchor = new Column(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.End,
-        };
+        var anchor = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill, main: MainAlign.End);
         // Enter motion (spec §06): the sheet RISES while the scrim fades — two presences in one
         // layer, because sliding the full-viewport scrim would expose a gap at the top. A
         // dismissible sheet is also DRAGGABLE (gestures v2): pull it down past the threshold and
@@ -101,7 +98,7 @@ public sealed class BottomSheet : StatelessComponent
         VisualNode sheetNode = Dismissible ? new DragDismiss(sheet, OnDismiss) : sheet;
         anchor.Add(new Presence(sheetNode, PresenceMotion.SlideUp));
 
-        var layers = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var layers = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         layers.Add(new Presence(scrim));
         layers.Add(anchor);
         // Escape closes it, the way every dialog on every platform does. Declared as an ordinary

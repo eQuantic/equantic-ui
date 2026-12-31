@@ -22,7 +22,7 @@ public class APinnedHeaderIsAboveItsContentTests
 
     private static PhotonHost Host(List<string> pressed, float offset, out Pressable header)
     {
-        var content = new Column(gap: 0) { Width = SizeValue.Fill };
+        var content = new Column(gap: 0, width: SizeValue.Fill);
         header = new Pressable(Fill(40, Header), () => pressed.Add("header"));
         content.Add(new Pinned(header));
         for (var i = 0; i < 8; i++)
@@ -31,7 +31,7 @@ public class APinnedHeaderIsAboveItsContentTests
             content.Add(new Pressable(Fill(60, Row), () => pressed.Add($"row {row}")));
         }
 
-        var scroll = new ScrollView(content) { Width = SizeValue.Fill, Height = 200, Offset = offset };
+        var scroll = new ScrollView(content, width: SizeValue.Fill, height: 200, offset: offset);
         return new PhotonHost(scroll, PhotonTheme.Instance, TestSettings.Light, 200, 200) { SmoothScroll = false };
     }
 
@@ -94,7 +94,7 @@ public class APinnedHeaderIsAboveItsContentTests
     {
         var pressed = new List<string>();
         var pinned = new Pinned(new Pressable(Fill(40, Header), () => pressed.Add("header")));
-        var content = new Column(gap: 0) { Width = SizeValue.Fill };
+        var content = new Column(gap: 0, width: SizeValue.Fill);
         content.Add(through switch
         {
             "a component" => new Bar(pinned),
@@ -107,7 +107,7 @@ public class APinnedHeaderIsAboveItsContentTests
             var row = i;
             content.Add(new Pressable(Fill(60, Row), () => pressed.Add($"row {row}")));
         }
-        var host = new PhotonHost(new ScrollView(content) { Width = SizeValue.Fill, Height = 200, Offset = 100 },
+        var host = new PhotonHost(new ScrollView(content, width: SizeValue.Fill, height: 200, offset: 100),
             PhotonTheme.Instance, TestSettings.Light, 200, 200) { SmoothScroll = false };
 
         TopFillAt(host, 100, 20).Should().Be(Header.Light, "the rows pass under the header");
@@ -147,10 +147,10 @@ public class APinnedHeaderIsAboveItsContentTests
     public void AChordBoundInTheHeaderAndInARow_IsTheRowsTheLaterInTheDocument()
     {
         var pressed = new List<string>();
-        var content = new Column(gap: 0) { Width = SizeValue.Fill };
+        var content = new Column(gap: 0, width: SizeValue.Fill);
         content.Add(new Pinned(new Shortcut(Fill(40, Header), KeyChord.Escape, () => pressed.Add("header"))));
         content.Add(new Shortcut(Fill(60, Row), KeyChord.Escape, () => pressed.Add("row")));
-        var host = new PhotonHost(new ScrollView(content) { Width = SizeValue.Fill, Height = 200 },
+        var host = new PhotonHost(new ScrollView(content, width: SizeValue.Fill, height: 200),
             PhotonTheme.Instance, TestSettings.Light, 200, 200);
         host.RenderFrame(new DisplayListBuilder());
 
@@ -166,7 +166,7 @@ public class APinnedHeaderIsAboveItsContentTests
         var pressed = new List<string>();
         var floating = new ColorToken(Color.FromRgb(0xC0, 0x30, 0x30));
         var stack = new Stack();
-        stack.Add(new Pinned(new Pressable(Fill(40, floating), () => pressed.Add("floating"))) { Float = true });
+        stack.Add(new Pinned(new Pressable(Fill(40, floating), () => pressed.Add("floating")), @float: true));
         stack.Add(new Pinned(new Pressable(Fill(40, Header), () => pressed.Add("pinned"))));
         var host = new PhotonHost(new Box(new BoxStyle { Width = 200, Height = 200 }, stack),
             PhotonTheme.Instance, TestSettings.Light, 200, 200);
@@ -190,10 +190,10 @@ public class APinnedHeaderIsAboveItsContentTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var content = new Column(gap: 0) { Width = SizeValue.Fill };
+            var content = new Column(gap: 0, width: SizeValue.Fill);
             content.Add(new Pinned(new LiveRegion(new Text(_header, TypeRole.BodyM), label: "Header status")));
             content.Add(new LiveRegion(new Text(_row, TypeRole.BodyM), label: "Row status"));
-            return new ScrollView(content) { Width = SizeValue.Fill, Height = 200 };
+            return new ScrollView(content, width: SizeValue.Fill, height: 200);
         }
     }
 

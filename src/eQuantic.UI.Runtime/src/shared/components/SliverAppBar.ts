@@ -47,13 +47,13 @@ export class SliverAppBar extends Sliver {
         let theme = context.theme;
         let toolbar = new NavigationToolbar(theme, slot, this.leading, this.actions, this.headingLevel);
         let flexibleSpace = collapse > 0 ? this.flexibleSpace : null;
-        let stack = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
+        let stack = new Stack('topStart', SizeValue.fill, SizeValue.fill);
         let background: any; 
         if (!(flexibleSpace == null) && (background = flexibleSpace.background) != null) {
             stack.add(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, clip: true }), new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, collapsed: SliverAppBar.backgroundLook(flexibleSpace.collapseMode, collapse) }), background)));
         }
-        let column = new Column(undefined, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fixed(height) });
-        column.add(new Pinned(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(toolbarHeight), padding: EdgeInsets.symmetric(slot?.appBarPaddingX ?? Space.fromFloat(4), Space.fromFloat(0)) }), toolbar.build(flexibleSpace == null ? this.title : null)), constraints.overlap));
+        let column = new Column(undefined, 'start', 'stretch', false, null, null, SizeValue.fill, SizeValue.fixed(height));
+        column.add(new Pinned(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(toolbarHeight), padding: EdgeInsets.symmetric(Space.fromFloat(slot?.appBarPaddingX ?? 4), Space.fromFloat(0)) }), toolbar.build(flexibleSpace == null ? this.title : null)), constraints.overlap));
         let title: any; 
         if (!(flexibleSpace == null) && (title = this.title) != null) column.add(new Flexible(this.expandedTitle(toolbar, title, flexibleSpace.expandedTitleScale)));
         stack.add(column);
@@ -73,7 +73,7 @@ export class SliverAppBar extends Sliver {
         let shift = Math.fround(Math.fround(scale - 1) / 2);
         let scaled = new Box(new BoxStyle({ transform: Transform2D.scale(scale).withFractionalTranslate(shift, -shift), collapsed: new StyleDiff({ transform: Transform2D.scale(1) }), content: toolbar.titleLook }), toolbar.heading(title));
         let padded = new Box(new BoxStyle({ padding: new EdgeInsets(this.leading == null ? SliverAppBar.titleInset : SliverAppBar.titleInsetWithLeading, 0, 0, SliverAppBar.titleBottom) }), scaled);
-        let region = new Stack('bottomStart', { width: SizeValue.fill, height: SizeValue.fill });
+        let region = new Stack('bottomStart', SizeValue.fill, SizeValue.fill);
         region.add(padded);
         return region;
     }

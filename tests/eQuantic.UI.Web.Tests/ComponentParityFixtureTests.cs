@@ -81,7 +81,7 @@ public class ComponentParityFixtureTests
         ("least-height-control", new Box(new BoxStyle { MinHeight = 60 },
             new Pressable(new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill }), () => { }, "Press")), NoPresses),
         ("least-height-arms", new Box(new BoxStyle { MinHeight = 60 }, new AdaptiveNode(
-            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)), new Row(gap: 0) { Height = SizeValue.Fill },
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)), new Row(gap: 0, height: SizeValue.Fill),
             new Link("/one", new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill })))), NoPresses),
         ("least-height-arms-that-hug", new Box(new BoxStyle { MinHeight = 60, MaxHeight = 120 }, new AdaptiveNode(
             new Row(gap: 0), new Box(new BoxStyle { Clip = true }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
@@ -105,14 +105,9 @@ public class ComponentParityFixtureTests
         // Content that FILLS its viewport (#1143), sideways inside a vertical one as a bounded code editor
         // nests them: each scroller is a flex line on its axis and its child grows and never shrinks. The
         // inner child is rigid, so its own `flex-shrink: 0` must stay one declaration on both sides.
-        ("filled-scrollers", new ScrollView(new ScrollView(new Box(new BoxStyle { Width = 40 }), ScrollAxis.Horizontal)
-        {
-            FillViewport = true,
-        })
-        {
-            Height = SizeValue.Fixed(120),
-            FillViewport = true,
-        }, NoPresses),
+        ("filled-scrollers", new ScrollView(new ScrollView(new Box(new BoxStyle { Width = 40 }), ScrollAxis.Horizontal, fillViewport: true),
+            height: SizeValue.Fixed(120),
+            fillViewport: true), NoPresses),
         // A hover that LIFTS a card, with every member a state can set (#504). CSS replaces
         // box-shadow whole, so the state writes the list again from its parts and the base's —
         // the elevation, the custom shadows, the inset highlight — and the background layers the
@@ -256,16 +251,14 @@ public class ComponentParityFixtureTests
             open: true), NoPresses),
         // A pinned header's scrolled diff with every member (#506), through the builder a box's states use, over the
         // header's base, which draws no border: its bottom line is drawn with an inset shadow (#712).
-        ("pinned-scrolled", new Pinned(new Box(new BoxStyle { Height = 40 }))
-        {
-            ScrolledStyle = new StyleDiff
+        ("pinned-scrolled", new Pinned(new Box(new BoxStyle { Height = 40 }),
+            scrolledStyle: new StyleDiff
             {
                 Background = Brush.Layered(Theme.Surface, Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle)),
                 Border = Border.Only(BorderSides.Bottom, 1, Theme.Border), Elevation = 2, Opacity = 0.9f, BackdropBlur = 24,
                 Transform = Transform2D.Translate(0, -2), Shadows = [new ShadowSpec(0, 0, 12, 0, Theme.FocusRing)],
             },
-            Transition = new TransitionSpec(StyleChannels.Colors),
-        }, NoPresses),
+            transition: new TransitionSpec(StyleChannels.Colors)), NoPresses),
         // The boxes inside a header follow its scroll (#1769), on a header with no scrolled style of
         // its own: the header-scrolled family, beside a hover on the same fill.
         ("header-scrolled-boxes", new Pinned(Stack(0,
@@ -283,7 +276,7 @@ public class ComponentParityFixtureTests
             }))), NoPresses),
         // A header that COLLAPSES (#1558): it pins above its offset by what it gives up, and carries the extent for the
         // runtime to publish the fraction by.
-        ("pinned-collapsing", new Pinned(new Box(new BoxStyle { Height = 200 }), 56) { CollapseExtent = 144 }, NoPresses),
+        ("pinned-collapsing", new Pinned(new Box(new BoxStyle { Height = 200 }), 56, collapseExtent: 144), NoPresses),
         // The boxes inside a header that COLLAPSES blend into their collapsed look (#1558): every member the diff can
         // name, interpolated on the header's fraction from the box's resting value, beside a hover on the same fill.
         // Simulated, a member the shown state sets is the state's, and the collapse leaves it be.
@@ -418,23 +411,23 @@ public class ComponentParityFixtureTests
         }), NoPresses),
         ("space-box", OnSix(new Box(new BoxStyle { Padding = EdgeInsets.All(S4) },
             new Box(new BoxStyle { Padding = new EdgeInsets(S4, 8, S4, TwiceS2) }, Leaf()))), NoPresses),
-        ("space-grid", OnSix(Cells(new Grid([GridTrack.Flex(1), GridTrack.Flex(1)], gap: S4, rowGap: TwiceS2)
-            { Padding = EdgeInsets.Symmetric(0, S4) }, Leaf(), Cells(new Grid([GridTrack.Flex(1)], gap: TwiceS2), Leaf()))), NoPresses),
+        ("space-grid", OnSix(Cells(new Grid([GridTrack.Flex(1), GridTrack.Flex(1)], gap: S4, rowGap: TwiceS2,
+            padding: EdgeInsets.Symmetric(0, S4)), Leaf(), Cells(new Grid([GridTrack.Flex(1)], gap: TwiceS2), Leaf()))), NoPresses),
         ("space-positioned", OnSix(new Primitives.Stack
         {
             Children =
             {
                 new Positioned(Leaf(), top: S4, start: -S4),
-                new Positioned(Leaf(), end: TwiceS2, bottom: -S4) { EndFraction = 0.3f, BottomFraction = 0.5f },
-                new Positioned(Leaf(), top: new Space(SpaceStep.S4, 0)) { TopFraction = 0.5f },
+                new Positioned(Leaf(), end: TwiceS2, bottom: -S4, endFraction: 0.3f, bottomFraction: 0.5f),
+                new Positioned(Leaf(), top: new Space(SpaceStep.S4, 0), topFraction: 0.5f),
             },
         }), NoPresses),
-        ("space-pinned", OnSix(Stack(0, new Pinned(Leaf(), S4), new Pinned(Leaf(), TwiceS2) { CollapseExtent = 40 })), NoPresses),
+        ("space-pinned", OnSix(Stack(0, new Pinned(Leaf(), S4), new Pinned(Leaf(), TwiceS2, collapseExtent: 40))), NoPresses),
         ("space-anchored", OnSix(Stack(0, new Anchored(Leaf(), Leaf(), gap: S4, open: true),
             new Anchored(Leaf(), Leaf(), AnchorPlacement.TopStart, gap: TwiceS2, openOnHover: true),
             new Anchored(Leaf(), Leaf(), at: new Point(3, 5), gap: S4, open: true))), NoPresses),
-        ("space-safe-area", OnSix(new SafeArea(Leaf(), SafeEdges.Top) { Extra = new EdgeInsets(S4, TwiceS2, 0, 8) }), NoPresses),
-        ("space-divider", OnSix(new Divider(DividerInset.Leading) { LeadingInset = S4 }), NoPresses),
+        ("space-safe-area", OnSix(new SafeArea(Leaf(), SafeEdges.Top, extra: new EdgeInsets(S4, TwiceS2, 0, 8))), NoPresses),
+        ("space-divider", OnSix(new Divider(DividerInset.Leading, leadingInset: S4)), NoPresses),
         // An indent is divided by, so it is the number the scale in effect gives it: 24 on the grid of six, 32 in a
         // section on eight inside it.
         ("space-sortable", OnSix(Stack(0, Outline("six"), new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(8)), Outline("eight")))), NoPresses),
@@ -460,7 +453,8 @@ public class ComponentParityFixtureTests
             new Box(new BoxStyle { Hover = new StyleDiff { Foreground = Theme.LinkColor }, Pressed = new StyleDiff { Foreground = Theme.LinkColor } },
                 new Primitives.Theme(BrandColours, new Text("Pricing")))), () => { }, disabled: true), NoPresses),
         ("theme-colours-on-a-collapsing-header", new Pinned(new Primitives.Theme(BrandColours, new Box(
-            new BoxStyle { Collapsed = new StyleDiff { Foreground = Theme.LinkColor } }, new Text("Pricing")))) { CollapseExtent = 144 }, NoPresses),
+            new BoxStyle { Collapsed = new StyleDiff { Foreground = Theme.LinkColor } }, new Text("Pricing"))),
+            collapseExtent: 144), NoPresses),
         // A child centred by a start at half the stack and a shift of half itself back: the shift moves
         // toward the end through the token sheet's --eq-inline, so it stays centred in both directions.
         ("shifted-centre", ShiftedCentre(), NoPresses),
@@ -941,14 +935,12 @@ public class ComponentParityFixtureTests
         ("adaptive-fractional-thresholds", Stack(0, new AdaptiveNode(
             new Text("narrow", TypeRole.BodyM, Theme.TextPrimary),
             new Text("middle", TypeRole.BodyM, Theme.TextPrimary),
-            new Text("wide", TypeRole.BodyM, Theme.TextPrimary))
-        {
-            MediumFrom = 703.7037f,
-            ExpandedFrom = 1066.6667f,
-        }), NoPresses),
+            new Text("wide", TypeRole.BodyM, Theme.TextPrimary),
+            mediumFrom: 703.7037f,
+            expandedFrom: 1066.6667f)), NoPresses),
         ("adaptive-gaps-in-column", Stack(0,
             new Text("above", TypeRole.BodyM, Theme.TextPrimary),
-            new AdaptiveNode(Spacer.Fixed(24), null, Spacer.Fixed(64)) { ExpandedFrom = 980 },
+            new AdaptiveNode(Spacer.Fixed(24), null, Spacer.Fixed(64), expandedFrom: 980),
             new Text("below", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
         ("adaptive-positioned-in-stack", AdaptiveCorner(), NoPresses),
         ("fields-in-the-corners-of-a-stack", FieldsInCorners(), NoPresses),
@@ -1012,7 +1004,8 @@ public class ComponentParityFixtureTests
                 Width = 80, Height = 32, Background = Theme.SurfaceSubtle,
                 Collapsed = new StyleDiff { Background = Theme.Surface, Elevation = 2 },
                 Hover = new StyleDiff { Background = Theme.SurfaceHighlight },
-            }))) { CollapseExtent = 144 };
+            })),
+            collapseExtent: 144);
         return simulated ? new Simulated(SimulatedState.Hovered, header) : header;
     }
 
@@ -1110,11 +1103,9 @@ public class ComponentParityFixtureTests
     {
         var stack = new Primitives.Stack();
         stack.Add(new Box(new BoxStyle { Width = 200, Height = 100 }));
-        stack.Add(new Positioned(new Text("centre", TypeRole.BodyM, Theme.TextPrimary), top: 8)
-        {
-            StartFraction = 0.5f,
-            ShiftX = -0.5f,
-        });
+        stack.Add(new Positioned(new Text("centre", TypeRole.BodyM, Theme.TextPrimary), top: 8,
+            startFraction: 0.5f,
+            shiftX: -0.5f));
         return stack;
     }
 
@@ -1136,10 +1127,8 @@ public class ComponentParityFixtureTests
         var stack = new Primitives.Stack();
         stack.Add(new Box(new BoxStyle { Width = 400, Height = 300, Background = Theme.Surface }));
         stack.Add(new AdaptiveNode(new Box(), null,
-            new Positioned(new Text("corner", TypeRole.BodyM, Theme.TextPrimary), top: 0, end: 0))
-        {
-            ExpandedFrom = 980,
-        });
+            new Positioned(new Text("corner", TypeRole.BodyM, Theme.TextPrimary), top: 0, end: 0),
+            expandedFrom: 980));
         return stack;
     }
 
@@ -1339,14 +1328,14 @@ public class ComponentParityFixtureTests
 
     private static Row Filling(VisualNode child)
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var row = new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         row.Add(child);
         return row;
     }
 
     private static VisualNode Line(bool wrap, params VisualNode[] children)
     {
-        var row = new Row(gap: 0) { Wrap = wrap };
+        var row = new Row(gap: 0, wrap: wrap);
         foreach (var child in children) row.Add(child);
         return row;
     }

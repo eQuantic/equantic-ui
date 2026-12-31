@@ -16,13 +16,11 @@ public sealed class NotFoundScreen : StatelessComponent
         var theme = context.Theme;
 
         // Fill height gives the main axis room to actually center in the viewport.
-        var body = new Column(gap: Space.S3)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Cross = CrossAlign.Center,
-            Main = MainAlign.Center,
-        };
+        var body = new Column(gap: Space.S3,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            cross: CrossAlign.Center,
+            main: MainAlign.Center);
         body.Add(new Text("404", TypeRole.Display, theme.TextPrimary, maxLines: 1));
         body.Add(new Text("This console has no such screen.", TypeRole.Title, theme.TextPrimary, maxLines: 1));
         body.Add(new Text("Check the address, or head back to your payments.", TypeRole.BodyM, theme.TextMuted, maxLines: 2));

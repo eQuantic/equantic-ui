@@ -35,7 +35,7 @@ public class PerfHarnessTests
     /// enough that a structural regression moves the numbers, small enough to stay fast.</summary>
     private static VisualNode DenseScene(IAppTheme theme, bool gliding = false)
     {
-        var page = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S3, width: SizeValue.Fill);
 
         // The motion strip is what keeps NeedsRender true — the steady state being measured.
         page.Add(new LoopMotion(
@@ -50,7 +50,7 @@ public class PerfHarnessTests
 
         for (var r = 0; r < 6; r++)
         {
-            var row = new Row(gap: Space.S3) { Width = SizeValue.Fill };
+            var row = new Row(gap: Space.S3, width: SizeValue.Fill);
             for (var c = 0; c < 4; c++)
             {
                 var card = new Column(gap: Space.S2);
@@ -85,7 +85,7 @@ public class PerfHarnessTests
         public override VisualNode Build(ComponentContext context)
         {
             var theme = context.Theme;
-            var page = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+            var page = new Column(gap: Space.S3, width: SizeValue.Fill);
             page.Add(new LoopMotion(
                 new Box(new BoxStyle
                 {
@@ -97,7 +97,7 @@ public class PerfHarnessTests
                 LoopEffect.SlideX, -0.35f, 1.05f, 1200));
             for (var r = 0; r < 6; r++)
             {
-                var row = new Row(gap: Space.S3) { Width = SizeValue.Fill };
+                var row = new Row(gap: Space.S3, width: SizeValue.Fill);
                 for (var c = 0; c < 4; c++)
                     row.Add(new Flexible(new StatefulCard($"Card {r}-{c}"), 1));
                 page.Add(row);
@@ -145,7 +145,7 @@ public class PerfHarnessTests
     /// has none of. Every track resolves on every frame, settled or not (#975).
     /// </summary>
     private static VisualNode GlidingScene(IAppTheme theme) =>
-        new ScrollView(DenseScene(theme, gliding: true)) { Height = SizeValue.Fill };
+        new ScrollView(DenseScene(theme, gliding: true), height: SizeValue.Fill);
 
     private const int OverlayLayers = 8;
 
@@ -457,7 +457,7 @@ public class PerfHarnessTests
     {
         public override VisualNode Build(ComponentContext context)
         {
-            var page = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+            var page = new Column(gap: Space.S3, width: SizeValue.Fill);
             page.Add(new QuietForm());
             page.Add(new StatefulDashboard());
             return page;
@@ -502,7 +502,7 @@ public class PerfHarnessTests
     /// </summary>
     private static VisualNode GlidingForm(IAppTheme theme)
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         for (var i = 0; i < 8; i++)
             page.Add(new Primitives.Control(new Box(new BoxStyle
             {

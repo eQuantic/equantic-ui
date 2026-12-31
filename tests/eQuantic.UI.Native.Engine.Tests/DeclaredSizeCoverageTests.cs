@@ -182,7 +182,8 @@ public class DeclaredSizeCoverageTests
             return;
         }
 
-        var field = target.GetType().GetField($"<{property.Name}>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance)
+        // The type that declares the property holds its field: a Row's width is FlexNode's, and private to it.
+        var field = property.DeclaringType!.GetField($"<{property.Name}>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance)
                     ?? throw new InvalidOperationException(
                         $"{target.GetType().Name}.{property.Name} has neither a setter nor an auto-property field to declare it through.");
         field.SetValue(target, value);

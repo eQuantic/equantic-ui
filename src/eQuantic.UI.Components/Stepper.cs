@@ -69,18 +69,13 @@ public sealed class Stepper : StatelessComponent
         var canDecrement = !Disabled && Value - Step >= Min;
         var canIncrement = !Disabled && Value + Step <= Max;
 
-        var row = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
+        var row = new Row(gap: 0, height: SizeValue.Fill, cross: CrossAlign.Center);
         row.Add(Arm(theme, Icons.Minus, height, iconSize, canDecrement,
             () => OnChanged?.Invoke(Value - Step), Action("Decrease")));
 
         // The value HUGS between the arms with a floor, rather than flexing: a Flexible here makes
         // the whole control greedy, and a Stepper next to a label ate the label's row.
-        var reading = new Row(gap: 0)
-        {
-            Height = SizeValue.Fill,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-        };
+        var reading = new Row(gap: 0, height: SizeValue.Fill, main: MainAlign.Center, cross: CrossAlign.Center);
         reading.Add(new Text($"{Value}{Suffix}", TypeRole.Label,
             Disabled ? theme.TextMuted : theme.TextPrimary, maxLines: 1)
         {
@@ -108,13 +103,11 @@ public sealed class Stepper : StatelessComponent
     private static VisualNode Arm(IAppTheme theme, Icons glyph, float height, float iconSize, bool enabled,
         Action onPressed, string label)
     {
-        var centered = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-        };
+        var centered = new Row(gap: 0,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            main: MainAlign.Center,
+            cross: CrossAlign.Center);
         centered.Add(new Icon(glyph, iconSize, enabled ? theme.TextPrimary : theme.TextMuted));
 
         var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);

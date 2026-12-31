@@ -60,7 +60,7 @@ public class MarkerParityTests
     [Fact]
     public void TheCollapseMarker_IsTheOneTheRuntimeReads()
     {
-        var header = WebRealizer.Lower(new Pinned(new Box(new BoxStyle()), 0) { CollapseExtent = 144 },
+        var header = WebRealizer.Lower(new Pinned(new Box(new BoxStyle()), 0, collapseExtent: 144),
             PhotonTheme.Instance);
 
         header.DataAttributes.Should().ContainKey(
@@ -86,7 +86,8 @@ public class MarkerParityTests
         WebRealizer.Lower(new Pinned(new Box(new BoxStyle
         {
             Collapsed = new StyleDiff { Opacity = 0 },
-        }), 0) { CollapseExtent = 144 }, PhotonTheme.Instance, styles: sink);
+        }), 0,
+            collapseExtent: 144), PhotonTheme.Instance, styles: sink);
 
         sink.Css.Should().Contain($":where([{MarkerFromTypeScript("COLLAPSE_MARKER")}]) .",
             "the box's rule selects on the attribute that marks its collapsing header");
@@ -99,10 +100,7 @@ public class MarkerParityTests
     public void TheScrolledMarker_IsTheOneTheRuntimeSets()
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(new Pinned(new Box(new BoxStyle()))
-        {
-            ScrolledStyle = new StyleDiff { Opacity = 0.5f },
-        }, PhotonTheme.Instance, styles: sink);
+        WebRealizer.Lower(new Pinned(new Box(new BoxStyle()), scrolledStyle: new StyleDiff { Opacity = 0.5f }), PhotonTheme.Instance, styles: sink);
 
         sink.Css.Should().Contain($"[{MarkerFromTypeScript("SCROLLED_MARKER")}]{{",
             "the realizer's scrolled rules select on what scrolled-pinned.ts sets");

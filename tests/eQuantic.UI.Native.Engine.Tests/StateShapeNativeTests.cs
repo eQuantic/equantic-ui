@@ -63,13 +63,11 @@ public class StateShapeNativeTests
     /// pressed, with an 8 by 8 box centred in it.</summary>
     private static Box Track(TransitionSpec? transition = null, float resting = 16)
     {
-        var centre = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-        };
+        var centre = new Row(gap: 0,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            main: MainAlign.Center,
+            cross: CrossAlign.Center);
         centre.Add(new Box(new BoxStyle { Width = 8, Height = 8, Background = Dot }));
         return new Box(new BoxStyle { Width = 52, Height = 32, Padding = EdgeInsets.All(8), Background = Surface },
             new Box(new BoxStyle
@@ -202,7 +200,7 @@ public class StateShapeNativeTests
     {
         Pressable Switch(ColorToken track, ColorToken handle)
         {
-            var row = new Row { Width = SizeValue.Fill, Height = SizeValue.Fill, Cross = CrossAlign.Center };
+            var row = new Row(width: SizeValue.Fill, height: SizeValue.Fill, cross: CrossAlign.Center);
             row.Add(new Box(new BoxStyle
             {
                 Width = 16, Height = 16, CornerRadius = new CornerRadii(999), Background = handle,
@@ -213,7 +211,7 @@ public class StateShapeNativeTests
                 Width = 52, Height = 32, Padding = EdgeInsets.Symmetric(8, 0), Background = track,
             }, row));
         }
-        var page = new Row(gap: Space.S4) { Cross = CrossAlign.Center };
+        var page = new Row(gap: Space.S4, cross: CrossAlign.Center);
         page.Add(Switch(Surface, Handle));
         page.Add(Switch(Before, After));
         var host = Host(page);
@@ -430,7 +428,10 @@ public class StateShapeNativeTests
         {
             new Pinned(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }, box)),
             new Box(new BoxStyle { Width = SizeValue.Fill, Height = 800 }),
-        }) { Width = SizeValue.Fill, Height = 200, Offset = 60 };
+        },
+            width: SizeValue.Fill,
+            height: 200,
+            offset: 60);
 
         Drawn(Frame(page), Handle).Should().Be(new Rect(0, 10, 40, 20));
     }
@@ -443,12 +444,16 @@ public class StateShapeNativeTests
             Width = 80, Height = 40, CornerRadius = new CornerRadii(999), Background = Handle,
             Collapsed = new StyleDiff { CornerRadius = new CornerRadii(8) },
         });
-        var header = new Pinned(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, box)) { CollapseExtent = 144 };
+        var header = new Pinned(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, box),
+            collapseExtent: 144);
         var page = new ScrollView(new Column(gap: 0)
         {
             header,
             new Box(new BoxStyle { Width = SizeValue.Fill, Height = 1800 }),
-        }) { Width = SizeValue.Fill, Height = 200, Offset = 72 };
+        },
+            width: SizeValue.Fill,
+            height: 200,
+            offset: 72);
 
         Fill(Frame(page), Handle).Shape.Radii.Should().Be(new CornerRadii(14), "20 and 8, at half the collapse");
     }
@@ -470,10 +475,8 @@ public class StateShapeNativeTests
     [Fact]
     public void AStatesSizeInAPinnedHeadersScrolledStyle_IsRefused()
     {
-        var header = new Pinned(new Box(new BoxStyle { Width = 40, Height = 40 }))
-        {
-            ScrolledStyle = new StyleDiff { Height = 20 },
-        };
+        var header = new Pinned(new Box(new BoxStyle { Width = 40, Height = 40 }),
+            scrolledStyle: new StyleDiff { Height = 20 });
 
         var draw = () => Frame(header);
 

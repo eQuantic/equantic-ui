@@ -47,7 +47,7 @@ internal static class CodeFindBar
         var narrow = available > 0 && available < OneRowWidth;
         var fieldWidth = narrow ? MathF.Max(LeastFieldWidth, MathF.Min(FieldWidth, available - BesideField)) : FieldWidth;
 
-        var row = new Row(gap: Space.S1) { Cross = CrossAlign.Center };
+        var row = new Row(gap: Space.S1, cross: CrossAlign.Center);
         if (!editor.ReadOnly)
             row.Add(Press(replacing ? Icons.ChevronDown : Icons.ChevronRight, SdkStrings.ToggleReplace,
                 () => act(() => find.IsReplacing = !replacing)));
@@ -63,7 +63,7 @@ internal static class CodeFindBar
             selectOnFocus: true)), focusNode: field, autofocus: true),
             new KeyChord("Enter", KeyModifiers.Shift), () => act(() => find.Previous()), focusScoped: true));
 
-        var choices = new Row(gap: Space.S1) { Cross = CrossAlign.Center };
+        var choices = new Row(gap: Space.S1, cross: CrossAlign.Center);
         choices.Add(Choice("Aa", SdkStrings.MatchCase, find.Search.MatchCase,
             () => act(() => find.Search = find.Search with { MatchCase = !find.Search.MatchCase })));
         choices.Add(Choice("ab", SdkStrings.WholeWord, find.Search.WholeWord,
@@ -142,7 +142,7 @@ internal static class CodeFindBar
     private static VisualNode Replacement(CodeEditorController editor, float fieldWidth, Action<Action> act)
     {
         var find = editor.Find;
-        var row = new Row(gap: Space.S1) { Cross = CrossAlign.Center };
+        var row = new Row(gap: Space.S1, cross: CrossAlign.Center);
         row.Add(new Shortcut(new Box(new BoxStyle { Width = fieldWidth }, new TextEntry(find.Replacement,
             typed => act(() => find.Replacement = typed),
             label: SdkStrings.Replace,

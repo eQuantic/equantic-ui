@@ -72,7 +72,7 @@ public class DrawingInputTests
         // Laid out 40dp in from the window's corner: the path is on the artwork's grid, and the press
         // is taken there from the drawing's box, not from the window's origin.
         var map = new Map();
-        var inset = new Column { Padding = EdgeInsets.All(40) };
+        var inset = new Column(padding: EdgeInsets.All(40));
         inset.Add(map.Draw());
         var host = new PhotonHost(inset, PhotonTheme.Instance, TestSettings.Light, 280, 280);
         host.RenderFrame(new DisplayListBuilder());

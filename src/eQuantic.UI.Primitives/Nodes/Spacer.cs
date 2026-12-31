@@ -9,42 +9,36 @@ public sealed class Spacer : VisualNode
 {
     public override string NodeKind => "spacer";
 
-    /// <exception cref="ArgumentOutOfRangeException">A weight below 1.</exception>
-    public Spacer(int flex = 1) => Flex = flex;
-
-    private Spacer(Space fixedLength)
+    /// <exception cref="ArgumentOutOfRangeException">A <paramref name="flex"/> below 1.</exception>
+    public Spacer(int flex = 1, bool animateChanges = false)
     {
-        // The RIGID form has no weight at all, which is the one zero this node holds: it is written
-        // here, past the accessor that refuses a zero an app writes.
-        _flex = 0;
-        FixedLength = fixedLength;
+        Flex = flex >= 1 ? flex
+            : throw new ArgumentOutOfRangeException(nameof(flex), flex,
+                "A spacer's weight is 1 or more: a spacer with no share has no size. A rigid gap is "
+                + "Spacer.Fixed(length), Gap(length) through the factories.");
+        AnimateChanges = animateChanges;
     }
+
+    // The RIGID form has no weight at all, which is the one zero this node holds: it is written here, past the
+    // constructor that refuses a zero an app writes.
+    private Spacer(Space fixedLength) => FixedLength = fixedLength;
 
     /// <summary>
     /// The flexible form's share of the leftover, by weight against its flexible siblings: 1 or
     /// more. A spacer with no share has no size, so a weight below 1 is refused where it is written,
     /// as Flutter asserts <c>flex &gt; 0</c> for its own <c>Spacer</c>, rather than raised to 1
-    /// without a word (#691). The check is on the accessor, so an object initializer meets it too.
+    /// without a word (#691).
     /// A rigid gap is <see cref="Fixed"/>, whose weight is 0.
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The weight is below 1.</exception>
-    public int Flex
-    {
-        get => _flex;
-        init => _flex = value >= 1 ? value
-            : throw new ArgumentOutOfRangeException(nameof(Flex), value,
-                "A spacer's weight is 1 or more: a spacer with no share has no size. A rigid gap is "
-                + "Spacer.Fixed(length), Gap(length) through the factories.");
-    }
+    public int Flex { get; }
 
-    private readonly int _flex;
-
-    /// <summary>The rigid form's length, a step of the theme's scale or a literal.</summary>
-    public Space FixedLength { get; init; }
+    /// <summary>The rigid form's length, a step of the theme's scale or a literal: what <see cref="Fixed"/> was given,
+    /// and nothing in a spacer that shares the leftover.</summary>
+    public Space FixedLength { get; }
 
     /// <summary>Spec B14: weight changes animate over Motion.Base — pair with an animated Flexible
     /// so the RATIO glides (constant denominator) instead of jumping when the counterweight snaps.</summary>
-    public bool AnimateChanges { get; init; }
+    public bool AnimateChanges { get; }
 
     public static Spacer Fixed(Space length, string? key = null) => new(length) { Key = key };
 

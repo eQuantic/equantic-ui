@@ -31,7 +31,7 @@ public class FlexZeroWeightLayoutTests
 
     private static Row Line(float width, params VisualNode[] children)
     {
-        var row = new Row(gap: 0) { Width = width };
+        var row = new Row(gap: 0, width: width);
         foreach (var child in children) row.Add(child);
         return row;
     }
@@ -85,7 +85,7 @@ public class FlexZeroWeightLayoutTests
     [Fact]
     public void InAWrappingRow_AZeroWeight_KeepsItsBasis_AndItsNeighbourTakesTheRest()
     {
-        var row = new Row(gap: 0) { Wrap = true, Width = 1154 };
+        var row = new Row(gap: 0, wrap: true, width: 1154);
         row.Add(new Flexible(Pane(), flex: 0, basis: 540));
         row.Add(new Flexible(Pane(), flex: 1, basis: 380));
 
@@ -109,7 +109,7 @@ public class FlexZeroWeightLayoutTests
     {
         foreach (var box in new[] { 400f, 600f })
         {
-            var row = new Row(gap: 0) { Wrap = true, Width = 540 };
+            var row = new Row(gap: 0, wrap: true, width: 540);
             row.Add(new Flexible(FixedBox(box), flex: 0, basis: 540));
             var item = Layout(row).Children[0];
 
@@ -117,7 +117,7 @@ public class FlexZeroWeightLayoutTests
             item.Children[0].Bounds.Width.Should().Be(box, "and the box keeps its own width inside it");
         }
 
-        var two = new Row(gap: 0) { Wrap = true, Width = 1000 };
+        var two = new Row(gap: 0, wrap: true, width: 1000);
         two.Add(new Flexible(FixedBox(400), flex: 0, basis: 540));
         two.Add(new Flexible(FixedBox(100), flex: 0, basis: 200));
         var next = Layout(two).Children[1];

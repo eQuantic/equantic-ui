@@ -114,8 +114,8 @@ public class SpinnerRealizerTests
     [Fact]
     public void AnimatedFlexible_CarriesTheTokenTransition()
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill };
-        row.Add(new Flexible(new Box(new BoxStyle { Height = 4 }), 640) { AnimateChanges = true });
+        var row = new Row(gap: 0, width: SizeValue.Fill);
+        row.Add(new Flexible(new Box(new BoxStyle { Height = 4 }), 640, animateChanges: true));
         row.Add(new Spacer(360));
 
         var node = Render(row);

@@ -20,7 +20,7 @@ public class PanToScrollTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: 0) { Width = SizeValue.Fill };
+            var column = new Column(gap: 0, width: SizeValue.Fill);
             for (var i = 0; i < 40; i++)
             {
                 var index = i;
@@ -28,7 +28,7 @@ public class PanToScrollTests
                     new Pressable(new Text($"row {index}", TypeRole.BodyM),
                         () => Fired.Add($"row {index}"))));
             }
-            return new ScrollView(column) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            return new ScrollView(column, width: SizeValue.Fill, height: SizeValue.Fill);
         }
     }
 

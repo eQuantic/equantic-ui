@@ -43,14 +43,14 @@ async function mount(page: Page, scene: Scene): Promise<void> {
             Promise.resolve(new CodeHover(document.wordAt(position), 'What it is, in one line.\n\nAnd what it is for, in another.')),
         }];
         const column = (...children: any[]) => {
-          const made = new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill });
+          const made = new Column(0, 'start', 'start', false, null, null, SizeValue.fill);
           for (const child of children) made.add(child);
           return made;
         };
         const gap = (height: number) => new Box(new BoxStyle({ width: SizeValue.fixed(20), height: SizeValue.fixed(height) }));
         const card = (style: object = {}) => new Box(new BoxStyle({ width: SizeValue.fixed(240), ...style }), editor);
         const view = (height: number) =>
-          new ScrollView(column(gap(20), card(), gap(600)), 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(height) });
+          new ScrollView(column(gap(20), card(), gap(600)), 'vertical', SizeValue.fill, SizeValue.fixed(height));
         const after = new Box(new BoxStyle({ width: SizeValue.fixed(300), height: SizeValue.fixed(300), elevation: 1 }), new Text('After'));
         switch (scene) {
           case 'clipped': return column(gap(100), card({ clip: true }), after);

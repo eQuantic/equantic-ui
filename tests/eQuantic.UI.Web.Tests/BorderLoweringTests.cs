@@ -89,7 +89,8 @@ public class BorderLoweringTests
     private static VisualNode Node(string name) => name == OnItsSectionsScale
         ? new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), new Primitives.Box(PastAStep))
         : name == PinnedHeader
-        ? new Pinned(new Primitives.Box(new BoxStyle { Height = 40 })) { ScrolledStyle = new StyleDiff { Border = Border.Only(BorderSides.Bottom, 1, Edge) } }
+        ? new Pinned(new Primitives.Box(new BoxStyle { Height = 40 }),
+            scrolledStyle: new StyleDiff { Border = Border.Only(BorderSides.Bottom, 1, Edge) })
         : new Primitives.Box(Cases.Single(c => c.Name == name).Style);
 
     private static IEnumerable<string> Names => Cases.Select(c => c.Name).Append(PinnedHeader).Append(OnItsSectionsScale);

@@ -56,10 +56,10 @@ public class WhatABuilderAnswersTests
         var content = new Column(gap: 0);
         content.Add(new Box(new BoxStyle { Width = 100, Height = 600 }));
         content.Add(new Button("Save", onPressed: () => { }));
-        var host = Host(new ScrollView(Through(builder, content))
-        {
-            Width = SizeValue.Fill, Height = 200, OnScrolled = to => offset = to,
-        });
+        var host = Host(new ScrollView(Through(builder, content),
+            width: SizeValue.Fill,
+            height: 200,
+            onScrolled: to => offset = to));
 
         host.KeyDown("Tab").Should().BeTrue();
         host.RenderFrame(new DisplayListBuilder());
@@ -93,7 +93,7 @@ public class WhatABuilderAnswersTests
         content.Add(new Shortcut(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }),
             new Button("Copy", onPressed: () => copied++), open: true), new KeyChord("F7"), () => answered++, focusScoped: true));
         content.Add(new Box(new BoxStyle { Width = 100, Height = 600 }));
-        var host = Host(new ScrollView(content) { Width = SizeValue.Fill, Height = 45, OnScrolled = to => offset = to });
+        var host = Host(new ScrollView(content, width: SizeValue.Fill, height: 45, onScrolled: to => offset = to));
 
         for (var i = 0; i < 4 && copied == 0; i++)
         {

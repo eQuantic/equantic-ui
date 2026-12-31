@@ -87,7 +87,9 @@ public class AFlexiblesChildFillsItsShareTests
             "an anchor" => new Anchored(box, new Text("panel")),
             _ => box,
         };
-        foreach (FlexNode line in new FlexNode[] { new Row(gap: 0) { Width = 240, Height = 160 }, new Column(gap: 0) { Width = 240, Height = 160 } })
+        foreach (FlexNode line in new FlexNode[] { new Row(gap: 0, width: 240, height: 160), new Column(gap: 0,
+            width: 240,
+            height: 160) })
         {
             line.Add(new Flexible(new Pressable(held, () => { })));
 
@@ -109,7 +111,9 @@ public class AFlexiblesChildFillsItsShareTests
     [InlineData(true, true, 240, 160)]
     public void APressable_AroundAnImage_KeepsTheAxisTheImageKeeps(bool fillsWidth, bool fillsHeight, float width, float height)
     {
-        foreach (FlexNode line in new FlexNode[] { new Row(gap: 0) { Width = 240, Height = 160 }, new Column(gap: 0) { Width = 240, Height = 160 } })
+        foreach (FlexNode line in new FlexNode[] { new Row(gap: 0, width: 240, height: 160), new Column(gap: 0,
+            width: 240,
+            height: 160) })
         {
             var image = new Image("/a.png", fillsWidth ? SizeValue.Fill : 60, fillsHeight ? SizeValue.Fill : 30, aspectRatio: 2);
             line.Add(new Flexible(new Pressable(image, () => { })));
@@ -124,7 +128,7 @@ public class AFlexiblesChildFillsItsShareTests
     [Fact]
     public void AnImageAsWideAsItsShare_IsAsTallAsItsAspect()
     {
-        var line = new Row(gap: 0) { Width = 240, Height = 160 };
+        var line = new Row(gap: 0, width: 240, height: 160);
         line.Add(new Flexible(new Image("/a.png", SizeValue.Fill, aspectRatio: 2)));
 
         var image = LayoutEngine.Layout(line, 400, 400, new LayoutContext(Theme, ApproximateTextMeasurer.Instance)).Children[0].Children[0];

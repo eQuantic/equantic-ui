@@ -60,7 +60,7 @@ export class Button extends StatelessComponent {
         let myIcon: any; 
         if ((myIcon = (this.style?.icon ?? null)) != null) lead = PartStyle.merge(lead, myIcon.of(this.variant))!;
         let inert = this.disabled || this.loading;
-        let content = new Row(gap, 'start', 'center', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });
+        let content = new Row(gap, 'center', 'center', false, null, null, undefined, SizeValue.fill);
         let leading = this.loading ? new Spinner(lead.iconSize ?? iconSize) : this.leading;
         if (!(leading == null)) content.add(lead.statesNothing() ? leading : new Box(lead.applyTo(new BoxStyle(), theme, this.variant, inert), leading));
         content.add(this.child);

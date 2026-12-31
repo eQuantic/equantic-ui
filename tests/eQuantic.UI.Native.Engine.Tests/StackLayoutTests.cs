@@ -23,14 +23,14 @@ public class StackLayoutTests
     [Fact]
     public void AFillChild_TakesTheStacksOwnBox_WhateverTheParentOffers()
     {
-        var unbounded = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fixed(240) };
+        var unbounded = new Stack(width: SizeValue.Fill, height: SizeValue.Fixed(240));
         unbounded.Add(new Canvas(_ => { }, SizeValue.Fill, SizeValue.Fill));
         var under = Layout(unbounded, 300, float.PositiveInfinity);
         under.Children[0].Bounds.Height.Should().Be(240, "the stack's own height, not the unbounded axis");
         under.Children[0].Bounds.Width.Should().Be(300);
 
         var hugging = new Column();
-        var inside = new Stack { Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(80) };
+        var inside = new Stack(width: SizeValue.Fixed(120), height: SizeValue.Fixed(80));
         inside.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }));
         hugging.Add(inside);
         var box = Layout(hugging, 200, 200).Children[0].Children[0];
@@ -72,14 +72,12 @@ public class StackLayoutTests
     [Fact]
     public void FractionsOfTheStackAndAShiftOfTheChild_PlaceAsTheWebDoes()
     {
-        var stack = new Stack { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(800) };
-        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 100, Height = 30 }), top: -16)
-        {
-            StartFraction = 0.5f,
-            TopFraction = 0.25f,
-            ShiftX = -0.5f,
-            ShiftY = -1f,
-        });
+        var stack = new Stack(width: SizeValue.Fixed(400), height: SizeValue.Fixed(800));
+        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 100, Height = 30 }), top: -16,
+            startFraction: 0.5f,
+            topFraction: 0.25f,
+            shiftX: -0.5f,
+            shiftY: -1f));
 
         var tip = Layout(stack).Children[0];
 
@@ -92,8 +90,8 @@ public class StackLayoutTests
     [Fact]
     public void AnEndFraction_MeasuresFromTheEndEdge()
     {
-        var stack = new Stack { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(800) };
-        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 40, Height = 20 })) { EndFraction = 0.1f });
+        var stack = new Stack(width: SizeValue.Fixed(400), height: SizeValue.Fixed(800));
+        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 40, Height = 20 }), endFraction: 0.1f));
 
         Layout(stack).Children[0].Bounds.X.Should().Be(320);
     }
@@ -107,11 +105,9 @@ public class StackLayoutTests
     [InlineData(100f, null, 100f, 300f)]
     public void AFillingChildAnchoredOnOneSide_FillsToTheOppositeEdge(float? start, float? fraction, float x, float width)
     {
-        var stack = new Stack { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(100) };
-        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }), start: start)
-        {
-            StartFraction = fraction,
-        });
+        var stack = new Stack(width: SizeValue.Fixed(400), height: SizeValue.Fixed(100));
+        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }), start: start,
+            startFraction: fraction));
 
         var child = Layout(stack).Children[0];
 
@@ -126,7 +122,7 @@ public class StackLayoutTests
     [Fact]
     public void AFillingChildPositionedByAComponent_FillsToTheOppositeEdge()
     {
-        var stack = new Stack { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(100) };
+        var stack = new Stack(width: SizeValue.Fixed(400), height: SizeValue.Fixed(100));
         stack.Add(new HalfwayBar());
 
         var child = Layout(stack).Children[0];
@@ -138,7 +134,8 @@ public class StackLayoutTests
     private sealed class HalfwayBar : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context) =>
-            new Positioned(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 })) { StartFraction = 0.5f };
+            new Positioned(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }),
+                startFraction: 0.5f);
     }
 
     /// <summary>
@@ -151,7 +148,7 @@ public class StackLayoutTests
     [Fact]
     public void AFillingChildAnchoredOnBothSides_SpansAStackThatSizesFromItsContent()
     {
-        var stack = new Stack { Width = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill);
         stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 96, Height = SizeValue.Fill }),
             top: 0, bottom: 0, end: 0));
         stack.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 78 }));
@@ -168,7 +165,7 @@ public class StackLayoutTests
     [Fact]
     public void AFillingChildPositionedByAComponent_SpansAStackThatSizesFromItsContent()
     {
-        var stack = new Stack { Width = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill);
         stack.Add(new EndStrip());
         stack.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 64 }));
 
@@ -192,7 +189,7 @@ public class StackLayoutTests
     [Fact]
     public void ABoxAnchoredAtBothEdges_SpansThem_AsTheWebsBlockDoes()
     {
-        var day = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fixed(320) };
+        var day = new Stack(width: SizeValue.Fill, height: SizeValue.Fixed(320));
         day.Add(new Positioned(new Primitives.Box(new BoxStyle { Height = 1, Background = new ColorToken(Color.Black) }),
             top: 40, start: 0, end: 0));
         day.Add(new Positioned(new Primitives.Box(new BoxStyle { Height = 60, Border = new Border(2, new ColorToken(Color.Black)), }),
@@ -213,14 +210,12 @@ public class StackLayoutTests
     [Fact]
     public void ABoxAnchoredAtBothEdges_StretchesOnlyAsABlockDoes()
     {
-        var stack = new Stack { Width = SizeValue.Fixed(200), Height = SizeValue.Fixed(200) };
+        var stack = new Stack(width: SizeValue.Fixed(200), height: SizeValue.Fixed(200));
         stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 30 }), top: 10, bottom: 10, start: 0));
         stack.Add(new Positioned(new Pressable(new Primitives.Box(new BoxStyle { Height = 20 }), () => { }),
             top: 0, start: 0, end: 0));
-        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Height = 20 }), top: 0, start: 0, end: 0)
-        {
-            ShiftY = -0.5f,
-        });
+        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Height = 20 }), top: 0, start: 0, end: 0,
+            shiftY: -0.5f));
         stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 40, Height = 20 }), top: 0, start: 16, end: 16));
 
         var laid = Layout(stack);
@@ -258,7 +253,7 @@ public class StackLayoutTests
     [Fact]
     public void CenterAlignment_CentersNonPositionedChildren()
     {
-        var stack = new Stack(Alignment.Center) { Width = SizeValue.Fixed(100), Height = SizeValue.Fixed(100) };
+        var stack = new Stack(Alignment.Center, width: SizeValue.Fixed(100), height: SizeValue.Fixed(100));
         stack.Add(new Primitives.Box(new BoxStyle { Width = 20, Height = 20 }));
 
         var child = Layout(stack).Children[0];

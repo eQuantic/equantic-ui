@@ -58,7 +58,7 @@ public class MeasuredTests
     public void InAWiderColumn_TheChildsOwnWidthIsReported(bool stated, float width)
     {
         var seen = new List<Size>();
-        var column = new Column(gap: 0) { Width = SizeValue.Fixed(400) };
+        var column = new Column(gap: 0, width: SizeValue.Fixed(400));
         column.Add(new Measured(
             stated ? new Box(new BoxStyle { Width = 200, Height = 100 }) : new Text("Offer", TypeRole.BodyM), seen.Add));
 
@@ -87,10 +87,10 @@ public class MeasuredTests
     {
         var seen = new List<Size>();
         var content = new Box(new BoxStyle { Width = 200 }, new Box(new BoxStyle { Width = 200, Height = 50 }));
-        var view = new ScrollView(new Measured(content, seen.Add))
-        {
-            Width = SizeValue.Fixed(200), Height = SizeValue.Fixed(200), FillViewport = true,
-        };
+        var view = new ScrollView(new Measured(content, seen.Add),
+            width: SizeValue.Fixed(200),
+            height: SizeValue.Fixed(200),
+            fillViewport: true);
         var owner = new ComponentBoundary().Owner();
 
         Draw(view, owner);
@@ -158,10 +158,10 @@ public class MeasuredTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: 0) { Width = SizeValue.Fill };
+            var column = new Column(gap: 0, width: SizeValue.Fill);
             column.Add(new Measured(new Box(new BoxStyle { Width = SizeValue.Fill, Height = _height }), Reports.Add));
             column.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 2000 }));
-            return new ScrollView(column) { Height = SizeValue.Fill, Offset = 1000 };
+            return new ScrollView(column, height: SizeValue.Fill, offset: 1000);
         }
     }
 

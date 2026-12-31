@@ -18,7 +18,7 @@ public sealed class RowsScreen : StatelessComponent
     {
         var theme = context.Theme;
 
-        var page = new Column { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var page = new Column(width: SizeValue.Fill, height: SizeValue.Fill);
         page.Add(new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
@@ -38,7 +38,7 @@ public sealed class RowsScreen : StatelessComponent
     private static VisualNode Row(int index)
     {
         var theme = PhotonTheme.Instance;
-        var line = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var line = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Center);
         line.Add(new Text($"#{index:D5}", TypeRole.Caption, theme.TextMuted, maxLines: 1) { Tabular = true });
         line.Add(new Flexible(
             new Text($"Ledger entry {index} — settled the moment it scrolled into being.",

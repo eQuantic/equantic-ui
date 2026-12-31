@@ -434,14 +434,12 @@ public sealed class TreeView : StatefulComponent
         // once the viewport is known, not forgotten before it.
         if (_viewport > 0) _scrollToActive = false;
 
-        return new ScrollView(tree)
-        {
-            Width = Width,
-            Height = height,
-            OnScrolled = offset => _offset = offset,
-            OnViewportChanged = viewport => _viewport = viewport.Height,
-            Request = _scrollRequest,
-        };
+        return new ScrollView(tree,
+            width: Width,
+            height: height,
+            onScrolled: offset => _offset = offset,
+            onViewportChanged: viewport => _viewport = viewport.Height,
+            request: _scrollRequest);
     }
 
     private VisualNode BuildRow(ComponentContext context, ListTheme? slot, TreeViewRow row, bool ringed)
@@ -555,7 +553,10 @@ public sealed class TreeView : StatefulComponent
     {
         // Its own size, not the accordion's (the family's ChevronSize): a tree's chevron is a control's glyph.
         var size = IconSize.Dense;
-        var content = new Row(gap: slot?.TreeGap ?? Space.S1) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var content = new Row(gap: slot?.TreeGap ?? Space.S1,
+            cross: CrossAlign.Center,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill);
         content.Add(new Box(new BoxStyle { Width = SizeValue.Fixed(size), Height = SizeValue.Fixed(size) },
             chevron
                 ? new Icon(open ? Icons.ChevronDown : Icons.ChevronRight, size, slot?.ChevronColor ?? context.Theme.TextSecondary)
@@ -975,7 +976,7 @@ public sealed class TreeView : StatefulComponent
             Height = SizeValue.Fixed(2),
             Background = DropColor(context, slot),
         });
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fixed(_rowHeight) };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fixed(_rowHeight));
         stack.Add(surface);
         stack.Add(after ? new Positioned(line, bottom: 0, start: start, end: 0) : new Positioned(line, top: 0, start: start, end: 0));
         return stack;

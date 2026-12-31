@@ -26,7 +26,7 @@ public class CaretPacingTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
             column.Add(new TextEntry(Value, v => SetState(() => Value = v)));
             return column;
         }
@@ -118,7 +118,7 @@ public class CaretPacingTests
     [Fact]
     public void RunningMotionStillRendersEveryFrame()
     {
-        var spinner = new Column(gap: 0) { Width = SizeValue.Fill };
+        var spinner = new Column(gap: 0, width: SizeValue.Fill);
         spinner.Add(new Spinner(IconSize.Md, PhotonTheme.Instance.Colors(Variant.Primary).Base));
         var host = new PhotonHost(spinner, PhotonTheme.Instance, TestSettings.Light, 200, 200);
         host.RenderFrame(new DisplayListBuilder(), 0);

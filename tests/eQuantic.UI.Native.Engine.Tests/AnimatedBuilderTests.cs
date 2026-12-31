@@ -397,7 +397,7 @@ public class AnimatedBuilderTests
     [Fact]
     public void ARowHoldingAFixedChild_LaysTheNodeOutAtTheChildsWidth()
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill };
+        var row = new Row(gap: 0, width: SizeValue.Fill);
         row.Add(Wrapping(() => Fixed(120, 20)));
         row.Add(Fixed(30, 20));
 
@@ -416,7 +416,7 @@ public class AnimatedBuilderTests
     {
         static LayoutNode Item(Func<VisualNode> make)
         {
-            var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = 100, Cross = CrossAlign.Stretch };
+            var row = new Row(gap: 0, width: SizeValue.Fill, height: 100, cross: CrossAlign.Stretch);
             row.Add(make());
             return Laid(row).Children[0];
         }
@@ -434,7 +434,7 @@ public class AnimatedBuilderTests
     {
         static LayoutNode Item(Func<VisualNode> make)
         {
-            var row = new Row(gap: 0) { Width = SizeValue.Fill };
+            var row = new Row(gap: 0, width: SizeValue.Fill);
             row.Add(new Flexible(make()));
             return Find(Laid(row), node => node is Box { Style.Width.Value: 120 } || node is AnimatedBuilder);
         }
@@ -451,7 +451,7 @@ public class AnimatedBuilderTests
     {
         static LayoutNode Item(Func<VisualNode> make)
         {
-            var stack = new Stack { Width = SizeValue.Fixed(300), Height = SizeValue.Fixed(200) };
+            var stack = new Stack(width: SizeValue.Fixed(300), height: SizeValue.Fixed(200));
             stack.Add(make());
             return Laid(stack).Children[0];
         }
@@ -472,7 +472,7 @@ public class AnimatedBuilderTests
     {
         static float WidthOfSecond(Func<VisualNode> second)
         {
-            var row = new Row(gap: 8) { Width = SizeValue.Fixed(190) };
+            var row = new Row(gap: 8, width: SizeValue.Fixed(190));
             row.Add(Fixed(120, 20));
             row.Add(second());
             return Laid(row, 190).Children[1].Bounds.Width;

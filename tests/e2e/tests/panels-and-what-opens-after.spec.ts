@@ -26,7 +26,7 @@ async function mount(page: Page, scene: Scene): Promise<void> {
     const [{ Menu }, { MenuItem }, { Select }, { Button }, { Popover }, { Dialog }, { DialogAction }, { Toast }, { Tooltip }, { Overlay }, { Sortable, SortableItem }] = await Promise.all(
       ['Menu', 'MenuItem', 'Select', 'Button', 'Popover', 'Dialog', 'DialogAction', 'Toast', 'Tooltip', 'overlay-nodes', 'sortable-nodes'].map(load));
     const column = (...children: any[]) => {
-      const made = new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill });
+      const made = new Column(0, 'start', 'start', false, null, null, SizeValue.fill);
       for (const child of children) made.add(child);
       return made;
     };
@@ -115,13 +115,13 @@ async function mount(page: Page, scene: Scene): Promise<void> {
               : column(new Anchored(asks, inside, 'bottomStart', null, 4, this.dialog, null, false, false, 'none', -1, false, null, glide));
           }
           case 'short': {
-            const row = new Row(0, 'center', 'start', false, null, null, { width: SizeValue.fill });
+            const row = new Row(0, 'center', 'start', false, null, null, SizeValue.fill);
             row.add(new Anchored(this.button('Open', () => (this.popover = true)), wide(column(...options(this.count).map((option) => new Text(option)))),
               'bottomCenter', null, 4, this.popover, () => this.setState(() => (this.popover = false))));
             return column(gap(60), row);
           }
           case 'wide': {
-            const row = new Row(0, 'start', 'start', false, null, null, {});
+            const row = new Row(0, 'start', 'start');
             row.add(wide(new Select(options(3), 0, () => {})));
             row.add(gap(60, 700));
             return column(gap(60), this.from(row));
@@ -138,8 +138,12 @@ async function mount(page: Page, scene: Scene): Promise<void> {
             return column(gap(60), new Sortable(column(item('First', true), item('Second', false), item('Third', false)), 'list', () => {}));
           }
           case 'nested':
-            return column(new ScrollView(column(gap(120), this.from(column(wide(new Select(options(4), 0, () => {})), gap(160, 260))), gap(900)),
-              'vertical', { width: SizeValue.fill, height: SizeValue.fixed(400) }));
+            return column(new ScrollView(
+              column(gap(120), this.from(column(wide(new Select(options(4), 0, () => {})), gap(160, 260))), gap(900)),
+              'vertical',
+              SizeValue.fill,
+              SizeValue.fixed(400),
+            ));
           case 'long':
             return column(gap(60), wide(new Select(options(60), 0, () => {})), new Text(`Tick ${this.ticks}`), gap(300));
           case 'message':

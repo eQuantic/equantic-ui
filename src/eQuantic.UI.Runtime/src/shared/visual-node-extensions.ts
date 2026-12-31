@@ -35,12 +35,7 @@ export class VisualNodeExtensions {
    * one place, instead of four lines repeated wherever a glyph would otherwise sit in a corner.
    */
   static centered(node: Centerable): VisualNode {
-    const row = new Row(0, {
-      width: SizeValue.fill,
-      height: SizeValue.fill,
-      main: 'center',
-      cross: 'center',
-    });
+    const row = new Row(0, 'center', 'center', false, null, null, SizeValue.fill, SizeValue.fill);
     row.add(node as never);
     return row;
   }

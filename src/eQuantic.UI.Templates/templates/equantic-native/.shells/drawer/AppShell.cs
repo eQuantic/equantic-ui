@@ -67,7 +67,7 @@ public sealed class AppShell : StatefulComponent
         ]));
 
         VisualNode Content(bool withMenuButton) =>
-            new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill }
+            new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill)
                 // Docked, the bar has nothing to open — an affordance that opens what is
                 // already open is exactly how an adaptive shell reads as broken.
                 .With(AppBar(Destinations[_destination].Label,
@@ -84,7 +84,7 @@ public sealed class AppShell : StatefulComponent
         ]);
 
         // Expanded: no panel, no scrim, no open state — the list is part of the layout.
-        var docked = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill }
+        var docked = new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill)
             .With(SafeArea(Menu(), SafeEdges.Start | SafeEdges.Top | SafeEdges.Bottom))
             .With(Divider(axis: DividerAxis.Vertical))
             .With(Flexible(SafeArea(Content(withMenuButton: false), SafeEdges.Top)));

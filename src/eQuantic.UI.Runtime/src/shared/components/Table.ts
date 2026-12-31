@@ -53,14 +53,14 @@ export class Table extends StatelessComponent {
         let theme = context.theme;
         let tracks = GridTrack.repeat($eq.collections.count(this.columns), GridTrack.flex());
         let slot = TableTheme.merge(theme.table, this.style);
-        let gap = slot?.columnGap ?? Space.fromFloat(12);
-        let header = new Grid(tracks, gap, null, { width: SizeValue.fill });
+        let gap = slot?.columnGap ?? 12;
+        let header = new Grid(tracks, gap, null, SizeValue.fill);
         let headerColor = slot?.tableHeaderColor ?? theme.textSecondary;
         for (let c = 0; c < $eq.collections.count(this.columns); c = c + 1 | 0) {
             let heading: any; 
             header.add((heading = this.headerBuilder) != null ? Table.item(heading(c)) : new Text($eq.collections.item(this.columns, c), 'label', headerColor, 1));
         }
-        let table = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        let table = new Column(0, 'start', 'stretch', false, null, null, SizeValue.fill);
         table.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: Table.cellPadding(slot), foreground: headerColor, content: new ContentStyle({ role: 'label', maxLines: 1 }) }), header));
         table.add(Table.hairline);
         for (let r = 0; r < $eq.collections.count(this.rows); r = r + 1 | 0) {
@@ -74,7 +74,7 @@ export class Table extends StatelessComponent {
     }
 
     rowAt(r: number, key: any, theme: any, slot: any) {
-        let row = new Grid(GridTrack.repeat($eq.collections.count(this.columns), GridTrack.flex()), slot?.columnGap ?? Space.fromFloat(12), null, { width: SizeValue.fill });
+        let row = new Grid(GridTrack.repeat($eq.collections.count(this.columns), GridTrack.flex()), slot?.columnGap ?? 12, null, SizeValue.fill);
         let cells = $eq.collections.item(this.rows, r);
         for (let c = 0; c < $eq.collections.count(this.columns); c = c + 1 | 0) {
             let cell: any; 
@@ -84,7 +84,7 @@ export class Table extends StatelessComponent {
     }
 
     static cellPadding(slot: any) {
-        return EdgeInsets.symmetric(slot?.cellPaddingX ?? Space.fromFloat(12), slot?.cellPaddingY ?? Space.fromFloat(8));
+        return EdgeInsets.symmetric(Space.fromFloat(slot?.cellPaddingX ?? 12), Space.fromFloat(slot?.cellPaddingY ?? 8));
     }
 
     static item(content: VisualNode) {
@@ -92,7 +92,7 @@ export class Table extends StatelessComponent {
     }
 
     static middle(cells: Grid) {
-        let line = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, cross: 'center' });
+        let line = new Row(0, 'start', 'center', false, null, null, SizeValue.fill, SizeValue.fill);
         line.add(cells);
         return line;
     }

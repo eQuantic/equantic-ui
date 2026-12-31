@@ -151,7 +151,7 @@ public class ComponentBoundaryTests
         // `MeasureComponent` is not the only door either. A row that has to SHRINK asks every
         // shrinkable child for its min-content width, and that walk expands components on its own,
         // through a different call site — so it needs its own regression or the two doors drift.
-        var row = new Row(gap: 8) { Width = SizeValue.Fixed(80) };
+        var row = new Row(gap: 8, width: SizeValue.Fixed(80));
         row.Add(new Text("a line far too long to fit inside eighty pixels of row", TypeRole.BodyM));
         row.Add(new OuroborosCard());
 

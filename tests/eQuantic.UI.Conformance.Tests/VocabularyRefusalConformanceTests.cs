@@ -68,9 +68,9 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new Flexible(new Text(\"a\"), -1)")]
     [InlineData("new Flexible(new Text(\"a\"), 1, -20.5f)")]
     [InlineData("new Flexible(new Text(\"a\"), 1, float.NaN)")]
-    [InlineData("new Flexible(new Text(\"a\")) { Shrink = -2 }")]
+    [InlineData("new Flexible(new Text(\"a\"), shrink: -2)")]
     [InlineData("new Spacer(0)")]
-    [InlineData("new Spacer { Flex = -3 }")]
+    [InlineData("new Spacer(flex: -3)")]
     // ---- the shadows of a box, and of a state ----
     [InlineData("new BoxStyle { Shadows = [new ShadowSpec(0, 1, -0.5f, 0, default)] }")]
     [InlineData("new BoxStyle { Shadows = [new ShadowSpec(0, 1, 2, 0, default), new ShadowSpec(0, 1, float.NaN, 0, default)] }")]
@@ -142,7 +142,7 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new Border(default, new BorderSide(1, default), default, default) { Overlay = true }")]
     [InlineData("new ThemeBorder(default, new ThemeBorderSide(1, ColorRole.Border), default, default) { Overlay = true }")]
     [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) { Hover = new StyleDiff { Border = new Border(1, default, BorderLine.Dashed) } }")]
-    [InlineData("new Pinned(new Text(\"a\")) { CollapseExtent = -0.5f }")]
+    [InlineData("new Pinned(new Text(\"a\"), collapseExtent: -0.5f)")]
     [InlineData("new Image(\"a.png\", 10, 10, focalPoint: new Point(1.5f, 0.25f))")]
     [InlineData("new Image(\"a.png\", 10, 10, zoom: 0.5f)")]
     // ---- a picture's box (#682) ----
@@ -217,7 +217,7 @@ public class VocabularyRefusalConformanceTests
     // ---- a control's populated state (#3010): a collapsed look states no type ----
     [InlineData("new BoxStyle { Collapsed = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) } }")]
     [InlineData("new BoxStyle() with { Collapsed = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) } }")]
-    [InlineData("new Pinned(new Text(\"a\")) { ScrolledStyle = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) } }")]
+    [InlineData("new Pinned(new Text(\"a\"), scrolledStyle: new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) })")]
     // ---- layouts and values that need what they are given ----
     [InlineData("new LayoutBuilder(null)")]
     [InlineData("new LayoutId(null, new Text(\"a\"))")]
@@ -245,8 +245,6 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new ImagePattern(\"a.png\", 10) with { Anchor = new Point(2, 0) }")]
     [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) with { Hover = new StyleDiff { Elevation = 1 } }")]
     // ---- an argument refused before the initializer replaces it ----
-    [InlineData("new Flexible(new Text(\"a\"), -1) { Flex = 2 }")]
-    [InlineData("new Spacer(0) { Flex = 2 }")]
     [InlineData("new GridPattern(0, default) { Cell = 5 }")]
     [InlineData("new Text(\"a\", headingLevel: 9) { HeadingLevel = 2 }")]
     [InlineData("new ContentStyle { IconSize = 20 } with { IconSize = -18 }")]
@@ -265,7 +263,7 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new BoxStyle { Background = new ImagePattern(\"a.png\", 10) }")]
     [InlineData("new BoxStyle() with { Background = new ImagePattern(\"a.png\") }")]
     [InlineData("new StyleDiff { Background = new ImagePattern(\"a.png\") }")]
-    [InlineData("new Column { Background = new ImagePattern(\"a.png\") }")]
+    [InlineData("new Column(background: new ImagePattern(\"a.png\"))")]
     [InlineData("Brush.Layered(new ImagePattern(\"a.png\"))")]
     [InlineData("new BoxStyle { Background = null }")]
     [InlineData("Brush.Linear(GradientDirection.ToRight)")]

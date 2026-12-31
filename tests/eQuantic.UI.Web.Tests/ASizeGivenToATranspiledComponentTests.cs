@@ -13,7 +13,7 @@ namespace eQuantic.UI.Web.Tests;
 /// <summary>
 /// Every size a component of the transpiled libraries takes holds the size .NET holds when a page gives it as a number
 /// (#2425). Their twins are eqc's translation of their C#, which normalizes nothing, so the conversion is called where the
-/// number is written: <c>CodeEditor.Height</c>, <c>Card.Width</c> and <c>Spreadsheet.Width</c> held the bare number.
+/// number is written: a <c>CodeEditor</c>'s height, a <c>Card</c>'s width and a <c>Spreadsheet</c>'s held the bare number.
 /// <para>
 /// The members are DERIVED, never listed: every size of every public class of the component library and the
 /// spreadsheet's that a page gives, read by reflection, as an argument of the widest constructor or as a public settable
@@ -29,8 +29,8 @@ public class ASizeGivenToATranspiledComponentTests
     {
         var members = SizeMembers().ToList();
         members.Select(member => member.Name).Should().Contain(
-            ["Card.Width", "CodeDiff.Height", "CodeEditor.Height", "ListView(height)", "TableView(width)", "TreeView(height)",
-                "CustomScrollView.Width", "Spreadsheet(height)", "FormulaBar.Width", "NameBox.Width", "StatusBar(width)"],
+            ["Card(width)", "CodeDiff.Height", "CodeEditor.Height", "ListView(height)", "TableView(width)", "TreeView(height)",
+                "CustomScrollView(width)", "Spreadsheet(height)", "FormulaBar.Width", "NameBox.Width", "StatusBar(width)"],
             "the scan must reach the members #2425 measured, or the count below holds nothing");
 
         var builds = string.Join("\n", members.Select((member, index) => $"        var built{index} = {member.Built};"));

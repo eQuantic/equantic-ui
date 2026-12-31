@@ -19,9 +19,9 @@ public class MaterialThemeGoldenTests
 {
     private static VisualNode Gallery()
     {
-        var column = new Column(gap: Space.S3) { Padding = EdgeInsets.All(Space.S3), Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S3, padding: EdgeInsets.All(Space.S3), width: SizeValue.Fill);
 
-        var buttons = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var buttons = new Row(gap: Space.S2, cross: CrossAlign.Center);
         buttons.Add(new Button("Filled"));
         buttons.Add(new Button("Tertiary", Variant.Tertiary));
         buttons.Add(new Button("Text", Variant.Link));
@@ -33,7 +33,7 @@ public class MaterialThemeGoldenTests
         column.Add(chips);
 
         column.Add(new ProgressBar(0.6f));
-        column.Add(new Card(new Text("Material card", TypeRole.Title)) { Width = SizeValue.Fill });
+        column.Add(new Card(new Text("Material card", TypeRole.Title), width: SizeValue.Fill));
         return column;
     }
 

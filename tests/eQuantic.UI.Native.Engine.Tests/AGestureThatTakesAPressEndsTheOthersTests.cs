@@ -71,7 +71,7 @@ public class AGestureThatTakesAPressEndsTheOthersTests
     {
         if (zone)
         {
-            var grid = new Stack { Width = 200, Height = 200 };
+            var grid = new Stack(width: 200, height: 200);
             grid.Add(new Positioned(new DragItem(Filled(200, 80), "event"), top: 0, start: 0));
             return new DropZone(grid, "day", _ => heard.Add("dropped"),
                 onHovered: over => heard.Add(over is null ? "left" : "over"));
@@ -190,7 +190,7 @@ public class AGestureThatTakesAPressEndsTheOthersTests
     public void AnItemTheKeyboardPicksUp_IsTheOnlyOneCarried()
     {
         var heard = new List<string>();
-        var grid = new Stack { Width = 200, Height = 100 };
+        var grid = new Stack(width: 200, height: 100);
         grid.Add(new Positioned(new DragItem(Filled(200, 80), "event"), top: 0, start: 0));
         var list = new Column(gap: 0);
         list.Add(new SortableItem(new Pressable(Filled(200, 80), () => { }, label: "item"), "item"));
@@ -219,7 +219,7 @@ public class AGestureThatTakesAPressEndsTheOthersTests
         var page = new Column(gap: 0);
         page.Add(new SheetSurface(Filled(200, 200), sheet));
         page.Add(Filled(200, 600));
-        var host = Open(new ScrollView(page) { Height = SizeValue.Fixed(400) });
+        var host = Open(new ScrollView(page, height: SizeValue.Fixed(400)));
         var view = host.LastFrame!.ScrollRegions.Single(r => r.MaxOffset > 0).Element;
         // A1's bottom-right corner, where the fill's handle is drawn.
         var corner = new Point(SheetScrolls.HeaderWidth + 91, SheetScrolls.HeaderHeight + 27);

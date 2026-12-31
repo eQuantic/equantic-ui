@@ -59,11 +59,11 @@ export class DataTable extends StatefulComponent {
         let slot = this.slot(theme);
         let order = this.drawnOrder();
         let tracks = this.tracks(slot, order);
-        let rows = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        let rows = new Column(0, 'start', 'stretch', false, null, null, SizeValue.fill);
         rows.add(this.header(theme, tracks, order));
         for (let i = 0; i < $eq.collections.count(this._config.rows); i = i + 1 | 0) rows.add(this.body(theme, tracks, order, $eq.collections.item(this._config.rows, i), i));
         for (let i = 0; i < this._config.pendingRows; i = i + 1 | 0) rows.add(this.pending(theme, tracks, order, i));
-        let table = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        let table = new Column(0, 'start', 'stretch', false, null, null, SizeValue.fill);
         table.add(DataTable.scrolled(rows, this.leastWidth(slot, order)));
         let empty: any; 
         if ($eq.collections.count(this._config.rows) === 0 && this._config.pendingRows === 0 && (empty = this._config.empty) != null) table.add(empty);
@@ -80,7 +80,7 @@ export class DataTable extends StatefulComponent {
     }
 
     static scrolled(rows: VisualNode, least: number) {
-        return new Box(new BoxStyle({ width: SizeValue.fill }), new ScrollView(new Box(new BoxStyle({ width: SizeValue.fill, minWidth: least }), rows), 'horizontal', { width: SizeValue.fill, fillViewport: true }));
+        return new Box(new BoxStyle({ width: SizeValue.fill }), new ScrollView(new Box(new BoxStyle({ width: SizeValue.fill, minWidth: least }), rows), 'horizontal', SizeValue.fill, undefined, null, 0, null, null, null, true));
     }
 
     leastWidth(slot: any, order: number[]) {
@@ -125,7 +125,7 @@ export class DataTable extends StatefulComponent {
 
     header(theme: any, tracks: GridTrack[], order: number[]) {
         let slot = this.slot(theme);
-        let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
+        let grid = new Grid(tracks, 0, null, SizeValue.fill);
         if (this.selectable) {
             let anySelected = $eq.collections.count(this._config.selection!) > 0;
             let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
@@ -142,7 +142,7 @@ export class DataTable extends StatefulComponent {
                 grid.add(heading);
                 continue;
             }
-            let cell = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
+            let cell = new Stack('topStart', SizeValue.fill, SizeValue.fill);
             cell.add(heading);
             if (lineAtStart) cell.add(new Positioned(DataTable.dropLine(theme, slot), 0, null, 0, 0));
             if (lineAtEnd) {
@@ -163,7 +163,7 @@ export class DataTable extends StatefulComponent {
     heading(theme: any, slot: any, index: number) {
         let column = $eq.collections.item(this._config.columns, index);
         let sorted = index === this._config.sortColumn && this._config.sortDirection !== 'none';
-        let label = new Row(slot?.headerIconGap ?? Space.fromFloat(4), 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center', main: column.align === 'start' ? 'start' : 'end' });
+        let label = new Row(slot?.headerIconGap ?? 4, column.align === 'start' ? 'start' : 'end', 'center', false, null, null, SizeValue.fill);
         let sortedColor = slot?.sortedHeaderColor ?? theme.textPrimary;
         let headerColor = sorted ? sortedColor : slot?.dataHeaderColor ?? theme.textMuted;
         let build: any; 
@@ -259,7 +259,7 @@ export class DataTable extends StatefulComponent {
         let selected = (($n18 = this._config.selection) == null ? null : $eq.collections.contains($n18, row.key)) === true;
         let slot = this.slot(theme);
         let height = DataTable.cellHeight(slot);
-        let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
+        let grid = new Grid(tracks, 0, null, SizeValue.fill);
         if (this.selectable) {
             let toggle = this._config.onToggleRow;
             grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(selected, () => toggle?.(row), null, null, toggle == null, SdkStrings.selectRow(rowIndex + 1 | 0))), 'center', slot, false, height));
@@ -275,7 +275,7 @@ export class DataTable extends StatefulComponent {
     pending(theme: any, tracks: GridTrack[], order: number[], index: number) {
         let slot = this.slot(theme);
         let height = DataTable.cellHeight(slot);
-        let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
+        let grid = new Grid(tracks, 0, null, SizeValue.fill);
         if (this.selectable) grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('block', 16, 16)), 'center', slot, false, height));
         for (let i = 0; i < order.length; i = i + 1 | 0) {
             grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('line', i % 2 === 0 ? 96 : 64)), $eq.collections.item(this._config.columns, order[i]).align, slot, true, height));
@@ -292,7 +292,8 @@ export class DataTable extends StatefulComponent {
     }
 
     static cell(child: VisualNode, align: $TextAlignmentValue, slot: any, cut: boolean = true, height: number = 0) {
-        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, padding: EdgeInsets.symmetric(slot?.cellPaddingX ?? Space.fromFloat(12), slot?.cellPaddingY ?? Space.fromFloat(8)), cross: 'center', main: (() => { const $s = align; if ($s === 'center') return 'center'; if ($s === 'end') return 'end'; return 'start'; })() });
+        let $n19: any; let $n20: any; let $n21: any; 
+        let row = new Row(($n19 = 0, $n20 = EdgeInsets.symmetric(Space.fromFloat(slot?.cellPaddingX ?? 12), Space.fromFloat(slot?.cellPaddingY ?? 8)), $n21 = (() => { const $s = align; if ($s === 'center') return 'center'; if ($s === 'end') return 'end'; return 'start'; })(), $n19), $n21, 'center', false, null, $n20, SizeValue.fill, SizeValue.fill);
         row.add(child);
         return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: height, clip: cut }), row);
     }

@@ -83,7 +83,7 @@ public sealed class Table : StatelessComponent
         var slot = TableTheme.Merge(theme.Table, Style);
         var gap = slot?.ColumnGap ?? Space.S3;
 
-        var header = new Grid(tracks, gap: gap) { Width = SizeValue.Fill };
+        var header = new Grid(tracks, gap: gap, width: SizeValue.Fill);
         var headerColor = slot?.TableHeaderColor ?? theme.TextSecondary;
         for (var c = 0; c < Columns.Count; c++)
         {
@@ -92,7 +92,7 @@ public sealed class Table : StatelessComponent
                 : new Text(Columns[c], TypeRole.Label, headerColor, maxLines: 1));
         }
 
-        var table = new Column(gap: 0) { Width = SizeValue.Fill };
+        var table = new Column(gap: 0, width: SizeValue.Fill);
         table.Add(new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
@@ -118,8 +118,8 @@ public sealed class Table : StatelessComponent
     /// <summary>The row at <paramref name="r"/>: its cells on the header's tracks, in the row's height, padding and hover.</summary>
     private Box RowAt(int r, string? key, IAppTheme theme, TableTheme? slot)
     {
-        var row = new Grid(GridTrack.Repeat(Columns.Count, GridTrack.Flex()), gap: slot?.ColumnGap ?? Space.S3)
-            { Width = SizeValue.Fill };
+        var row = new Grid(GridTrack.Repeat(Columns.Count, GridTrack.Flex()), gap: slot?.ColumnGap ?? Space.S3,
+            width: SizeValue.Fill);
         var cells = Rows[r];
         for (var c = 0; c < Columns.Count; c++)
         {
@@ -153,7 +153,7 @@ public sealed class Table : StatelessComponent
     /// reach (#3108): one node for the row, and none for a cell.</summary>
     private static VisualNode Middle(Grid cells)
     {
-        var line = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill, Cross = CrossAlign.Center };
+        var line = new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill, cross: CrossAlign.Center);
         line.Add(cells);
         return line;
     }

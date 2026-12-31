@@ -26,7 +26,7 @@ public class AnIconIsDrawnAtItsSizeTests
     /// <summary>The icons of 18, 20 and 40 dp beside each other, then a spinner of 18.</summary>
     private static VisualNode Scene()
     {
-        var row = new Row(gap: Space.S3) { Cross = CrossAlign.Center, Padding = EdgeInsets.All(Space.S3) };
+        var row = new Row(gap: Space.S3, cross: CrossAlign.Center, padding: EdgeInsets.All(Space.S3));
         foreach (var size in Sizes) row.Add(new Icon(Icons.CheckCircle, size));
         row.Add(new Spinner(18));
         return row;

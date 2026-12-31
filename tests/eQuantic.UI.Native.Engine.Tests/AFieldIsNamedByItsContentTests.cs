@@ -23,7 +23,7 @@ public class AFieldIsNamedByItsContentTests
     {
         public override VisualNode Build(ComponentContext context)
         {
-            var row = new Row(gap: 4) { Cross = CrossAlign.Center };
+            var row = new Row(gap: 4, cross: CrossAlign.Center);
             row.Add(new Icon(Icons.Mail, IconSize.Dense));
             row.Add(new Text("Billing email"));
             return row;

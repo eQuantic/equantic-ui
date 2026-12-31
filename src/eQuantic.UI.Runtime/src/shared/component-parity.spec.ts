@@ -324,7 +324,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     return node;
   };
   const filling = (child: unknown) => {
-    const node = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
+    const node = new Row(0, 'start', 'center', false, null, null, SizeValue.fill, SizeValue.fill);
     node.add(child as never);
     return node;
   };
@@ -335,7 +335,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
   };
   // A row of one cell, under a key (C# GridRow).
   const gridRow = (key: string | null, cell: string) => {
-    const row = new Row(0, undefined, undefined, undefined, undefined, undefined, (key ? { key } : {}) as never);
+    const row = new Row(0, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { key });
     row.add(
       new Pressable(new Text(cell, 'bodyM', photonTheme.textPrimary) as never, () => undefined, cell, null, false, null, 'gridCell') as never,
     );
@@ -399,7 +399,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
       ),
       0,
-      { collapseExtent: 144 },
+      144,
     );
     return simulated ? new Simulated(1, header) : header;
   };
@@ -583,7 +583,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new BoxStyle({ minHeight: 60 }),
         new AdaptiveNode(
           filling(new Text('one', 'bodyM', photonTheme.textPrimary)),
-          new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill }),
+          new Row(0, 'start', 'center', false, null, null, undefined, SizeValue.fill),
           new Link('/one', new Box(new BoxStyle({ width: 40, height: SizeValue.fill }))),
         ),
       ),
@@ -645,9 +645,27 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     ),
     'filled-scrollers': still(
       new ScrollView(
-        new ScrollView(new Box(new BoxStyle({ width: 40 })), 'horizontal', { fillViewport: true }),
+        new ScrollView(
+          new Box(new BoxStyle({ width: 40 })),
+          'horizontal',
+          undefined,
+          undefined,
+          null,
+          0,
+          null,
+          null,
+          null,
+          true,
+        ),
         'vertical',
-        { height: 120, fillViewport: true },
+        undefined,
+        120,
+        null,
+        0,
+        null,
+        null,
+        null,
+        true,
       ),
     ),
     'box-hover-lift': still(hoverLift()),
@@ -802,8 +820,12 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new Anchored(new Box(new BoxStyle({ width: 200, height: 40 })), new Box(new BoxStyle({ width: 120, height: 80 })), 'bottomStart', new Point(120, 30), 4, true),
     ),
     'pinned-scrolled': still(
-      new Pinned(new Box(new BoxStyle({ height: 40 })), 0, {
-        scrolledStyle: new StyleDiff({
+      new Pinned(
+        new Box(new BoxStyle({ height: 40 })),
+        0,
+        0,
+        false,
+        new StyleDiff({
           background: Brush.layered([
             Brush.solid(photonTheme.surface),
             toRight(photonTheme.surface, photonTheme.surfaceSubtle),
@@ -815,8 +837,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           transform: Transform2D.translate(0, -2),
           shadows: [new ShadowSpec(0, 0, 12, 0, photonTheme.focusRing)],
         }),
-        transition: new TransitionSpec(StyleChannels.colors),
-      }),
+        new TransitionSpec(StyleChannels.colors),
+      ),
     ),
     'header-scrolled-boxes': still(
       new Pinned(
@@ -843,7 +865,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'pinned-collapsing': still(
-      new Pinned(new Box(new BoxStyle({ height: 200 })), 56, { collapseExtent: 144 }),
+      new Pinned(new Box(new BoxStyle({ height: 200 })), 56, 144),
     ),
     'header-collapsed-boxes': still(collapsedBoxes(false)),
     'header-collapsed-boxes-simulated': still(collapsedBoxes(true)),
@@ -1722,7 +1744,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           new Text('narrow', 'bodyM', photonTheme.textPrimary),
           new Text('middle', 'bodyM', photonTheme.textPrimary),
           new Text('wide', 'bodyM', photonTheme.textPrimary),
-          { mediumFrom: Math.fround(703.7037), expandedFrom: Math.fround(1066.6667) },
+          Math.fround(703.7037),
+          Math.fround(1066.6667),
         ),
       ),
     ),
@@ -1730,7 +1753,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       column(
         0,
         new Text('above', 'bodyM', photonTheme.textPrimary),
-        new AdaptiveNode(Spacer.fixed(24), null, Spacer.fixed(64), { expandedFrom: 980 }),
+        new AdaptiveNode(Spacer.fixed(24), null, Spacer.fixed(64), 600, 980),
         new Text('below', 'bodyM', photonTheme.textPrimary),
       ),
     ),
@@ -1847,7 +1870,14 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'space-grid': still(
       onSix(
         withAll(
-          new Grid([GridTrack.flex(1), GridTrack.flex(1)], S4, TWICE_S2, { padding: EdgeInsets.symmetric(0, S4) }),
+          new Grid(
+            [GridTrack.flex(1), GridTrack.flex(1)],
+            S4,
+            TWICE_S2,
+            undefined,
+            undefined,
+            EdgeInsets.symmetric(0, S4),
+          ),
           leaf(),
           withAll(new Grid([GridTrack.flex(1)], TWICE_S2), leaf()),
         ),
@@ -1858,13 +1888,13 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         withAll(
           new Stack(),
           new Positioned(leaf(), S4, null, null, S4.negate()),
-          new Positioned(leaf(), null, TWICE_S2, S4.negate(), null, { endFraction: 0.3, bottomFraction: 0.5 }),
-          new Positioned(leaf(), new Space('s4', 0), null, null, null, { topFraction: 0.5 }),
+          new Positioned(leaf(), null, TWICE_S2, S4.negate(), null, null, 0.3, 0.5),
+          new Positioned(leaf(), new Space('s4', 0), null, null, null, 0.5),
         ),
       ),
     ),
     'space-pinned': still(
-      onSix(column(0, new Pinned(leaf(), S4), new Pinned(leaf(), TWICE_S2, { collapseExtent: 40 }))),
+      onSix(column(0, new Pinned(leaf(), S4), new Pinned(leaf(), TWICE_S2, 40))),
     ),
     'space-anchored': still(
       onSix(
@@ -1877,9 +1907,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'space-safe-area': still(
-      onSix(new SafeArea(leaf(), 1, { extra: new EdgeInsets(S4, TWICE_S2, 0, 8) })),
+      onSix(new SafeArea(leaf(), 1, new EdgeInsets(S4, TWICE_S2, 0, 8))),
     ),
-    'space-divider': still(onSix(new Divider('leading', 'horizontal', null, { leadingInset: S4 }))),
+    'space-divider': still(onSix(new Divider('leading', 'horizontal', null, S4))),
     'space-sortable': still(
       onSix(column(0, outline('six'), new Theme(spacingTheme(8), outline('eight')))),
     ),
@@ -1937,7 +1967,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           new Box(new BoxStyle({ collapsed: new StyleDiff({ foreground: photonTheme.linkColor }) }), new Text('Pricing')),
         ),
         0,
-        { collapseExtent: 144 },
+        144,
       ),
     ),
     'bridge-colours-differ': still(new VisualNodeComponent(colouredLines() as never, brandColours())),
@@ -1947,10 +1977,18 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new Stack()
         .with(new Box(new BoxStyle({ width: 200, height: 100 })))
         .with(
-          new Positioned(new Text('centre', 'bodyM', photonTheme.textPrimary), 8, null, null, null, {
-            startFraction: 0.5,
-            shiftX: -0.5,
-          }),
+          new Positioned(
+            new Text('centre', 'bodyM', photonTheme.textPrimary),
+            8,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            0.5,
+            -0.5,
+          ),
         ),
     ),
     'adaptive-positioned-in-stack': still(
@@ -1961,7 +1999,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             new Box(),
             null,
             new Positioned(new Text('corner', 'bodyM', photonTheme.textPrimary), 0, 0),
-            { expandedFrom: 980 },
+            600,
+            980,
           ),
         ),
     ),

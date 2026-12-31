@@ -189,7 +189,7 @@ public class CodeEditorFinishTests
     {
         var first = new CodeEditor("first text", "csharp") { ShowLineNumbers = false };
         var second = new CodeEditor("second text", "csharp") { ShowLineNumbers = false };
-        var page = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S4, width: SizeValue.Fill);
         page.Add(first);
         page.Add(second);
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 500, 400)
@@ -221,7 +221,7 @@ public class CodeEditorFinishTests
     {
         var first = new CodeEditor("first text", "csharp") { ShowLineNumbers = false };
         var second = new CodeEditor("second text", "csharp") { ShowLineNumbers = false };
-        var page = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S4, width: SizeValue.Fill);
         page.Add(first);
         page.Add(second);
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 500, 600)

@@ -59,7 +59,7 @@ public class AnimatedBuilderLoweringTests
     [Fact]
     public void AParentReadsTheFillOfWhatTheNodeBuilt_NotAnEmptyWrapper()
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill };
+        var row = new Row(gap: 0, width: SizeValue.Fill);
         row.Add(new Pressable(
             new AnimatedBuilder(1, _ => new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 640 }, new Text("x")), from: 0),
             () => { }));
@@ -73,7 +73,7 @@ public class AnimatedBuilderLoweringTests
     [Fact]
     public void AParentWhoseChildDoesNotFill_Hugs()
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill };
+        var row = new Row(gap: 0, width: SizeValue.Fill);
         row.Add(new Pressable(new AnimatedBuilder(1, _ => new Text("x"), from: 0), () => { }));
 
         Render(row).Children.Should().ContainSingle().Which.Attributes.GetValueOrDefault("style", "")

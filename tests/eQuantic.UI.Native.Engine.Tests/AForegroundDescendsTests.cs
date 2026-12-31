@@ -108,13 +108,12 @@ public class AForegroundDescendsTests
     {
         static ScrollView Page(float offset) => new(new Column(gap: 0)
         {
-            new Pinned(new Box(new BoxStyle { Width = 200, Height = 40 }, new Text("Header", TypeRole.Label)))
-            {
-                ScrolledStyle = new StyleDiff { Background = Own, Foreground = Bright },
-            },
+            new Pinned(new Box(new BoxStyle { Width = 200, Height = 40 }, new Text("Header", TypeRole.Label)),
+                scrolledStyle: new StyleDiff { Background = Own, Foreground = Bright }),
             new Box(new BoxStyle { Width = 200, Height = 1000 }),
-        })
-        { Height = 200, Offset = offset };
+        },
+            height: 200,
+            offset: offset);
         DisplayList At(float offset) => Frame(new PhotonHost(Page(offset), Theme, TestSettings.Light, 200, 200));
 
         Paints(At(0), Bright).Should().BeFalse("at the top the header is not scrolled");

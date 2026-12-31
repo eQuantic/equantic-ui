@@ -17,8 +17,7 @@ describe('a pinned header is over the headers its siblings pin', () => {
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     );
   const label = (text: string) => new Text(text, 'bodyM');
-  const pinned = (name: string, options: Record<string, unknown> = {}) =>
-    new Pinned(label(name), 0, options as never);
+  const pinned = (name: string, float = false) => new Pinned(label(name), 0, 0, float);
   const column = (...children: unknown[]) => {
     const node = new Column(0);
     for (const child of children) node.add(child as never);
@@ -116,7 +115,7 @@ describe('a pinned header is over the headers its siblings pin', () => {
   });
 
   it('puts nothing under a floating header, which has a band of its own', async () => {
-    await mount(() => column(pinned('floating', { float: true }), section('after')));
+    await mount(() => column(pinned('floating', true), section('after')));
 
     expect(under('after')).toBe(0);
   });

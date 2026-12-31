@@ -31,7 +31,7 @@ public class ClosedOverlayTests
 
     private static VisualNode Page(params VisualNode[] layers)
     {
-        var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S2, width: SizeValue.Fill);
         column.Add(new Text("page", TypeRole.BodyM));
         foreach (var layer in layers) column.Add(layer);
         return column;

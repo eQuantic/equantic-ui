@@ -111,7 +111,7 @@ internal static class CodeHoverCard
     {
         var runs = new List<TextRun> { new(problem.Message, theme.TextPrimary) };
         if (Origin(problem) is { } origin) runs.Add(new TextRun($"  {origin}", theme.TextMuted));
-        var row = new Row(gap: Space.S1, cross: CrossAlign.Start) { Width = SizeValue.Fill };
+        var row = new Row(gap: Space.S1, cross: CrossAlign.Start, width: SizeValue.Fill);
         // The dot sits on the first line's middle, however many lines the message wraps to.
         row.Add(new Box(new BoxStyle
         {

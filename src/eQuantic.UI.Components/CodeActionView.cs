@@ -55,11 +55,9 @@ internal static class CodeActionView
     }
 
     /// <summary>A square a line tall, what it holds in its middle.</summary>
-    private static Row Cell(CodeBlock.CodeMetrics metrics) => new(main: MainAlign.Center)
-    {
-        Width = SizeValue.Fixed(metrics.LineHeight),
-        Height = SizeValue.Fixed(metrics.LineHeight),
-    };
+    private static Row Cell(CodeBlock.CodeMetrics metrics) => new(main: MainAlign.Center,
+        width: SizeValue.Fixed(metrics.LineHeight),
+        height: SizeValue.Fixed(metrics.LineHeight));
 
     private static Vector Drawn(IAppTheme theme, CodeBlock.CodeMetrics metrics) =>
         new(Bulb, metrics.LineHeight * BulbShare, theme.Colors(Variant.Warning).Base);

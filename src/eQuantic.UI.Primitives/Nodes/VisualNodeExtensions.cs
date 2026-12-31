@@ -35,13 +35,11 @@ public static class VisualNodeExtensions
 
     public static VisualNode Centered(this VisualNode node)
     {
-        var row = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-        };
+        var row = new Row(gap: 0,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            main: MainAlign.Center,
+            cross: CrossAlign.Center);
         row.Add(node);
         return row;
     }

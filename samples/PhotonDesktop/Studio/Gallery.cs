@@ -244,7 +244,7 @@ public static partial class Gallery
     {
         // Live preview, per the handoff: title row, the STAGE (a SurfaceSubtle slab the specimen
         // centres on), and the C# that builds it on the code slab.
-        var head = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var head = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         head.Add(new Text("Live preview", TypeRole.TitleSmall, theme.TextPrimary, maxLines: 1));
         head.Add(new Box(new BoxStyle
         {
@@ -256,12 +256,7 @@ public static partial class Gallery
         head.Add(new Text("driven by the inspector \u2192", TypeRole.LabelSmall, theme.TextMuted,
             maxLines: 1));
 
-        var staged = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-        };
+        var staged = new Row(gap: 0, width: SizeValue.Fill, main: MainAlign.Center, cross: CrossAlign.Center);
         staged.Add(specimen(theme));
         var stage = new Box(new BoxStyle
         {
@@ -300,16 +295,16 @@ public static partial class Gallery
 
         // The matrix card: every variant at Medium, the size ladder, and the IconButton kinds —
         // three rows separated by dividers, exactly the handoff's one card.
-        var variants = new Row(gap: Space.S3) { Width = SizeValue.Fill, Wrap = true };
+        var variants = new Row(gap: Space.S3, width: SizeValue.Fill, wrap: true);
         foreach (var variant in Enum.GetValues<Variant>())
             variants.Add(new Button(variant.ToString(), variant));
 
         // The five sizes, smallest first: the extra small is the enum's last member.
-        var ladder = new Row(gap: Space.S3) { Width = SizeValue.Fill, Wrap = true, Cross = CrossAlign.Center };
+        var ladder = new Row(gap: Space.S3, width: SizeValue.Fill, wrap: true, cross: CrossAlign.Center);
         foreach (var size in Enum.GetValues<SizeVariant>().OrderBy(size => Sizing.Height(size, density)))
             ladder.Add(new Button($"{size} {Sizing.Height(size, density):0}", Variant.Primary, size));
 
-        var kinds = new Row(gap: Space.S3) { Width = SizeValue.Fill, Wrap = true, Cross = CrossAlign.Center };
+        var kinds = new Row(gap: Space.S3, width: SizeValue.Fill, wrap: true, cross: CrossAlign.Center);
         foreach (var kind in Enum.GetValues<IconButtonKind>())
             kinds.Add(new IconButton(new Icon(Icons.Heart), $"{kind} icon button", kind));
         kinds.Add(new Text("IconButton \u00b7 Standard \u00b7 Tonal \u00b7 Filled \u00b7 Outline",
@@ -346,10 +341,7 @@ public static partial class Gallery
         // The handoff's two-column grid: every field states what STATE it is demonstrating on the
         // caption line under it, because a gallery that only shows the resting state documents a
         // third of the component.
-        var grid = new Grid([GridTrack.Flex(), GridTrack.Flex()], gap: Space.S4)
-        {
-            Width = SizeValue.Fill,
-        };
+        var grid = new Grid([GridTrack.Flex(), GridTrack.Flex()], gap: Space.S4, width: SizeValue.Fill);
 
         grid.Add(Labelled(theme,
             new TextInput(state.Name, v => mutate(() => state.Name = v), "Full name",
@@ -381,7 +373,7 @@ public static partial class Gallery
             "SearchField · Radius.Full, clears itself"));
 
         // Stepper and Slider share the last cell, as they do in the handoff.
-        var bounded = new Row(gap: Space.S4) { Width = SizeValue.Fill, Cross = CrossAlign.End };
+        var bounded = new Row(gap: Space.S4, width: SizeValue.Fill, cross: CrossAlign.End);
         bounded.Add(Labelled(theme,
             new Stepper(state.Quantity, v => mutate(() => state.Quantity = v), min: 1, max: 9, label: "Quantity"),
             "Stepper"));
@@ -396,27 +388,27 @@ public static partial class Gallery
     private static VisualNode Selection(IAppTheme theme, SectionState state, Action<Action> mutate)
     {
         // Three groups side by side, hairlines between — the handoff's one card.
-        var boxes = new Column(gap: Space.S3) { Cross = CrossAlign.Start };
+        var boxes = new Column(gap: Space.S3, cross: CrossAlign.Start);
         boxes.Add(new Checkbox(state.Agreed, () => mutate(() => state.Agreed = !state.Agreed),
             "Checked"));
         boxes.Add(new Checkbox(false, () => mutate(() => { }), "Unchecked"));
         boxes.Add(new Checkbox(false, null, "Indeterminate", indeterminate: true));
         boxes.Add(new Checkbox(false, null, "Disabled", disabled: true));
 
-        var exclusive = new Column(gap: Space.S3) { Cross = CrossAlign.Start };
+        var exclusive = new Column(gap: Space.S3, cross: CrossAlign.Start);
         exclusive.Add(new RadioGroup(["Selected", "Option B", "Option C"], state.Choice,
             i => mutate(() => state.Choice = i)));
         exclusive.Add(Caption(theme, "RadioGroup · roving focus"));
 
-        var toggles = new Column(gap: Space.S3) { Cross = CrossAlign.Start };
-        var faceId = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var toggles = new Column(gap: Space.S3, cross: CrossAlign.Start);
+        var faceId = new Row(gap: Space.S2, cross: CrossAlign.Center);
         faceId.Add(new Switch(state.Notifications,
             () => mutate(() => state.Notifications = !state.Notifications)));
         faceId.Add(new Text($"Face ID · {(state.Notifications ? "on" : "off")}", TypeRole.BodyM,
             theme.TextPrimary, maxLines: 1));
         toggles.Add(faceId);
 
-        var off = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var off = new Row(gap: Space.S2, cross: CrossAlign.Center);
         off.Add(new Switch(false, null, disabled: true));
         off.Add(new Text("Disabled", TypeRole.BodyM, theme.TextMuted, maxLines: 1));
         toggles.Add(off);
@@ -426,7 +418,7 @@ public static partial class Gallery
             size: SizeVariant.Small,
             stretch: false));
 
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
+        var row = new Row(gap: 0, width: SizeValue.Fill, cross: CrossAlign.Start);
         row.Add(boxes);
         row.Add(GroupDivider());
         row.Add(exclusive);
@@ -439,7 +431,7 @@ public static partial class Gallery
     /// <summary>Identity &amp; status: who someone is, and how a thing stands.</summary>
     private static VisualNode DataDisplay(IAppTheme theme, SectionState state, Action<Action> mutate)
     {
-        var people = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var people = new Row(gap: Space.S2, cross: CrossAlign.Center);
         people.Add(new Avatar("AB", SizeVariant.Small, "Ana Beatriz"));
         people.Add(new Avatar("AB", SizeVariant.Medium, "Ana Beatriz"));
         people.Add(new Avatar("AB", SizeVariant.Large, "Ana Beatriz", status: PresenceStatus.Online));
@@ -448,7 +440,7 @@ public static partial class Gallery
             $"Avatar {Sizing.Avatar(SizeVariant.Small):0}/{Sizing.Avatar(SizeVariant.Medium):0}"
             + $"/{Sizing.Avatar(SizeVariant.Large):0}/{Sizing.Avatar(SizeVariant.XLarge):0} · with presence");
 
-        var badges = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Wrap = true };
+        var badges = new Row(gap: Space.S2, cross: CrossAlign.Center, wrap: true);
         badges.Add(new Chip("Beta", ChipKind.Tag, variant: Variant.Primary));
         badges.Add(new Chip("Paid", ChipKind.Tag, variant: Variant.Success));
         badges.Add(new Chip("Pending", ChipKind.Tag, variant: Variant.Warning));
@@ -457,7 +449,7 @@ public static partial class Gallery
         badges.Add(new Badge(dot: true));
         var status = Labelled(theme, badges, "Tag · tonal status · Badge count · Badge dot");
 
-        var chips = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Wrap = true };
+        var chips = new Row(gap: Space.S2, cross: CrossAlign.Center, wrap: true);
         chips.Add(new Chip("All", ChipKind.Filter, state.Filter == 0,
             () => mutate(() => state.Filter = 0)));
         chips.Add(new Chip("Income", ChipKind.Input, true, onRemove: () => mutate(() => { })));
@@ -465,13 +457,11 @@ public static partial class Gallery
             () => mutate(() => state.Filter = 2)));
         var filters = Labelled(theme, chips, "Chip · filter, removable");
 
-        var row = new Row(gap: Space.S3)
-        {
-            Width = SizeValue.Fill,
-            Cross = CrossAlign.Start,
-            Wrap = true,
-            RunGap = Space.S4,
-        };
+        var row = new Row(gap: Space.S3,
+            width: SizeValue.Fill,
+            cross: CrossAlign.Start,
+            wrap: true,
+            runGap: Space.S4);
         row.Add(identity);
         row.Add(status);
         row.Add(filters);
@@ -484,7 +474,7 @@ public static partial class Gallery
     {
         // The stat card: heading row, the number that matters, the delta, and one action in a
         // footer the divider separates — a Card is a SURFACE, so its anatomy is composed here.
-        var heading = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var heading = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         var titles = new Column(gap: 0);
         titles.Add(new Text("Monthly spend", TypeRole.TitleSmall, theme.TextPrimary, maxLines: 1));
         titles.Add(new Text("April · 14 categories", TypeRole.LabelSmall, theme.TextMuted, maxLines: 1));
@@ -495,26 +485,26 @@ public static partial class Gallery
             OnPressed = () => { },
         });
 
-        var delta = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var delta = new Row(gap: Space.S2, cross: CrossAlign.Center);
         delta.Add(new Chip("+12%", ChipKind.Tag, variant: Variant.Success));
         delta.Add(new Text("vs March", TypeRole.Caption, theme.TextMuted, maxLines: 1));
 
-        var figures = new Column(gap: Space.S1) { Width = SizeValue.Fill };
+        var figures = new Column(gap: Space.S1, width: SizeValue.Fill);
         figures.Add(new Text("R$ 3.842", TypeRole.Display, theme.TextPrimary, maxLines: 1)
         {
             Tabular = true,
         });
         figures.Add(delta);
 
-        var footer = new Row(gap: 0) { Width = SizeValue.Fill, Main = MainAlign.End };
+        var footer = new Row(gap: 0, width: SizeValue.Fill, main: MainAlign.End);
         footer.Add(new Button("See report", Variant.Link, SizeVariant.Small) { OnPressed = () => { } });
 
-        var cardBody = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var cardBody = new Column(gap: Space.S4, width: SizeValue.Fill);
         cardBody.Add(heading);
         cardBody.Add(figures);
         cardBody.Add(new Divider());
         cardBody.Add(footer);
-        var stat = new eQuantic.UI.Components.Card(cardBody) { Width = SizeValue.Fill };
+        var stat = new eQuantic.UI.Components.Card(cardBody, width: SizeValue.Fill);
 
         var rows = new List([
             new ListItem("Wi-Fi", onPressed: () => { },
@@ -527,16 +517,11 @@ public static partial class Gallery
                 leading: new Icon(Icons.Notifications, IconSize.Md, theme.TextSecondary),
                 trailing: new Switch(true, () => { })),
         ]);
-        var listCard = new eQuantic.UI.Components.Card(rows, CardKind.Outlined)
-        {
-            Width = SizeValue.Fill,
-            Padding = default,
-        };
+        var listCard = new eQuantic.UI.Components.Card(rows, CardKind.Outlined,
+            width: SizeValue.Fill,
+            padding: default);
 
-        var grid = new Grid([GridTrack.Flex(), GridTrack.Flex(1.15f)], gap: Space.S3)
-        {
-            Width = SizeValue.Fill,
-        };
+        var grid = new Grid([GridTrack.Flex(), GridTrack.Flex(1.15f)], gap: Space.S3, width: SizeValue.Fill);
         grid.Add(stat);
         grid.Add(listCard);
 
@@ -559,21 +544,19 @@ public static partial class Gallery
 
         // Skeleton: the SHAPE of the row that is coming — a circle where the avatar goes and two
         // lines where the text goes, which is the whole argument against a spinner here.
-        var lines = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var lines = new Column(gap: Space.S2, width: SizeValue.Fill);
         lines.Add(new Skeleton(SkeletonShape.Line, 150));
         lines.Add(new Skeleton(SkeletonShape.Line, 96));
-        var placeholder = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var placeholder = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Center);
         placeholder.Add(new Skeleton(SkeletonShape.Circle, 36, 36));
         placeholder.Add(new Flexible(lines, 1));
         var skeleton = Labelled(theme, placeholder, "Skeleton · the SHAPE of what is coming", 240);
 
-        var row = new Row(gap: Space.S5)
-        {
-            Width = SizeValue.Fill,
-            Cross = CrossAlign.Start,
-            Wrap = true,
-            RunGap = Space.S4,
-        };
+        var row = new Row(gap: Space.S5,
+            width: SizeValue.Fill,
+            cross: CrossAlign.Start,
+            wrap: true,
+            runGap: Space.S4);
         row.Add(determinate);
         row.Add(indeterminate);
         row.Add(spinner);
@@ -594,7 +577,7 @@ public static partial class Gallery
             new PageIndicator(5, state.Page, i => mutate(() => state.Page = i)),
             "PageIndicator · position, not navigation", 200);
 
-        var actions = new Row(gap: Space.S3) { Cross = CrossAlign.Center };
+        var actions = new Row(gap: Space.S3, cross: CrossAlign.Center);
         actions.Add(new Tooltip(new IconButton(new Icon(Icons.Search), "Search", IconButtonKind.Tonal)
         {
             OnPressed = () => { },
@@ -605,13 +588,11 @@ public static partial class Gallery
             "Alerts"));
         var tooltips = Labelled(theme, actions, "Tooltip · hover any of them", 180);
 
-        var row = new Row(gap: Space.S4)
-        {
-            Width = SizeValue.Fill,
-            Cross = CrossAlign.Start,
-            Wrap = true,
-            RunGap = Space.S4,
-        };
+        var row = new Row(gap: Space.S4,
+            width: SizeValue.Fill,
+            cross: CrossAlign.Start,
+            wrap: true,
+            runGap: Space.S4);
         row.Add(tabs);
         row.Add(pager);
         row.Add(tooltips);
@@ -655,13 +636,11 @@ public static partial class Gallery
                 OnPressed = () => { },
             });
 
-        var bottom = new Row(gap: Space.S5)
-        {
-            Width = SizeValue.Fill,
-            Cross = CrossAlign.Start,
-            Wrap = true,
-            RunGap = Space.S4,
-        };
+        var bottom = new Row(gap: Space.S5,
+            width: SizeValue.Fill,
+            cross: CrossAlign.Start,
+            wrap: true,
+            runGap: Space.S4);
         bottom.Add(toast);
         bottom.Add(new Box(new BoxStyle { Width = 300 }, empty));
 
@@ -674,7 +653,7 @@ public static partial class Gallery
 
         // The overlay rides ALONGSIDE the section: an Overlay node is zero in the page flow, so
         // the layer lays out against the viewport and this column is unaffected.
-        var layers = new Stack { Width = SizeValue.Fill };
+        var layers = new Stack(width: SizeValue.Fill);
         layers.Add(section);
         layers.Add(new Toast(state.Toast)
         {
@@ -711,7 +690,7 @@ public static partial class Gallery
             ]),
             "Menu · arrows walk it, Enter takes it, Escape closes", 230);
 
-        var mapping = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var mapping = new Column(gap: Space.S2, width: SizeValue.Fill);
         mapping.Add(new Text("Desktop mapping", TypeRole.TitleSmall, theme.TextPrimary, maxLines: 1));
         mapping.Add(new Text(
             "On macOS the mobile BottomSheet becomes a popover anchored to its trigger; "
@@ -723,7 +702,7 @@ public static partial class Gallery
             + "SurfaceSubtle hover fill 100ms before its pressed state.",
             TypeRole.Caption, theme.TextSecondary, maxLines: 3));
 
-        var specimens = new Row(gap: Space.S4) { Width = SizeValue.Fill, Cross = CrossAlign.Start, Wrap = true };
+        var specimens = new Row(gap: Space.S4, width: SizeValue.Fill, cross: CrossAlign.Start, wrap: true);
         specimens.Add(dialog);
         specimens.Add(sheet);
         specimens.Add(menu);
@@ -736,7 +715,7 @@ public static partial class Gallery
 
         if (!state.DialogOpen && !state.SheetOpen) return section;
 
-        var stack = new Stack { Width = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill);
         stack.Add(section);
         if (state.DialogOpen)
         {
@@ -917,7 +896,7 @@ public static partial class Gallery
         formats.Add(new Text(new DateTime(2026, 8, 13).ToString("d", CultureInfo.CurrentCulture),
             TypeRole.BodyM, theme.TextPrimary, maxLines: 1) { Tabular = true });
 
-        var pair = new Row(gap: Space.S6) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
+        var pair = new Row(gap: Space.S6, width: SizeValue.Fill, cross: CrossAlign.Start);
         pair.Add(Titled(theme, "RESOURCES · " + state.UICulture, strings));
         pair.Add(Titled(theme, "FORMATS · " + CultureInfo.CurrentCulture.Name, formats));
         column.Add(pair);
@@ -968,11 +947,9 @@ public static partial class Gallery
     private static VisualNode Labelled(IAppTheme theme, VisualNode specimen, string caption,
         float width = 0)
     {
-        var column = new Column(gap: Space.S2)
-        {
-            Cross = CrossAlign.Start,
-            Width = width > 0 ? SizeValue.Fixed(width) : SizeValue.Hug,
-        };
+        var column = new Column(gap: Space.S2,
+            cross: CrossAlign.Start,
+            width: width > 0 ? SizeValue.Fixed(width) : SizeValue.Hug);
         column.Add(specimen);
         column.Add(Caption(theme, caption));
         return column;
@@ -983,16 +960,16 @@ public static partial class Gallery
         new Box(new BoxStyle { Height = SizeValue.Fill, Padding = EdgeInsets.Symmetric(Space.S3, 0) },
             new Divider(axis: DividerAxis.Vertical));
 
-    private static Row Row(float gap) => new(gap) { Cross = CrossAlign.Center };
+    private static Row Row(float gap) => new(gap, cross: CrossAlign.Center);
 
-    private static Column Column(float gap) => new(gap) { Width = SizeValue.Fill };
+    private static Column Column(float gap) => new(gap, width: SizeValue.Fill);
 
     private static VisualNode Label(IAppTheme theme, string text) =>
         new Text(text, TypeRole.BodyM, theme.TextSecondary, maxLines: 1);
 
     private static VisualNode SwitchRow(IAppTheme theme, string label, bool on, Action onChanged)
     {
-        var row = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var row = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Center);
         row.Add(new Flexible(Label(theme, label), 1));
         row.Add(new Switch(on, onChanged));
         return row;
@@ -1155,9 +1132,7 @@ public static partial class Gallery
         {
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S4),
-        }, body))
-        {
-            Width = SizeValue.Fill,
-        };
+        }, body),
+            width: SizeValue.Fill);
     }
 }

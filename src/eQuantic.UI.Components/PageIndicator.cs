@@ -58,7 +58,7 @@ public sealed class PageIndicator : StatelessComponent
         // Non-interactive dots are a DECORATIVE echo of the pager's own state — the accessible
         // name lives on each dot only when the dots take taps and become real controls.
         var dotSize = slot?.DotSize ?? 6;
-        var row = new Row(gap: slot?.DotGap ?? Space.S1) { Cross = CrossAlign.Center };
+        var row = new Row(gap: slot?.DotGap ?? Space.S1, cross: CrossAlign.Center);
         for (var i = 0; i < Count; i++)
         {
             var index = i;
@@ -86,13 +86,11 @@ public sealed class PageIndicator : StatelessComponent
     /// <summary>A 6dp dot is not a target — the press area grows to the touch minimum around it.</summary>
     private static VisualNode HitPadded(VisualNode dot)
     {
-        var centered = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-        };
+        var centered = new Row(gap: 0,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            main: MainAlign.Center,
+            cross: CrossAlign.Center);
         centered.Add(dot);
         return new Box(new BoxStyle { Height = Touch.MinTarget, Padding = EdgeInsets.Symmetric(Space.S1, 0) }, centered);
     }

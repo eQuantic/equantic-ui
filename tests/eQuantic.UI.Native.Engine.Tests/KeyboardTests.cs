@@ -31,7 +31,7 @@ public class KeyboardTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
             column.Add(new Focus(new TextEntry(Name, value => SetState(() => Name = value),
                 placeholder: "Full name",
                 onSubmit: () => Submitted++), onFocusChange: focused => FocusEvents.Add($"name:{focused}")));
@@ -232,7 +232,7 @@ public class CursorTests
 {
     private static PhotonHost Open()
     {
-        var column = new Column(gap: Space.S4) { Padding = EdgeInsets.All(Space.S4), Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S4, padding: EdgeInsets.All(Space.S4), width: SizeValue.Fill);
         column.Add(new Button("Save", onPressed: () => { }));
         column.Add(new TextEntry("", _ => { }, placeholder: "Email"));
         column.Add(new Button("Nope", disabled: true));
@@ -277,7 +277,7 @@ public class ScrolledFocusTests
     private static (PhotonHost Host, List<string> Values) Open()
     {
         var values = new List<string>();
-        var column = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S4, width: SizeValue.Fill);
         for (var i = 0; i < Fields; i++)
         {
             var index = i;
@@ -329,7 +329,7 @@ public class AutofocusTests
 {
     private static PhotonHost Open(bool autofocus)
     {
-        var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S2, width: SizeValue.Fill);
         column.Add(new Focus(new TextEntry("", _ => { }, placeholder: "Search"), autofocus: autofocus));
         column.Add(new TextEntry("", _ => { }, placeholder: "Other"));
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 200);
@@ -355,7 +355,7 @@ public class AutofocusTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
             column.Add(new TextEntry("", _ => { }, placeholder: "Notes"));
             if (PaletteOpen) column.Add(new Focus(new TextEntry("", _ => { }, placeholder: "Search"), Search, autofocus: true));
             return column;
@@ -412,7 +412,7 @@ public class AutofocusTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
             column.Add(Code
                 ? new Focus(new CodeSurface(new Text("code", TypeRole.BodyM), new CodeEditorController("x")), autofocus: true) { Key = "code" }
                 : new Focus(new TextEntry("", _ => { }, placeholder: "Name"), autofocus: true) { Key = "name" });
@@ -498,7 +498,7 @@ public class EscapeDismissTests
     {
         var dialogClosed = 0;
         var sheetClosed = 0;
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(new Dialog("Under", "Body", [new DialogAction("Ok", () => { })], dismissible: true, onDismiss: () => dialogClosed++));
         stack.Add(new BottomSheet(new Text("Over"), onDismiss: () => sheetClosed++));
 
@@ -533,7 +533,7 @@ public class SelectionTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: 0) { Width = SizeValue.Fill };
+            var column = new Column(gap: 0, width: SizeValue.Fill);
             column.Add(new TextEntry(Value, v => SetState(() => Value = v), placeholder: "Name"));
             return column;
         }
@@ -740,7 +740,7 @@ public class ClipboardTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: 0) { Width = SizeValue.Fill };
+            var column = new Column(gap: 0, width: SizeValue.Fill);
             column.Add(new TextEntry(Value, v => SetState(() => Value = v), obscure: obscure));
             return column;
         }
@@ -832,7 +832,7 @@ public class WordSelectionTests
 {
     private static (PhotonHost Host, Rect Bounds) Open(string value = "hello brave world")
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         column.Add(new TextEntry(value, _ => { }));
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 400, 100);
         var frame = host.RenderFrame(new DisplayListBuilder());
@@ -894,7 +894,7 @@ public class DropdownKeyboardTests
             "time" => new TimePicker(new TimeOnly(9, 0)),
             _ => new DatePicker(new DateOnly(2026, 10, 4)),
         };
-        var column = new Column(gap: 0) { Width = 300 };
+        var column = new Column(gap: 0, width: 300);
         column.Add(control);
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 500);
         var closed = host.RenderFrame(new DisplayListBuilder()).FocusStops.Count;
@@ -912,7 +912,7 @@ public class DropdownKeyboardTests
     private static (PhotonHost Host, List<int> Chosen) OpenSelect(int selected = 0)
     {
         var chosen = new List<int>();
-        var column = new Column(gap: 0) { Width = 300 };
+        var column = new Column(gap: 0, width: 300);
         column.Add(new Select(["Checking", "Savings", "Card"], selected, chosen.Add));
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 400);
         host.RenderFrame(new DisplayListBuilder());
@@ -950,7 +950,7 @@ public class DropdownKeyboardTests
     public void ArrowsCrossAGroup_AndEnterReportsTheIndexAcrossTheGroups()
     {
         var chosen = new List<int>();
-        var column = new Column(gap: 0) { Width = 300 };
+        var column = new Column(gap: 0, width: 300);
         column.Add(new Select(selectedIndex: 1, onChanged: chosen.Add, groups:
             [new OptionGroup("Open", ["Lisboa", "Porto"]), new OptionGroup("Next", ["Braga"])]));
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 400);
@@ -972,7 +972,7 @@ public class DropdownKeyboardTests
     public void ArrowDownStopsOnTheLastOption_NeverOnAHeading()
     {
         var chosen = new List<int>();
-        var column = new Column(gap: 0) { Width = 300 };
+        var column = new Column(gap: 0, width: 300);
         column.Add(new Select(selectedIndex: 0, onChanged: chosen.Add, groups:
             [new OptionGroup("Open", ["Lisboa", "Porto"]), new OptionGroup("Next", ["Braga"])]));
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 400);
@@ -1017,7 +1017,7 @@ public class DropdownKeyboardTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: 0) { Width = 300 };
+            var column = new Column(gap: 0, width: 300);
             column.Add(new Select(_options, 2, chosen.Add));
             return column;
         }
@@ -1037,7 +1037,7 @@ public class DropdownKeyboardTests
     public void AClosedSelectOwnsNoKeys()
     {
         var chosen = new List<int>();
-        var column = new Column(gap: 0) { Width = 300 };
+        var column = new Column(gap: 0, width: 300);
         column.Add(new Select(["A", "B"], 0, chosen.Add));
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 400);
         host.RenderFrame(new DisplayListBuilder());
@@ -1063,7 +1063,7 @@ public class DropdownKeyboardTests
     public void AMenuSkipsItsDisabledItems()
     {
         var picked = new List<int>();
-        var column = new Column(gap: 0) { Width = 300 };
+        var column = new Column(gap: 0, width: 300);
         column.Add(new Menu(new Button("Actions"),
         [
             new MenuItem("Rename"),
@@ -1107,7 +1107,7 @@ public class CaretFollowTests
 
     private static (DrawCommand[] Commands, Rect Field) TypeInto(string value)
     {
-        var column = new Column(gap: 0) { Width = 100 };
+        var column = new Column(gap: 0, width: 100);
         column.Add(new TextEntry(value, _ => { }));
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 100, 100)
         {
@@ -1166,7 +1166,7 @@ public class PanLatchTests
 {
     private static (PhotonHost Host, Rect Inert, Element ScrollView) Open()
     {
-        var column = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S4, width: SizeValue.Fill);
         column.Add(new Button("Inert specimen"));   // no handler: exactly the variant matrix
         for (var i = 0; i < 30; i++) column.Add(new Text($"row {i}", TypeRole.BodyM));
         var host = new PhotonHost(new ScrollView(column), PhotonTheme.Instance, TestSettings.Light, 300, 200);
@@ -1228,7 +1228,7 @@ public class AdjustableTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S4, width: SizeValue.Fill);
             column.Add(new Slider(Value, v => SetState(() => Value = v), step: 0.1f, label: "Budget"));
             column.Add(new Button("Save", onPressed: () => { }));
             return column;
@@ -1304,7 +1304,7 @@ public class ChoiceGroupKeyboardTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S4, width: SizeValue.Fill);
             column.Add(new SegmentedControl(["All", "Income", "Expenses"], Selected,
                 i => SetState(() => Selected = i)));
             column.Add(new Button("Save", onPressed: () => { }));
@@ -1318,7 +1318,7 @@ public class ChoiceGroupKeyboardTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S4, width: SizeValue.Fill);
             column.Add(new Tabs(["Overview", "Activity", "Reports"], Selected,
                 i => SetState(() => Selected = i)));
             return column;

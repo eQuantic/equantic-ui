@@ -40,7 +40,7 @@ public class PressableRoleSemanticsTests
     /// <summary>One pressable standing alone, named so it can be found, in the state asked for.</summary>
     private static SemanticNode NodeOf(PressableRole role, bool? selected)
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new Pressable(new Text("x", TypeRole.Label), () => { },
             label: "Choice",
             role: role,

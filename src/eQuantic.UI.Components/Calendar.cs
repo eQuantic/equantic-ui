@@ -114,7 +114,7 @@ public sealed class Calendar : StatefulComponent
         var slot = CalendarTheme.Merge(theme.Calendar, Style);
         var cellSize = slot?.CellSize ?? CellSize;
 
-        var header = new Row(gap: slot?.HeaderGap ?? Space.S1) { Cross = CrossAlign.Center, Width = SizeValue.Fill };
+        var header = new Row(gap: slot?.HeaderGap ?? Space.S1, cross: CrossAlign.Center, width: SizeValue.Fill);
         header.Add(new Text(Label ?? monthTitle, slot?.TitleRole ?? TypeRole.TitleSmall,
             slot?.TitleColor ?? theme.TextPrimary, maxLines: 1));
         header.Add(new Flexible(new Spacer()));
@@ -126,7 +126,7 @@ public sealed class Calendar : StatefulComponent
         // The day-name row, rotated by where the week starts. CalendarNames answers Sunday-first
         // ALWAYS (indexed by DayOfWeek), so the rotation happens exactly once, here.
         var names = CalendarNames.DayNamesShort;
-        var dayRow = new Row(gap: 0) { Width = SizeValue.Fill };
+        var dayRow = new Row(gap: 0, width: SizeValue.Fill);
         for (var column = 0; column < 7; column++)
         {
             dayRow.Add(new Box(new BoxStyle
@@ -146,7 +146,7 @@ public sealed class Calendar : StatefulComponent
         var start = GridStart(FirstOfMonth(_month), first);
         for (var week = 0; week < 6; week++)
         {
-            var weekRow = new Row(gap: 0) { Width = SizeValue.Fill };
+            var weekRow = new Row(gap: 0, width: SizeValue.Fill);
             for (var column = 0; column < 7; column++)
                 weekRow.Add(Cell(start + week * 7 + column, context, slot));
             rows.Add(weekRow);

@@ -4,7 +4,7 @@ import { CodeCompletionView$pageMarkWidth } from "./CodeCompletionView$pageMarkW
 
 export function CodeCompletionView$pageMark(theme: any, metrics: CodeBlock$CodeMetrics, top: number, rows: number, count: number) {
     let track = Math.fround(Math.fround(rows) * metrics.lineHeight);
-    let mark = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fixed(CodeCompletionView$pageMarkWidth), height: SizeValue.fixed(track) });
+    let mark = new Column(0, 'start', 'stretch', false, null, null, SizeValue.fixed(CodeCompletionView$pageMarkWidth), SizeValue.fixed(track));
     if (count <= rows) return mark;
     let thumb = Math.max(8, Math.fround(Math.fround(track * Math.fround(rows)) / Math.fround(count)));
     mark.add(Spacer.fixed(Space.fromFloat(Math.fround(Math.fround(Math.fround(track - thumb) * Math.fround(top)) / Math.fround(count - rows | 0)))));

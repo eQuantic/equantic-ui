@@ -21,7 +21,7 @@ internal sealed class UiaSettingsPage : StatefulComponent
 
     public override VisualNode Build(ComponentContext context)
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new Text("Settings", TypeRole.BodyM) { HeadingLevel = 1 });
         page.Add(new Pressable(new Text("Agree", TypeRole.Label), () => SetState(() => _agreed = !_agreed),
             label: "Agree",

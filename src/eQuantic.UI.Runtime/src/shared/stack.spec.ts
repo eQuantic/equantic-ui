@@ -81,12 +81,19 @@ describe('Stack (spec A3) client lowering', () => {
   it('places by fractions of the stack and shifts by fractions of the child', () => {
     const stack = new Stack();
     stack.add(
-      new Positioned(new Box(new BoxStyle({ width: 100, height: 30 })), -16, null, null, null, {
-        startFraction: 0.5,
-        topFraction: 0.25,
-        shiftX: -0.5,
-        shiftY: -1,
-      }),
+      new Positioned(
+        new Box(new BoxStyle({ width: 100, height: 30 })),
+        -16,
+        null,
+        null,
+        null,
+        0.25,
+        null,
+        null,
+        0.5,
+        -0.5,
+        -1,
+      ),
     );
 
     const anchor = effectiveStyle(stack.render().children[0]);
@@ -100,7 +107,7 @@ describe('Stack (spec A3) client lowering', () => {
   it('pins the opposite edge for a drawing at its parent width (the C# Fills twin)', () => {
     const art = new VectorDrawing(0, 0, 10, 10, [new VectorShape('M0 0L10 0L10 10Z', VectorPaint.solid({ r: 0, g: 0, b: 0, a: 255 } as never))]);
     const stack = new Stack();
-    stack.add(new Positioned(new Drawing(art, SizeValue.fill), null, null, null, null, { startFraction: 0.5 }));
+    stack.add(new Positioned(new Drawing(art, SizeValue.fill), null, null, null, null, null, null, null, 0.5));
 
     const anchor = effectiveStyle(stack.render().children[0]);
     expect(anchor).toContain('inset-inline-start: 50%');
@@ -109,7 +116,18 @@ describe('Stack (spec A3) client lowering', () => {
 
   it('shifts by the child on a wrapper when both edges stretch the anchor (C# twin)', () => {
     const stack = new Stack();
-    stack.add(new Positioned(new Box(new BoxStyle({ width: 100, height: 30 })), null, 10, null, 10, { shiftX: -0.5 }));
+    stack.add(new Positioned(
+      new Box(new BoxStyle({ width: 100, height: 30 })),
+      null,
+      10,
+      null,
+      10,
+      null,
+      null,
+      null,
+      null,
+      -0.5,
+    ));
 
     const anchor = stack.render().children[0];
     expect(effectiveStyle(anchor)).not.toContain('transform');
@@ -120,7 +138,7 @@ describe('Stack (spec A3) client lowering', () => {
 
   it('lowers an end fraction alone to a percentage, and no shift to no transform', () => {
     const stack = new Stack();
-    stack.add(new Positioned(new Box(new BoxStyle({ width: 40, height: 20 })), null, null, null, null, { endFraction: 0.1 }));
+    stack.add(new Positioned(new Box(new BoxStyle({ width: 40, height: 20 })), null, null, null, null, null, 0.1));
 
     const anchor = effectiveStyle(stack.render().children[0]);
     expect(anchor).toContain('inset-inline-end: 10%');
@@ -155,7 +173,7 @@ describe('Stack (spec A3) client lowering', () => {
     };
     const wide = (): Box => new Box(new BoxStyle({ width: 4000 }));
 
-    const fillsAcross = cell(new ScrollView(wide(), 'horizontal', { width: SizeValue.fill }));
+    const fillsAcross = cell(new ScrollView(wide(), 'horizontal', SizeValue.fill));
     expect(fillsAcross).toContain('min-width: 0');
     expect(fillsAcross).toContain('min-height: 0');
 
@@ -171,7 +189,7 @@ describe('Stack (spec A3) client lowering', () => {
     expect(fixedBox).not.toContain('min-width');
     expect(fixedBox).not.toContain('min-height');
 
-    const fixedScroller = cell(new ScrollView(wide(), 'horizontal', { width: 300, height: 20 }));
+    const fixedScroller = cell(new ScrollView(wide(), 'horizontal', 300, 20));
     expect(fixedScroller).not.toContain('min-width');
     expect(fixedScroller).not.toContain('min-height');
 
@@ -245,7 +263,7 @@ describe('Stack (spec A3) client lowering', () => {
     });
 
     it("writes the edges that give the hero's field 92% by 96% of its stack", () => {
-      const stack = new Stack('topStart', { width: SizeValue.fill });
+      const stack = new Stack('topStart', SizeValue.fill);
       stack.add(
         new Positioned(
           new OpacityMask(
@@ -256,7 +274,10 @@ describe('Stack (spec A3) client lowering', () => {
           -80,
           64,
           80,
-          { startFraction: 0.08, bottomFraction: 0.04 },
+          null,
+          null,
+          0.04,
+          0.08,
         ),
       );
       stack.add(new Text('profile'));

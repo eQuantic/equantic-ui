@@ -20,7 +20,7 @@ public class NeighbourSlopTests
     private static (PhotonHost Host, List<int> Pressed) Rows(Density density)
     {
         var pressed = new List<int>();
-        var column = new Column(gap: 0) { Width = SizeValue.Fixed(200) };
+        var column = new Column(gap: 0, width: SizeValue.Fixed(200));
         for (var i = 0; i < 3; i++)
         {
             var index = i;
@@ -79,7 +79,7 @@ public class NeighbourSlopTests
     public void ADisabledRowsSlop_SwallowsNoPressFromTheRowBesideIt()
     {
         var pressed = new List<string>();
-        var column = new Column(gap: 0) { Width = SizeValue.Fixed(200) };
+        var column = new Column(gap: 0, width: SizeValue.Fixed(200));
         column.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }),
             () => pressed.Add("enabled")));
         column.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }),
@@ -130,7 +130,7 @@ public class NeighbourSlopTests
     public void ARowClippedAwayWhole_TakesNoPressFromTheLastRowShown()
     {
         var pressed = new List<int>();
-        var column = new Column(gap: 0) { Width = SizeValue.Fixed(200) };
+        var column = new Column(gap: 0, width: SizeValue.Fixed(200));
         for (var i = 0; i < 10; i++)
         {
             var index = i;
@@ -139,7 +139,7 @@ public class NeighbourSlopTests
         }
         // A viewport 100dp tall: rows 0 to 4 fill it, and row 5 starts on its bottom edge.
         var page = new Box(new BoxStyle { Padding = EdgeInsets.All(60) },
-            new ScrollView(column) { Width = SizeValue.Fixed(200), Height = SizeValue.Fixed(100) });
+            new ScrollView(column, width: SizeValue.Fixed(200), height: SizeValue.Fixed(100)));
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400) { Density = Density.Comfortable };
         var rows = host.RenderFrame(new DisplayListBuilder()).HitRegions;
         rows.Should().HaveCount(6, "row 5's slop still reaches into the viewport, so it is registered");

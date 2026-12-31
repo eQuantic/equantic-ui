@@ -1033,13 +1033,12 @@ public sealed class CodeEditor : StatefulComponent
         // viewport's height, so the code under a short file is as tall as the room under this scroll
         // view's own scrollbar. A press under the last line is in the code, and a short file never scrolls
         // by the scrollbar a reported height counted as room.
-        VisualNode viewport = new ScrollView(surface, ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fill,
-            FillViewport = true,
+        VisualNode viewport = new ScrollView(surface, ScrollAxis.Horizontal,
+            width: SizeValue.Fill,
+            fillViewport: true,
             // How wide it turned out to be, handed back to the block so the code is never narrower
             // than the space you can click in.
-            OnViewportChanged = viewport =>
+            onViewportChanged: viewport =>
             {
                 if (MathF.Abs(viewport.Width - _viewportWidth) < 1) return;
                 SetState(() => _viewportWidth = viewport.Width);
@@ -1047,7 +1046,7 @@ public sealed class CodeEditor : StatefulComponent
             // How far it slid, which what stands at a place in the code reads, the completion list, the card, the panel, the
             // rename's field and the light bulb, and a long line for the columns it draws: a rebuild while one shows, or as
             // other columns come into view, and otherwise a number kept for when one opens.
-            OnScrolled = offset =>
+            onScrolled: offset =>
             {
                 _slideStands = true;
                 if (MathF.Abs(offset - _scrollX) < 1) return;
@@ -1058,8 +1057,7 @@ public sealed class CodeEditor : StatefulComponent
                 ReportView(editor, windowed);
             },
             // Where the editor asks the code to slide to: a position brought into view across (#1083).
-            Request = editor.HorizontalScroll,
-        };
+            request: editor.HorizontalScroll);
 
         // THE GUTTER, beside the sideways scroll and inside the vertical one below: the numbers
         // travel down the file with the code and stay put as it slides across. The block's own
@@ -1071,7 +1069,7 @@ public sealed class CodeEditor : StatefulComponent
         // then as tall as the row, which the vertical viewport fills, so the code fills the room. Straight
         // inside the vertical scroll view, the web resolved the sideways one's `height: 100%` to exactly
         // the viewport, and a file longer than its pane was cut at its bottom with nothing to scroll.
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
+        var row = new Row(gap: 0, width: SizeValue.Fill, cross: CrossAlign.Stretch);
         if (ShowLineNumbers) row.Add(block.Gutter(context));
         // The editor's autofocus is the Focus around the code alone: the gutter before it holds stops of its own, the line
         // numbers an app gives a press. There whether it asks or not, so the code keeps its place in the tree.
@@ -1086,15 +1084,14 @@ public sealed class CodeEditor : StatefulComponent
                 Height = bounded ? SizeValue.Fill : SizeValue.Hug,
                 // A Hug editor's cap is the viewport's; a bounded one's caps the whole editor below.
                 MaxHeight = !bounded && MaxHeight > 0 ? SizeValue.Fixed(MaxHeight) : SizeValue.Hug,
-            }, new ScrollView(viewport)
-            {
-                Width = SizeValue.Fill,
-                Height = bounded ? SizeValue.Fill : SizeValue.Hug,
+            }, new ScrollView(viewport,
+                width: SizeValue.Fill,
+                height: bounded ? SizeValue.Fill : SizeValue.Hug,
                 // The row is never shorter than the viewport, so the code under a short file is the
                 // code's own room, from the first frame.
-                FillViewport = true,
+                fillViewport: true,
                 // The window the block builds, reported from the viewport that actually moves.
-                OnScrolled = offset =>
+                onScrolled: offset =>
                 {
                     _viewportStands = true;
                     if (MathF.Abs(offset - _offset) < 1) return;
@@ -1102,14 +1099,13 @@ public sealed class CodeEditor : StatefulComponent
                     ReportView(editor, windowed);
                 },
                 // Where the editor asks the code to scroll to: a line centred, the view given back (#1083).
-                Request = editor.VerticalScroll,
-                OnViewportChanged = viewport =>
+                request: editor.VerticalScroll,
+                onViewportChanged: viewport =>
                 {
                     _viewportStands = true;
                     if (MathF.Abs(viewport.Height - _viewport) < 1) return;
                     SetState(() => _viewport = viewport.Height);
-                },
-            });
+                }));
         }
 
         // The slab the block used to paint for itself. It is out here now because it has to be the
@@ -1135,7 +1131,7 @@ public sealed class CodeEditor : StatefulComponent
         // drew an empty slab below the code. The box that caps it is always there, capping or not,
         // so a cap set or taken away leaves the code where it was in the tree.
         var capped = bounded && MaxHeight > 0;
-        var layers = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var layers = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         layers.Add(surface);
         if (CodeBlock.Corner(Caption, null, Inverse, context.Theme) is { } corner) layers.Add(corner);
         if (editor.Find.IsOpen)
@@ -1174,7 +1170,7 @@ public sealed class CodeEditor : StatefulComponent
             }
             _goToTop = Math.Max(0, Math.Min(_goToTop, goTo.Entries.Count - CodeGoToView.PageRows));
             goTo.PageSize = CodeGoToView.PageRows;
-            var centred = new Row(main: MainAlign.Center) { Width = SizeValue.Fill };
+            var centred = new Row(main: MainAlign.Center, width: SizeValue.Fill);
             centred.Add(CodeGoToView.Build(context, editor, metrics, width, _goToTop,
                 typed => SetState(() => goTo.Query = typed),
                 () => SetState(() =>

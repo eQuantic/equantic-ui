@@ -331,7 +331,7 @@ internal sealed partial class EmitVisitor
     /// the documented flip/clamp fence).</summary>
     private static VisualNode CenteredOn(VisualNode panel, float centerX)
     {
-        var row = new Row(gap: 0) { Main = MainAlign.Center, Width = 2 * centerX };
+        var row = new Row(gap: 0, main: MainAlign.Center, width: 2 * centerX);
         row.Add(panel);
         return row;
     }

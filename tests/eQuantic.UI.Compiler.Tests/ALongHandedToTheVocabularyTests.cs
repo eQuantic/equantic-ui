@@ -26,7 +26,7 @@ public class ALongHandedToTheVocabularyTests
                 public long Total { get; set; } = 7;
 
                 public override VisualNode Build(ComponentContext context) =>
-                    new Column(gap: Total / 2, runGap: Total) { Width = SizeValue.Fill };
+                    new Column(gap: Total / 2, runGap: Total, width: SizeValue.Fill);
             }
             """;
         var tree = CSharpSyntaxTree.ParseText(source, ParseDefaults.Options, path: "Board.cs");

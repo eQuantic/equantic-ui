@@ -61,7 +61,7 @@ public class S6AdaptiveRealizerTests
     {
         var sink = new StyleSink();
         var element = WebRealizer.Lower(
-            new AdaptiveNode(Marker(), Marker(), Marker()) { ExpandedFrom = 703.7037f },
+            new AdaptiveNode(Marker(), Marker(), Marker(), expandedFrom: 703.7037f),
             PhotonTheme.Instance, TypeScale.None, sink);
 
         var gates = element.Children.Cast<HtmlElement>().Select(gate => gate.ClassName).ToList();
@@ -89,7 +89,7 @@ public class S6AdaptiveRealizerTests
     {
         var sink = new StyleSink();
         var element = WebRealizer.Lower(
-            new AdaptiveNode(Marker(), null, Marker()) { ExpandedFrom = threshold }, PhotonTheme.Instance, TypeScale.None, sink);
+            new AdaptiveNode(Marker(), null, Marker(), expandedFrom: threshold), PhotonTheme.Instance, TypeScale.None, sink);
 
         ((HtmlElement)element.Children[1]).ClassName.Should().Be(gate);
         sink.Css.Should().Contain($"{media}{{.{gate}{{display:contents}}}}");
@@ -106,10 +106,10 @@ public class S6AdaptiveRealizerTests
     {
         var column = new Column();
         column.Add(new Primitives.Text("above", TypeRole.BodyM));
-        column.Add(new AdaptiveNode(Spacer.Fixed(24), null, Spacer.Fixed(64)) { ExpandedFrom = 980 });
+        column.Add(new AdaptiveNode(Spacer.Fixed(24), null, Spacer.Fixed(64), expandedFrom: 980));
         column.Add(new Primitives.Text("below", TypeRole.BodyM));
         var row = new Row();
-        row.Add(new AdaptiveNode(Spacer.Fixed(24), null, Spacer.Fixed(64)) { ExpandedFrom = 980 });
+        row.Add(new AdaptiveNode(Spacer.Fixed(24), null, Spacer.Fixed(64), expandedFrom: 980));
 
         var down = WebRealizer.Lower(column, PhotonTheme.Instance).Render().Children[1].Children;
         var across = WebRealizer.Lower(row, PhotonTheme.Instance).Render().Children[0].Children;
@@ -135,10 +135,8 @@ public class S6AdaptiveRealizerTests
         var stack = new Stack();
         stack.Add(new Primitives.Box(new BoxStyle { Width = 400, Height = 300 }));
         stack.Add(new AdaptiveNode(new Primitives.Box(), null,
-            new Positioned(new Primitives.Box(new BoxStyle { Width = 32, Height = 32 }), top: 0, end: 0))
-        {
-            ExpandedFrom = 980,
-        });
+            new Positioned(new Primitives.Box(new BoxStyle { Width = 32, Height = 32 }), top: 0, end: 0),
+            expandedFrom: 980));
 
         var layer = WebRealizer.Lower(stack, PhotonTheme.Instance).Render().Children[1];
 

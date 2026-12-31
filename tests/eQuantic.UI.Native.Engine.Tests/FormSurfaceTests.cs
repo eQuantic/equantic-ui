@@ -34,7 +34,7 @@ public class FormSurfaceTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S3, width: SizeValue.Fill);
             column.Add(new FormInput(Form, "email", "Email", placeholder: "you@example.com"));
             column.Add(new FormInput(Form, "password", "Password", helper: "At least 8 characters")
                 { Obscure = true });

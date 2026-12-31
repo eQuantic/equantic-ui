@@ -39,7 +39,7 @@ export class ListDetail extends StatelessComponent {
 
     build(context: BuildContext) {
         const pane = (body: VisualNode, title: VisualNode | null, level: number, leading?: IconButton | null): VisualNode => {
-            let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
+            let column = new Column(0, 'start', 'stretch', false, null, null, SizeValue.fill, SizeValue.fill);
             if (!(title == null)) column.add(new AppBar(title, leading, null, null, level));
             column.add(new Flexible(body));
             return column;
@@ -58,12 +58,12 @@ export class ListDetail extends StatelessComponent {
         let words: any; 
         let listIsNamed = !(listTitle == null) && !((listTitle instanceof Text && (words = listTitle, true)) && (!$eq.text.hasNonWhiteSpace(words.plainContent)));
         let detailLevel = listIsNamed ? Math.min(this.headingLevel + 1 | 0, 6) : this.headingLevel;
-        let wide = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
+        let wide = new Row(0, 'start', 'center', false, null, null, SizeValue.fill, SizeValue.fill);
         wide.add(new Box(new BoxStyle({ width: this.listWidth, height: SizeValue.fill }), pane(list, listTitle, this.headingLevel)));
         wide.add(new Divider('none', 'vertical'));
         let open: any; 
         wide.add(new Flexible(pane((open = this.detail) != null ? open() : this.placeholder ?? ListDetail.nothing(), (this.title?.() ?? null), detailLevel)));
-        let adaptive: VisualNode = new AdaptiveNode(compact, null, wide, { expandedFrom: this.twoPaneFrom });
+        let adaptive: VisualNode = new AdaptiveNode(compact, null, wide, 600, this.twoPaneFrom);
         return this.style == null ? adaptive : new Theme(AppThemeExtensions.with(context.theme, null, null, null, null, null, null, null, null, null, null, null, null, null, ListTheme.merge(context.theme.list, this.style)), adaptive);
     }
 

@@ -199,7 +199,7 @@ public class EveryFingerHoldsItsOwnTests
     [Fact]
     public void AListScrollsUnderOneFinger_WhileAnotherHoldsAButton()
     {
-        var host = Open(new Row { Key("held"), new ScrollView(Tall(2000)) { Width = 200, Height = 400 } });
+        var host = Open(new Row { Key("held"), new ScrollView(Tall(2000), width: 200, height: 400) });
 
         Down(host, 11, 40, 200);
         Down(host, 12, 180, 300);
@@ -215,7 +215,7 @@ public class EveryFingerHoldsItsOwnTests
     [Fact]
     public void AListFollowsTheLastFinger_AndGoesBackToTheOneBefore()
     {
-        var host = Open(new ScrollView(Tall(4000)) { Width = 200, Height = 400 });
+        var host = Open(new ScrollView(Tall(4000), width: 200, height: 400));
 
         Down(host, 11, 50, 300);
         Move(host, 11, 50, 250);
@@ -245,7 +245,7 @@ public class EveryFingerHoldsItsOwnTests
     [Fact]
     public void AListIsFlicked_OnlyByTheFingerThatMovedItLast_AndWithNoOtherOnIt()
     {
-        var host = Open(new ScrollView(Tall(4000)) { Width = 200, Height = 400 }, glides: true);
+        var host = Open(new ScrollView(Tall(4000), width: 200, height: 400), glides: true);
         float AfterAWhile(double at)
         {
             Draw(host, at);
@@ -395,7 +395,7 @@ public class EveryFingerHoldsItsOwnTests
     [Fact]
     public void AFingerThatRestedWhileAnotherScrolled_PansFromWhereTheListIs()
     {
-        var host = Open(new ScrollView(Tall(4000)) { Width = 200, Height = 400 });
+        var host = Open(new ScrollView(Tall(4000), width: 200, height: 400));
 
         Down(host, 11, 50, 300);
         Down(host, 12, 150, 300);
@@ -413,7 +413,7 @@ public class EveryFingerHoldsItsOwnTests
     public void AFingerOnARowAnotherHolds_StillFlicksTheList()
     {
         var row = new Pressable(Tall(4000), () => _said.Add("row"));
-        var host = Open(new ScrollView(row) { Width = 200, Height = 400 }, glides: true);
+        var host = Open(new ScrollView(row, width: 200, height: 400), glides: true);
 
         Down(host, 11, 50, 300);
         Down(host, 12, 150, 300);
@@ -436,7 +436,7 @@ public class EveryFingerHoldsItsOwnTests
     public void ASecondFingerOnAHeldDragSurface_PansOnlyAcrossIt(DragAxis axis, float expected)
     {
         var page = new Column(gap: 0) { new Draggable(Tall(300), _ => { }, axis, min: -200, max: 200), Tall(2000) };
-        var host = Open(new ScrollView(page) { Width = 200, Height = 400 });
+        var host = Open(new ScrollView(page, width: 200, height: 400));
 
         Down(host, 11, 50, 200);
         Down(host, 12, 150, 200);

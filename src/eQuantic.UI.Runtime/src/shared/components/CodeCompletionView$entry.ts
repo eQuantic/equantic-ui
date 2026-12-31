@@ -7,7 +7,7 @@ import { CodeCompletionView$marked } from "./CodeCompletionView$marked";
 export function CodeCompletionView$entry(theme: any, metrics: CodeBlock$CodeMetrics, glyph: VisualNode, named: string, marks: number[], about: string | null, selected: boolean, disabled: boolean, columns: number, pressed: () => void) {
     let ink = selected ? theme.colors('primary').onSubtle : theme.textPrimary;
     let label = CodeCompletionView$fit(named, columns);
-    let row = new Row(4, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
+    let row = new Row(4, 'start', 'center', false, null, null, SizeValue.fill, SizeValue.fill);
     row.add(glyph);
     row.add(new Text(label, 'labelSmall', ink, 1, null, false, false, null, 0, false, false, CodeCompletionView$marked(label, marks, ink, theme.colors('primary').base), null, null, { mono: true, styleOverride: metrics.style }));
     let room = (columns - CodeCompletionView$cellsOf(label) | 0) - 2 | 0;

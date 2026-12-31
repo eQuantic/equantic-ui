@@ -151,7 +151,7 @@ public sealed class Select : StatefulComponent
         var choices = _choices;
         var hasValue = SelectedIndex >= 0 && SelectedIndex < choices.Count;
 
-        var fieldRow = new Row(gap: gap) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var fieldRow = new Row(gap: gap, cross: CrossAlign.Center, width: SizeValue.Fill, height: SizeValue.Fill);
         // The chosen option's text, or the hint: either takes the look the field states below when it names none.
         fieldRow.Add(hasValue ? new Text(choices[SelectedIndex]) : Hint ?? new Text(SdkStrings.SelectHint));
         fieldRow.Add(new Flexible(new Spacer()));
@@ -174,7 +174,7 @@ public sealed class Select : StatefulComponent
         }, fieldRow);
 
         // One index across the groups: a row is numbered in reading order wherever it stands.
-        var list = new Column(gap: 0) { Width = SizeValue.Fill };
+        var list = new Column(gap: 0, width: SizeValue.Fill);
         var index = 0;
         foreach (var option in Options)
             list.Add(OptionRow(theme, option, index++, gap, paddingX, rowHeight));
@@ -186,7 +186,7 @@ public sealed class Select : StatefulComponent
             if (group.Options.Count == 0) continue;
             if (!string.IsNullOrWhiteSpace(group.Label))
             {
-                rows = new Column(gap: 0) { Width = SizeValue.Fill };
+                rows = new Column(gap: 0, width: SizeValue.Fill);
                 // The heading is the group's name, which the Group announces: drawn, and read once.
                 rows.Add(new Box(new BoxStyle { Padding = EdgeInsets.Symmetric(paddingX, Space.S1), Width = SizeValue.Fill },
                     new Text(group.Label, TypeRole.Caption, theme.TextMuted, maxLines: 1, excludeFromSemantics: true)));
@@ -230,7 +230,7 @@ public sealed class Select : StatefulComponent
         // names the combobox through its part, the two in one column, unless a semantic label names it (#2061).
         if (title is not null && !TitleHidden)
         {
-            var titled = new Column(gap: 0) { Width = SizeValue.Fill };
+            var titled = new Column(gap: 0, width: SizeValue.Fill);
             var drawn = new Box(new BoxStyle
             {
                 Foreground = theme.TextSecondary,
@@ -262,7 +262,7 @@ public sealed class Select : StatefulComponent
     {
         var selected = index == SelectedIndex;
 
-        var row = new Row(gap: gap) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var row = new Row(gap: gap, cross: CrossAlign.Center, width: SizeValue.Fill, height: SizeValue.Fill);
         // The developer's content, when they drew it; the option's text otherwise.
         if (OptionBuilder is { } builder)
             row.Add(builder(index));

@@ -33,7 +33,7 @@ async function mount(page: Page, scene: Scene, control: Control): Promise<void> 
         if (control === 'menu') return new Menu(new Text('Open'), names.map((name) => new MenuItem(name)), (index: number) => log.push(names[index]));
         if (control === 'hint') {
           // Taller than what each scene leaves it, as a hint that lists its shortcuts is.
-          const lines = new Column(0, 'start', 'start', false, null, null, {});
+          const lines = new Column(0, 'start', 'start');
           for (let line = 1; line <= 10; line++) lines.add(new Text(`What it does, line ${line}`));
           return new Tooltip(button, lines, null, 'bottomStart');
         }
@@ -52,19 +52,19 @@ async function mount(page: Page, scene: Scene, control: Control): Promise<void> 
       }
       build() {
         const column = (...children: any[]) => {
-          const made = new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill });
+          const made = new Column(0, 'start', 'start', false, null, null, SizeValue.fill);
           for (const child of children) made.add(child);
           return made;
         };
         const gap = (height: number) => new Box(new BoxStyle({ width: SizeValue.fixed(20), height: SizeValue.fixed(height) }));
         const view = (content: any, height: number, axis = 'vertical') =>
-          new ScrollView(content, axis, { width: SizeValue.fill, height: SizeValue.fixed(height) });
+          new ScrollView(content, axis, SizeValue.fill, SizeValue.fixed(height));
         const after = this.space(400, 'After');
         switch (scene) {
           case 'down': return column(view(column(gap(20), this.control(), gap(600)), 200), after);
           case 'end': return column(view(column(gap(600), this.control(), gap(20)), 200), after);
           case 'across': {
-            const row = new Row(0, 'start', 'start', false, null, null, {});
+            const row = new Row(0, 'start', 'start');
             row.add(this.control());
             row.add(this.space(20, 'Beside'));
             row.add(this.space(20, 'Far'));

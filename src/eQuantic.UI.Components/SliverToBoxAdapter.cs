@@ -39,7 +39,7 @@ public sealed class SliverToBoxAdapter : Sliver
     public override VisualNode Build(SliverConstraints constraints, SliverContext context)
     {
         // A column of the view's width, which stretches the box across it as it stretches any child.
-        var column = new Column { Width = SizeValue.Fill, Key = Child.Key };
+        var column = new Column(width: SizeValue.Fill) { Key = Child.Key };
         column.Add(Child);
         return context.Measure(column);
     }

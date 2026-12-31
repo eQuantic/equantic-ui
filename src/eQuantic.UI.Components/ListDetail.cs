@@ -145,7 +145,7 @@ public sealed class ListDetail : StatelessComponent
         // A pane is built before its title in each shape, so a title may say what its pane's builder just found.
         static VisualNode Pane(VisualNode body, VisualNode? title, int level, IconButton? leading = null)
         {
-            var column = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var column = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
             // A builder that returns nothing draws no bar, as a null title did (`() => open?.Subject` for an item
             // with no subject): a bar around nothing would be an empty heading.
             if (title is not null) column.Add(new AppBar(title, leading, headingLevel: level));
@@ -173,7 +173,7 @@ public sealed class ListDetail : StatelessComponent
         var listTitle = ListTitle?.Invoke();
         var listIsNamed = listTitle is not null && !(listTitle is Text words && string.IsNullOrWhiteSpace(words.PlainContent));
         var detailLevel = listIsNamed ? Math.Min(HeadingLevel + 1, 6) : HeadingLevel;
-        var wide = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var wide = new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         wide.Add(new Box(new BoxStyle { Width = ListWidth, Height = SizeValue.Fill },
             Pane(list, listTitle, HeadingLevel)));
         wide.Add(new Divider(axis: DividerAxis.Vertical));
@@ -181,10 +181,7 @@ public sealed class ListDetail : StatelessComponent
         // returns you to something you can see is how an adaptive layout reads as broken.
         wide.Add(new Flexible(Pane(Detail is { } open ? open() : Placeholder ?? Nothing(), Title?.Invoke(), detailLevel)));
 
-        VisualNode adaptive = new AdaptiveNode(compact, medium: null, expanded: wide)
-        {
-            ExpandedFrom = TwoPaneFrom,
-        };
+        VisualNode adaptive = new AdaptiveNode(compact, medium: null, expanded: wide, expandedFrom: TwoPaneFrom);
         // The panes are the app's, each reading the List slot where it stands, so the style reaches them as a
         // theme for the subtree (docs/ELEMENT-TREE-PLAN.md §3.10). With none, the tree is the plain one.
         return Style is null

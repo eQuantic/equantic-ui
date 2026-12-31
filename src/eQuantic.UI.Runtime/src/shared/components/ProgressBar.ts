@@ -38,16 +38,16 @@ export class ProgressBar extends StatefulComponent {
             this._snapNext = false;
             let clamped = $eq.num.clamp(value, 0, 1, 'single');
             let filledWeight = $eq.num.saturate($eq.math.roundSingle(Math.fround(clamped * 1000)));
-            let track = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: height, background: trackColor, cornerRadius: ends });
+            let track = new Row(0, 'start', 'center', false, null, null, SizeValue.fill, height, trackColor, ends);
             if (filledWeight > 0) {
-                track.add(new Flexible(new Box(new BoxStyle({ height: height, background: theme.colors(this.variant).base, cornerRadius: ends })), filledWeight, 0, 1, { animateChanges: animate }));
+                track.add(new Flexible(new Box(new BoxStyle({ height: height, background: theme.colors(this.variant).base, cornerRadius: ends })), filledWeight, 0, 1, animate));
             }
             if (filledWeight < 1000) {
-                track.add(new Spacer(1000 - filledWeight | 0, { animateChanges: animate }));
+                track.add(new Spacer(1000 - filledWeight | 0, animate));
             }
             return new Progress(track, this.label, new RangeValue(Math.fround(Math.fround(filledWeight) / 1000), 0, 1), this.valueText);
         }
-        let segment = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: height });
+        let segment = new Row(0, 'start', 'center', false, null, null, SizeValue.fill, height);
         segment.add(new Flexible(new Box(new BoxStyle({ height: height, background: theme.colors(this.variant).base, cornerRadius: ends })), 300));
         segment.add(new Spacer(700));
         return new Progress(new Box(new BoxStyle({ width: SizeValue.fill, height: height, background: trackColor, cornerRadius: ends, clip: true }), new LoopMotion(segment, 'slideX', ProgressBar.sweepFromX, ProgressBar.sweepToX, ProgressBar.sweepDurationMs)), this.label, null, this.valueText);

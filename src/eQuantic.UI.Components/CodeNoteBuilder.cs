@@ -69,7 +69,7 @@ internal sealed class CodeNoteBuilder
         ProseLine = Prose.ScaledLineHeight(context.TypeScale);
         _most = MaxColumns * metrics.ColumnWidth + Across;
         if (windowWidth > 0) _most = MathF.Min(_most, windowWidth);
-        _stack = new Column(gap: Gap) { Width = SizeValue.Fill };
+        _stack = new Column(gap: Gap, width: SizeValue.Fill);
         _height = Down;
     }
 

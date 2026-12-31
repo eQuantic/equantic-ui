@@ -104,7 +104,8 @@ public sealed class SharesScreen : StatelessComponent
         {
             Height = SizeValue.Fill,
             Background = context.Theme.TextPrimary,
-        }, Box(new BoxStyle { Width = 60, Height = 24 })))) { FillViewport = true },
+        }, Box(new BoxStyle { Width = 60, Height = 24 }))),
+            fillViewport: true),
         _ => Painted(context),
     };
 

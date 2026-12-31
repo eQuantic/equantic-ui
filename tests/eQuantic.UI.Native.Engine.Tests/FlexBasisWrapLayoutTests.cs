@@ -32,7 +32,7 @@ public class FlexBasisWrapLayoutTests
     [Fact]
     public void AWeightedItem_OccupiesItsBasis_OnALineItFitsExactly()
     {
-        var row = new Row(gap: 0) { Wrap = true, Width = 540 };
+        var row = new Row(gap: 0, wrap: true, width: 540);
         row.Add(new Flexible(new Box(new BoxStyle { Width = 400, Height = 20 }), flex: 1, basis: 540));
         var item = Layout(row, viewportW: 2000).Children[0];
 
@@ -44,7 +44,7 @@ public class FlexBasisWrapLayoutTests
     [Fact]
     public void WithRoomForBothBases_TheySitSideBySide()
     {
-        var row = new Row(gap: 0) { Wrap = true, Width = SizeValue.Fill };
+        var row = new Row(gap: 0, wrap: true, width: SizeValue.Fill);
         row.Add(new Flexible(Pane(), flex: 1, basis: 440));
         row.Add(new Flexible(Pane(), flex: 1, basis: 380));
 
@@ -65,7 +65,7 @@ public class FlexBasisWrapLayoutTests
     [Fact]
     public void TooNarrowForBothBases_EachTakesAFullLine()
     {
-        var row = new Row(gap: 0) { Wrap = true, Width = SizeValue.Fill };
+        var row = new Row(gap: 0, wrap: true, width: SizeValue.Fill);
         row.Add(new Flexible(Pane(), flex: 1, basis: 440));
         row.Add(new Flexible(Pane(), flex: 1, basis: 380));
 
@@ -82,7 +82,7 @@ public class FlexBasisWrapLayoutTests
     [Fact]
     public void LeftoverIsSharedByWeight_NotEvenly()
     {
-        var row = new Row(gap: 0) { Wrap = true, Width = SizeValue.Fill };
+        var row = new Row(gap: 0, wrap: true, width: SizeValue.Fill);
         row.Add(new Flexible(Pane(), flex: 3, basis: 100));
         row.Add(new Flexible(Pane(), flex: 1, basis: 100));
 
@@ -100,7 +100,7 @@ public class FlexBasisWrapLayoutTests
     {
         // One line: nothing wraps because the second refuses to be the one that breaks — both are
         // measured together against 500 with a combined basis of 600.
-        var row = new Row(gap: 0) { Wrap = true, Width = SizeValue.Fill };
+        var row = new Row(gap: 0, wrap: true, width: SizeValue.Fill);
         row.Add(new Flexible(Pane(), flex: 1, basis: 300, shrink: 0));
         row.Add(new Flexible(Pane(), flex: 1, basis: 300, shrink: 0));
 
@@ -118,7 +118,7 @@ public class FlexBasisWrapLayoutTests
     [Fact]
     public void WithoutABasis_NothingChanges()
     {
-        var row = new Row(gap: 8) { Wrap = true, Width = SizeValue.Fill };
+        var row = new Row(gap: 8, wrap: true, width: SizeValue.Fill);
         row.Add(new Box(new BoxStyle { Width = 90, Height = 24 }));
         row.Add(new Box(new BoxStyle { Width = 90, Height = 24 }));
         row.Add(new Box(new BoxStyle { Width = 90, Height = 24 }));
@@ -141,12 +141,10 @@ public class FlexBasisWrapLayoutTests
     [InlineData(200f)] // the line grows it
     public void AScrollerOnAWrappingLine_ScrollsAsFarAsItsViewportNeeds(float basis)
     {
-        var scroller = new ScrollView(new Box(new BoxStyle { Width = 800, Height = 20 }), ScrollAxis.Horizontal)
-        {
-            Width = 400,
-            Height = 20,
-        };
-        var row = new Row(gap: 0) { Wrap = true, Width = 300 };
+        var scroller = new ScrollView(new Box(new BoxStyle { Width = 800, Height = 20 }), ScrollAxis.Horizontal,
+            width: 400,
+            height: 20);
+        var row = new Row(gap: 0, wrap: true, width: 300);
         row.Add(new Flexible(scroller, flex: 1, basis: basis));
         var item = LayoutEngine.Layout(row, 300, 800,
             new LayoutContext(PhotonTheme.Instance, new ApproximateTextMeasurer())).Children[0];
@@ -167,7 +165,7 @@ public class FlexBasisWrapLayoutTests
     {
         var paneNode = Pane();
         var flexible = new Flexible(paneNode, flex: 1, basis: 200);
-        var row = new Row(gap: 0) { Wrap = true, Width = SizeValue.Fill };
+        var row = new Row(gap: 0, wrap: true, width: SizeValue.Fill);
         row.Add(Spacer.Fixed(10));
         row.Add(flexible);
 
@@ -199,9 +197,9 @@ public class FlexBasisWrapLayoutTests
         // Its own threshold past the window, so the arm a window of 1000 holds is the compact one: the layout
         // resolves by the window's width at the node's thresholds (#1465), and this test's context once read
         // a size class nobody set, Compact by default.
-        var adaptive = new AdaptiveNode(arm, medium: null, expanded: Pane()) { ExpandedFrom = 2000 };
+        var adaptive = new AdaptiveNode(arm, medium: null, expanded: Pane(), expandedFrom: 2000);
         var flexible = new Flexible(adaptive, flex: 1, basis: basis);
-        var row = new Row(gap: 0) { Wrap = true, Width = SizeValue.Fill };
+        var row = new Row(gap: 0, wrap: true, width: SizeValue.Fill);
         row.Add(flexible);
 
         var node = Find(Layout(row, viewportW: 1000), arm);

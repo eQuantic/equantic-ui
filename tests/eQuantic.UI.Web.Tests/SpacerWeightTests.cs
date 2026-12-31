@@ -20,7 +20,7 @@ public class SpacerWeightTests
     {
         Refused(() => new Spacer(0));
         Refused(() => new Spacer(-3));
-        Refused(() => new Spacer { Flex = 0 });
+        Refused(() => new Spacer(flex: 0));
         Refused(() => Components.UI.Spacer(0));
     }
 
@@ -39,5 +39,5 @@ public class SpacerWeightTests
     }
 
     private static void Refused(Func<Spacer> build) =>
-        build.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be(nameof(Spacer.Flex));
+        build.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("flex");
 }

@@ -17,10 +17,10 @@ public class SmoothScrollTests
     {
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: 0) { Width = SizeValue.Fill };
+            var column = new Column(gap: 0, width: SizeValue.Fill);
             for (var i = 0; i < 40; i++)
                 column.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }));
-            return new ScrollView(column) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            return new ScrollView(column, width: SizeValue.Fill, height: SizeValue.Fill);
         }
     }
 
@@ -32,10 +32,11 @@ public class SmoothScrollTests
         public List<float> Reported { get; } = new();
 
         public override VisualNode Build(ComponentContext context) =>
-            new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 3000 }))
-            {
-                Width = SizeValue.Fill, Height = SizeValue.Fill, Offset = Offset, OnScrolled = Reported.Add,
-            };
+            new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 3000 }),
+                width: SizeValue.Fill,
+                height: SizeValue.Fill,
+                offset: Offset,
+                onScrolled: Reported.Add);
     }
 
     private static PhotonHost Mount(OpenedAt page)

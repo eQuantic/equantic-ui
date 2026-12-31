@@ -65,9 +65,9 @@ public class NodeStateTests
     /// <summary>Forty rows in a scroll view that fills the window: 800 of content in 200.</summary>
     private static ScrollView List(string? key = null)
     {
-        var rows = new Column(gap: 0) { Width = SizeValue.Fill };
+        var rows = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = 0; i < 40; i++) rows.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }));
-        return new ScrollView(rows) { Height = SizeValue.Fill, Key = key };
+        return new ScrollView(rows, height: SizeValue.Fill) { Key = key };
     }
 
     private static PhotonHost Open(UiComponent root)

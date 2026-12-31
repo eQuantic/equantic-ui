@@ -91,7 +91,7 @@ public class AScaledTextIsRasterizedAtItsDrawnScaleTests(ITestOutputHelper outpu
     /// grows a box about its middle.</summary>
     private static VisualNode Scaled(Func<float, Text> shown)
     {
-        var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         // In a row, so the scaled box hugs its words: stretched across the page, it would grow about the page's middle.
         var row = new Row(gap: 0);
         row.Add(new Box(new BoxStyle { Transform = Transform2D.Scale(1.5f) }, shown(20)));
@@ -102,7 +102,7 @@ public class AScaledTextIsRasterizedAtItsDrawnScaleTests(ITestOutputHelper outpu
     /// <summary>The same words set at 30dp, with nothing around them.</summary>
     private static VisualNode Set(Func<float, Text> shown)
     {
-        var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         page.Add(new Box(new BoxStyle { Padding = EdgeInsets.All(60) }, shown(30)));
         return page;
     }

@@ -137,7 +137,7 @@ public sealed class DateTimePicker : StatefulComponent
 
     public override VisualNode Build(ComponentContext context)
     {
-        var row = new Row(gap: Space.S3) { Cross = CrossAlign.Start, Width = SizeValue.Fill };
+        var row = new Row(gap: Space.S3, cross: CrossAlign.Start, width: SizeValue.Fill);
         row.Add(new Flexible(new DatePicker(_date, PickDate,
             Min is { } lower ? DateOnly.FromDateTime(lower) : null,
             Max is { } upper ? DateOnly.FromDateTime(upper) : null,

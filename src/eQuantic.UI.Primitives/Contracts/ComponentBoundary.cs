@@ -340,7 +340,7 @@ public sealed class ComponentBoundary
             });
         }
 
-        var content = new Row(gap: 10) { Cross = CrossAlign.Start };
+        var content = new Row(gap: 10, cross: CrossAlign.Start);
         content.Add(new Icon(Icons.Error, IconSize.Dense, tint.OnSubtle));
         content.Add(new Flexible(lines));
 

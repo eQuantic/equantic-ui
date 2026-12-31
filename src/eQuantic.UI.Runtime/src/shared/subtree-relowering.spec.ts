@@ -203,7 +203,7 @@ class Shares extends StatefulComponent {
 
   build(): VisualNodeValue {
     const fixed = { width: { kind: 'fixed', value: 60 }, height: { kind: 'fixed', value: 24 } };
-    const share = (id: string) => new Flexible(this.held(new Sized(id, id === 'b' ? fixed : {})) as never, 1, 0, 1, { key: id });
+    const share = (id: string) => new Flexible(this.held(new Sized(id, id === 'b' ? fixed : {})) as never, 1, 0, 1, false, { key: id });
     return row(...this.order.map(share));
   }
 }

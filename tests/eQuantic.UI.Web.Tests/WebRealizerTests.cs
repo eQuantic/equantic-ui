@@ -149,7 +149,7 @@ public class WebRealizerTests
     [Fact]
     public void RowAndColumn_LowerToFlex_WithSpecDefaults()
     {
-        var row = new Row(gap: Space.S2) { Main = MainAlign.SpaceBetween };
+        var row = new Row(gap: Space.S2, main: MainAlign.SpaceBetween);
         row.Add(new Primitives.Box(new BoxStyle { Width = 20, Height = 20 }));
         var rowStyle = Render(row).Attributes["style"]!;
         rowStyle.Should().Contain("display: flex");
@@ -174,7 +174,7 @@ public class WebRealizerTests
     [InlineData(MainAlign.SpaceBetween, "space-between")]
     public void ALinesMainAxis_NeverPushesItsStartOutOfReach(MainAlign main, string css)
     {
-        foreach (FlexNode line in new FlexNode[] { new Row { Main = main }, new Column { Main = main } })
+        foreach (FlexNode line in new FlexNode[] { new Row(main: main), new Column(main: main) })
         {
             line.Add(new Primitives.Box(new BoxStyle { Width = 20, Height = 20 }));
             Render(line).Attributes["style"]!.Split(';', StringSplitOptions.TrimEntries)
@@ -259,7 +259,7 @@ public class WebRealizerTests
     [Fact]
     public void Flexible_CarriesItsBasisAndShrink_SoAWrappingRowCanBreakInsteadOfSqueezing()
     {
-        var row = new Row(gap: 0) { Wrap = true };
+        var row = new Row(gap: 0, wrap: true);
         row.Add(new Flexible(new Primitives.Text("t"), flex: 1, basis: 220));
         row.Add(new Flexible(new Primitives.Text("t"), flex: 1, basis: 180, shrink: 0));
         var node = Render(row);
@@ -306,8 +306,8 @@ public class WebRealizerTests
     public void Spacer_AnimateChanges_TransitionsItsWeight_LikeFlexible()
     {
         var row = new Row(gap: 0);
-        row.Add(new Flexible(new Primitives.Text("t"), flex: 42) { AnimateChanges = true });
-        row.Add(new Spacer { Flex = 58, AnimateChanges = true });
+        row.Add(new Flexible(new Primitives.Text("t"), flex: 42, animateChanges: true));
+        row.Add(new Spacer(flex: 58, animateChanges: true));
         var node = Render(row);
 
         const string transition = "transition: flex-grow var(--eq-motion-base) var(--eq-curve-standard)";
@@ -320,7 +320,7 @@ public class WebRealizerTests
     public void Spacer_WithoutAnimateChanges_Snaps()
     {
         var row = new Row(gap: 0);
-        row.Add(new Spacer { Flex = 58 });
+        row.Add(new Spacer(flex: 58));
 
         Render(row).Children[0].Attributes["style"].Should().NotContain("transition",
             "the component omits the flag on a regression so the change SNAPS (forward-only honesty)");

@@ -334,7 +334,7 @@ async function reportsOf(page: Page, child: 'itself' | 'words' | 'scroller', the
     const children: Record<string, () => unknown> = {
       itself: () => itself,
       words: () => new Text('Offer', 'bodyM'),
-      scroller: () => new ScrollView(box(100, 900), 'vertical', { width: SizeValue.fixed(300), height: SizeValue.fixed(120) }),
+      scroller: () => new ScrollView(box(100, 900), 'vertical', SizeValue.fixed(300), SizeValue.fixed(120)),
     };
     const reports: number[][] = ((window as any).reports = []);
     class Probe extends StatefulComponent {

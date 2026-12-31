@@ -215,9 +215,9 @@ public class PatternPhotonTests
 
     private static VisualNode Scroller(BoxStyle desk, Transform2D? around = null)
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         column.Add(new Box(desk));
-        var scroller = new ScrollView(column) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var scroller = new ScrollView(column, width: SizeValue.Fill, height: SizeValue.Fill);
         return around is { } transform
             ? new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill, Transform = transform }, scroller)
             : scroller;

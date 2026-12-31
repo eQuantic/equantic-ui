@@ -42,7 +42,7 @@ public sealed class AppShell : StatefulComponent
 
         // A node belongs to ONE tree, so both variants below build their own — the same body twice,
         // never the same instance hung in two places.
-        VisualNode Screen() => new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill }
+        VisualNode Screen() => new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill)
             .With(AppBar(Destinations()[_destination].Label))
             .With(Flexible(_destination switch
             {
@@ -51,13 +51,13 @@ public sealed class AppShell : StatefulComponent
                 _ => new ActivityScreen { GlobalKey = _screen },
             }));
 
-        var phone = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill }
+        var phone = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill)
             .With(Flexible(Screen()))
             .With(Box(new BoxStyle { Width = SizeValue.Fill, Background = theme.Surface },
                 SafeArea(BottomNavigation(Destinations(), _destination, Go), SafeEdges.Bottom)));
 
         // The rail brings its own fill and its own trailing edge — nothing to wrap it in.
-        var wide = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill }
+        var wide = new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill)
             .With(SafeArea(NavigationRail(Destinations(), _destination, Go),
                 SafeEdges.Start | SafeEdges.Bottom))
             .With(Flexible(Screen()));

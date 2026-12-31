@@ -42,7 +42,7 @@ public class HeroPhotonTests
         public override VisualNode Build(ComponentContext context)
         {
             Builds++;
-            var page = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var page = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
             page.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, screens[_shown]())
                 { Key = $"screen-{_shown}" });
             return page;
@@ -51,7 +51,7 @@ public class HeroPhotonTests
 
     private static VisualNode At(Rect box, VisualNode child)
     {
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(new Positioned(child, top: box.Y, start: box.X));
         return stack;
     }
@@ -174,7 +174,7 @@ public class HeroPhotonTests
     {
         // The detail's picture is a half in one color and a half in the other, so a picture squeezed into the square
         // shows both, and one that covers it, centred, shows a band of each.
-        var halves = new Row(gap: 0) { Width = 400, Height = 240 };
+        var halves = new Row(gap: 0, width: 400, height: 240);
         halves.Add(Fill(Picture, 200, 240));
         halves.Add(Fill(Mark, 200, 240));
         var (host, _) = Fly(() => Detail(child: halves));
@@ -312,14 +312,16 @@ public class HeroPhotonTests
         {
             header,
             new Box(new BoxStyle { Width = 400, Height = 2000 }),
-        }) { Height = 600, Offset = 100 };
+        },
+            height: 600,
+            offset: 100);
         var shown = new StyleDiff { Background = Picture };
 
         var look = Picture.Resolve(ThemeMode.Light, ContrastLevel.Standard);
         Flown(() => At(Header, Shows(populated: shown))).Should().NotBe(look, "no control is around it");
         Flown(() => new ControlNode(At(Header, Shows(populated: shown)), populated: true)).Should().Be(look, "its control holds text");
         Flown(() => Under(new Pinned(Shows(scrolled: shown)))).Should().Be(look, "the page is scrolled under it");
-        Flown(() => Under(new Pinned(Shows(collapsed: shown)) { CollapseExtent = 100 })).Should().Be(look, "its header has collapsed");
+        Flown(() => Under(new Pinned(Shows(collapsed: shown), collapseExtent: 100))).Should().Be(look, "its header has collapsed");
     }
 
     [Fact]
@@ -385,7 +387,7 @@ public class HeroPhotonTests
         var open = true;
         var page = new Screens(() =>
         {
-            var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
             stack.Add(new Overlay(List(), open: open, motion: new TransitionSpec(StyleChannels.Opacity, 100)));
             if (!open) stack.Add(Detail());
             return stack;
@@ -404,19 +406,19 @@ public class HeroPhotonTests
         // The dialog holds a picture in a card that flies too, between its ground and a mark over it: the card and the picture
         // leave for places of their own, and what is painted before and after them is left to fade.
         var card = At(Item, new Hero("card", Fill(Cover, 200, 200, new Hero("photo-7", Fill(Thumbnail, 48, 48))), TwoHundred));
-        var dialog = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var dialog = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         dialog.Add(Filling(Mark));
         dialog.Add(card);
         dialog.Add(At(new Rect(0, 500, 20, 20), Fill(Mark, 20, 20)));
         var (host, _) = Fly(() =>
         {
-            var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
             stack.Add(Detail());
             stack.Add(At(new Rect(0, 300, 100, 100), new Hero("card", Fill(Picture, 100, 100), TwoHundred)));
             return stack;
         }, () =>
         {
-            var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
             for (var i = 0; i < 9; i++) stack.Add(Fill(Cover, 0, 0));
             stack.Add(new Overlay(new Presence(dialog)));
             return stack;
@@ -469,7 +471,7 @@ public class HeroPhotonTests
     {
         var (host, _) = Fly(() =>
         {
-            var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
             stack.Add(Detail());
             stack.Add(new Overlay(Fill(Cover, 400, 600)));
             return stack;
@@ -559,7 +561,7 @@ public class HeroPhotonTests
     {
         VisualNode Crossfade(HeroShuttle shuttle)
         {
-            var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
             stack.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill, Opacity = 1 - (float)shuttle.Progress }, shuttle.From));
             stack.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill, Opacity = (float)shuttle.Progress }, shuttle.To));
             return stack;
@@ -632,7 +634,7 @@ public class HeroPhotonTests
         var narrow = new Counter(Thumbnail, 20, 20);
         var wide = new Counter(Mark, 20, 20);
         var (host, _) = Fly(() => Detail(at: new Rect(0, 0, 200, 120),
-            shuttle: _ => new AdaptiveNode(narrow, wide) { MediumFrom = 300 },
+            shuttle: _ => new AdaptiveNode(narrow, wide, mediumFrom: 300),
             placeholder: _ => new Box(new BoxStyle { Width = SizeValue.WindowMinus(300), Height = 20, Background = Cover })));
 
         foreach (var ms in (float[])[1000, 1100])
@@ -685,7 +687,7 @@ public class HeroPhotonTests
     {
         var (host, _) = Fly(() =>
         {
-            var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
             stack.Add(Fill(Thumbnail, 400, 600));
             stack.Add(Detail(placeholder: _ => Filling(Cover)));
             stack.Add(Fill(Mark, 40, 40));
@@ -790,7 +792,7 @@ public class HeroPhotonTests
             Func<HeroPlaceholder, VisualNode>? ground = stands
                 ? _ => new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill, Background = Cover }, Fill(Cover, 9, 9))
                 : null;
-            var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
             stack.Add(At(first, new Hero("one", one, TwoHundred, placeholder: ground)));
             stack.Add(At(new Rect(0, 260, 7, 7), Fill(Thumbnail, 7, 7)));
             stack.Add(At(last, new Hero("two", two, TwoHundred)));
@@ -821,7 +823,7 @@ public class HeroPhotonTests
         {
             var (host, _) = Fly(() =>
             {
-                var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+                var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
                 stack.Add(Detail());
                 stack.Add(Detail(at: new Rect(0, 300, 400, 240)));
                 return stack;

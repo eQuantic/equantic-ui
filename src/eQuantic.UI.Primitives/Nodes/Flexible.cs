@@ -23,12 +23,20 @@ public sealed class Flexible : SingleChildNode
     /// A negative <paramref name="flex"/> or <paramref name="shrink"/>, or a <paramref name="basis"/>
     /// that is negative or not a finite number.
     /// </exception>
-    public Flexible(VisualNode child, int flex = 1, float basis = 0, int shrink = 1)
+    public Flexible(VisualNode child, int flex = 1, float basis = 0, int shrink = 1, bool animateChanges = false)
         : base(child)
     {
-        Flex = flex;
-        Basis = basis;
-        Shrink = shrink;
+        Flex = flex >= 0 ? flex
+            : throw new ArgumentOutOfRangeException(nameof(flex), flex,
+                "A flex weight is zero or more. Zero takes no share of the leftover: the child keeps its "
+                + "basis, or its own size when it has none.");
+        Basis = basis >= 0 && float.IsFinite(basis) ? basis
+            : throw new ArgumentOutOfRangeException(nameof(basis), basis,
+                "A flex basis is a size in dp, zero or more, and zero is no basis.");
+        Shrink = shrink >= 0 ? shrink
+            : throw new ArgumentOutOfRangeException(nameof(shrink), shrink,
+                "A flex shrink is zero or more, and zero refuses to give space back.");
+        AnimateChanges = animateChanges;
     }
 
     /// <summary>
@@ -42,19 +50,10 @@ public sealed class Flexible : SingleChildNode
     /// </para>
     /// <para>
     /// A negative weight means nothing on any target (CSS drops a negative <c>flex-grow</c>), so it is
-    /// refused HERE, where it is written, rather than clamped into a weight nobody wrote. The check
-    /// is on the accessor, not the parameter, so an object initializer cannot walk past it.
+    /// refused where it is written, rather than clamped into a weight nobody wrote.
     /// </para>
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The weight is negative.</exception>
-    public int Flex
-    {
-        get;
-        init => field = value >= 0 ? value
-            : throw new ArgumentOutOfRangeException(nameof(Flex), value,
-                "A flex weight is zero or more. Zero takes no share of the leftover: the child keeps its "
-                + "basis, or its own size when it has none.");
-    }
+    public int Flex { get; }
 
     /// <summary>
     /// The size this child STARTS from before any leftover is shared — CSS <c>flex-basis</c>.
@@ -77,14 +76,7 @@ public sealed class Flexible : SingleChildNode
     /// where it is written instead of being read as zero.
     /// </para>
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The basis is negative or not a finite number.</exception>
-    public float Basis
-    {
-        get;
-        init => field = value >= 0 && float.IsFinite(value) ? value
-            : throw new ArgumentOutOfRangeException(nameof(Basis), value,
-                "A flex basis is a size in dp, zero or more, and zero is no basis.");
-    }
+    public float Basis { get; }
 
     /// <summary>
     /// How readily this child gives space back when the line overflows — CSS <c>flex-shrink</c>.
@@ -99,20 +91,13 @@ public sealed class Flexible : SingleChildNode
     /// column is the height they measure unless they fill it, and so, for now, does a Flexible in a
     /// wrapping row, where the web lets it go past (see <see cref="FlexNode.Wrap"/>).
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The shrink is negative.</exception>
-    public int Shrink
-    {
-        get;
-        init => field = value >= 0 ? value
-            : throw new ArgumentOutOfRangeException(nameof(Shrink), value,
-                "A flex shrink is zero or more, and zero refuses to give space back.");
-    }
+    public int Shrink { get; }
 
     /// <summary>Animate WEIGHT changes at Base 200ms standard (spec B14: "value changes animate…").
     /// The composing component decides per render — forward-only contracts set it false on a
     /// regression so the change SNAPS (honesty over smoothness). Web = a flex-grow transition;
     /// native joins with the transition animator (until then weights snap, the documented fence).</summary>
-    public bool AnimateChanges { get; init; }
+    public bool AnimateChanges { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

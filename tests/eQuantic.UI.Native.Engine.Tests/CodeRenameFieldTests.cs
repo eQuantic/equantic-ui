@@ -179,7 +179,7 @@ public class CodeRenameFieldTests : IDisposable
 
         public override VisualNode Build(ComponentContext context)
         {
-            var page = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var page = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
             page.Add(editor);
             if (_shown)
                 page.Add(new Overlay(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }),
@@ -282,7 +282,7 @@ public class CodeRenameFieldTests : IDisposable
     {
         public override VisualNode Build(ComponentContext context)
         {
-            var page = new Column { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var page = new Column(width: SizeValue.Fill, height: SizeValue.Fill);
             page.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(48) }),
                 () => SetState(() => editor.Editor.Execute(CodeCommand.Rename)), label: "Rename symbol"));
             page.Add(new Flexible(editor));

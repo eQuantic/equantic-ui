@@ -129,7 +129,7 @@ public class ARingStaysOnItsControlTests
         var table = new TableView(new UniformTableSpans(4, 28), new UniformTableSpans(4, 96), (_, _) => Filled(40, 20));
         RingsOutside(Ring(new Box(new BoxStyle { Width = 300, Height = 100 }) { Child = table }), new Rect(20, 20, 300, 100));
 
-        var cards = new Column(gap: 8) { Padding = EdgeInsets.All(10) };
+        var cards = new Column(gap: 8, padding: EdgeInsets.All(10));
         cards.Add(Filled(80, 200));
         RingsOutside(Ring(new Box(new BoxStyle { Width = 200, Height = 60 }) { Child = new ScrollView(cards) }),
             new Rect(20, 20, 200, 60));
@@ -168,7 +168,7 @@ public class ARingStaysOnItsControlTests
         avatar[0].Radii.TopLeft.Should().BeGreaterThan(avatar[0].Rect.Width / 2 - 1, "the photo is a circle");
 
         Row Chip(ColorToken? fill) =>
-            new(gap: 8) { Background = fill, CornerRadius = new CornerRadii(12) };
+            new(gap: 8, background: fill, cornerRadius: new CornerRadii(12));
         foreach (var chip in new[] { Chip(Fill), Chip(null) })
         {
             chip.Add(Filled(22, 22));
@@ -259,7 +259,7 @@ public class ARingStaysOnItsControlTests
     [Fact]
     public void ARowFromOneEdgeOfAListToTheOther_IsRungInside()
     {
-        var list = new Column(gap: 0) { Width = SizeValue.Fill };
+        var list = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = 0; i < 20; i++) list.Add(Press(Filled(SizeValue.Fill, 40)));
 
         var ring = Ring(new Box(new BoxStyle { Width = 300, Height = 200 }) { Child = new ScrollView(list) }, tabs: 2);
@@ -313,10 +313,11 @@ public class ARingStaysOnItsControlTests
     public void AControlScrolledPastBothEdges_KeepsTheRingItHad()
     {
         // Taller than the list it scrolls in, with room at its sides: wherever the list stands, its top and its bottom are cut.
-        var tall = new Column(gap: 0) { Padding = EdgeInsets.Symmetric(20, 0) };
+        var tall = new Column(gap: 0, padding: EdgeInsets.Symmetric(20, 0));
         tall.Add(Press(Filled(200, 600)));
 
-        var ring = Ring(new Box(new BoxStyle { Width = 300, Height = 200 }) { Child = new ScrollView(tall) { Offset = 100 } });
+        var ring = Ring(new Box(new BoxStyle { Width = 300, Height = 200 }) { Child = new ScrollView(tall,
+            offset: 100) });
 
         ring[0].Color.Should().Be(Gap);
     }
@@ -347,15 +348,15 @@ public class ARingStaysOnItsControlTests
                 .Select(c => (OnScreen(c.Transform, c.Shape.Rect), c.Paint.Color))];
         }
 
-        var rows = new Column(gap: 0) { Width = SizeValue.Fill };
+        var rows = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = 0; i < 20; i++) rows.Add(Press(Filled(SizeValue.Fill, 60)));
         Scrolled(rows, 0, 30).Should().Equal((new Rect(1, -29, 298, 58), Focus), (new Rect(3, -27, 294, 54), Gap));
 
-        var tall = new Column(gap: 0) { Padding = EdgeInsets.Symmetric(20, 0) };
+        var tall = new Column(gap: 0, padding: EdgeInsets.Symmetric(20, 0));
         tall.Add(Press(Filled(200, 600)));
         Scrolled(tall, 0, 100)[0].Color.Should().Be(Gap, "outside");
 
-        var wide = new Row(gap: 0) { Padding = EdgeInsets.Symmetric(0, 20) };
+        var wide = new Row(gap: 0, padding: EdgeInsets.Symmetric(0, 20));
         wide.Add(Press(Filled(900, 100)));
         Scrolled(wide, 100, 0)[0].Color.Should().Be(Gap, "outside");
     }
@@ -367,7 +368,7 @@ public class ARingStaysOnItsControlTests
     [InlineData(20, true, "the panel is cut and scrolls: its sides are the rows' own")]
     public void ARowOfAPanel_AsksThePanelForItsRoom_AndNotTheBoxAroundItsAnchor(int count, bool inside, string because)
     {
-        var rows = new Column(gap: 0) { Width = SizeValue.Fill };
+        var rows = new Column(gap: 0, width: SizeValue.Fill);
         for (var row = 0; row < count; row++) rows.Add(Press(Filled(SizeValue.Fill, 48)));
         var panel = new Box(new BoxStyle { Width = 200, Background = PhotonTheme.Instance.Surface }) { Child = rows };
         var card = Clipped(new Anchored(Filled(200, 40), panel, AnchorPlacement.BottomStart, gap: 4, open: true), 200, 40);
@@ -392,7 +393,7 @@ public class ARingStaysOnItsControlTests
     [Fact]
     public void ARowOfAListThatScrollsBothWays_IsRungInside()
     {
-        var rows = new Column(gap: 0) { Width = SizeValue.Fill };
+        var rows = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = 0; i < 20; i++) rows.Add(Press(Filled(SizeValue.Fill, 40)));
 
         var ring = Ring(new Box(new BoxStyle { Width = 300, Height = 200 }) { Child = new ScrollView(rows, ScrollAxis.Both) });
@@ -415,7 +416,7 @@ public class ARingStaysOnItsControlTests
     [Fact]
     public void AControlWiderThanTheClip_IsRungOnWhatIsSeenOfIt()
     {
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(new Positioned(Press(Filled(400, 300)), top: -50, start: -50));
 
         var ring = Ring(Clipped(stack));
@@ -430,7 +431,7 @@ public class ARingStaysOnItsControlTests
         var strip = new Row(gap: 0) { Filled(300, 200), Press(Filled(300, 200)) };
         var moved = new Box(new BoxStyle { Width = 600, Height = 200, Transform = Transform2D.Translate(-300) }) { Child = strip };
 
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(new Positioned(moved, top: 0, start: 0));
 
         var ring = Ring(Clipped(stack));
@@ -457,7 +458,7 @@ public class ARingStaysOnItsControlTests
     public void AControlTurnedAQuarter_IsRungOnWhatIsSeenOfIt()
     {
         var turned = new Box(new BoxStyle { Width = 300, Height = 300, Transform = Transform2D.Rotate(90) }) { Child = Press(Filled(300, 300)) };
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(new Positioned(turned, top: 0, start: 0));
 
         RingsInside(Ring(Clipped(stack)), new Rect(20, 20, 300, 200));

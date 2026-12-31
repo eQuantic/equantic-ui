@@ -82,7 +82,7 @@ public class AnAnchoredPanelStaysInTheViewportTests
     public void AnAnchoredPanelPastTheEndEdge_ComesBackInside()
     {
         const float viewport = 360;
-        var row = new Row { Width = SizeValue.Fill };
+        var row = new Row(width: SizeValue.Fill);
         row.Add(new Flexible(new Text("Field", TypeRole.BodyM), 1));
         row.Add(new Anchored(new Box(new BoxStyle { Width = 40, Height = 40 }), new Box(new BoxStyle { Width = 300, Height = 120 }),
             open: true,

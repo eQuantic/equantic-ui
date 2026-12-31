@@ -16,11 +16,11 @@ public class ScrollCompositorTests
     private static PhotonHost Host(out ScrollView scroll)
     {
         // Content: pinned header (h24) at y=100, inside a 500-tall column; viewport 200.
-        var content = new Column(gap: 0) { Width = SizeValue.Fill };
+        var content = new Column(gap: 0, width: SizeValue.Fill);
         content.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 100 }));
         content.Add(new Pinned(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 24 })));
         content.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 376 }));
-        scroll = new ScrollView(content) { Width = SizeValue.Fill, Height = 200 };
+        scroll = new ScrollView(content, width: SizeValue.Fill, height: 200);
         // The MECHANICS, not the glide: these pin where a wheel puts the content and where the
         // extent stops it. The gliding is its own feature, with its own tests.
         return new PhotonHost(scroll, PhotonTheme.Instance, TestSettings.Light, 300, 200)

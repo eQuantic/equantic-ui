@@ -1,6 +1,15 @@
 /**
  * Runtime classes for the shared vocabulary's NODES — what transpiled component code instantiates
- * (`new Box(new BoxStyle({ … }), content)`, `new Row(gap, { height: SizeValue.fill })`,
+ * (`new Box(new BoxStyle({ … }), content)`, `new Row(
+   gap,
+   'start',
+   'center',
+   false,
+   null,
+   null,
+   undefined,
+   SizeValue.fill,
+ )`,
  * `content.add(label)`). Instances ARE the `nodes.ts` shapes (`nodeKind` discriminators, camelCase
  * fields), so `lowerVisualNode` consumes them as-is — and every node carries `render(): HtmlNode`
  * that self-lowers with the ambient Photon context, which is what slots an abstract tree into the
@@ -12,7 +21,6 @@ import type {
   AnchorPlacementValue,
   ITextInputFormatter,
   NavigableMoveValue,
-  PositionedNode,
   StyleDiffValue,
   VectorGradientValue,
   VisualNodeValue,
@@ -80,7 +88,6 @@ import {
   Space,
   StyleChannels,
   TreePlace,
-  distances,
 } from './value-types';
 import { Curve, Motion } from './design-system.generated';
 import { bindStyleClasses } from './theme-slots';
@@ -390,31 +397,6 @@ export class Box extends VisualNode {
 }
 
 /**
- * What an object initializer sets on a node with a width and a height, each of which arrives as the number C#'s
- * conversion took and is held as the size it made.
- */
-export function assignSized(node: { width: SizeValue; height: SizeValue }, config: object | null | undefined): void {
-  if (!config) return;
-  Object.assign(node, config);
-  node.width = SizeValue.from(node.width);
-  node.height = SizeValue.from(node.height);
-}
-
-interface FlexConfig extends VisualNodeConfig {
-  /** Also a constructor parameter: an initializer that sets it reaches the config (#1823). */
-  gap?: SpaceLike;
-  main?: MainAlignValue;
-  cross?: CrossAlignValue;
-  wrap?: boolean;
-  runGap?: SpaceLike | null;
-  padding?: EdgeInsetsValue;
-  width?: SizeValue | number;
-  height?: SizeValue | number;
-  background?: Brush | ColorTokenValue | null;
-  cornerRadius?: CornerRadii;
-}
-
-/**
  * What the nodes that hold a list of children share: `Row`, `Column`, `Grid` and `Stack`. A `foreach` over a container
  * walks its children, as the C# `IEnumerable<VisualNode>` of a flex node and of a grid does.
  */
@@ -442,28 +424,48 @@ abstract class ContainerNode extends VisualNode {
 
 abstract class FlexNode extends ContainerNode {
   gap: Space;
-  /** Spec S3 flow wrapping (children keep natural size; lines stack with runGap). */
-  wrap = false;
-  runGap?: Space | null;
-  main: MainAlignValue = 'start';
-  /** Per-subclass default (Row=center, Column=stretch — spec A2), set by the BASE ctor: a derived
-   * field initializer would run AFTER super() and silently overwrite the config's explicit value
-   * (the ES2022 class-field order) — the exact hydration bug the e2e identity test caught. */
+  main: MainAlignValue;
   cross: CrossAlignValue;
-  padding: EdgeInsetsValue = new EdgeInsets();
-  width: SizeValue = SizeValue.hug;
-  height: SizeValue = SizeValue.hug;
-  background?: Brush | null;
-  cornerRadius: CornerRadii = new CornerRadii();
+  /** Spec S3 flow wrapping (children keep natural size; lines stack with runGap). */
+  wrap: boolean;
+  runGap: Space | null;
+  padding: EdgeInsetsValue;
+  width: SizeValue;
+  height: SizeValue;
+  background: Brush | null;
+  cornerRadius: CornerRadii;
 
-  protected constructor(gap: SpaceLike, defaultCross: CrossAlignValue, config?: FlexConfig) {
+  /** C#'s default for `cross`: a row centres and a column stretches (spec A2). */
+  protected abstract crossByDefault(): CrossAlignValue;
+
+  // `Row` and `Column` differ in that default alone, so both inherit the one constructor.
+  constructor(
+    gap: SpaceLike = 0,
+    // `string` and not the union, as `Stack.align` is: transpiled C# hands an enum over as a plain string.
+    main = 'start',
+    cross?: string,
+    wrap = false,
+    runGap: SpaceLike | null = null,
+    padding: EdgeInsetsValue | null = null,
+    width?: SizeValue | number,
+    height?: SizeValue | number,
+    background: Brush | ColorTokenValue | null = null,
+    cornerRadius: CornerRadii = new CornerRadii(),
+    config?: VisualNodeConfig,
+  ) {
     super();
     this.gap = Space.from(gap);
-    this.cross = defaultCross;
-    assignSized(this, config);
-    distances<FlexNode>(this, ['gap', 'runGap']);
+    this.main = main as MainAlignValue;
+    this.cross = (cross as CrossAlignValue) ?? this.crossByDefault();
+    this.wrap = wrap;
+    this.runGap = runGap === null ? null : Space.from(runGap);
+    this.padding = padding ?? new EdgeInsets();
+    this.width = SizeValue.from(width);
+    this.height = SizeValue.from(height);
     // A bare token passed through C#'s conversion is the solid C# made.
-    if (this.background !== undefined) this.background = sized(Brush.from(this.background));
+    this.background = sized(Brush.from(background)) ?? null;
+    this.cornerRadius = cornerRadius;
+    if (config) Object.assign(this, config);
   }
 }
 
@@ -578,82 +580,67 @@ export class Draggable extends VisualNode {
 /** Mirror of the C# `SafeArea` — the system's own margins, which only the host knows. */
 export class SafeArea extends VisualNode {
   readonly nodeKind = 'safeArea';
-  extra: EdgeInsets = EdgeInsets.zero;
+  readonly extra: EdgeInsets;
 
   constructor(
     readonly child: VisualChild,
     readonly edges = 15,
-    config?: SingleChildNodeConfig & { edges?: number; extra?: EdgeInsets },
+    extra: EdgeInsets | null = null,
+    config?: SingleChildNodeConfig,
   ) {
     super();
+    this.extra = extra ?? EdgeInsets.zero;
     if (config) Object.assign(this, config);
   }
 }
 
-export class Pinned extends VisualNode implements Settled {
+export class Pinned extends VisualNode {
   /** C# `Pinned.ScrolledThreshold`: how far, in dp, a header's surface scrolls before its scrolled style applies. */
   static readonly scrolledThreshold = 8;
   readonly nodeKind = 'pinned';
-  float = false;
-  /** C# `Pinned.CollapseExtent`: how much of the header scrolls away before it pins (dp). */
-  collapseExtent = 0;
-  scrolledStyle: StyleDiff | null = null;
-  /** Spec S6: animates the swap into/out of `scrolledStyle` (null = snap). */
-  transition: TransitionSpec | null = null;
-
   readonly offset: Space;
 
   constructor(
     readonly child: VisualChild,
     offset: SpaceLike = 0,
-    config?: SingleChildNodeConfig & {
-      // Also constructor parameters: an initializer that sets one reaches the config (#1823).
-      offset?: SpaceLike;
-      float?: boolean;
-      collapseExtent?: number;
-      scrolledStyle?: StyleDiff | null;
-      transition?: TransitionSpec | null;
-    },
+    /** C# `Pinned.CollapseExtent`: how much of the header scrolls away before it pins (dp). */
+    readonly collapseExtent = 0,
+    readonly float = false,
+    readonly scrolledStyle: StyleDiff | null = null,
+    /** Spec S6: animates the swap into/out of `scrolledStyle` (null = snap). */
+    readonly transition: TransitionSpec | null = null,
+    config?: SingleChildNodeConfig,
   ) {
     super();
-    this.offset = Space.from(offset);
-    initialize(this, config);
-  }
-
-  $settle(): void {
-    distances<Pinned>(this, ['offset']);
-    // The C# `CollapseExtent` init accessor's refusal: NaN and infinity are no distance either.
-    if (!Number.isFinite(this.collapseExtent) || this.collapseExtent < 0) {
-      throw refusedSingle('CollapseExtent', this.collapseExtent, 'A header collapses by a distance of zero or more, and never by less than none.');
+    // The C# constructor's refusals: NaN and infinity are no distance either.
+    if (!Number.isFinite(collapseExtent) || collapseExtent < 0) {
+      throw refusedSingle('collapseExtent', collapseExtent, 'A header collapses by a distance of zero or more, and never by less than none.');
     }
-    // And the C# `ScrolledStyle` init accessor's: a header hands no type down.
-    if (this.scrolledStyle?.type != null) {
+    // And a header hands no type down.
+    if (scrolledStyle?.type != null) {
       throw invalidArgument(
         "A header's scrolled style cannot set Type: a header hands no type down. " +
           'A box inside it sets one in its own Scrolled look.',
-        'ScrolledStyle',
+        'scrolledStyle',
       );
     }
+    this.offset = Space.from(offset);
+    if (config) Object.assign(this, config);
   }
-}
-
-interface AdaptiveConfig extends VisualNodeConfig {
-  /** Custom thresholds in dp (default 600/840 — the spec size classes). */
-  mediumFrom?: number;
-  expandedFrom?: number;
 }
 
 /** Mirror of the C# `AdaptiveNode` (spec S6): up to three variants, switched at the node's own thresholds. */
 export class AdaptiveNode extends VisualNode {
   readonly nodeKind = 'adaptive';
-  mediumFrom = 600;
-  expandedFrom = 840;
 
   constructor(
     readonly compact: VisualNode,
     readonly medium: VisualNode | null = null,
     readonly expanded: VisualNode | null = null,
-    config?: AdaptiveConfig,
+    /** Custom thresholds in dp (default 600/840 — the spec size classes). */
+    readonly mediumFrom = 600,
+    readonly expandedFrom = 840,
+    config?: VisualNodeConfig,
   ) {
     super();
     if (config) Object.assign(this, config);
@@ -728,26 +715,25 @@ export class GridTrack {
   }
 }
 
-interface GridConfig extends VisualNodeConfig {
-  /** Also a constructor parameter: an initializer that sets it reaches the config (#1823). */
-  gap?: SpaceLike;
-  rowGap?: SpaceLike | null;
-  padding?: EdgeInsetsValue;
-  width?: SizeValue | number;
-  height?: SizeValue | number;
-}
-
 /** Mirror of the C# `Grid` (spec S4). */
 export class Grid extends ContainerNode {
   readonly nodeKind = 'grid';
   columns: GridTrack[];
   gap: Space;
-  rowGap?: Space | null;
-  padding: EdgeInsetsValue = new EdgeInsets();
-  width: SizeValue = SizeValue.hug;
-  height: SizeValue = SizeValue.hug;
+  rowGap: Space | null;
+  padding: EdgeInsetsValue;
+  width: SizeValue;
+  height: SizeValue;
 
-  constructor(columns: GridTrack[], gap: SpaceLike = 0, rowGap: SpaceLike | null = null, config?: GridConfig) {
+  constructor(
+    columns: GridTrack[],
+    gap: SpaceLike = 0,
+    rowGap: SpaceLike | null = null,
+    width?: SizeValue | number,
+    height?: SizeValue | number,
+    padding: EdgeInsetsValue | null = null,
+    config?: VisualNodeConfig,
+  ) {
     super();
     // The C# constructor's refusal, word for word: an auto-fill track is the whole column list.
     if (receiver(columns).length > 1 && columns.some((c) => c.repeats))
@@ -758,71 +744,26 @@ export class Grid extends ContainerNode {
     this.columns = columns;
     this.gap = Space.from(gap);
     this.rowGap = rowGap === null ? null : Space.from(rowGap);
-    assignSized(this, config);
-    distances<Grid>(this, ['gap', 'rowGap']);
+    this.width = SizeValue.from(width);
+    this.height = SizeValue.from(height);
+    this.padding = padding ?? new EdgeInsets();
+    if (config) Object.assign(this, config);
   }
-}
-
-/**
- * Two shapes, on purpose. The C# constructor takes the layout knobs as PARAMETERS (a declarative
- * author has no `new` and so no object initializer), and transpiled code calls it positionally:
- * `new Row(12, 'spaceBetween')`. Hand-written runtime code has always passed a config object.
- * The second argument tells them apart — a string is the main alignment, an object is the config.
- * Without this the transpiled string landed in `Object.assign` and did nothing at all, which is the
- * worst way for the two sides to disagree: silently.
- */
-function flexArgs(
-  mainOrConfig: string | FlexConfig | undefined,
-  cross: string | undefined,
-  wrap: boolean | undefined,
-  runGap: SpaceLike | null | undefined,
-  padding: EdgeInsetsValue | null | undefined,
-  config: FlexConfig | undefined,
-): FlexConfig | undefined {
-  if (typeof mainOrConfig === 'object' && mainOrConfig !== null) return mainOrConfig;
-  const merged: FlexConfig = {};
-  // `string`, not the literal union, and for the same reason `Stack.align` is: these positions are
-  // fed by transpiled C# enums, which cross as plain strings. Hand-written callers keep their
-  // checking through the config object, whose fields ARE narrow.
-  if (mainOrConfig !== undefined) merged.main = mainOrConfig as MainAlignValue;
-  if (cross !== undefined) merged.cross = cross as CrossAlignValue;
-  if (wrap !== undefined) merged.wrap = wrap;
-  if (runGap !== undefined && runGap !== null) merged.runGap = runGap;
-  if (padding !== undefined && padding !== null) merged.padding = padding;
-  // The object initializer runs AFTER the constructor in C# — `new Row(12) { Cross = … }` — so it
-  // wins here too. eqc emits it as this trailing argument, past every constructor parameter.
-  return config ? { ...merged, ...config } : merged;
 }
 
 export class Row extends FlexNode {
   readonly nodeKind = 'row';
 
-  constructor(
-    gap: SpaceLike = 0,
-    main?: string | FlexConfig,
-    cross?: string,
-    wrap?: boolean,
-    runGap?: SpaceLike | null,
-    padding?: EdgeInsetsValue | null,
-    config?: FlexConfig,
-  ) {
-    super(gap, 'center', flexArgs(main, cross, wrap, runGap, padding, config));
+  protected crossByDefault(): CrossAlignValue {
+    return 'center';
   }
 }
 
 export class Column extends FlexNode {
   readonly nodeKind = 'column';
 
-  constructor(
-    gap: SpaceLike = 0,
-    main?: string | FlexConfig,
-    cross?: string,
-    wrap?: boolean,
-    runGap?: SpaceLike | null,
-    padding?: EdgeInsetsValue | null,
-    config?: FlexConfig,
-  ) {
-    super(gap, 'stretch', flexArgs(main, cross, wrap, runGap, padding, config));
+  protected crossByDefault(): CrossAlignValue {
+    return 'stretch';
   }
 }
 
@@ -1107,25 +1048,23 @@ export class InFlow extends VisualNode {
  * Tells you when its child is ON SCREEN (the C# `InView`). An IntersectionObserver, not a scroll
  * listener — see in-view.ts for why that matters on a page watching thirty headings.
  */
-export class InView extends VisualNode implements Settled {
+export class InView extends VisualNode {
   readonly nodeKind = 'inView';
   child: VisualChild;
   onChanged: (visible: boolean) => void;
-  threshold = 0;
+  readonly threshold: number;
 
-  constructor(child: VisualChild, onChanged: (visible: boolean) => void, config?: EqConfig) {
+  constructor(child: VisualChild, onChanged: (visible: boolean) => void, threshold = 0, config?: SingleChildNodeConfig) {
     super();
+    // The C# constructor's refusal, NaN's included: a browser's observer throws at any other, in the commit that
+    // attaches every InView of the page.
+    if (!(threshold >= 0 && threshold <= 1)) {
+      throw refusedSingle('threshold', threshold, 'A threshold is the part of the child that has to show, from 0, any sliver of it, to 1, all of it.');
+    }
     this.child = child;
     this.onChanged = onChanged;
-    initialize(this, config);
-  }
-
-  $settle(): void {
-    // The C# `Threshold` init accessor's refusal, NaN's included: a browser's observer throws at any other, in the commit that
-    // attaches every InView of the page.
-    if (!(this.threshold >= 0 && this.threshold <= 1)) {
-      throw refusedSingle('Threshold', this.threshold, 'A threshold is the part of the child that has to show, from 0, any sliver of it, to 1, all of it.');
-    }
+    this.threshold = threshold;
+    if (config) Object.assign(this, config);
   }
 }
 
@@ -2359,42 +2298,47 @@ export class ScrollView extends VisualNode {
   readonly nodeKind = 'scrollView';
   child: VisualChild;
   axis: string;
-  width: SizeValue = SizeValue.hug;
-  height: SizeValue = SizeValue.hug;
-  offset = 0;
-  /** Where it is asked to go, honoured once per version (C# `ScrollView.Request`). */
-  request: ScrollRequest | null = null;
-  /** Where it IS, whenever that changes — what a windowed list reads to know what to build. */
-  onScrolled: ((offset: number) => void) | null = null;
-  /** The viewport's size, both extents of the room inside the scroller, once layout knows and whenever
-   * either changes (C# `ScrollView.OnViewportChanged`, an `Action<Size>`). */
-  onViewportChanged: ((viewport: Size) => void) | null = null;
-  /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
-  fillViewport = false;
+  width: SizeValue;
+  height: SizeValue;
   /** What the content before the offset has grown by, as a running total (C# `ScrollView.OffsetCorrection`), or null
    * for a view that takes none. */
-  offsetCorrection: number | null = null;
+  offsetCorrection: number | null;
+  offset: number;
+  /** Where it is asked to go, honoured once per version (C# `ScrollView.Request`). */
+  request: ScrollRequest | null;
+  /** Where it IS, whenever that changes — what a windowed list reads to know what to build. */
+  onScrolled: ((offset: number) => void) | null;
+  /** The viewport's size, both extents of the room inside the scroller, once layout knows and whenever
+   * either changes (C# `ScrollView.OnViewportChanged`, an `Action<Size>`). */
+  onViewportChanged: ((viewport: Size) => void) | null;
+  /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
+  fillViewport: boolean;
 
   constructor(
     child: VisualChild,
     axis = 'vertical',
-    config?: SingleChildNodeConfig & {
-      // Also constructor parameters: an initializer that sets one reaches the config (#1823).
-      axis?: string;
-      width?: SizeValue | number;
-      height?: SizeValue | number;
-      offset?: number;
-      request?: ScrollRequest | null;
-      onScrolled?: ((offset: number) => void) | null;
-      onViewportChanged?: ((viewport: Size) => void) | null;
-      fillViewport?: boolean;
-      offsetCorrection?: number | null;
-    },
+    width?: SizeValue | number,
+    height?: SizeValue | number,
+    offsetCorrection: number | null = null,
+    offset = 0,
+    request: ScrollRequest | null = null,
+    onScrolled: ((offset: number) => void) | null = null,
+    onViewportChanged: ((viewport: Size) => void) | null = null,
+    fillViewport = false,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.child = child;
     this.axis = axis;
-    assignSized(this, config);
+    this.width = SizeValue.from(width);
+    this.height = SizeValue.from(height);
+    this.offsetCorrection = offsetCorrection;
+    this.offset = offset;
+    this.request = request;
+    this.onScrolled = onScrolled;
+    this.onViewportChanged = onViewportChanged;
+    this.fillViewport = fillViewport;
+    if (config) Object.assign(this, config);
   }
 }
 
@@ -3207,36 +3151,35 @@ export class Drawing extends VisualNode {
 export class Stack extends ContainerNode {
   readonly nodeKind = 'stack';
   align: string;
-  width: SizeValue = SizeValue.hug;
-  height: SizeValue = SizeValue.hug;
+  width: SizeValue;
+  height: SizeValue;
 
-  constructor(
-    align = 'topStart',
-    config?: VisualNodeConfig & { align?: string; width?: SizeValue | number; height?: SizeValue | number },
-  ) {
+  constructor(align = 'topStart', width?: SizeValue | number, height?: SizeValue | number, config?: VisualNodeConfig) {
     super();
     this.align = align;
-    assignSized(this, config);
+    this.width = SizeValue.from(width);
+    this.height = SizeValue.from(height);
+    if (config) Object.assign(this, config);
   }
 }
 
 export class Positioned extends VisualNode {
   readonly nodeKind = 'positioned';
   child: VisualChild;
-  top: Space | null = null;
-  end: Space | null = null;
-  bottom: Space | null = null;
-  start: Space | null = null;
+  top: Space | null;
+  end: Space | null;
+  bottom: Space | null;
+  start: Space | null;
   /** Edges as fractions of the stack (0.3 = 30%), each added to its point offset. */
-  topFraction: number | null = null;
-  endFraction: number | null = null;
-  bottomFraction: number | null = null;
-  startFraction: number | null = null;
+  topFraction: number | null;
+  endFraction: number | null;
+  bottomFraction: number | null;
+  startFraction: number | null;
   /** A move by fractions of the child's OWN size, after placement (-0.5 centres on the anchor). */
-  shiftX = 0;
-  shiftY = 0;
+  shiftX: number;
+  shiftY: number;
   /** Spec S7: explicit stacking order inside the Stack (0 = the child's own depth). */
-  layer = 0;
+  layer: number;
 
   constructor(
     child: VisualChild,
@@ -3244,12 +3187,29 @@ export class Positioned extends VisualNode {
     end: SpaceLike | null = null,
     bottom: SpaceLike | null = null,
     start: SpaceLike | null = null,
-    config?: SingleChildNodeConfig & ConfigOf<PositionedNode, 'child'>,
+    topFraction: number | null = null,
+    endFraction: number | null = null,
+    bottomFraction: number | null = null,
+    startFraction: number | null = null,
+    shiftX = 0,
+    shiftY = 0,
+    layer = 0,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.child = child;
-    Object.assign(this, { top, end, bottom, start }, config);
-    distances<Positioned>(this, ['top', 'end', 'bottom', 'start']);
+    this.top = top === null ? null : Space.from(top);
+    this.end = end === null ? null : Space.from(end);
+    this.bottom = bottom === null ? null : Space.from(bottom);
+    this.start = start === null ? null : Space.from(start);
+    this.topFraction = topFraction;
+    this.endFraction = endFraction;
+    this.bottomFraction = bottomFraction;
+    this.startFraction = startFraction;
+    this.shiftX = shiftX;
+    this.shiftY = shiftY;
+    this.layer = layer;
+    if (config) Object.assign(this, config);
   }
 
   // Whether each edge is given, as a point or as a fraction.
@@ -3270,33 +3230,16 @@ export class Positioned extends VisualNode {
   }
 }
 
-interface FlexibleConfig extends SingleChildNodeConfig {
-  /** C#'s object initializer can set the three numbers too (they are `init` there). */
-  flex?: number;
-  basis?: number;
-  shrink?: number;
-  animateChanges?: boolean;
-}
-
-export class Flexible extends VisualNode implements Settled {
+export class Flexible extends VisualNode {
   readonly nodeKind = 'flexible';
   child: VisualChild;
   /** CSS flex-grow. 0 takes no share of the leftover: the child keeps its basis, or its content. */
-  flex: number;
+  readonly flex: number;
   /** CSS flex-basis in dp — the size the line breaker measures against when the parent wraps. */
-  basis: number;
+  readonly basis: number;
   /** CSS flex-shrink. 1 matches what this realizer has always emitted. */
-  shrink: number;
-  animateChanges = false;
-
-  constructor(child: VisualChild, flex = 1, basis = 0, shrink = 1, config?: FlexibleConfig) {
-    super();
-    this.child = child;
-    this.flex = flex;
-    this.basis = basis;
-    this.shrink = shrink;
-    initialize(this, config);
-  }
+  readonly shrink: number;
+  readonly animateChanges: boolean;
 
   /**
    * A Flexible's numbers as the C# accepts them (#680), refused where C# refuses them rather than
@@ -3304,21 +3247,28 @@ export class Flexible extends VisualNode implements Settled {
    * numbers, zero or more; a basis is a finite size, zero or more. The lowering reads plain objects
    * and degrades instead, like Text's heading level.
    */
-  $settle(): void {
+  constructor(child: VisualChild, flex = 1, basis = 0, shrink = 1, animateChanges = false, config?: SingleChildNodeConfig) {
+    super();
     const whole = (value: number) => Number.isInteger(value) && value >= 0;
-    if (!whole(this.flex)) {
+    if (!whole(flex)) {
       throw refusedInt32(
-        'Flex',
-        this.flex,
+        'flex',
+        flex,
         'A flex weight is zero or more. Zero takes no share of the leftover: the child keeps its basis, or its own size when it has none.',
       );
     }
-    if (!Number.isFinite(this.basis) || this.basis < 0) {
-      throw refusedSingle('Basis', this.basis, 'A flex basis is a size in dp, zero or more, and zero is no basis.');
+    if (!Number.isFinite(basis) || basis < 0) {
+      throw refusedSingle('basis', basis, 'A flex basis is a size in dp, zero or more, and zero is no basis.');
     }
-    if (!whole(this.shrink)) {
-      throw refusedInt32('Shrink', this.shrink, 'A flex shrink is zero or more, and zero refuses to give space back.');
+    if (!whole(shrink)) {
+      throw refusedInt32('shrink', shrink, 'A flex shrink is zero or more, and zero refuses to give space back.');
     }
+    this.child = child;
+    this.flex = flex;
+    this.basis = basis;
+    this.shrink = shrink;
+    this.animateChanges = animateChanges;
+    if (config) Object.assign(this, config);
   }
 }
 
@@ -3337,32 +3287,27 @@ export class Spinner extends VisualNode {
   }
 }
 
-export class Spacer extends VisualNode implements Settled {
+export class Spacer extends VisualNode {
   readonly nodeKind = 'spacer';
   flex: number;
+  /** The rigid form's length, which `fixed` alone sets, as in C#. */
   fixedLength: Space = Space.from(0);
   /** Spec B14: weight changes animate over Motion.Base (pairs with an animated Flexible). */
-  animateChanges = false;
+  readonly animateChanges: boolean;
 
-  constructor(
-    flex = 1,
-    config?: VisualNodeConfig & { flex?: number; fixedLength?: SpaceLike; animateChanges?: boolean },
-  ) {
+  constructor(flex = 1, animateChanges = false, config?: VisualNodeConfig) {
     super();
-    this.flex = flex;
-    initialize(this, config);
-  }
-
-  $settle(): void {
-    distances<Spacer>(this, ['fixedLength']);
     // A weight below 1 used to be raised to 1 here without a word (#691).
-    if (!Number.isInteger(this.flex) || this.flex < 1) {
+    if (!Number.isInteger(flex) || flex < 1) {
       throw refusedInt32(
-        'Flex',
-        this.flex,
+        'flex',
+        flex,
         "A spacer's weight is 1 or more: a spacer with no share has no size. A rigid gap is Spacer.Fixed(length), Gap(length) through the factories.",
       );
     }
+    this.flex = flex;
+    this.animateChanges = animateChanges;
+    if (config) Object.assign(this, config);
   }
 
   static fixed(length: SpaceLike, key: string | null = null): Spacer {

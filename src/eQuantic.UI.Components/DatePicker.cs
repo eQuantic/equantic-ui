@@ -217,7 +217,7 @@ public sealed class DatePicker : StatefulComponent
         opener.Add(OpenerGlyph(theme, slot));
         if (!_open || Disabled) return opener;
 
-        var centred = new Row(gap: 0) { Width = SizeValue.Fill, Main = MainAlign.Center };
+        var centred = new Row(gap: 0, width: SizeValue.Fill, main: MainAlign.Center);
         centred.Add(new Calendar(Selected, Pick, Min, Max, CalendarStyle, FirstDayOfWeek));
         // The calendar style's fill reaches the sheet as it reaches the panel; its radius, border, elevation and
         // padding shape the anchored panel, and the sheet keeps the theme's (IAppTheme.Modal).

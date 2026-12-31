@@ -194,13 +194,13 @@ describe('the element an InView watches', () => {
 describe('a threshold that is no part of a child', () => {
   it.each([-0.1, 1.1, 50, NaN])('is refused where it is written: %s', (threshold) => {
     expect(
-      () => new InView(new Text('A section', 'bodyM'), () => {}, { threshold } as never),
+      () => new InView(new Text('A section', 'bodyM'), () => {}, threshold),
     ).toThrow(/part of the child that has to show/);
   });
 
   it.each([0, 0.5, 1])('and one that is, is not: %s', (threshold) => {
     expect(
-      new InView(new Text('A section', 'bodyM'), () => {}, { threshold } as never).threshold,
+      new InView(new Text('A section', 'bodyM'), () => {}, threshold).threshold,
     ).toBe(threshold);
   });
 });

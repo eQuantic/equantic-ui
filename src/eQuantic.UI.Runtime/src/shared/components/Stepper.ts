@@ -42,9 +42,9 @@ export class Stepper extends StatelessComponent {
         let iconSize = slot?.iconSize ?? 20;
         let canDecrement = !this.disabled && (this.value - this.step | 0) >= this.min;
         let canIncrement = !this.disabled && (this.value + this.step | 0) <= this.max;
-        let row = new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
+        let row = new Row(0, 'start', 'center', false, null, null, undefined, SizeValue.fill);
         row.add(Stepper.arm(theme, 'minus', height, iconSize, canDecrement, () => this.onChanged?.(this.value - this.step | 0), this.action('Decrease')));
-        let reading = new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });
+        let reading = new Row(0, 'center', 'center', false, null, null, undefined, SizeValue.fill);
         reading.add(new Text(`${$eq.text.plain(this.value, 'int32')}${this.suffix}`, 'label', this.disabled ? theme.textMuted : theme.textPrimary, 1, null, false, false, null, 0, false, false, null, null, null, { align: 'center', tabular: true, styleOverride: ControlMetrics$labelType(context, look, size) }));
         row.add(new Box(new BoxStyle({ minWidth: height, height: SizeValue.fill }), reading));
         row.add(Stepper.arm(theme, 'plus', height, iconSize, canIncrement, () => this.onChanged?.(this.value + this.step | 0), this.action('Increase')));
@@ -56,7 +56,7 @@ export class Stepper extends StatelessComponent {
     }
 
     static arm(theme: any, glyph: $IconsValue, height: number, iconSize: number, enabled: boolean, onPressed: () => void, label: string) {
-        let centered = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center' });
+        let centered = new Row(0, 'center', 'center', false, null, null, SizeValue.fill, SizeValue.fill);
         centered.add(new Icon(IconGlyph.fromIcons(glyph), iconSize, enabled ? theme.textPrimary : theme.textMuted));
         let box = new Box(new BoxStyle({ width: height, height: SizeValue.fill }), centered);
         let $n2: any; let $n3: any; let $n4: any; 

@@ -24,18 +24,16 @@ internal static class MenuPanel
         // or today's.
         var slot = MenuTheme.Merge(theme.Menu, style);
 
-        var list = new Column(gap: 0) { Width = SizeValue.Fill };
+        var list = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = 0; i < items.Count; i++)
         {
             var item = items[i];
             var index = i;
 
-            var row = new Row(gap: slot?.ItemGap ?? Space.S2)
-            {
-                Cross = CrossAlign.Center,
-                Width = SizeValue.Fill,
-                Height = SizeValue.Fill,
-            };
+            var row = new Row(gap: slot?.ItemGap ?? Space.S2,
+                cross: CrossAlign.Center,
+                width: SizeValue.Fill,
+                height: SizeValue.Fill);
             var tone = item.Destructive ? theme.Colors(Variant.Destructive).Base : theme.TextPrimary;
             // The builder draws the content and the menu keeps the row: its height, its highlight, its press
             // and its role. Without one, the item's glyph and its label.

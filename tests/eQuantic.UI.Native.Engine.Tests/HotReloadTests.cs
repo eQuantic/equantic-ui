@@ -37,7 +37,7 @@ public class HotReloadTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
             column.Add(new Text($"Count: {Count}", TypeRole.Title));
             column.Add(new Button("Bump", onPressed: () => SetState(() => Count++)));
             return column;

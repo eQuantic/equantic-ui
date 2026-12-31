@@ -43,7 +43,7 @@ public class ControlNodeNativeTests
 
     private static Column Stacked(params VisualNode[] children)
     {
-        var column = new Column(gap: 0) { Cross = CrossAlign.Start };
+        var column = new Column(gap: 0, cross: CrossAlign.Start);
         foreach (var child in children)
             column.Add(child);
         return column;
@@ -262,7 +262,7 @@ public class ControlNodeNativeTests
     public void APressOnWhatAControlDrawsNoPartOfItAt_PressesNothing()
     {
         // The web's row that paints nothing takes no pointer: a press between the parts lands behind the control.
-        var apart = new Column(gap: 20) { Cross = CrossAlign.Start };
+        var apart = new Column(gap: 20, cross: CrossAlign.Start);
         apart.Add(Part());
         apart.Add(Part());
 
@@ -281,7 +281,7 @@ public class ControlNodeNativeTests
     [Fact]
     public void APointerWhereAControlDrawsNoPartOfIt_HoversNothing()
     {
-        var apart = new Column(gap: 20) { Cross = CrossAlign.Start };
+        var apart = new Column(gap: 20, cross: CrossAlign.Start);
         apart.Add(Part());
         apart.Add(Part());
 
@@ -351,7 +351,7 @@ public class ControlNodeNativeTests
     [Fact]
     public void AFloatingHeaderInAControl_IsAPartOfIt()
     {
-        static Column Under() => Stacked(Painted(40), new Pinned(Part()) { Float = true });
+        static Column Under() => Stacked(Painted(40), new Pinned(Part(), @float: true));
 
         HoveredAt(new ControlNode(Under(), disabled: true), 10).Should().Be(Of(Rest));
         HoveredAt(new ControlNode(Under()), 30).Should().Be(Of(Hovered));

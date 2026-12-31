@@ -132,7 +132,7 @@ describe('the wrapper', () => {
   });
 
   it("is a row's item with the child's contract", () => {
-    const row = new Row(0, { width: SizeValue.fill, main: 'center' });
+    const row = new Row(0, 'center', 'center', false, null, null, SizeValue.fill);
     row.add(new OpacityMask(new LinearOpacityGradient(90, ramp), new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: 980 }))));
 
     const wrapper = row.render().children[0];
@@ -142,7 +142,7 @@ describe('the wrapper', () => {
   });
 
   it('still spans between its anchors when it is a positioned box', () => {
-    const stack = new Stack('topStart', { width: SizeValue.fixed(200), height: SizeValue.fixed(90) });
+    const stack = new Stack('topStart', SizeValue.fixed(200), SizeValue.fixed(90));
     stack.add(
       new Positioned(
         new OpacityMask(new LinearOpacityGradient(90, ramp), new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }))),

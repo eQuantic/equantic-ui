@@ -286,7 +286,7 @@ public class ComboBoxAndDialogSemanticsTests
     [Fact]
     public void AModalLayerIsADialogNamedByItsLabel()
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new Text("Cards", TypeRole.Title));
         page.Add(new Overlay(new Text("Are you sure?", TypeRole.BodyM), label: "Confirm"));
 
@@ -306,7 +306,7 @@ public class ComboBoxAndDialogSemanticsTests
     [InlineData(Variant.Primary, SemanticRole.Dialog)]
     public void ADialogIsADialogAndADestructiveConfirmAnAlertDialog(Variant confirm, SemanticRole expected)
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new Dialog("Delete card?", "It cannot be undone.",
             [new DialogAction("Keep", null, Variant.Ghost), new DialogAction("Delete", null, confirm)]));
 

@@ -33,14 +33,14 @@ export class CookieConsent extends StatefulComponent {
         let theme = context.theme;
         let config = this._config;
         let slot = NoticeTheme.merge(theme.notice, config.style);
-        let actions = new Row(8, 'start', 'center', false, null, null, { cross: 'center', wrap: true, runGap: 8 });
+        let actions = new Row(8, 'start', 'center', true, 8);
         actions.add(new Button(config.accept ?? VisualNode.fromString(SdkStrings.acceptCookies), 'primary', 'small', () => this.answer($eq.delegates.bound(consent, consent.grant))));
         actions.add(new Button(config.reject ?? VisualNode.fromString(SdkStrings.rejectCookies), 'secondary', 'small', () => this.answer($eq.delegates.bound(consent, consent.deny))));
         let href: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (href = $0, true)))(config.policyHref)) {
             actions.add(new Link(href, new Box(new BoxStyle({ foreground: theme.colors('primary').base, content: new ContentStyle({ role: 'labelSmall', maxLines: 1 }) }), config.policy ?? VisualNode.fromString(SdkStrings.privacyPolicy))));
         }
-        let column = new Column(8, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        let column = new Column(8, 'start', 'stretch', false, null, null, SizeValue.fill);
         column.add(new Box(new BoxStyle({ foreground: theme.textPrimary, content: new ContentStyle({ role: 'label', maxLines: 2 }) }), config.title ?? VisualNode.fromString(SdkStrings.cookieConsentTitle)));
         column.add(new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: 'bodyM', maxLines: 6 }) }), config.content ?? VisualNode.fromString(SdkStrings.cookieConsentBody)));
         column.add(actions);

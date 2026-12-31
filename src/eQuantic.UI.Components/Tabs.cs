@@ -47,7 +47,7 @@ public sealed class Tabs : StatelessComponent
         var slot = NavigationTheme.Merge(theme.Navigation, Style);
         var indicator = slot?.IndicatorThickness ?? 3;
 
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = slot?.TabHeight ?? 48 };
+        var row = new Row(gap: 0, width: SizeValue.Fill, height: slot?.TabHeight ?? 48);
         for (var i = 0; i < Labels.Count; i++)
         {
             var isActive = i == Selected;
@@ -57,7 +57,7 @@ public sealed class Tabs : StatelessComponent
             var type = new TypeStyle(slot?.TabLabelSize ?? 14, slot?.TabLabelLineHeight ?? 18,
                 isActive ? slot?.TabSelectedLabelWeight ?? FontWeight.Bold : slot?.TabLabelWeight ?? FontWeight.SemiBold,
                 slot?.TabLabelTracking ?? 0.1f, TypeScaling.Linear(1, 1.3f));
-            var labelRow = new Row(gap: 0) { Main = MainAlign.Center, Height = SizeValue.Fill };
+            var labelRow = new Row(gap: 0, main: MainAlign.Center, height: SizeValue.Fill);
             // The developer's content, when they drew it, in the colour and the type the tab's text takes;
             // the tab's text otherwise.
             if (TabBuilder is { } builder)
@@ -70,7 +70,7 @@ public sealed class Tabs : StatelessComponent
                 labelRow.Add(new Text(Labels[i], TypeRole.Caption, tint, maxLines: 1) { StyleOverride = type });
 
             // Cell = label centered + the 3dp indicator (inset 16, top corners rounded) at the bottom.
-            var cell = new Column(gap: 0) { Height = SizeValue.Fill };
+            var cell = new Column(gap: 0, height: SizeValue.Fill);
             cell.Add(new Flexible(labelRow));
             cell.Add(new Box(new BoxStyle
             {

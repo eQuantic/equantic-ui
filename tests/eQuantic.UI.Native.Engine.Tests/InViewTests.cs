@@ -28,10 +28,8 @@ public class InViewTests
     {
         var column = new Column(gap: 0);
         column.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = spacerHeight }));
-        column.Add(new InView(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 50 }), onChanged)
-        {
-            Threshold = threshold,
-        });
+        column.Add(new InView(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 50 }), onChanged,
+            threshold: threshold));
         return column;
     }
 
@@ -172,7 +170,7 @@ public class InViewClipTests
         content.Add(Row(70));
         content.Add(Watched(seen.Add));
 
-        Draw(new ScrollView(content) { Width = 200, Height = 60 }, new ComponentBoundary().Owner());
+        Draw(new ScrollView(content, width: 200, height: 60), new ComponentBoundary().Owner());
 
         seen.Should().BeEmpty("it is inside the window, and outside the list's viewport");
     }
@@ -187,7 +185,7 @@ public class InViewClipTests
         content.Add(Watched(seen.Add));
         content.Add(Row(300));
 
-        Draw(new ScrollView(content) { Width = 200, Height = 60 }, new ComponentBoundary().Owner());
+        Draw(new ScrollView(content, width: 200, height: 60), new ComponentBoundary().Owner());
 
         seen.Should().Equal(true);
     }

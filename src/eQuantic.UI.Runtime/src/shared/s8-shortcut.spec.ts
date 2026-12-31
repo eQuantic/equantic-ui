@@ -198,12 +198,13 @@ describe('S8 shortcuts inside adaptive arms', () => {
 
   /** An adaptive node as transpiled code makes one: the element engine asks it for the arm it holds. */
   function adaptive(arms: Omit<AdaptiveNodeValue, 'nodeKind'>): VisualNodeValue {
-    const { compact, medium, expanded, ...thresholds } = arms;
+    const { compact, medium, expanded, mediumFrom, expandedFrom } = arms;
     return new AdaptiveNode(
       compact as never,
       (medium ?? null) as never,
       (expanded ?? null) as never,
-      thresholds,
+      mediumFrom,
+      expandedFrom,
     ) as unknown as VisualNodeValue;
   }
 

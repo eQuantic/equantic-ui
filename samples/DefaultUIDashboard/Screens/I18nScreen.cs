@@ -60,7 +60,7 @@ public sealed class I18nScreen : StatefulComponent
     {
         var theme = context.Theme;
 
-        var column = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S4, width: SizeValue.Fill);
         column.Add(new Text(Strings.Hero_Title, TypeRole.Heading));
         column.Add(new Text(Strings.Hero_Body, TypeRole.BodyM, theme.TextSecondary));
 
@@ -98,7 +98,7 @@ public sealed class I18nScreen : StatefulComponent
     /// </summary>
     private Column Direction(IAppTheme theme)
     {
-        var section = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var section = new Column(gap: Space.S3, width: SizeValue.Fill);
         section.Add(new Text("Direction", TypeRole.Title));
 
         section.Add(new Calendar(_day, day => SetState(() => _day = day)));
@@ -116,11 +116,9 @@ public sealed class I18nScreen : StatefulComponent
 
         var chips = new Row(gap: Space.S2);
         for (var i = 1; i <= 12; i++) chips.Add(new Chip($"Item {i}"));
-        section.Add(new ScrollView(chips, ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fixed(320),
-            OnScrolled = offset => SetState(() => _scrolled = offset),
-        });
+        section.Add(new ScrollView(chips, ScrollAxis.Horizontal,
+            width: SizeValue.Fixed(320),
+            onScrolled: offset => SetState(() => _scrolled = offset)));
         section.Add(new Text($"scrolled {(int)_scrolled}", TypeRole.Caption, theme.TextMuted));
 
         section.Add(new CodeBlock(Snippet, "csharp")

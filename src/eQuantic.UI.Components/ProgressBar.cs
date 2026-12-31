@@ -97,13 +97,11 @@ public sealed class ProgressBar : StatefulComponent
             var clamped = Math.Clamp(value, 0f, 1f);
             var filledWeight = (int)MathF.Round(clamped * 1000);
 
-            var track = new Row(gap: 0)
-            {
-                Width = SizeValue.Fill,
-                Height = height,
-                Background = trackColor,
-                CornerRadius = ends,
-            };
+            var track = new Row(gap: 0,
+                width: SizeValue.Fill,
+                height: height,
+                background: trackColor,
+                cornerRadius: ends);
             if (filledWeight > 0)
             {
                 track.Add(new Flexible(new Box(new BoxStyle
@@ -111,16 +109,14 @@ public sealed class ProgressBar : StatefulComponent
                     Height = height,
                     Background = theme.Colors(Variant).Base,
                     CornerRadius = ends,
-                }), filledWeight)
-                {
-                    AnimateChanges = animate,
-                });
+                }), filledWeight,
+                    animateChanges: animate));
             }
             if (filledWeight < 1000)
             {
                 // B14: the counterweight animates WITH the fill — constant denominator, so the
                 // visible ratio glides instead of jumping when only one side moved.
-                track.Add(new Spacer(1000 - filledWeight) { AnimateChanges = animate });
+                track.Add(new Spacer(1000 - filledWeight, animateChanges: animate));
             }
             // Spec B14: role=progressbar with the value it holds — the value the bar IS DRAWN FROM,
             // not the caller's, because an announcement that disagreed with the pixels would
@@ -136,7 +132,7 @@ public sealed class ProgressBar : StatefulComponent
 
         // Indeterminate: a full-width layer holds the 30% segment by flex weight; LoopMotion sweeps
         // the LAYER (own-width fractions == track fractions), and the track Box clips the overflow.
-        var segment = new Row(gap: 0) { Width = SizeValue.Fill, Height = height };
+        var segment = new Row(gap: 0, width: SizeValue.Fill, height: height);
         segment.Add(new Flexible(new Box(new BoxStyle
         {
             Height = height,

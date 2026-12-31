@@ -13,9 +13,12 @@ const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 /** Spec S4 client lowering — the LITERAL strings the C# S4GridRealizerTests pin. */
 describe('S4 grid lowering (C# cross-pin)', () => {
   it('lowers to CSS grid with tracks, gap pair and spans', () => {
-    const grid = new Grid([GridTrack.flex(1), GridTrack.flex(3), GridTrack.fixed(240)], 12, 16, {
-      width: { kind: 'fill', value: 0 } as never,
-    });
+    const grid = new Grid(
+      [GridTrack.flex(1), GridTrack.flex(3), GridTrack.fixed(240)],
+      12,
+      16,
+      { kind: 'fill', value: 0 } as never,
+    );
     const box = { nodeKind: 'box', style: { height: { kind: 'fixed', value: 40 } } };
     grid.add({ ...box, gridSpan: 2 } as unknown as VisualNodeValue as never);
     grid.add(box as never);
@@ -63,7 +66,7 @@ describe('S4 grid lowering (C# cross-pin)', () => {
   });
 
   it('an auto-fill track lowers to a repeat of a minmax', () => {
-    const grid = new Grid([GridTrack.autoFill(210)], 10, null, { width: { kind: 'fill', value: 0 } as never });
+    const grid = new Grid([GridTrack.autoFill(210)], 10, null, { kind: 'fill', value: 0 } as never);
 
     const style = effectiveStyle(lowerVisualNode(grid as unknown as VisualNodeValue, ctx));
     expect(style).toContain('grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr))');

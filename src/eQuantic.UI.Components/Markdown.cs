@@ -47,7 +47,7 @@ public sealed class Markdown : StatelessComponent
         var style = MarkdownTheme.Merge(theme.Markdown, Style) ?? new MarkdownTheme();
         var blocks = MarkdownParser.Parse(Source);
 
-        var column = new Column(gap: style.BlockGap ?? 14) { Width = SizeValue.Fill };
+        var column = new Column(gap: style.BlockGap ?? 14, width: SizeValue.Fill);
         foreach (var block in blocks)
             column.Add(BlockView(block, theme, style, context));
         return column;
@@ -153,10 +153,10 @@ public sealed class Markdown : StatelessComponent
     private static VisualNode ListView(MarkdownBlock block, IAppTheme theme, MarkdownTheme style)
     {
         var indent = theme.Spacing.Resolve(style.ListIndent ?? Space.S5);
-        var list = new Column(gap: style.ListGap ?? 8) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
+        var list = new Column(gap: style.ListGap ?? 8, width: SizeValue.Fill, cross: CrossAlign.Start);
         foreach (var item in block.Items)
         {
-            var row = new Row(gap: style.MarkerGap ?? 10) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
+            var row = new Row(gap: style.MarkerGap ?? 10, width: SizeValue.Fill, cross: CrossAlign.Start);
             row.Add(new Box(new BoxStyle { Padding = new EdgeInsets(item.Depth * indent, 0, 0, 0) },
                 new Text(item.Marker, BodyRole(style), style.MarkerColor ?? theme.TextMuted, maxLines: 1)));
             row.Add(new Box(new BoxStyle { Width = SizeValue.Fill },
@@ -174,9 +174,9 @@ public sealed class Markdown : StatelessComponent
         var tracks = new List<GridTrack>();
         for (var i = 0; i < block.Head.Count; i++) tracks.Add(GridTrack.Flex(1));
 
-        var rows = new Column(gap: 0) { Width = SizeValue.Fill };
+        var rows = new Column(gap: 0, width: SizeValue.Fill);
 
-        var head = new Grid(tracks, gap: 0) { Width = SizeValue.Fill };
+        var head = new Grid(tracks, gap: 0, width: SizeValue.Fill);
         foreach (var cell in block.Head)
             head.Add(new Box(new BoxStyle { Padding = new EdgeInsets(paddingX, headerY, paddingX, headerY) },
                 Paragraph(cell.Runs, theme, style)));
@@ -185,7 +185,7 @@ public sealed class Markdown : StatelessComponent
         foreach (var row in block.Rows)
         {
             rows.Add(new Divider());
-            var grid = new Grid(tracks, gap: 0) { Width = SizeValue.Fill };
+            var grid = new Grid(tracks, gap: 0, width: SizeValue.Fill);
             foreach (var cell in row.Cells)
                 grid.Add(new Box(new BoxStyle { Padding = new EdgeInsets(paddingX, cellY, paddingX, cellY) },
                     Paragraph(cell.Runs, theme, style)));

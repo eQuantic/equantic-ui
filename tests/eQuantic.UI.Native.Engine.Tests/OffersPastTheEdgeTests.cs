@@ -68,7 +68,7 @@ public class OffersPastTheEdgeTests : IDisposable
     /// <summary><paramref name="parts"/> stacked from the window's top, with nothing between them.</summary>
     private static Column Page(params VisualNode[] parts)
     {
-        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill);
         foreach (var part in parts) page.Add(part);
         return page;
     }
@@ -297,7 +297,7 @@ public class OffersPastTheEdgeTests : IDisposable
     public void InAScroller_TheListFollowsItsLine_AndLeavesWithIt()
     {
         var editor = Editor("\n");
-        var scroller = new ScrollView(Page(Tall(40), editor, Tall(400))) { Width = SizeValue.Fill, Height = 120 };
+        var scroller = new ScrollView(Page(Tall(40), editor, Tall(400)), width: SizeValue.Fill, height: 120);
         var host = Host(Page(Tall(50), scroller));
 
         var before = TypeIn(host, editor, "Item");
@@ -322,7 +322,7 @@ public class OffersPastTheEdgeTests : IDisposable
     public void ALineBackInSight_BringsItsListBack()
     {
         var editor = Editor();
-        var scroller = new ScrollView(Page(Tall(40), editor, Tall(400))) { Width = SizeValue.Fill, Height = 120 };
+        var scroller = new ScrollView(Page(Tall(40), editor, Tall(400)), width: SizeValue.Fill, height: 120);
         var host = Host(Page(Tall(50), scroller));
         TypeIn(host, editor, "Item");
 
@@ -393,7 +393,7 @@ public class OffersPastTheEdgeTests : IDisposable
     public void AListPastTheEdge_RendersThePhotonPixels(ThemeMode mode, string golden)
     {
         var editor = Editor();
-        var form = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var form = new Column(gap: Space.S3, width: SizeValue.Fill);
         form.Add(new Text("Filter", TypeRole.Label));
         form.Add(editor);
         form.Add(new TextInput("", title: "Name"));
@@ -489,7 +489,7 @@ public class OffersPastTheEdgeTests : IDisposable
     [InlineData(false)]
     [InlineData(true)]
     public void AButtonInANote_IsReachedRightAfterItsSurface_UnderAPinnedHeader(bool floating) =>
-        StopsOf(Host(Page(Noting("before"), new Pinned(Press("header")) { Float = floating }, Noting("after"), Press("last"))))
+        StopsOf(Host(Page(Noting("before"), new Pinned(Press("header"), @float: floating), Noting("after"), Press("last"))))
             .Should().Equal("surface", "before", "header", "surface", "after", "last");
 
     /// <summary>And a surface in the header goes back with it.</summary>
@@ -497,7 +497,7 @@ public class OffersPastTheEdgeTests : IDisposable
     [InlineData(false)]
     [InlineData(true)]
     public void AButtonInANote_OfASurfaceInAPinnedHeader_IsReachedRightAfterIt(bool floating) =>
-        StopsOf(Host(Page(Press("start"), new Pinned(Noting("header")) { Float = floating }, Noting("after"), Press("last"))))
+        StopsOf(Host(Page(Press("start"), new Pinned(Noting("header"), @float: floating), Noting("after"), Press("last"))))
             .Should().Equal("start", "surface", "header", "surface", "after", "last");
 
     /// <summary>A table paints the cells that scroll before the pinned ones, and is read row by row: a surface in a cell
@@ -546,7 +546,7 @@ public class OffersPastTheEdgeTests : IDisposable
         {
             OnRoomChanged = told.Add,
         };
-        var scroller = new ScrollView(Page(Tall(10), surface, Tall(400))) { Width = SizeValue.Fill, Height = 120 };
+        var scroller = new ScrollView(Page(Tall(10), surface, Tall(400)), width: SizeValue.Fill, height: 120);
         var host = Host(Page(Tall(50), scroller));
 
         Settle(host);

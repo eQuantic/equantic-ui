@@ -441,7 +441,7 @@ describe('the extent across the axis the view hands its slivers, transpiled (#20
     const probe = new Across();
     width = 1000;
 
-    await mount(() => new CustomScrollView([probe], { width: SizeValue.fixed(630) }));
+    await mount(() => new CustomScrollView([probe], SizeValue.fixed(630)));
 
     expect(probe.handed[0]).toBe(630);
   });
@@ -456,9 +456,9 @@ describe('the extent across the axis the view hands its slivers, transpiled (#20
         }
       })();
 
-    await mount(() => new CustomScrollView([along(heights[0])], { height: SizeValue.fixed(1400) }));
-    await mount(() => new CustomScrollView([along(heights[1])], { height: SizeValue.fixed(300) }));
-    await mount(() => new CustomScrollView([along(heights[2])], { height: SizeValue.fill }));
+    await mount(() => new CustomScrollView([along(heights[0])], undefined, SizeValue.fixed(1400)));
+    await mount(() => new CustomScrollView([along(heights[1])], undefined, SizeValue.fixed(300)));
+    await mount(() => new CustomScrollView([along(heights[2])], undefined, SizeValue.fill));
 
     expect(heights.map((handed) => handed[0])).toEqual([1400, 300, 800]);
     // The report is what every later build reads, whatever the view stated.

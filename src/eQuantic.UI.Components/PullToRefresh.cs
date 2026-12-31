@@ -41,13 +41,11 @@ public sealed class PullToRefresh : StatelessComponent
     {
         var theme = context.Theme;
 
-        var indicator = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = Threshold,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-        };
+        var indicator = new Row(gap: 0,
+            width: SizeValue.Fill,
+            height: Threshold,
+            main: MainAlign.Center,
+            cross: CrossAlign.Center);
         // Its own style over the progress slot (docs/ELEMENT-TREE-PLAN.md §3.10) sizes the spinner; the
         // threshold is behaviour.
         var slot = ProgressTheme.Merge(theme.Progress, Style);

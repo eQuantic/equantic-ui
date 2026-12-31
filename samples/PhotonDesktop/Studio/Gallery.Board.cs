@@ -16,7 +16,7 @@ public static partial class Gallery
 
     private static VisualNode Board(IAppTheme theme, SectionState state, Action<Action> mutate)
     {
-        var columns = new Row(gap: Space.S4) { Cross = CrossAlign.Start, Width = SizeValue.Fill };
+        var columns = new Row(gap: Space.S4, cross: CrossAlign.Start, width: SizeValue.Fill);
         foreach (var name in BoardColumns) columns.Add(new Flexible(BoardColumn(theme, state, mutate, name), 1));
 
         var column = Column(Space.S3);
@@ -31,7 +31,7 @@ public static partial class Gallery
     private static VisualNode BoardColumn(IAppTheme theme, SectionState state, Action<Action> mutate, string name)
     {
         var cards = state.BoardCards.Where(card => card.Column == name).ToList();
-        var list = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var list = new Column(gap: Space.S2, width: SizeValue.Fill);
         // Where the card would land, drawn by the board from the column's report. The report counts the
         // column without the carried card, which this column still draws, so a place at or after it is one
         // further down here.
@@ -48,7 +48,7 @@ public static partial class Gallery
             if (i < cards.Count) list.Add(SortableItem(BoardCardOf(theme, state, mutate, cards[i]), cards[i].Id));
         }
 
-        var body = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var body = new Column(gap: Space.S3, width: SizeValue.Fill);
         body.Add(new Text($"{name} · {cards.Count}", TypeRole.Label, theme.TextSecondary, maxLines: 1));
         // The whole body of the column is the list, so a card lands in an empty column too.
         body.Add(Sortable(new Box(new BoxStyle { Width = SizeValue.Fill, MinHeight = 160 }, list), name,

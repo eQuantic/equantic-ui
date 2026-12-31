@@ -41,7 +41,7 @@ public class SliverToBoxAdapterTests
     [Fact]
     public void BeforeAnythingIsMeasured_TheBoxIsWholeAndTheListAfterItIsWindowedAsIfItWereNotThere()
     {
-        var view = new CustomScrollView(TwoListsAround(Row("Banner", 300))) { Height = SizeValue.Fixed(Viewport) };
+        var view = new CustomScrollView(TwoListsAround(Row("Banner", 300)), height: SizeValue.Fixed(Viewport));
 
         var served = (ScrollView)view.Build(new ComponentContext(Theme));
 
@@ -182,7 +182,7 @@ public class SliverToBoxAdapterTests
 
         SliverToBoxAdapter Stood(string text)
         {
-            var box = new Column { Width = SizeValue.Fill, Key = key };
+            var box = new Column(width: SizeValue.Fill) { Key = key };
             box.Add(Row(text, 100));
             return new SliverToBoxAdapter(box);
         }
@@ -435,7 +435,7 @@ public class SliverToBoxAdapterTests
     private static float StartOf(SliverConstraints constraints) => Viewport + 250 - constraints.RemainingCacheExtent;
 
     private static PhotonHost Open(params Sliver[] slivers) =>
-        Open(new CustomScrollView(slivers) { Height = SizeValue.Fixed(Viewport) });
+        Open(new CustomScrollView(slivers, height: SizeValue.Fixed(Viewport)));
 
     private static PhotonHost Open(VisualNode root)
     {
@@ -556,7 +556,7 @@ public class SliverToBoxAdapterTests
         public void Rebuild() => SetState(() => _version++);
 
         public override VisualNode Build(ComponentContext context) =>
-            new CustomScrollView(slivers(_version)) { Height = SizeValue.Fixed(Viewport) };
+            new CustomScrollView(slivers(_version), height: SizeValue.Fixed(Viewport));
     }
 
     /// <summary>A sliver that stands for another and keeps what the view handed it.</summary>
@@ -598,7 +598,7 @@ public class SliverToBoxAdapterTests
 
         public override VisualNode Build(SliverConstraints constraints, SliverContext context)
         {
-            var column = new Column { Width = SizeValue.Fill };
+            var column = new Column(width: SizeValue.Fill);
             var start = 0f;
             for (var i = 0; i < slivers.Count; i++)
             {
@@ -635,7 +635,7 @@ public class SliverToBoxAdapterTests
 
         public override VisualNode Build(SliverConstraints constraints, SliverContext context)
         {
-            var column = new Column { Width = SizeValue.Fill };
+            var column = new Column(width: SizeValue.Fill);
             column.Add(first.Build(constraints, context));
             column.Add(second.Build(constraints, context));
             return column;

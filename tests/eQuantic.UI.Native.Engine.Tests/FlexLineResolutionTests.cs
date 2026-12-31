@@ -35,7 +35,7 @@ public class FlexLineResolutionTests
 
     private static Row Line(float width, params VisualNode[] children)
     {
-        var row = new Row(gap: 0) { Width = width };
+        var row = new Row(gap: 0, width: width);
         foreach (var child in children) row.Add(child);
         return row;
     }
@@ -101,8 +101,8 @@ public class FlexLineResolutionTests
         var clock = new TransitionClock();
         float Width(int flex, float timeMs)
         {
-            var row = new Row(gap: 0) { Width = 1440, Height = 20 };
-            row.Add(new Flexible(Pane(), flex: flex, basis: 540) { AnimateChanges = true });
+            var row = new Row(gap: 0, width: 1440, height: 20);
+            row.Add(new Flexible(Pane(), flex: flex, basis: 540, animateChanges: true));
             return PhotonRealizer.Realize(row, 1440, 100, PhotonTheme.Instance, TestSettings.Light,
                 new DisplayListBuilder(), timeMs: timeMs, owner: owner, transitions: clock).Root.Children[0].Bounds.Width;
         }
@@ -131,7 +131,7 @@ public class FlexLineResolutionTests
     [Fact]
     public void AWrappingRow_BreaksAWeightedItemWithoutABasis_OnNothing_AndSharesTheLine()
     {
-        var row = new Row(gap: 0) { Wrap = true, Width = 1000 };
+        var row = new Row(gap: 0, wrap: true, width: 1000);
         row.Add(new Flexible(FixedBox(600), flex: 1));
         row.Add(new Flexible(FixedBox(600), flex: 1));
 
@@ -146,7 +146,7 @@ public class FlexLineResolutionTests
     [Fact]
     public void AWrappingRow_KeepsTheGap_BetweenItemsThatAskForNothing()
     {
-        var row = new Row(gap: 10) { Wrap = true, Width = 1000 };
+        var row = new Row(gap: 10, wrap: true, width: 1000);
         row.Add(new Flexible(FixedBox(600), flex: 1));
         row.Add(new Flexible(FixedBox(600), flex: 1));
 
@@ -165,7 +165,7 @@ public class FlexLineResolutionTests
     [Fact]
     public void AWrappingRow_OnAnUnboundedAxis_GivesAWeightedItemItsContent()
     {
-        var row = new Row(gap: 0) { Wrap = true };
+        var row = new Row(gap: 0, wrap: true);
         row.Add(new Flexible(FixedBox(600), flex: 1));
 
         var scroller = Layout(new ScrollView(row, ScrollAxis.Horizontal));
@@ -186,7 +186,7 @@ public class FlexLineResolutionTests
     {
         var text = () => new Text("hi there", TypeRole.BodyM);
         var oneLine = Layout(text()).Bounds.Height;
-        var row = new Row(gap: 0) { Wrap = true, Width = 100 };
+        var row = new Row(gap: 0, wrap: true, width: 100);
         row.Add(FixedBox(100));
         row.Add(new Flexible(text(), flex: 1));
 
@@ -206,7 +206,7 @@ public class FlexLineResolutionTests
         VisualNode nest = new Text("leaf", TypeRole.BodyM);
         for (var level = 0; level < 10; level++)
         {
-            var row = new Row(gap: 0) { Wrap = true, Width = SizeValue.Fill };
+            var row = new Row(gap: 0, wrap: true, width: SizeValue.Fill);
             row.Add(new Flexible(nest, flex: 1));
             nest = row;
         }
@@ -238,7 +238,7 @@ public class FlexLineResolutionTests
     [Fact]
     public void AColumn_ShrinksAFlexible_ToTakeItsOverflowBack()
     {
-        var column = new Column(gap: 0) { Height = 400, Width = 200 };
+        var column = new Column(gap: 0, height: 400, width: 200);
         column.Add(FixedBox(200, 100));
         column.Add(new Flexible(new Box(new BoxStyle { Width = 200, Height = SizeValue.Fill }), flex: 0, basis: 540));
 
@@ -255,7 +255,7 @@ public class FlexLineResolutionTests
     [Fact]
     public void AColumn_TakesNothingFromAnItemAtItsContentHeight()
     {
-        var column = new Column(gap: 0) { Height = 400, Width = 200 };
+        var column = new Column(gap: 0, height: 400, width: 200);
         column.Add(new Box(new BoxStyle { Width = 200 }, FixedBox(200, 100)));
         column.Add(new Flexible(new Box(new BoxStyle { Width = 200, Height = SizeValue.Fill }), flex: 0, basis: 540));
 
@@ -279,8 +279,8 @@ public class FlexLineResolutionTests
         VisualNode first = type switch
         {
             "Box" => new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }),
-            "Row" => new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            "ScrollView" => new ScrollView(FixedBox(200, 900)) { Height = SizeValue.Fill },
+            "Row" => new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill),
+            "ScrollView" => new ScrollView(FixedBox(200, 900), height: SizeValue.Fill),
             _ => new ScrollView(FixedBox(200, 900)),
         };
 
@@ -349,7 +349,10 @@ public class FlexLineResolutionTests
         box.Children[0].Bounds.Height.Should().BeApproximately(315.625f, 0.01f);
         box.Children[1].Bounds.Height.Should().BeApproximately(84.375f, 0.01f);
 
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill, Padding = new EdgeInsets(0, 150, 0, 150) };
+        var row = new Row(gap: 0,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            padding: new EdgeInsets(0, 150, 0, 150));
         var flex = Layout(ColumnOf(row));
         flex.Children[0].Bounds.Height.Should().BeApproximately(315.625f, 0.01f);
         flex.Children[1].Bounds.Height.Should().BeApproximately(84.375f, 0.01f);
@@ -376,7 +379,7 @@ public class FlexLineResolutionTests
 
     private static Column ColumnOf(VisualNode first)
     {
-        var column = new Column(gap: 0) { Height = 400, Width = 200 };
+        var column = new Column(gap: 0, height: 400, width: 200);
         column.Add(first);
         column.Add(new Flexible(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }), flex: 0, basis: 540));
         return column;
@@ -394,10 +397,10 @@ public class FlexLineResolutionTests
     private static VisualNode FixedHeight(string type) => type switch
     {
         "Box" => FixedBox(40, 20),
-        "Stack" => new Stack { Width = 40, Height = 20 },
+        "Stack" => new Stack(width: 40, height: 20),
         "Canvas" => new Canvas(_ => { }, width: 40, height: 20),
         "CameraPreview" => new CameraPreview(null, 40, 20),
-        "ScrollView" => new ScrollView(FixedBox(40, 60)) { Width = 40, Height = 20 },
+        "ScrollView" => new ScrollView(FixedBox(40, 60), width: 40, height: 20),
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
     };
 
@@ -405,7 +408,7 @@ public class FlexLineResolutionTests
     [MemberData(nameof(FixedHeightNodes))]
     public void AStretchingRow_KeepsAnExplicitHeight(string type)
     {
-        var row = new Row(gap: 0, cross: CrossAlign.Stretch) { Width = 400, Height = 100 };
+        var row = new Row(gap: 0, cross: CrossAlign.Stretch, width: 400, height: 100);
         row.Add(FixedHeight(type));
 
         Layout(row, 400, 100).Children[0].Bounds.Height.Should().Be(20, $"a {type} 20 tall keeps its height");
@@ -418,7 +421,7 @@ public class FlexLineResolutionTests
     [Fact]
     public void AStretchingRow_DoesNotStretchAWebFrame_WhichMeasuresAsNothing()
     {
-        var row = new Row(gap: 0, cross: CrossAlign.Stretch) { Width = 400, Height = 100 };
+        var row = new Row(gap: 0, cross: CrossAlign.Stretch, width: 400, height: 100);
         row.Add(new WebFrame(WebContent.Document("<p>x</p>"), "frame", width: 40, height: 20));
 
         Layout(row, 400, 100).Children[0].Bounds.Height.Should().Be(0);
@@ -430,7 +433,7 @@ public class FlexLineResolutionTests
     [Fact]
     public void AStretchingRow_KeepsTheHeight_OfWhatAComponentBuilds()
     {
-        var row = new Row(gap: 0, cross: CrossAlign.Stretch) { Width = 400, Height = 100 };
+        var row = new Row(gap: 0, cross: CrossAlign.Stretch, width: 400, height: 100);
         row.Add(new Builds(FixedBox(40, 20)));
 
         var frame = PhotonRealizer.Realize(row, 400, 100, PhotonTheme.Instance, TestSettings.Light, new DisplayListBuilder());
@@ -443,7 +446,7 @@ public class FlexLineResolutionTests
     [Fact]
     public void AStretchingRow_KeepsTheHeightOfACodeSurfaceWithANoteOpen()
     {
-        var row = new Row(gap: 0, cross: CrossAlign.Stretch) { Width = 400, Height = 100 };
+        var row = new Row(gap: 0, cross: CrossAlign.Stretch, width: 400, height: 100);
         row.Add(new CodeSurface(FixedBox(40, 20), new CodeEditorController("code"))
         {
             Notes = [new Positioned(FixedBox(40, 60), top: 0, start: 0)],
@@ -460,7 +463,7 @@ public class FlexLineResolutionTests
     [Fact]
     public void AStretchingRow_KeepsAWindowRelativeHeight()
     {
-        var row = new Row(gap: 0, cross: CrossAlign.Stretch) { Width = 400, Height = 100 };
+        var row = new Row(gap: 0, cross: CrossAlign.Stretch, width: 400, height: 100);
         row.Add(new Box(new BoxStyle { Width = 40, Height = SizeValue.WindowMinus(750) }));
 
         Layout(row, 400, 800).Children[0].Bounds.Height.Should().Be(50);
@@ -472,7 +475,7 @@ public class FlexLineResolutionTests
     [Fact]
     public void AFlexibleSlot_KeepsTheSizeOfWhatAComponentBuilds()
     {
-        var row = new Row(gap: 0) { Width = 600, Height = 20 };
+        var row = new Row(gap: 0, width: 600, height: 20);
         row.Add(new Flexible(new Builds(FixedBox(400)), flex: 1));
         row.Add(new Flexible(Pane(), flex: 1));
 

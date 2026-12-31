@@ -13,7 +13,7 @@ public class ScrollViewTests
 {
     private static Column TallContent(int items = 8)
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = 0; i < items; i++)
         {
             column.Add(new Primitives.Box(new BoxStyle
@@ -34,7 +34,7 @@ public class ScrollViewTests
     [Fact]
     public void ChildMeasuresUnbounded_ViewportStaysBounded()
     {
-        var scroll = new ScrollView(TallContent()) { Height = SizeValue.Fixed(100), Width = SizeValue.Fill };
+        var scroll = new ScrollView(TallContent(), height: SizeValue.Fixed(100), width: SizeValue.Fill);
         var node = Layout(scroll);
 
         node.Bounds.Height.Should().Be(100, "the viewport is bounded");
@@ -44,10 +44,10 @@ public class ScrollViewTests
     [Fact]
     public void Offset_TranslatesTheChild_AndClamps()
     {
-        var scrolled = Layout(new ScrollView(TallContent()) { Height = SizeValue.Fixed(100), Offset = 50 });
+        var scrolled = Layout(new ScrollView(TallContent(), height: SizeValue.Fixed(100), offset: 50));
         scrolled.Children[0].Bounds.Y.Should().Be(-50);
 
-        var beyond = Layout(new ScrollView(TallContent()) { Height = SizeValue.Fixed(100), Offset = 999 });
+        var beyond = Layout(new ScrollView(TallContent(), height: SizeValue.Fixed(100), offset: 999));
         beyond.Children[0].Bounds.Y.Should().Be(-(240 - 100), "the offset clamps to the max scroll extent");
     }
 
@@ -55,8 +55,9 @@ public class ScrollViewTests
 
     private static LayoutNode SidewaysIn(SizeValue height)
     {
-        var view = new ScrollView(new Primitives.Box(new BoxStyle { Width = 500, Height = 300 }), ScrollAxis.Horizontal) { Width = SizeValue.Fill };
-        var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fixed(200) };
+        var view = new ScrollView(new Primitives.Box(new BoxStyle { Width = 500, Height = 300 }), ScrollAxis.Horizontal,
+            width: SizeValue.Fill);
+        var page = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fixed(200));
         page.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = height }, view));
         return Layout(page, 120, 200).Children[0].Children[0];
     }
@@ -76,7 +77,7 @@ public class ScrollViewTests
     [Fact]
     public void ADownwardView_InAParentThatHugs_IsStillNoTallerThanItsRoom()
     {
-        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill);
         page.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill }, new ScrollView(TallContent())));
 
         var view = Layout(page).Children[0].Children[0];
@@ -89,11 +90,11 @@ public class ScrollViewTests
     public void ASidewaysView_IsAsTallAsWhatFillsIt_NotAsTheContentWasBeforeItWrappedLess()
     {
         // The grid says how narrow it can be only by being measured, so it is measured at 60 first and at the view's width after.
-        var words = new Grid([GridTrack.Flex(1, 60)]) { Width = SizeValue.Fill };
+        var words = new Grid([GridTrack.Flex(1, 60)], width: SizeValue.Fill);
         words.Add(new Text("one two three four five six"));
-        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill);
         page.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill },
-            new ScrollView(words, ScrollAxis.Horizontal) { Width = SizeValue.Fill, FillViewport = true }));
+            new ScrollView(words, ScrollAxis.Horizontal, width: SizeValue.Fill, fillViewport: true)));
 
         var view = Layout(page, 400).Children[0].Children[0];
 
@@ -112,7 +113,7 @@ public class ScrollViewTests
         var words = new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = 300 },
             new Text(string.Join(' ', Enumerable.Repeat("words", 60))));
 
-        var view = Layout(new ScrollView(words, ScrollAxis.Horizontal) { Width = SizeValue.Fill, FillViewport = true }, room, 900);
+        var view = Layout(new ScrollView(words, ScrollAxis.Horizontal, width: SizeValue.Fill, fillViewport: true), room, 900);
 
         view.Children[0].Bounds.Width.Should().Be(wide);
         view.ScrollRange.Should().Be(wide - room);
@@ -125,7 +126,7 @@ public class ScrollViewTests
     [Fact]
     public void InASidewaysView_WhatRunsPastTheBox_IsScrolledTo_AndLeavesTheTextBesideItWrapped()
     {
-        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill);
         page.Add(new Text(string.Join(' ', Enumerable.Repeat("words", 60))));
         page.Add(new Primitives.Box(new BoxStyle { Width = 900, Height = 20 }));
 
@@ -139,8 +140,8 @@ public class ScrollViewTests
     public static TheoryData<string, VisualNode> CutOrFloating => new()
     {
         { "a box that clips", new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Clip = true }, Wide()) },
-        { "a view that scrolls by itself", new ScrollView(Wide(), ScrollAxis.Horizontal) { Width = SizeValue.Fill } },
-        { "a bar that floats over the window", new Pinned(Wide()) { Float = true } },
+        { "a view that scrolls by itself", new ScrollView(Wide(), ScrollAxis.Horizontal, width: SizeValue.Fill) },
+        { "a bar that floats over the window", new Pinned(Wide(), @float: true) },
         { "a cell far across a table's viewport", new TableViewport(new UniformTableSpans(1, 20), new UniformTableSpans(9, 100), new TableScroll(),
             height: 20)
             { Cells = { new TableViewCell(0, 8, new Primitives.Box(new BoxStyle { Width = 100, Height = 20 })) } } },
@@ -155,18 +156,19 @@ public class ScrollViewTests
 
     /// <summary>A sideways view 400 wide around a box that fills it and states 300 as its least width.</summary>
     private static LayoutNode Filled(VisualNode content) => Layout(
-        new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = 300 }, content), ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fill,
-            FillViewport = true,
-        }, 400, 900);
+        new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = 300 }, content), ScrollAxis.Horizontal,
+            width: SizeValue.Fill,
+            fillViewport: true), 400, 900);
 
     // ---- content that fills its viewport (#1143) -------------------------------------------------
 
     [Fact]
     public void AViewportFilledByItsChild_StretchesAShortChildToIt()
     {
-        var node = Layout(new ScrollView(TallContent(2)) { Height = SizeValue.Fixed(100), Width = SizeValue.Fill, FillViewport = true });
+        var node = Layout(new ScrollView(TallContent(2),
+            height: SizeValue.Fixed(100),
+            width: SizeValue.Fill,
+            fillViewport: true));
 
         node.Children[0].Bounds.Height.Should().Be(100, "content shorter than its viewport is as tall as the viewport");
         node.ScrollRange.Should().Be(0, "and leaves nothing to scroll");
@@ -175,7 +177,10 @@ public class ScrollViewTests
     [Fact]
     public void AViewportFilledByItsChild_StillScrollsALongOne()
     {
-        var node = Layout(new ScrollView(TallContent()) { Height = SizeValue.Fixed(100), Width = SizeValue.Fill, FillViewport = true });
+        var node = Layout(new ScrollView(TallContent(),
+            height: SizeValue.Fixed(100),
+            width: SizeValue.Fill,
+            fillViewport: true));
 
         node.Children[0].Bounds.Height.Should().Be(240, "content longer than its viewport keeps its length");
         node.ScrollRange.Should().Be(140);
@@ -187,10 +192,10 @@ public class ScrollViewTests
     [Fact]
     public void AViewportFilledByItsChild_KeepsASizeTheChildStates()
     {
-        var node = Layout(new ScrollView(new Primitives.Box(new BoxStyle { Width = 30, Height = 40 }))
-        {
-            Height = SizeValue.Fixed(100), Width = SizeValue.Fixed(120), FillViewport = true,
-        });
+        var node = Layout(new ScrollView(new Primitives.Box(new BoxStyle { Width = 30, Height = 40 }),
+            height: SizeValue.Fixed(100),
+            width: SizeValue.Fixed(120),
+            fillViewport: true));
 
         node.Children[0].Bounds.Height.Should().Be(40, "its own height stands");
         node.Children[0].Bounds.Width.Should().Be(30, "and so does its own width");
@@ -202,7 +207,10 @@ public class ScrollViewTests
     public void AViewportFilledByAPinned_LeavesItAsTallAsItsContent()
     {
         var content = new Primitives.Box(new BoxStyle { Height = SizeValue.Fill }, new Primitives.Box(new BoxStyle { Width = 30, Height = 24 }));
-        var node = Layout(new ScrollView(new Pinned(content)) { Height = SizeValue.Fixed(100), Width = SizeValue.Fixed(120), FillViewport = true });
+        var node = Layout(new ScrollView(new Pinned(content),
+            height: SizeValue.Fixed(100),
+            width: SizeValue.Fixed(120),
+            fillViewport: true));
 
         node.Children[0].Bounds.Height.Should().Be(24);
         node.Children[0].Children[0].Bounds.Height.Should().Be(24, "and so is a child that fills it");
@@ -214,8 +222,11 @@ public class ScrollViewTests
     [Fact]
     public void AScrollerOfItsOwnHeightInsideAFilledViewport_KeepsItsHeightAndItsRange()
     {
-        var inner = new ScrollView(TallContent()) { Height = SizeValue.Fixed(40), Width = SizeValue.Fill };
-        var node = Layout(new ScrollView(inner) { Height = SizeValue.Fixed(100), Width = SizeValue.Fill, FillViewport = true });
+        var inner = new ScrollView(TallContent(), height: SizeValue.Fixed(40), width: SizeValue.Fill);
+        var node = Layout(new ScrollView(inner,
+            height: SizeValue.Fixed(100),
+            width: SizeValue.Fill,
+            fillViewport: true));
 
         var scroller = node.Children[0];
         scroller.Bounds.Height.Should().Be(40);
@@ -231,10 +242,10 @@ public class ScrollViewTests
     [Fact]
     public void ATextInASidewaysViewportThatFills_IsAsTallAsTheViewport()
     {
-        var node = Layout(new ScrollView(new Pressable(new Primitives.Text("row", TypeRole.BodyM), () => { }), ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(80), FillViewport = true,
-        });
+        var node = Layout(new ScrollView(new Pressable(new Primitives.Text("row", TypeRole.BodyM), () => { }), ScrollAxis.Horizontal,
+            width: SizeValue.Fixed(120),
+            height: SizeValue.Fixed(80),
+            fillViewport: true));
 
         node.Children[0].Bounds.Height.Should().Be(80, "the wrapper is as tall as the viewport");
         node.Children[0].Children[0].Bounds.Height.Should().Be(80, "and so is the text whose size it takes");
@@ -244,10 +255,10 @@ public class ScrollViewTests
     [Fact]
     public void ATextUnderAThemeInASidewaysViewportThatFills_IsAsTallAsTheViewport()
     {
-        var node = Layout(new ScrollView(new Theme(PhotonTheme.Instance, new Primitives.Text("row", TypeRole.BodyM)), ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(80), FillViewport = true,
-        });
+        var node = Layout(new ScrollView(new Theme(PhotonTheme.Instance, new Primitives.Text("row", TypeRole.BodyM)), ScrollAxis.Horizontal,
+            width: SizeValue.Fixed(120),
+            height: SizeValue.Fixed(80),
+            fillViewport: true));
 
         node.Children[0].Bounds.Height.Should().Be(80);
         node.Children[0].Children[0].Bounds.Height.Should().Be(80, "the text is as tall as the theme around it");
@@ -257,10 +268,10 @@ public class ScrollViewTests
     public void ASidewaysViewportFilledByItsChild_StretchesItBothWays()
     {
         var content = new Primitives.Box(new BoxStyle(), new Primitives.Box(new BoxStyle { Width = 50, Height = 20 }));
-        var node = Layout(new ScrollView(content, ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(80), FillViewport = true,
-        });
+        var node = Layout(new ScrollView(content, ScrollAxis.Horizontal,
+            width: SizeValue.Fixed(120),
+            height: SizeValue.Fixed(80),
+            fillViewport: true));
 
         node.Children[0].Bounds.Width.Should().Be(120, "as wide as its viewport");
         node.Children[0].Bounds.Height.Should().Be(80, "and as tall, which is its viewport across");
@@ -275,8 +286,8 @@ public class ScrollViewTests
     public void AScrollViewStretchedByItsRow_FillsTheRow()
     {
         var content = new Primitives.Box(new BoxStyle(), new Primitives.Box(new BoxStyle { Width = 50, Height = 20 }));
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fixed(90), Cross = CrossAlign.Stretch };
-        row.Add(new Flexible(new ScrollView(content, ScrollAxis.Horizontal) { FillViewport = true }));
+        var row = new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fixed(90), cross: CrossAlign.Stretch);
+        row.Add(new Flexible(new ScrollView(content, ScrollAxis.Horizontal, fillViewport: true)));
 
         var node = Layout(row, 200, 300);
 
@@ -293,10 +304,10 @@ public class ScrollViewTests
     {
         var stack = new Stack(Alignment.Center);
         stack.Add(new Primitives.Box(new BoxStyle { Width = 20, Height = 20 }));
-        var node = Layout(new ScrollView(stack, ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(80), FillViewport = true,
-        });
+        var node = Layout(new ScrollView(stack, ScrollAxis.Horizontal,
+            width: SizeValue.Fixed(120),
+            height: SizeValue.Fixed(80),
+            fillViewport: true));
 
         (node.Children[0].Bounds.Width, node.Children[0].Bounds.Height).Should().Be((120f, 80f));
         var box = node.Children[0].Children[0].Bounds;
@@ -310,7 +321,10 @@ public class ScrollViewTests
     public void ACappedBoxInAViewportThatFills_KeepsItsCap()
     {
         var capped = new Primitives.Box(new BoxStyle { MaxHeight = 40 }, new Primitives.Box(new BoxStyle { Width = 10, Height = 20 }));
-        var node = Layout(new ScrollView(capped) { Height = SizeValue.Fixed(100), Width = SizeValue.Fill, FillViewport = true });
+        var node = Layout(new ScrollView(capped,
+            height: SizeValue.Fixed(100),
+            width: SizeValue.Fill,
+            fillViewport: true));
 
         node.Children[0].Bounds.Height.Should().Be(40);
     }
@@ -322,10 +336,10 @@ public class ScrollViewTests
     {
         var grid = new Grid([GridTrack.Fixed(20)]);
         grid.Add(new Primitives.Box(new BoxStyle { Width = 20, Height = 20 }));
-        var node = Layout(new ScrollView(grid, ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(80), FillViewport = true,
-        });
+        var node = Layout(new ScrollView(grid, ScrollAxis.Horizontal,
+            width: SizeValue.Fixed(120),
+            height: SizeValue.Fixed(80),
+            fillViewport: true));
 
         (node.Children[0].Bounds.Width, node.Children[0].Bounds.Height).Should().Be((120f, 80f));
         (node.Children[0].Children[0].Bounds.X, node.Children[0].Children[0].Bounds.Y).Should().Be((0f, 0f));
@@ -337,10 +351,10 @@ public class ScrollViewTests
     [Fact]
     public void AComponentThatBuildsATextInASidewaysViewportThatFills_IsAsTallAsTheViewport()
     {
-        var host = new PhotonHost(new ScrollView(new BuildsAText(), ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(80), FillViewport = true,
-        }, PhotonTheme.Instance, TestSettings.Light, 200, 200);
+        var host = new PhotonHost(new ScrollView(new BuildsAText(), ScrollAxis.Horizontal,
+            width: SizeValue.Fixed(120),
+            height: SizeValue.Fixed(80),
+            fillViewport: true), PhotonTheme.Instance, TestSettings.Light, 200, 200);
 
         var frame = host.RenderFrame(new DisplayListBuilder());
 
@@ -370,12 +384,10 @@ public class ScrollViewTests
     public void AVerticalView_ReportsItsSize_AndItsNewWidthWhenOnlyTheWidthChanges()
     {
         var seen = new List<Size>();
-        var scroll = new ScrollView(TallContent())
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            OnViewportChanged = seen.Add,
-        };
+        var scroll = new ScrollView(TallContent(),
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            onViewportChanged: seen.Add);
         var host = new PhotonHost(scroll, PhotonTheme.Instance, TestSettings.Light, 300, 400);
 
         host.RenderFrame(new DisplayListBuilder());
@@ -391,7 +403,7 @@ public class ScrollViewTests
     [Fact]
     public void ScrolledViewport_Golden()
     {
-        var scroll = new ScrollView(TallContent()) { Height = SizeValue.Fixed(100), Width = SizeValue.Fill, Offset = 45 };
+        var scroll = new ScrollView(TallContent(), height: SizeValue.Fixed(100), width: SizeValue.Fill, offset: 45);
         var root = new Primitives.Box(new BoxStyle { Padding = EdgeInsets.All(10) }, scroll);
 
         using var backend = new ReferenceBackend();

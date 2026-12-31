@@ -20,27 +20,30 @@ public enum CardKind : byte
 /// </summary>
 public sealed class Card : StatelessComponent
 {
-    public Card(VisualNode child, CardKind kind = CardKind.Elevated, CardTheme? style = null)
+    public Card(VisualNode child, CardKind kind = CardKind.Elevated, CardTheme? style = null, EdgeInsets? padding = null,
+        SizeValue width = default)
     {
         Child = child;
         Kind = kind;
         Style = style;
+        Padding = padding ?? EdgeInsets.All(Space.S4);
+        Width = width;
     }
 
     public VisualNode Child { get; init; }
-    public CardKind Kind { get; init; }
+    public CardKind Kind { get; }
 
     /// <summary>S4 by default; S5 for hero cards (spec B1).</summary>
-    public EdgeInsets Padding { get; init; } = EdgeInsets.All(Space.S4);
+    public EdgeInsets Padding { get; }
 
     /// <summary>Hug by default; Fill for full-width list cards.</summary>
-    public SizeValue Width { get; init; }
+    public SizeValue Width { get; }
 
     /// <summary>
     /// This card's own style, member by member ahead of the theme's <see cref="IAppTheme.Card"/> slot: a member
     /// left null is the slot's, and one the slot leaves null is the default.
     /// </summary>
-    public CardTheme? Style { get; init; }
+    public CardTheme? Style { get; }
 
     public override VisualNode Build(ComponentContext context)
     {

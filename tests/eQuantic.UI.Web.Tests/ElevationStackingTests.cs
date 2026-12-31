@@ -58,7 +58,7 @@ public class ElevationStackingTests
     public void PinnedChrome_OutranksTheMostElevatedContentThereIs()
     {
         var chrome = Layer(StyleOf(new Pinned(new Box(new BoxStyle { Height = 56 }), offset: 0)));
-        var floating = Layer(StyleOf(new Pinned(new Box(new BoxStyle { Height = 56 })) { Float = true }));
+        var floating = Layer(StyleOf(new Pinned(new Box(new BoxStyle { Height = 56 }), @float: true)));
         // 5 is the top of the elevation scale — the highest a page can raise its own content.
         var raised = Layer(StyleOf(new Box(new BoxStyle { Elevation = 5, Width = 40, Height = 40 })));
 

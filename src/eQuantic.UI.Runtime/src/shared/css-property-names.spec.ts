@@ -44,9 +44,7 @@ function propertiesOf(node: unknown): string[] {
 describe('emitted CSS property names', () => {
   it('are real CSS names, not the camelCase the object key is easy to write', () => {
     const theme = getPhotonTheme();
-    const tree = new Column(8, 'start', 'stretch', false, null, null, {
-      padding: undefined,
-    });
+    const tree = new Column(8);
     // A partial border is the case that broke it: its widths, styles and colours are separate declarations.
     tree.add(
       new Box(

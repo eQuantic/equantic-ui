@@ -196,14 +196,14 @@ internal static class CodeCompletionView
     internal static VisualNode Page(IAppTheme theme, CodeBlock.CodeMetrics metrics, int top, int rows, int count,
         float width, bool above, VisualNode? documented, Func<int, VisualNode> rowOf)
     {
-        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = top; i < top + rows && i < count; i++) page.Add(rowOf(i));
 
-        var paged = new Row(gap: Space.S1, cross: CrossAlign.Start) { Width = SizeValue.Fill };
+        var paged = new Row(gap: Space.S1, cross: CrossAlign.Start, width: SizeValue.Fill);
         paged.Add(new Flexible(page));
         paged.Add(PageMark(theme, metrics, top, rows, count));
 
-        var list = new Column(gap: 0) { Width = SizeValue.Fill };
+        var list = new Column(gap: 0, width: SizeValue.Fill);
         if (above && documented is not null) list.Add(documented);
         list.Add(paged);
         if (!above && documented is not null) list.Add(documented);
@@ -244,7 +244,7 @@ internal static class CodeCompletionView
     {
         var ink = selected ? theme.Colors(Variant.Primary).OnSubtle : theme.TextPrimary;
         var label = Fit(named, columns);
-        var row = new Row(gap: Space.S1) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var row = new Row(gap: Space.S1, width: SizeValue.Fill, height: SizeValue.Fill);
         row.Add(glyph);
         row.Add(new Text(label, TypeRole.LabelSmall, ink, maxLines: 1,
             spans: Marked(label, marks, ink, theme.Colors(Variant.Primary).Base))
@@ -310,11 +310,9 @@ internal static class CodeCompletionView
     /// <summary>The entry's kind, as its letter in its colour, centred in a square cell a line tall.</summary>
     internal static VisualNode Glyph(IAppTheme theme, CodeBlock.CodeMetrics metrics, CodeCompletionKind kind)
     {
-        var cell = new Row(main: MainAlign.Center)
-        {
-            Width = SizeValue.Fixed(metrics.LineHeight),
-            Height = SizeValue.Fixed(metrics.LineHeight),
-        };
+        var cell = new Row(main: MainAlign.Center,
+            width: SizeValue.Fixed(metrics.LineHeight),
+            height: SizeValue.Fixed(metrics.LineHeight));
         cell.Add(new Text(GlyphOf(kind), TypeRole.LabelSmall, theme.Code(InkOf(kind)), maxLines: 1)
         {
             Mono = true,
@@ -396,11 +394,7 @@ internal static class CodeCompletionView
     private static VisualNode PageMark(IAppTheme theme, CodeBlock.CodeMetrics metrics, int top, int rows, int count)
     {
         var track = rows * metrics.LineHeight;
-        var mark = new Column(gap: 0)
-        {
-            Width = SizeValue.Fixed(PageMarkWidth),
-            Height = SizeValue.Fixed(track),
-        };
+        var mark = new Column(gap: 0, width: SizeValue.Fixed(PageMarkWidth), height: SizeValue.Fixed(track));
         if (count <= rows) return mark;
         var thumb = MathF.Max(Space.S2, track * rows / count);
         mark.Add(Spacer.Fixed((track - thumb) * top / (count - rows)));
@@ -435,7 +429,7 @@ internal static class CodeCompletionView
         {
             StyleOverride = DocumentationStyle(metrics),
         });
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         if (above)
         {
             column.Add(body);

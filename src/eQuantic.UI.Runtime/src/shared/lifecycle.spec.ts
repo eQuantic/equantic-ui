@@ -165,34 +165,14 @@ describe('component lifecycle (element tree)', () => {
   });
 });
 
-/**
- * The flex constructor takes TWO shapes and has to tell them apart. C# takes the layout knobs as
- * parameters (a declarative author has no `new`, so no object initializer) and eqc calls them
- * positionally; hand-written runtime code has always passed a config object. Getting this wrong is
- * silent — the string lands in Object.assign and nothing happens.
- */
-describe('flex constructor shapes', () => {
+/** A flex node takes its layout as the C# constructor does, by position. */
+describe('a flex node built from its parameters', () => {
   it('reads a positional alignment, the way transpiled code calls it', () => {
-    const row = new Row(12, 'spaceBetween', 'start');
+    const row = new Row(12, 'spaceBetween', 'start', true);
 
     expect(row.main).toBe('spaceBetween');
     expect(row.cross).toBe('start');
-  });
-
-  it('still reads a config object in the same position', () => {
-    const row = new Row(12, { cross: 'start', wrap: true });
-
-    expect(row.cross).toBe('start');
     expect(row.wrap).toBe(true);
-    expect(row.main).toBe('start');
-  });
-
-  // `new Row(12, …) { Cross = … }` — the initializer runs after the constructor in C#, and eqc
-  // emits it as the trailing argument, past every constructor parameter.
-  it('lets the trailing initializer win over a constructor parameter', () => {
-    const row = new Row(12, 'start', 'center', false, null, null, { cross: 'end' });
-
-    expect(row.cross).toBe('end');
   });
 
   it('keeps each subclass default when nothing is passed', () => {
@@ -216,7 +196,7 @@ describe('a positioned child of a stack', () => {
   };
 
   const fillingRow = () => {
-    const row = new Row(0, { width: SizeValue.fill });
+    const row = new Row(0, 'start', 'center', false, null, null, SizeValue.fill);
     row.add(new Box(new BoxStyle({ width: 32, height: 32 })));
     return row;
   };

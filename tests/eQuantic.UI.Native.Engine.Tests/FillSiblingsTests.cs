@@ -23,7 +23,7 @@ public class FillSiblingsTests
     [Fact]
     public void TwoFillChildrenInAColumn_ShareItsExtent()
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill, Height = 300 };
+        var column = new Column(gap: 0, width: SizeValue.Fill, height: 300);
         column.Add(new Box(new BoxStyle { Height = SizeValue.Fill }));
         column.Add(new Box(new BoxStyle { Height = SizeValue.Fill }));
 
@@ -40,7 +40,7 @@ public class FillSiblingsTests
     [Fact]
     public void TwoFillChildrenInARow_ShareItsExtent()
     {
-        var row = new Row(gap: 0) { Width = 300, Height = 40 };
+        var row = new Row(gap: 0, width: 300, height: 40);
         row.Add(new Box(new BoxStyle { Width = SizeValue.Fill }));
         row.Add(new Box(new BoxStyle { Width = SizeValue.Fill }));
 
@@ -57,7 +57,7 @@ public class FillSiblingsTests
     [Fact]
     public void AFillChild_KeepsWhatAFixedSiblingLeaves()
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill, Height = 300 };
+        var column = new Column(gap: 0, width: SizeValue.Fill, height: 300);
         column.Add(new Box(new BoxStyle { Height = 100 }));
         column.Add(new Box(new BoxStyle { Height = SizeValue.Fill }));
 
@@ -72,7 +72,7 @@ public class FillSiblingsTests
     [Fact]
     public void FlexibleWithWeights_IsTheSplit_AndTheRatioIsHonoured()
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill, Height = 300 };
+        var column = new Column(gap: 0, width: SizeValue.Fill, height: 300);
         column.Add(new Flexible(new Box(new BoxStyle()), 2));
         column.Add(new Flexible(new Box(new BoxStyle()), 1));
 

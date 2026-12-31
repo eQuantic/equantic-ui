@@ -13,16 +13,16 @@ public class S3WrapRealizerTests
     [Fact]
     public void Wrap_EmitsFlexWrap_AndKeepsTheSingleGap()
     {
-        var row = new Row(gap: 8) { Wrap = true };
+        var row = new Row(gap: 8, wrap: true);
         StyleOf(row).Should().Contain("flex-wrap: wrap").And.Contain("gap: 8px");
     }
 
     [Fact]
     public void RunGap_EmitsThePair_InTheStackingOrderOfTheAxis()
     {
-        StyleOf(new Row(gap: 8) { Wrap = true, RunGap = 12 })
+        StyleOf(new Row(gap: 8, wrap: true, runGap: 12))
             .Should().Contain("gap: 12px 8px", "rows stack vertically: row-gap = run");
-        StyleOf(new Column(gap: 8) { Wrap = true, RunGap = 12 })
+        StyleOf(new Column(gap: 8, wrap: true, runGap: 12))
             .Should().Contain("gap: 8px 12px", "columns stack horizontally: column-gap = run");
     }
 

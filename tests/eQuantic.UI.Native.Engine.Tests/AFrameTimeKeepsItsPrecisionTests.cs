@@ -158,9 +158,10 @@ public class AFrameTimeKeepsItsPrecisionTests
         var clock = new TransitionClock();
         float Width(int filled, double time)
         {
-            var bar = new Row(gap: 0) { Width = SizeValue.Fill, Height = 8 };
-            bar.Add(new Flexible(new Box(new BoxStyle { Height = 8, Background = Ink }), filled) { AnimateChanges = true });
-            bar.Add(new Spacer(1000 - filled) { AnimateChanges = true });
+            var bar = new Row(gap: 0, width: SizeValue.Fill, height: 8);
+            bar.Add(new Flexible(new Box(new BoxStyle { Height = 8, Background = Ink }), filled,
+                animateChanges: true));
+            bar.Add(new Spacer(1000 - filled, animateChanges: true));
             return PhotonRealizer.Realize(bar, 1000, 100, PhotonTheme.Instance, TestSettings.Light, new DisplayListBuilder(),
                 timeMs: time, owner: owner, transitions: clock).Root.Children[0].Bounds.Width;
         }
@@ -171,7 +172,8 @@ public class AFrameTimeKeepsItsPrecisionTests
 
     private static IEnumerable<float> AGlide(double start)
     {
-        var list = new ScrollView(new Box(new BoxStyle { Width = 100, Height = 5000, Background = Ink })) { Height = 100 };
+        var list = new ScrollView(new Box(new BoxStyle { Width = 100, Height = 5000, Background = Ink }),
+            height: 100);
         var host = new PhotonHost(list, PhotonTheme.Instance, TestSettings.Light, 200, 100);
         host.RenderFrame(new DisplayListBuilder(), start);
         host.ScrollBy(50, 50, 0, 300);

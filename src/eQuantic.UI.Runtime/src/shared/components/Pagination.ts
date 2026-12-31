@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, Brush, BuildContext, CornerRadii, Motion, NavigationTheme, Pressable, Row, SizeValue, Space, StatelessComponent, StyleDiff, Text, TransitionSpec, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, Brush, BuildContext, CornerRadii, Motion, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TransitionSpec, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { SdkStrings } from "./SdkStrings";
 
@@ -26,14 +26,14 @@ export class Pagination extends StatelessComponent {
         let theme = context.theme;
         let current = $eq.num.clamp(this.currentPage, 1, Math.max(1, this.pageCount), 'int32');
         let slot = NavigationTheme.merge(theme.navigation, this.style);
-        let numbers = new Row(slot?.pageGap ?? Space.fromFloat(3), 'start', 'center', false, null, null, { cross: 'center' });
+        let numbers = new Row(slot?.pageGap ?? 3, 'start', 'center');
         let previous = 0;
         for (const page of Pagination.pages(this.pageCount, current)) {
             if (previous > 0 && page > (previous + 1 | 0)) numbers.add(Pagination.ellipsis(theme, slot));
             numbers.add(this.number(theme, slot, page, page === current));
             previous = page;
         }
-        let row = new Row(slot?.paginationGap ?? Space.fromFloat(8), 'start', 'center', false, null, null, { cross: 'center' });
+        let row = new Row(slot?.paginationGap ?? 8, 'start', 'center');
         row.add(Pagination.step(SdkStrings.previousPage, current > 1, () => this.onChanged?.(current - 1 | 0)));
         row.add(numbers);
         row.add(Pagination.step(SdkStrings.nextPage, current < this.pageCount, () => this.onChanged?.(current + 1 | 0)));
@@ -58,7 +58,7 @@ export class Pagination extends StatelessComponent {
 
     number(theme: any, slot: any, page: number, current: boolean) {
         let cell = slot?.pageCellSize ?? 30;
-        let centered = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center' });
+        let centered = new Row(0, 'center', 'center', false, null, null, SizeValue.fill, SizeValue.fill);
         centered.add(new Text($eq.text.plain(page, 'int32'), 'caption', current ? theme.colors('primary').onBase : slot?.pageColor ?? theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         let box = new Box(new BoxStyle({ width: cell, height: cell, background: current ? Brush.fromColorToken(theme.colors('primary').base) : null, cornerRadius: new CornerRadii(slot?.pageRadius ?? theme.shape('small')), hover: current ? null : new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }), transition: TransitionSpec.of(1, Motion.press) }), centered);
         return new Pressable(box, current ? null : () => this.onChanged?.(page), SdkStrings.pageNumbered(page), current);
@@ -66,7 +66,7 @@ export class Pagination extends StatelessComponent {
 
     static ellipsis(theme: any, slot: any) {
         let cell = slot?.pageCellSize ?? 30;
-        let centered = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center' });
+        let centered = new Row(0, 'center', 'center', false, null, null, SizeValue.fill, SizeValue.fill);
         centered.add(new Text('…', 'caption', slot?.ellipsisColor ?? theme.textMuted, 1));
         return new Box(new BoxStyle({ width: cell, height: cell }), centered);
     }

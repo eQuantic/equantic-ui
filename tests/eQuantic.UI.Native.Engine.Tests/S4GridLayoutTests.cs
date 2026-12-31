@@ -28,10 +28,8 @@ public class S4GridLayoutTests
     public void FlexTracks_ShareTheLeftover_ByWeight()
     {
         // 320 avail: fixed 100 + gap 2×10 = 120 used → 200 leftover; flex 1:3 → 50 / 150.
-        var grid = new Grid([GridTrack.Flex(1), GridTrack.Flex(3), GridTrack.Fixed(100)], gap: 10)
-        {
-            Width = SizeValue.Fill,
-        };
+        var grid = new Grid([GridTrack.Flex(1), GridTrack.Flex(3), GridTrack.Fixed(100)], gap: 10,
+            width: SizeValue.Fill);
         grid.Add(Cell()); grid.Add(Cell()); grid.Add(Cell());
 
         var node = Layout(grid);
@@ -52,10 +50,8 @@ public class S4GridLayoutTests
     public void AFlexTrack_IsItsMinimumAtLeast(float width, float first, float second, float third,
         float expectedFirst, float expectedSecond, float expectedThird)
     {
-        var grid = new Grid([GridTrack.Flex(1, first), GridTrack.Flex(1, second), GridTrack.Flex(1, third)], gap: 0)
-        {
-            Width = SizeValue.Fill,
-        };
+        var grid = new Grid([GridTrack.Flex(1, first), GridTrack.Flex(1, second), GridTrack.Flex(1, third)], gap: 0,
+            width: SizeValue.Fill);
         grid.Add(Cell()); grid.Add(Cell()); grid.Add(Cell());
 
         var node = Layout(grid, width);
@@ -69,7 +65,8 @@ public class S4GridLayoutTests
     [Fact]
     public void FlexTracks_OfWeightsUnderOne_ShareAllThatAHeldOneLeaves()
     {
-        var grid = new Grid([GridTrack.Flex(0.5f, 64), GridTrack.Flex(0.3f, 64), GridTrack.Flex(0.2f, 64)], gap: 0) { Width = SizeValue.Fill };
+        var grid = new Grid([GridTrack.Flex(0.5f, 64), GridTrack.Flex(0.3f, 64), GridTrack.Flex(0.2f, 64)], gap: 0,
+            width: SizeValue.Fill);
         grid.Add(Cell()); grid.Add(Cell()); grid.Add(Cell());
 
         var widths = Layout(grid, 300).Children.Select(cell => cell.Bounds.Width).ToArray();
@@ -108,7 +105,7 @@ public class S4GridLayoutTests
     [Fact]
     public void AutoFill_RepeatsAsOftenAsFits_AndSharesTheRest()
     {
-        var grid = new Grid([GridTrack.AutoFill(210)], gap: 10) { Width = SizeValue.Fill };
+        var grid = new Grid([GridTrack.AutoFill(210)], gap: 10, width: SizeValue.Fill);
         for (var i = 0; i < 4; i++) grid.Add(Cell());
 
         var node = Layout(grid, w: 820);
@@ -122,7 +119,7 @@ public class S4GridLayoutTests
     [Fact]
     public void AutoFill_NarrowerThanOneTrack_IsOneColumn()
     {
-        var grid = new Grid([GridTrack.AutoFill(210)], gap: 10) { Width = SizeValue.Fill };
+        var grid = new Grid([GridTrack.AutoFill(210)], gap: 10, width: SizeValue.Fill);
         grid.Add(Cell()); grid.Add(Cell());
 
         var node = Layout(grid, w: 150);
@@ -163,7 +160,7 @@ public class S4GridLayoutTests
     [Fact]
     public void AutoFlow_WrapsRows_AndSpansClamp()
     {
-        var grid = new Grid(GridTrack.Repeat(2, GridTrack.Flex()), gap: 8) { Width = SizeValue.Fill };
+        var grid = new Grid(GridTrack.Repeat(2, GridTrack.Flex()), gap: 8, width: SizeValue.Fill);
         grid.Add(Cell(h: 30));
         grid.Add(Cell(h: 50));
         grid.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }) { GridSpan = 2 });
@@ -180,7 +177,7 @@ public class S4GridLayoutTests
     [Fact]
     public void AutoTrack_SizesToItsWidestItem()
     {
-        var grid = new Grid([GridTrack.Auto, GridTrack.Flex()], gap: 0) { Width = SizeValue.Fill };
+        var grid = new Grid([GridTrack.Auto, GridTrack.Flex()], gap: 0, width: SizeValue.Fill);
         grid.Add(Cell(w: 72));
         grid.Add(Cell());
 
@@ -196,11 +193,9 @@ public class S4GridLayoutTests
     [InlineData(ThemeMode.Dark, "s4-grid-dark")]
     public void GridGallery_RendersThePhotonPixels(ThemeMode mode, string golden)
     {
-        var grid = new Grid(GridTrack.Repeat(3, GridTrack.Flex()), gap: Space.S2)
-        {
-            Width = SizeValue.Fill,
-            Padding = EdgeInsets.All(Space.S3),
-        };
+        var grid = new Grid(GridTrack.Repeat(3, GridTrack.Flex()), gap: Space.S2,
+            width: SizeValue.Fill,
+            padding: EdgeInsets.All(Space.S3));
         grid.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40, Background = new ColorToken(Color.FromRgb(0x3A, 0x6E, 0xA5)), CornerRadius = new CornerRadii(Radius.Md) }) { GridSpan = 2 });
         grid.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40, Background = new ColorToken(Color.FromRgb(0xB0, 0x5A, 0x2B)), CornerRadius = new CornerRadii(Radius.Md) }));
         for (var i = 0; i < 3; i++)

@@ -93,7 +93,7 @@ public class SpinnerTests
     [InlineData(ThemeMode.Dark, "spinner-dark")]
     public void Spinner_GoldenAtQuarterTurn(ThemeMode mode, string golden)
     {
-        var row = new Row(gap: Space.S3) { Cross = CrossAlign.Center, Padding = EdgeInsets.All(Space.S2) };
+        var row = new Row(gap: Space.S3, cross: CrossAlign.Center, padding: EdgeInsets.All(Space.S2));
         row.Add(new Spinner(IconSize.Sm));
         row.Add(new Spinner(IconSize.Dense));
         row.Add(new Spinner(IconSize.Md, PhotonTheme.Instance.Colors(Variant.Primary).Base));

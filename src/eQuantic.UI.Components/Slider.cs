@@ -139,7 +139,7 @@ public sealed class Slider : StatelessComponent
 
         // Proportional layout WITHOUT knowing the pixel width: the two track halves are flex weights.
         // A zero weight would collapse the side entirely, so each end keeps a hairline of presence.
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var row = new Row(gap: 0, width: SizeValue.Fill, cross: CrossAlign.Center);
 
         row.Add(new Flexible(TrackHalf(fill, trackHeight, filled: true, enabled: !Disabled,
             onPressed: () => OnChanged?.Invoke(Math.Max(Min, Value - step))), Weight(fraction)));
@@ -219,7 +219,7 @@ public sealed class Slider : StatelessComponent
             Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),
         });
 
-        var centered = new Column(gap: 0) { Height = SizeValue.Fill, Main = MainAlign.Center };
+        var centered = new Column(gap: 0, height: SizeValue.Fill, main: MainAlign.Center);
         centered.Add(bar);
 
         var target = new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, centered);

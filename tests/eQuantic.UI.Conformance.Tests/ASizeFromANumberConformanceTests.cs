@@ -63,9 +63,9 @@ public class ASizeFromANumberConformanceTests
     /// eqc's translation of its C#, and normalizes nothing. <c>Card.Width</c> held the bare number.
     /// </summary>
     [SkippableTheory]
-    [InlineData("return new Card(new Spacer()) { Width = 120 }.Width.Kind;")]
-    [InlineData("return new Card(new Spacer()) { Width = 120 }.Width.Value;")]
-    [InlineData("var card = new Card(new Spacer()) { Width = SizeValue.Fill }; return card.Width.Kind;")]
+    [InlineData("return new Card(new Spacer(), width: 120).Width.Kind;")]
+    [InlineData("return new Card(new Spacer(), width: 120).Width.Value;")]
+    [InlineData("var card = new Card(new Spacer(), width: SizeValue.Fill); return card.Width.Kind;")]
     [InlineData("return UI.CustomScrollView(new List<Sliver>(), height: 300).Height.Kind;")]
     [InlineData("return UI.CustomScrollView(new List<Sliver>(), width: 120, height: 300).Width.Value;")]
     public void ASizeFromANumberHandedToATranspiledComponentHoldsTheSizeDotNetHolds(string statements)

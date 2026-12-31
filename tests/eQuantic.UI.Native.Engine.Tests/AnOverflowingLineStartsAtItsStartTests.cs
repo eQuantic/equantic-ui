@@ -23,8 +23,8 @@ public class AnOverflowingLineStartsAtItsStartTests
     private static float StartOf(bool row, bool wrap, MainAlign main, float extent)
     {
         FlexNode line = row
-            ? new Row { Main = main, Wrap = wrap, Width = Room, Height = Room, Padding = EdgeInsets.All(Pad) }
-            : new Column { Main = main, Wrap = wrap, Width = Room, Height = Room, Padding = EdgeInsets.All(Pad) };
+            ? new Row(main: main, wrap: wrap, width: Room, height: Room, padding: EdgeInsets.All(Pad))
+            : new Column(main: main, wrap: wrap, width: Room, height: Room, padding: EdgeInsets.All(Pad));
         line.Add(new Primitives.Box(row
             ? new BoxStyle { Width = extent, Height = 20 }
             : new BoxStyle { Width = 20, Height = extent }));
@@ -52,10 +52,10 @@ public class AnOverflowingLineStartsAtItsStartTests
     [Fact]
     public void InAScroller_TheStartOfACentredRowIsReached()
     {
-        var row = new Row { Main = MainAlign.Center, Width = SizeValue.Fill, Padding = EdgeInsets.All(Pad) };
+        var row = new Row(main: MainAlign.Center, width: SizeValue.Fill, padding: EdgeInsets.All(Pad));
         row.Add(new Primitives.Box(new BoxStyle { Width = 1280, Height = 200 }));
 
-        var laid = Layout(new ScrollView(row, ScrollAxis.Both) { Width = SizeValue.Fill, Height = SizeValue.Fill });
+        var laid = Layout(new ScrollView(row, ScrollAxis.Both, width: SizeValue.Fill, height: SizeValue.Fill));
 
         laid.Children[0].Bounds.X.Should().Be(0);
         laid.Children[0].Children[0].Bounds.X.Should().Be(Pad);

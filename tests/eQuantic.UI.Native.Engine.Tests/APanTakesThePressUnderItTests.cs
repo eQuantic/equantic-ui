@@ -50,7 +50,7 @@ public class APanTakesThePressUnderItTests
         };
         var rows = new Column(gap: 0);
         for (var i = 0; i < 8; i++) rows.Add(new Pressable(new Box(look), () => { }));
-        var host = Open(new ScrollView(rows) { Height = SizeValue.Fixed(3 * Row) });
+        var host = Open(new ScrollView(rows, height: SizeValue.Fixed(3 * Row)));
         // The list has been scrolled at this end once: the first pan of a scroll moves it from nowhere, and asks.
         host.PressDown(100, 150, kind: PointerKind.Touch);
         host.PointerMove(100, 190, PointerKind.Touch);

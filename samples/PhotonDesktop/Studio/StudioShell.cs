@@ -245,22 +245,22 @@ public sealed class StudioShell : StatefulComponent
 
         // Handoff structure: the sidebar runs FULL height on the left; the right column stacks
         // the breadcrumb bar over (canvas | inspector); the status rail closes the window.
-        var content = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
+        var content = new Row(gap: 0, width: SizeValue.Fill, cross: CrossAlign.Stretch);
         content.Add(new Flexible(Canvas(theme), 1));
         content.Add(Inspector(theme));
 
-        var main = new Column(gap: 0) { Height = SizeValue.Fill };
+        var main = new Column(gap: 0, height: SizeValue.Fill);
         main.Add(BreadcrumbBar(theme, context.AppMode));
         main.Add(new Flexible(content, 1));
         // The status rail lives INSIDE the right column — the sidebar runs to the window's
         // bottom edge, exactly as the handoff draws it.
         main.Add(StatusBar(theme));
 
-        var body = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
+        var body = new Row(gap: 0, width: SizeValue.Fill, cross: CrossAlign.Stretch);
         body.Add(Sidebar(theme));
         body.Add(new Flexible(main, 1));
 
-        var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         // The toolbar IS the title bar: WindowChrome.Unified hides the system strip and the
         // traffic lights float over the app's own top row — the toolbar reserves their corner
         // instead of sitting below them (two stacked bars was exactly the unfaithful part).
@@ -278,7 +278,7 @@ public sealed class StudioShell : StatefulComponent
         shell = new Shortcut(shell, KeyChord.Command("k"),
             () => SetState(() => { _searchOpen = true; _searchQuery = ""; }));
         if (!_searchOpen) return shell;
-        var layers = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var layers = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         layers.Add(shell);
         layers.Add(SearchOverlay(theme));
         return layers;
@@ -302,19 +302,14 @@ public sealed class StudioShell : StatefulComponent
     /// history, the app's name dead centre, and the two actions on the right.</summary>
     private VisualNode Toolbar(IAppTheme theme)
     {
-        var title = new Column(gap: 0) { Cross = CrossAlign.Center };
+        var title = new Column(gap: 0, cross: CrossAlign.Center);
         title.Add(new Text("Component Gallery", TypeRole.Label, theme.TextPrimary, maxLines: 1));
         title.Add(new Text("eQuantic.UI · Photon tokens", TypeRole.LabelSmall, theme.TextMuted,
             maxLines: 1));
 
         // Height = Fill is what gives Cross.Center a middle to centre ON — a box does not centre
         // its child (block flow starts at the top, the CSS twin), the row centres its items.
-        var row = new Row(gap: Space.S2)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Cross = CrossAlign.Center,
-        };
+        var row = new Row(gap: Space.S2, width: SizeValue.Fill, height: SizeValue.Fill, cross: CrossAlign.Center);
         // The corner the SYSTEM owns — close/minimize/zoom float in it, the window having no bar
         // of its own — is kept clear by the SafeArea below, on whichever side the platform put the
         // controls: the start on a Mac, the end on Windows. The navigation arrows sit immediately
@@ -363,12 +358,7 @@ public sealed class StudioShell : StatefulComponent
     /// <summary>Breadcrumb + the two per-page switches, exactly the handoff's second bar.</summary>
     private VisualNode BreadcrumbBar(IAppTheme theme, ThemeMode mode)
     {
-        var row = new Row(gap: Space.S2)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Cross = CrossAlign.Center,
-        };
+        var row = new Row(gap: Space.S2, width: SizeValue.Fill, height: SizeValue.Fill, cross: CrossAlign.Center);
         row.Add(new Text("Components", TypeRole.Caption, theme.TextMuted, maxLines: 1));
         row.Add(new Icon(Icons.ChevronRight, IconSize.Sm, theme.TextMuted));
         row.Add(new Text(Gallery.NameOf(_section), TypeRole.Label, theme.TextPrimary, maxLines: 1));
@@ -404,10 +394,10 @@ public sealed class StudioShell : StatefulComponent
     /// the least it may be 600), and a list that clips is a section nobody can open.</summary>
     private VisualNode Sidebar(IAppTheme theme)
     {
-        var column = new Column(gap: 2) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var column = new Column(gap: 2, width: SizeValue.Fill, height: SizeValue.Fill);
         column.Add(SearchPill(theme));
 
-        var sections = new Column(gap: 2) { Width = SizeValue.Fill };
+        var sections = new Column(gap: 2, width: SizeValue.Fill);
         string? group = null;
         foreach (var section in Gallery.Sections)
         {
@@ -422,7 +412,7 @@ public sealed class StudioShell : StatefulComponent
             }
 
             var current = section == _section;
-            var row = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Height = SizeValue.Fill };
+            var row = new Row(gap: Space.S2, cross: CrossAlign.Center, height: SizeValue.Fill);
             row.Add(new Icon(Gallery.IconOf(section), IconSize.Sm,
                 current ? theme.Colors(Variant.Primary).OnSubtle : theme.TextMuted));
             row.Add(new Text(Gallery.NameOf(section), TypeRole.Label,
@@ -466,7 +456,7 @@ public sealed class StudioShell : StatefulComponent
     /// <summary>The search affordance — a pill that opens the ⌘K overlay, stating its shortcut.</summary>
     private VisualNode SearchPill(IAppTheme theme)
     {
-        var row = new Row(gap: Space.S2) { Width = SizeValue.Fill, Height = SizeValue.Fill, Cross = CrossAlign.Center };
+        var row = new Row(gap: Space.S2, width: SizeValue.Fill, height: SizeValue.Fill, cross: CrossAlign.Center);
         row.Add(new Icon(Icons.Search, IconSize.Sm, theme.TextMuted));
         row.Add(new Flexible(new Text("Search components", TypeRole.Caption, theme.TextMuted, maxLines: 1), 1));
         row.Add(new Text("⌘K", TypeRole.LabelSmall, theme.TextMuted, maxLines: 1) { Mono = true });
@@ -492,7 +482,7 @@ public sealed class StudioShell : StatefulComponent
     /// <summary>⌘K: a dialog listing the sections that match, Enter-or-click to jump.</summary>
     private VisualNode SearchOverlay(IAppTheme theme)
     {
-        var list = new Column(gap: 2) { Width = SizeValue.Fill };
+        var list = new Column(gap: 2, width: SizeValue.Fill);
         var matches = Gallery.Sections
             .Where(section => Gallery.NameOf(section)
                 .Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -500,7 +490,7 @@ public sealed class StudioShell : StatefulComponent
         foreach (var section in matches)
         {
             var captured = section;
-            var row = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Height = SizeValue.Fill };
+            var row = new Row(gap: Space.S2, cross: CrossAlign.Center, height: SizeValue.Fill);
             row.Add(new Icon(Gallery.IconOf(section), IconSize.Sm, theme.TextMuted));
             row.Add(new Flexible(new Text(Gallery.NameOf(section), TypeRole.BodyM, theme.TextPrimary,
                 maxLines: 1), 1));
@@ -516,7 +506,7 @@ public sealed class StudioShell : StatefulComponent
                 label: Gallery.NameOf(section)));
         }
 
-        var body = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var body = new Column(gap: Space.S3, width: SizeValue.Fill);
         body.Add(new TextInput(_searchQuery, value => SetState(() => _searchQuery = value),
             placeholder: "Jump to a section…", size: SizeVariant.Medium,
             autofocus: true));
@@ -544,17 +534,15 @@ public sealed class StudioShell : StatefulComponent
             Elevation = 5,
             Padding = EdgeInsets.All(Space.S4),
         }, body);
-        var centering = new Column(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-            Padding = EdgeInsets.Symmetric(Space.S6, 0),
-        };
+        var centering = new Column(gap: 0,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            main: MainAlign.Center,
+            cross: CrossAlign.Center,
+            padding: EdgeInsets.Symmetric(Space.S6, 0));
         centering.Add(card);
 
-        var layersStack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var layersStack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         layersStack.Add(scrim);
         layersStack.Add(centering);
         VisualNode layer = new Shortcut(new Overlay(new Presence(layersStack)), KeyChord.Escape, Close);
@@ -570,7 +558,7 @@ public sealed class StudioShell : StatefulComponent
         text.Add(new Text("Ana Beatriz", TypeRole.Label, theme.TextPrimary, maxLines: 1));
         text.Add(new Text("SDK maintainer", TypeRole.LabelSmall, theme.TextMuted, maxLines: 1));
 
-        var row = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var row = new Row(gap: Space.S2, cross: CrossAlign.Center);
         row.Add(new Avatar("AB", SizeVariant.Small, "Ana Beatriz"));
         row.Add(text);
         return row;
@@ -579,12 +567,7 @@ public sealed class StudioShell : StatefulComponent
     /// <summary>The bottom rail, monospaced like the handoff: the honest numbers, and a live dot.</summary>
     private VisualNode StatusBar(IAppTheme theme)
     {
-        var row = new Row(gap: Space.S4)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Cross = CrossAlign.Center,
-        };
+        var row = new Row(gap: Space.S4, width: SizeValue.Fill, height: SizeValue.Fill, cross: CrossAlign.Center);
         row.Add(new Text($"{Gallery.TotalCoverage()} components", TypeRole.LabelSmall,
             theme.TextMuted, maxLines: 1) { Mono = true, Tabular = true });
         row.Add(new Text("Photon tokens", TypeRole.LabelSmall, theme.TextMuted, maxLines: 1)
@@ -596,7 +579,7 @@ public sealed class StudioShell : StatefulComponent
             Mono = true,
         });
         row.Add(new Spacer(1));
-        var live = new Row(gap: Space.S1) { Cross = CrossAlign.Center };
+        var live = new Row(gap: Space.S1, cross: CrossAlign.Center);
         live.Add(new Box(new BoxStyle
         {
             Width = 7,
@@ -622,7 +605,7 @@ public sealed class StudioShell : StatefulComponent
 
     private VisualNode Canvas(IAppTheme theme)
     {
-        var content = new Column(gap: Space.S5) { Width = SizeValue.Fill };
+        var content = new Column(gap: Space.S5, width: SizeValue.Fill);
         content.Add(SectionHeader(theme));
         content.Add(Gallery.Render(_section, theme, _demo, mutation => SetState(mutation), Specimen,
             SpecimenCSharp(theme), _density));
@@ -643,7 +626,7 @@ public sealed class StudioShell : StatefulComponent
 
     private VisualNode SectionHeader(IAppTheme theme)
     {
-        var column = new Column(gap: Space.S1) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S1, width: SizeValue.Fill);
         column.Add(new Text(Gallery.NameOf(_section), TypeRole.Title, theme.TextPrimary, maxLines: 1));
         column.Add(new Text(Gallery.BlurbOf(_section), TypeRole.BodyM, theme.TextSecondary, maxLines: 2));
         return column;
@@ -683,7 +666,7 @@ public sealed class StudioShell : StatefulComponent
     /// </summary>
     private VisualNode Inspector(IAppTheme theme)
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         column.Add(InspectorHead(theme));
         column.Add(VariantPicker(theme));
         column.Add(SizePicker(theme));
@@ -711,7 +694,7 @@ public sealed class StudioShell : StatefulComponent
 
     private VisualNode VariantPicker(IAppTheme theme)
     {
-        var wrap = new Row(gap: Space.S1) { Width = SizeValue.Fill, Wrap = true };
+        var wrap = new Row(gap: Space.S1, width: SizeValue.Fill, wrap: true);
         foreach (var variant in Gallery.InspectableVariants)
         {
             var captured = variant;
@@ -719,7 +702,7 @@ public sealed class StudioShell : StatefulComponent
                 () => SetState(() => _variant = captured)));
         }
 
-        var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S2, width: SizeValue.Fill);
         column.Add(Eyebrow("Variant", theme));
         column.Add(wrap);
         return Panel(theme, column);
@@ -727,7 +710,7 @@ public sealed class StudioShell : StatefulComponent
 
     private VisualNode SizePicker(IAppTheme theme)
     {
-        var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S2, width: SizeValue.Fill);
         column.Add(Eyebrow("Size", theme));
         // Smallest first, the extra small before the small it was added after.
         SizeVariant[] sizes = [SizeVariant.XSmall, SizeVariant.Small, SizeVariant.Medium, SizeVariant.Large, SizeVariant.XLarge];
@@ -741,7 +724,7 @@ public sealed class StudioShell : StatefulComponent
     /// are not exclusive states of one radio.</summary>
     private VisualNode StatePicker(IAppTheme theme)
     {
-        var column = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S3, width: SizeValue.Fill);
         column.Add(Eyebrow("State", theme));
         column.Add(StateSwitch(theme, "Leading icon", _leadingIcon,
             () => SetState(() => _leadingIcon = !_leadingIcon)));
@@ -754,7 +737,7 @@ public sealed class StudioShell : StatefulComponent
 
     private static VisualNode StateSwitch(IAppTheme theme, string label, bool value, Action toggle)
     {
-        var row = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var row = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         row.Add(new Switch(value, toggle));
         row.Add(new Text(label, TypeRole.BodyM, theme.TextPrimary, maxLines: 1));
         return row;
@@ -763,7 +746,7 @@ public sealed class StudioShell : StatefulComponent
     /// <summary>Seven rows, seven <see cref="Sizing"/> calls — the ladder, read live.</summary>
     private VisualNode LadderReadout(IAppTheme theme)
     {
-        var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S2, width: SizeValue.Fill);
         column.Add(Eyebrow($"Resolved via Sizing · {_density}", theme));
         column.Add(Metric(theme, "Height", Sizing.Height(_size, _density)));
         column.Add(Metric(theme, "PaddingX", theme.Spacing.Resolve(Sizing.PaddingX(_size, _density))));
@@ -782,7 +765,7 @@ public sealed class StudioShell : StatefulComponent
 
     private static VisualNode Metric(IAppTheme theme, string name, float value)
     {
-        var row = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var row = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         row.Add(new Flexible(new Text(name, TypeRole.LabelSmall, theme.TextSecondary, maxLines: 1)
         {
             Mono = true,
@@ -800,7 +783,7 @@ public sealed class StudioShell : StatefulComponent
         var note = _loading ? "announces \"busy\" while loading"
             : _disabled ? "announced dimmed, not focusable"
             : "activation on Space / Enter / double-tap";
-        var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S2, width: SizeValue.Fill);
         column.Add(Eyebrow("Accessibility", theme));
         column.Add(new Text($"Role button \u00b7 name \"Continue\" \u00b7 {note}",
             TypeRole.LabelSmall, theme.TextSecondary, maxLines: 3));

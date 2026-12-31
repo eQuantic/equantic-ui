@@ -41,7 +41,7 @@ public class BlockStretchTests
     [Fact]
     public void ABoxStretchesAnAutoContainerChild_LikeADiv()
     {
-        var inner = new Row(gap: 0) { Main = MainAlign.Center };
+        var inner = new Row(gap: 0, main: MainAlign.Center);
         inner.Add(new Text("mid", TypeRole.BodyM));
         var column = new Column(gap: 0);
         column.Add(inner);
@@ -70,7 +70,7 @@ public class BlockStretchTests
         // The Studio bug: inside a hugging container the track halves had no leftover to share and
         // the line vanished, leaving only the thumb. The control owns an intrinsic minimum for
         // exactly the reason <input type=range> is ~129px in the UA stylesheet.
-        var hugging = new Row(gap: 0) { Cross = CrossAlign.Start };
+        var hugging = new Row(gap: 0, cross: CrossAlign.Start);
         hugging.Add(new Slider(0.5f, _ => { }));
 
         var root = Realize(hugging);
@@ -84,7 +84,7 @@ public class BlockStretchTests
     [Fact]
     public void AStepperReading_CentresInsideItsMinWidthCell()
     {
-        var hugging = new Row(gap: 0) { Cross = CrossAlign.Start };
+        var hugging = new Row(gap: 0, cross: CrossAlign.Start);
         hugging.Add(new Stepper(3, _ => { }, min: 1, max: 9, label: "Quantity"));
 
         var root = Realize(hugging);

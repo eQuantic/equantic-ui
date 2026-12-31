@@ -43,7 +43,7 @@ public class FlexLayoutTests
     [Fact]
     public void Row_Flexible_SharesLeftoverByWeight()
     {
-        var row = new Row(gap: 8) { Width = SizeValue.Fixed(200) };
+        var row = new Row(gap: 8, width: SizeValue.Fixed(200));
         row.Add(FixedBox(40, 20));
         row.Add(new Flexible(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }), flex: 1));
         row.Add(new Flexible(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }), flex: 2));
@@ -67,7 +67,7 @@ public class FlexLayoutTests
     {
         static (LayoutNode Item, LayoutNode Child) First(VisualNode child)
         {
-            var row = new Row(gap: 0) { Width = 600 };
+            var row = new Row(gap: 0, width: 600);
             row.Add(new Flexible(child, flex: 1));
             row.Add(new Flexible(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }), flex: 1));
             var item = Layout(row, w: 600).Children[0];
@@ -101,7 +101,7 @@ public class FlexLayoutTests
     {
         static float ChildIn300(VisualNode child)
         {
-            var row = new Row(gap: 0) { Width = 600 };
+            var row = new Row(gap: 0, width: 600);
             row.Add(new Flexible(child, flex: 1));
             row.Add(new Flexible(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }), flex: 1));
             var item = Layout(row, w: 600).Children[0];
@@ -110,12 +110,12 @@ public class FlexLayoutTests
         }
 
         ChildIn300(new CameraPreview(null, 320, 240)).Should().Be(320);
-        ChildIn300(new Stack { Width = 400, Height = 20 }).Should().Be(400);
-        ChildIn300(new Stack { Width = 100, Height = 20 }).Should().Be(100);
+        ChildIn300(new Stack(width: 400, height: 20)).Should().Be(400);
+        ChildIn300(new Stack(width: 100, height: 20)).Should().Be(100);
         ChildIn300(new Canvas(_ => { }, 400, 20)).Should().Be(400);
         ChildIn300(new Canvas(_ => { }, 100, 20)).Should().Be(100);
-        ChildIn300(new ScrollView(FixedBox(50, 20)) { Width = 100, Height = 20 }).Should().Be(100);
-        ChildIn300(new ScrollView(FixedBox(50, 20)) { Width = 400, Height = 20 })
+        ChildIn300(new ScrollView(FixedBox(50, 20), width: 100, height: 20)).Should().Be(100);
+        ChildIn300(new ScrollView(FixedBox(50, 20), width: 400, height: 20))
             .Should().Be(300, "a scroller's width is a ceiling in its item");
         ChildIn300(new Box(new BoxStyle { Width = SizeValue.WindowMinus(32), Height = 20 }))
             .Should().Be(600 - 32, "a width the window decides is the box's own");
@@ -133,18 +133,18 @@ public class FlexLayoutTests
     {
         static Row InAShareOf300(VisualNode child)
         {
-            var row = new Row(gap: 0) { Width = 600 };
+            var row = new Row(gap: 0, width: 600);
             row.Add(new Flexible(child, flex: 1));
             row.Add(new Flexible(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }), flex: 1));
             return row;
         }
 
-        var pinned = Layout(InAShareOf300(new Pinned(new ScrollView(FixedBox(50, 20)) { Width = 400, Height = 20 })), w: 600)
+        var pinned = Layout(InAShareOf300(new Pinned(new ScrollView(FixedBox(50, 20), width: 400, height: 20))), w: 600)
             .Children[0].Children[0];
         pinned.Bounds.Width.Should().BeApproximately(300, 0.01f);
         pinned.Children[0].Bounds.Width.Should().BeApproximately(300, 0.01f, "the scroller itself is capped, not only its wrapper");
 
-        var sideways = new ScrollView(FixedBox(800, 20), ScrollAxis.Horizontal) { Width = 400, Height = 20 };
+        var sideways = new ScrollView(FixedBox(800, 20), ScrollAxis.Horizontal, width: 400, height: 20);
         LayoutEngine.Layout(InAShareOf300(sideways), 600, 300,
                 new LayoutContext(PhotonTheme.Instance, ApproximateTextMeasurer.Instance))
             .Children[0].Children[0].ScrollRange
@@ -165,7 +165,7 @@ public class FlexLayoutTests
         static (float Width, float Range) ArmIn300(Func<VisualNode> arm)
         {
             var compact = arm();
-            var row = new Row(gap: 0) { Width = 600 };
+            var row = new Row(gap: 0, width: 600);
             row.Add(new Flexible(new AdaptiveNode(compact, medium: null, expanded: arm()), flex: 1));
             row.Add(new Flexible(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }), flex: 1));
             var item = LayoutEngine.Layout(row, 600, 300,
@@ -175,7 +175,7 @@ public class FlexLayoutTests
         }
 
         static ScrollView Scroller(float width) =>
-            new(FixedBox(800, 20), ScrollAxis.Horizontal) { Width = width, Height = 20 };
+            new(FixedBox(800, 20), ScrollAxis.Horizontal, width: width, height: 20);
 
         ArmIn300(() => FixedBox(400, 20)).Width.Should().Be(400, "the arm keeps its width and overflows the item");
         ArmIn300(() => FixedBox(100, 20)).Width.Should().Be(100, "the arm is not stretched to the item either");
@@ -192,7 +192,7 @@ public class FlexLayoutTests
     [Fact]
     public void Row_SpaceBetween_DistributesFreeSpace()
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fixed(200), Main = MainAlign.SpaceBetween };
+        var row = new Row(gap: 0, width: SizeValue.Fixed(200), main: MainAlign.SpaceBetween);
         row.Add(FixedBox(40, 20));
         row.Add(FixedBox(40, 20));
         row.Add(FixedBox(40, 20));
@@ -207,7 +207,7 @@ public class FlexLayoutTests
     [Fact]
     public void Row_Spacer_PushesSiblingsApart()
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fixed(200) };
+        var row = new Row(gap: 0, width: SizeValue.Fixed(200));
         row.Add(FixedBox(40, 20));
         row.Add(new Spacer());
         row.Add(FixedBox(40, 20));
@@ -249,7 +249,7 @@ public class FlexLayoutTests
     [Fact]
     public void Column_DefaultsToStretch()
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fixed(120) };
+        var column = new Column(gap: 0, width: SizeValue.Fixed(120));
         column.Add(new Box(new BoxStyle { Height = 30 }));
         var node = Layout(column);
 
@@ -259,11 +259,11 @@ public class FlexLayoutTests
     [Fact]
     public void MainAlign_CenterAndEnd_OffsetContent()
     {
-        var center = new Row(gap: 0) { Width = SizeValue.Fixed(100), Main = MainAlign.Center };
+        var center = new Row(gap: 0, width: SizeValue.Fixed(100), main: MainAlign.Center);
         center.Add(FixedBox(40, 10));
         Layout(center).Children[0].Bounds.X.Should().Be(30);
 
-        var end = new Row(gap: 0) { Width = SizeValue.Fixed(100), Main = MainAlign.End };
+        var end = new Row(gap: 0, width: SizeValue.Fixed(100), main: MainAlign.End);
         end.Add(FixedBox(40, 10));
         Layout(end).Children[0].Bounds.X.Should().Be(60);
     }
@@ -320,7 +320,7 @@ public class FlexLayoutTests
     public void TruncationContract_TextShrinksBeforePushingSiblings()
     {
         // Spec A2: text shrinks to ellipsis before any sibling is pushed out; fixed children never shrink.
-        var row = new Row(gap: 8) { Width = SizeValue.Fixed(150) };
+        var row = new Row(gap: 8, width: SizeValue.Fixed(150));
         row.Add(FixedBox(60, 20));
         row.Add(new Text("a very long transaction description that cannot possibly fit", TypeRole.BodyM));
         var node = Layout(row, w: 150);
@@ -365,7 +365,7 @@ public class FlexLayoutTests
     {
         static float WidthOfSecondChild(VisualNode second)
         {
-            var row = new Row(gap: 8) { Width = SizeValue.Fixed(150) };
+            var row = new Row(gap: 8, width: SizeValue.Fixed(150));
             row.Add(FixedBox(120, 20));
             row.Add(second);
             return Layout(row, w: 150).Children[1].Bounds.Width;

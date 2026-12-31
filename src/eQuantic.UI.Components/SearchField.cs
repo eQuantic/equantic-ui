@@ -54,7 +54,7 @@ public sealed class SearchField : StatelessComponent
         var iconSize = slot?.IconSize ?? IconSize.Dense;
 
         // Fill the pill's content box so Cross=Center truly centers within the 40dp frame.
-        var row = new Row(gap: slot?.Gap ?? 10) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
+        var row = new Row(gap: slot?.Gap ?? 10, height: SizeValue.Fill, cross: CrossAlign.Center);
         row.Add(new Icon(Icons.Search, iconSize, theme.TextMuted)); // spec B10: Md-20 glyph
         row.Add(new Flexible(new Focus(new TextEntry(Query, OnChanged,
             // The pill has no visible label, so the placeholder text is PROMOTED to the real

@@ -19,14 +19,17 @@ public class ABoxsLeastHeightReachesWhatFillsItTests
 
     private static Row Line(float height = 24, bool fills = true)
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = fills ? SizeValue.Fill : SizeValue.Hug, Cross = CrossAlign.Center };
+        var row = new Row(gap: 0,
+            width: SizeValue.Fill,
+            height: fills ? SizeValue.Fill : SizeValue.Hug,
+            cross: CrossAlign.Center);
         row.Add(Drawn(height));
         return row;
     }
 
     private static Column Shared(VisualNode child)
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         column.Add(new Flexible(child));
         return column;
     }
@@ -71,7 +74,7 @@ public class ABoxsLeastHeightReachesWhatFillsItTests
     public void WhatFillsABox_IsAsTallAsTheBox(string name)
     {
         var (node, height, child, drawn) = Cases[name];
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         column.Add(node);
 
         var box = Walk(Draw(column, 240)).First(at => at.Source is Box { Style: { MinHeight: > 0 } or { MaxHeight.Kind: SizeKind.Fixed } });

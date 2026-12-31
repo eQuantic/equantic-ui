@@ -45,10 +45,8 @@ internal static class ComponentCatalog
         [
             new SliverList(3, i => Item($"Inbox {i}", 40), itemExtent: 40),
             new SliverList(3, i => Item($"Archive {i}", ArchiveExtent(i)), itemExtentBuilder: ArchiveExtent),
-        ])
-        {
-            Height = SizeValue.Fixed(240),
-        },
+        ],
+            height: SizeValue.Fixed(240)),
         // An empty tree draws nothing to compare: an open folder, a picked file and a closed one.
         [typeof(TreeView)] = () => new TreeView(
         [
@@ -69,7 +67,7 @@ internal static class ComponentCatalog
     /// <summary>A layer over the page it opens on, as a dialog is shown.</summary>
     public static VisualNode Page(VisualNode layer)
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new Text("Cards", TypeRole.Title));
         page.Add(layer);
         return page;

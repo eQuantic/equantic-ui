@@ -28,7 +28,7 @@ public sealed class RenderNativeTests : IDisposable
         {
             public override VisualNode Build(ComponentContext context)
             {
-                var page = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+                var page = new Column(gap: Space.S3, width: SizeValue.Fill);
                 page.Add(new Text("Photon", TypeRole.Heading, context.Theme.TextPrimary));
                 page.Add(new Box(new BoxStyle
                 {

@@ -45,12 +45,12 @@ public class AFlexibleInAHuggingLineTests
     /// fills the column, and its row holds <paramref name="items"/>.</summary>
     private static VisualNode Cell(params VisualNode[] items)
     {
-        var row = new Row(gap: 10) { Cross = CrossAlign.Center };
+        var row = new Row(gap: 10, cross: CrossAlign.Center);
         foreach (var item in items) row.Add(item);
         var field = new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40, Padding = EdgeInsets.Symmetric(14, 0) }, row);
-        var labelled = new Column(gap: 6) { Cross = CrossAlign.Start };
+        var labelled = new Column(gap: 6, cross: CrossAlign.Start);
         labelled.Add(field);
-        var grid = new Grid([GridTrack.Flex(), GridTrack.Flex()], gap: 16) { Width = SizeValue.Fill };
+        var grid = new Grid([GridTrack.Flex(), GridTrack.Flex()], gap: 16, width: SizeValue.Fill);
         grid.Add(labelled);
         grid.Add(Fixed(100));
         return grid;

@@ -127,25 +127,15 @@ describe('a Flexible of weight zero (C# cross-pin)', () => {
     expect(effectiveStyle(lowered.children[1].children[0].children[0])).not.toContain('grid');
   });
 
-  it('renders the same when the trailing config, the C# initializer, sets it', () => {
-    expect(styleOf(new Flexible(new Text('t'), 1, 0, 1, { flex: 0, basis: 540 }))).toContain(
-      'flex: 0 1 540px',
-    );
-  });
 });
 
 describe('the Flexible twin refuses what the C# refuses', () => {
-  it('a negative weight, basis or shrink, through the parameters and the trailing config', () => {
-    // The trailing config is the door a check on the parameters leaves open: it is assigned after
-    // them, as C# runs an object initializer after the constructor.
+  it('a negative weight, basis or shrink, through the constructor and the factory', () => {
     const doors: (() => Flexible)[] = [
       () => new Flexible(new Text('t'), -1),
-      () => new Flexible(new Text('t'), 1, 0, 1, { flex: -1 }),
       () => UI$flexible(new Text('t'), -1),
       () => new Flexible(new Text('t'), 1, -20),
-      () => new Flexible(new Text('t'), 1, 0, 1, { basis: -20 }),
       () => new Flexible(new Text('t'), 1, 0, -2),
-      () => new Flexible(new Text('t'), 1, 0, 1, { shrink: -2 }),
     ];
     for (const door of doors) expect(thrownType(door)).toBe('System.ArgumentOutOfRangeException');
   });
@@ -170,13 +160,12 @@ describe('a basis is written by the rule every other length uses (C# cross-pin, 
 });
 
 describe('the Spacer twin refuses a weight below one (C# cross-pin: SpacerWeightTests, #691)', () => {
-  it('through the parameter, the factory and the trailing config', () => {
+  it('through the parameter and the factory', () => {
     const doors: (() => Spacer)[] = [
       () => new Spacer(0),
       () => new Spacer(-3),
       () => new Spacer(0.5),
       () => UI$spacer(0),
-      () => new Spacer(1, { flex: 0 }),
     ];
     for (const door of doors) expect(thrownType(door)).toBe('System.ArgumentOutOfRangeException');
   });

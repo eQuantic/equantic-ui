@@ -72,7 +72,7 @@ public class DragDismissTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: 0) { Width = SizeValue.Fill };
+            var column = new Column(gap: 0, width: SizeValue.Fill);
             column.Add(new Text("Page", TypeRole.BodyM));
             if (Open)
             {

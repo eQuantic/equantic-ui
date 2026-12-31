@@ -80,7 +80,7 @@ public class TreeGpuParityTests : IClassFixture<MetalFixture>
 
         if (name == "cards")
         {
-            var page = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+            var page = new Column(gap: Space.S3, width: SizeValue.Fill);
             page.Add(new Text("Cards", TypeRole.Heading, theme.TextPrimary));
 
             for (var i = 0; i < 4; i++)
@@ -106,11 +106,11 @@ public class TreeGpuParityTests : IClassFixture<MetalFixture>
             }, page);
         }
 
-        var controls = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var controls = new Column(gap: Space.S3, width: SizeValue.Fill);
         controls.Add(new Text("Controls", TypeRole.Heading, theme.TextPrimary));
         controls.Add(new Button("Primary", Variant.Primary));
         controls.Add(new Button("Outline", Variant.Outline, SizeVariant.Small));
-        var badges = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var badges = new Row(gap: Space.S2, cross: CrossAlign.Center);
         badges.Add(new Badge(3));
         badges.Add(new Badge(12, variant: Variant.Success));
         controls.Add(badges);

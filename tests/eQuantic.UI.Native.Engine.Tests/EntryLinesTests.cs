@@ -35,7 +35,7 @@ public class EntryLinesTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: 0) { Width = SizeValue.Fill };
+            var column = new Column(gap: 0, width: SizeValue.Fill);
             column.Add(new TextEntry(Value, value => SetState(() => Value = value), label: "Note", obscure: obscure,
                 placeholder: "Say something", onSubmit: () => Submitted++, lines: _lines));
             column.Add(new TextEntry("", _ => { }, label: "Below"));
@@ -718,7 +718,7 @@ public class EntryLinesTests
     public void APage_ScrollsToTheLineBeingTyped()
     {
         var value = "a\nb\nc\nd\ne\nf\ng\nh\ni\nj";
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         column.Add(new TextEntry(value, _ => { }, lines: 10));
         var host = new PhotonHost(new ScrollView(column), Theme, TestSettings.Light, Width, 4 * LineHeight)
         {
@@ -741,7 +741,7 @@ public class EntryLinesTests
     public void AScreenLiftedByTheKeyboard_ShowsTheLineBeingTyped()
     {
         var room = 4 * LineHeight;
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         column.Add(new TextEntry("a\nb\nc\nd\ne\nf\ng\nh\ni\nj", _ => { }, lines: 10));
         var host = new PhotonHost(column, Theme, TestSettings.Light, Width, 12 * LineHeight);
         var time = 0;

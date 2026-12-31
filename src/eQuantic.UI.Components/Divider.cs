@@ -25,15 +25,16 @@ public enum DividerAxis : byte
 public sealed class Divider : StatelessComponent
 {
     public Divider(DividerInset inset = DividerInset.None, DividerAxis axis = DividerAxis.Horizontal,
-        ListTheme? style = null)
+        ListTheme? style = null, Space? leadingInset = null)
     {
         Inset = inset;
         Axis = axis;
         Style = style;
+        LeadingInset = leadingInset;
     }
 
-    public DividerInset Inset { get; init; }
-    public DividerAxis Axis { get; init; }
+    public DividerInset Inset { get; }
+    public DividerAxis Axis { get; }
 
     /// <summary>
     /// How far in the LINE starts, for <see cref="DividerInset.Leading"/>. Null is the plain 16.
@@ -43,13 +44,13 @@ public sealed class Divider : StatelessComponent
     /// mistake. <see cref="List"/> passes the row's own figure; nothing else needs to.
     /// </para>
     /// </summary>
-    public Space? LeadingInset { get; init; }
+    public Space? LeadingInset { get; }
 
     /// <summary>
     /// This divider's own style, member by member ahead of the theme's <see cref="IAppTheme.List"/> slot: a member
     /// left null is the slot's, and one the slot leaves null is the default.
     /// </summary>
-    public ListTheme? Style { get; init; }
+    public ListTheme? Style { get; }
 
     public override VisualNode Build(ComponentContext context)
     {

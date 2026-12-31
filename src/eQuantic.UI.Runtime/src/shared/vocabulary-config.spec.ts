@@ -1,8 +1,8 @@
 /**
  * THE TRAILING-CONFIG CONTRACT (eqc cross-pin).
  *
- * eqc lowers a C# object initializer on a vocabulary type — `new Positioned(child) { Top = 8 }` —
- * to `new Positioned(child, null, null, null, null, { top: 8 })`: positional parameters first, then
+ * eqc lowers a C# object initializer on a vocabulary type — `new Stack() { GridSpan = 2 }` —
+ * to `new Stack('topStart', undefined, undefined, { gridSpan: 2 })`: positional parameters first, then
  * ONE config object carrying whatever the initializer set. A twin whose constructor forgets that
  * trailing parameter silently drops it: the server renders the member (WebRealizer reads the C#
  * node) and the hydrated client renders it at its default. That is invisible in a unit test of
@@ -138,7 +138,7 @@ const requiredArguments: Record<string, unknown[]> = {
     undefined,
   ],
   // A node that needs what it is given refuses nothing in its place (#2359).
-  Grid: [[vocabulary.GridTrack.flex()], 0, null],
+  Grid: [[vocabulary.GridTrack.flex()], undefined, undefined, undefined, undefined, undefined],
   LayoutId: ['a', leaf],
   Theme: [{}, leaf],
   Directionality: ['leftToRight', leaf],

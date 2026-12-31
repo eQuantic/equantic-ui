@@ -113,7 +113,7 @@ public sealed class BarChart : StatefulComponent
     {
         var theme = context.Theme;
         _theme = theme;
-        var root = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var root = new Column(gap: Space.S2, width: SizeValue.Fill);
         if (_title != null) root.Add(new Text(_title, TypeRole.Title, theme.TextPrimary, maxLines: 1));
         if (_subtitle != null) root.Add(new Text(_subtitle, TypeRole.Caption, theme.TextMuted, maxLines: 2));
         if (_series.Count > 1) root.Add(Legend(theme));
@@ -234,12 +234,12 @@ public sealed class BarChart : StatefulComponent
             {
                 if (_hover >= 0) SetState(() => _hover = -1);
             });
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fixed(_plotHeight) };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fixed(_plotHeight));
         stack.Add(canvas);
         var tooltip = Tooltip(theme);
         if (tooltip != null) stack.Add(tooltip);
 
-        var column = new Column(gap: Space.S1) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S1, width: SizeValue.Fill);
         var plotRow = new Row(cross: CrossAlign.Stretch);
         var axisRow = new Row(cross: CrossAlign.Start);
         if (vertical)
@@ -271,7 +271,7 @@ public sealed class BarChart : StatefulComponent
     {
         var theme = context.Theme;
         var lineHeight = theme.Type(TypeRole.Caption).ScaledLineHeight(context.TypeScale);
-        var stack = new Stack { Width = SizeValue.Fixed(band), Height = SizeValue.Fixed(_plotHeight) };
+        var stack = new Stack(width: SizeValue.Fixed(band), height: SizeValue.Fixed(_plotHeight));
         for (var i = 0; i < ticks.Count; i++)
         {
             var y = _plotHeight - BarChartLayout.TickOffset(ticks, i, _plotHeight);
@@ -306,7 +306,7 @@ public sealed class BarChart : StatefulComponent
         var count = _categories.Categories.Count;
         var slot = count == 0 ? _plotHeight : _plotHeight / count;
         var lineHeight = theme.Type(TypeRole.Caption).ScaledLineHeight(context.TypeScale);
-        var stack = new Stack { Width = SizeValue.Fixed(CategoryAxisWidth), Height = SizeValue.Fixed(_plotHeight) };
+        var stack = new Stack(width: SizeValue.Fixed(CategoryAxisWidth), height: SizeValue.Fixed(_plotHeight));
         for (var c = 0; c < count; c++)
         {
             var label = new Box(new BoxStyle { Width = SizeValue.Fixed(CategoryAxisWidth - Space.S2) },

@@ -15,8 +15,8 @@ export interface Settled {
 
 /**
  * The end of such a twin's constructor. Its parameters pass the accessors first, as the C# constructor assigns them,
- * and what the object initializer sets passes them after: `new Spacer(0) { Flex = 2 }` throws at the 0, which the
- * initializer would have replaced.
+ * and what the object initializer sets passes them after: `new Text("a", headingLevel: 9) { HeadingLevel = 2 }` throws at
+ * the 9, which the initializer would have replaced.
  */
 export function initialize(twin: Settled, initializer?: object | null): void {
   twin.$settle();

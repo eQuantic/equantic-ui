@@ -30,11 +30,12 @@ public class InViewDrawnTests
 
     /// <summary>A child <paramref name="before"/> down the page, 200 wide.</summary>
     private static Func<Action<bool>, VisualNode> Below(float before, float height, float threshold = 0) => say =>
-        new Column(gap: 0) { Sized(200, before), new InView(Sized(200, height), say) { Threshold = threshold } };
+        new Column(gap: 0) { Sized(200, before), new InView(Sized(200, height), say, threshold: threshold) };
 
     /// <summary>A child at the top of the page in a box that draws it somewhere else.</summary>
     private static Func<Action<bool>, VisualNode> Moved(Transform2D? transform, float threshold = 0) => say =>
-        new Box(new BoxStyle { Width = 200, Height = 50, Transform = transform }, new InView(Sized(200, 50), say) { Threshold = threshold });
+        new Box(new BoxStyle { Width = 200, Height = 50, Transform = transform }, new InView(Sized(200, 50), say,
+            threshold: threshold));
 
     /// <summary>A page of a carousel that waits beside the window is not on screen, whatever its layout says.</summary>
     [Fact]
@@ -82,8 +83,9 @@ public class InViewDrawnTests
     {
         Func<Action<bool>, VisualNode> List(float down, float before) => say =>
             new Box(new BoxStyle { Width = 200, Height = 40, Transform = Transform2D.Translate(0, down) },
-                new ScrollView(new Column(gap: 0) { Sized(200, before), new InView(Sized(200, 20), say), Sized(200, 300) })
-                    { Width = 200, Height = 40 });
+                new ScrollView(new Column(gap: 0) { Sized(200, before), new InView(Sized(200, 20), say), Sized(200, 300) },
+                    width: 200,
+                    height: 40));
 
         Seen(List(50, before: 0)).Should().Equal(true);
         Seen(List(50, before: 45)).Should().BeEmpty("the list hides it, in the window or not");
@@ -109,7 +111,9 @@ public class InViewDrawnTests
     [Fact]
     public void AChildWithNoArea_ThatIsClippedAway_IsNotOnScreen()
     {
-        Seen(say => new ScrollView(new Column(gap: 0) { Sized(200, 70), new InView(Sized(200, 0), say) }) { Width = 200, Height = 60 })
+        Seen(say => new ScrollView(new Column(gap: 0) { Sized(200, 70), new InView(Sized(200, 0), say) },
+            width: 200,
+            height: 60))
             .Should().BeEmpty();
         Seen(say => new Box(new BoxStyle { Width = 200, Height = 40, Clip = true },
                 new Column(gap: 0) { Sized(200, 50), new InView(Sized(200, 0), say) }))
@@ -117,7 +121,9 @@ public class InViewDrawnTests
         Seen(say => new Column(gap: 0)
         {
             Sized(200, 150),
-            new ScrollView(new Column(gap: 0) { new InView(Sized(200, 0), say), Sized(200, 300) }) { Width = 200, Height = 40 },
+            new ScrollView(new Column(gap: 0) { new InView(Sized(200, 0), say), Sized(200, 300) },
+                width: 200,
+                height: 40),
         }).Should().BeEmpty("the list it is first in is under the window, and shows none of itself");
     }
 
@@ -164,7 +170,7 @@ public class InViewDrawnTests
     [InlineData(float.NaN)]
     public void AThresholdThatIsNoPart_IsRefused(float threshold)
     {
-        var make = () => new InView(Sized(10, 10), _ => { }) { Threshold = threshold };
-        make.Should().Throw<ArgumentOutOfRangeException>().WithParameterName(nameof(InView.Threshold));
+        var make = () => new InView(Sized(10, 10), _ => { }, threshold: threshold);
+        make.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("threshold");
     }
 }

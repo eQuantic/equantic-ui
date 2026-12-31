@@ -9,10 +9,8 @@ public class S4GridRealizerTests
     [Fact]
     public void Grid_LowersToCssGrid_WithTracksGapAndSpans()
     {
-        var grid = new Grid([GridTrack.Flex(1), GridTrack.Flex(3), GridTrack.Fixed(240)], gap: 12, rowGap: 16)
-        {
-            Width = SizeValue.Fill,
-        };
+        var grid = new Grid([GridTrack.Flex(1), GridTrack.Flex(3), GridTrack.Fixed(240)], gap: 12, rowGap: 16,
+            width: SizeValue.Fill);
         grid.Add(new Primitives.Box(new BoxStyle { Height = 40 }) { GridSpan = 2 });
         grid.Add(new Primitives.Box(new BoxStyle { Height = 40 }));
 
@@ -53,7 +51,7 @@ public class S4GridRealizerTests
     [Fact]
     public void AutoFill_LowersToARepeatOfAMinmax()
     {
-        var grid = new Grid([GridTrack.AutoFill(210)], gap: 10) { Width = SizeValue.Fill };
+        var grid = new Grid([GridTrack.AutoFill(210)], gap: 10, width: SizeValue.Fill);
 
         var style = WebRealizer.Lower(grid, PhotonTheme.Instance).Style!.ToCssString();
 

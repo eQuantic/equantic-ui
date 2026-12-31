@@ -41,7 +41,7 @@ public class MemoTests
                     rowKey: row => $"{orders[row].Id}", rowValue: row => orders[row]);
             }
 
-            var column = new Column(gap: 0) { Width = SizeValue.Fill };
+            var column = new Column(gap: 0, width: SizeValue.Fill);
             foreach (var order in orders)
                 column.Add(new Memo(order, () => Quantity(order)) { Key = $"{order.Id}" });
             return column;

@@ -359,7 +359,8 @@ public sealed class Spreadsheet : SheetView
             min: -4000,
             max: 4000,
             onMoved: delta => PreviewResize(SheetAxis.Cols, col, delta),
-            follows: false), top: 0, end: 0) { Layer = 1 });
+            follows: false), top: 0, end: 0,
+            layer: 1));
         return stack;
     }
 
@@ -380,7 +381,8 @@ public sealed class Spreadsheet : SheetView
             min: -4000,
             max: 4000,
             onMoved: delta => PreviewResize(SheetAxis.Rows, row, delta),
-            follows: false), bottom: 0, start: 0) { Layer = 1 });
+            follows: false), bottom: 0, start: 0,
+            layer: 1));
         return stack;
     }
 
@@ -522,7 +524,7 @@ public sealed class Spreadsheet : SheetView
         for (var col = source.Col; col < cell.Col; col++) before += document.ColWidth(col);
         var across = 0f;
         for (var col = source.Col; col <= run; col++) across += document.ColWidth(col);
-        var slice = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var slice = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         slice.Children.Add(new Positioned(Aligned(text, SheetValueKind.Text),
             top: 0, end: before + document.ColWidth(cell.Col) - across, bottom: 0, start: -before));
         return slice;
@@ -543,18 +545,16 @@ public sealed class Spreadsheet : SheetView
     /// which sets the body's line in the middle of a row of the default height.</summary>
     private static Row Aligned(Text text, SheetValueKind kind)
     {
-        var row = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Cross = CrossAlign.Start,
-            Main = kind switch
+        var row = new Row(gap: 0,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            cross: CrossAlign.Start,
+            main: kind switch
             {
                 SheetValueKind.Number or SheetValueKind.Date => MainAlign.End,
                 SheetValueKind.Boolean or SheetValueKind.Error => MainAlign.Center,
                 _ => MainAlign.Start,
-            },
-        };
+            });
         row.Add(text);
         return row;
     }

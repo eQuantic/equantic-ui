@@ -109,12 +109,7 @@ public sealed class Button : StatelessComponent
         if (Style?.Icon is { } myIcon) lead = PartStyle.Merge(lead, myIcon.Of(Variant))!;
         var inert = Disabled || Loading;
 
-        var content = new Row(gap: gap)
-        {
-            Height = SizeValue.Fill,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-        };
+        var content = new Row(gap: gap, height: SizeValue.Fill, main: MainAlign.Center, cross: CrossAlign.Center);
         // The spinner takes no colour: it is drawn in the box's ink, as a leading icon is. Where the icon's look states
         // anything, what leads is drawn in a box of that look, which the control's states reach.
         var leading = Loading ? new Spinner(lead.IconSize ?? iconSize) : Leading;

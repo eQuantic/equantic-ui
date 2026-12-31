@@ -58,7 +58,8 @@ public class LayoutVocabularySpaceNativeTests
             Width = 160, Height = 120, Padding = new EdgeInsets(a, b, 3, a), Border = new Border(2, Ink), CornerRadius = new CornerRadii(9),
             Background = new DrawingPattern(Desk, 50) { Area = BoxArea.Content, ClipTo = BoxArea.Content },
         }),
-        ["Grid"] = (a, b) => Cells(new Grid([GridTrack.Fixed(40), GridTrack.Flex(1)], gap: a, rowGap: b) { Padding = new EdgeInsets(b, a, 3, 5) },
+        ["Grid"] = (a, b) => Cells(new Grid([GridTrack.Fixed(40), GridTrack.Flex(1)], gap: a, rowGap: b,
+            padding: new EdgeInsets(b, a, 3, 5)),
             Leaf(), Leaf(), Leaf(), Leaf()),
         ["Grid.RowGap left to the gap"] = (_, b) => Cells(new Grid([GridTrack.Fixed(40), GridTrack.Fixed(40)], gap: b), Leaf(), Leaf(), Leaf(), Leaf()),
         ["Grid that repeats a track"] = (a, _) => Cells(new Grid([GridTrack.AutoFill(60)], gap: a), Leaf(), Leaf(), Leaf(), Leaf(), Leaf()),
@@ -66,7 +67,9 @@ public class LayoutVocabularySpaceNativeTests
         ["Positioned from the start"] = (a, b) => new Stack { Children = { Leaf(200, 80), new Positioned(Leaf(), top: a, start: b) } },
         ["Positioned from the end"] = (a, b) => new Stack { Children = { Leaf(200, 80), new Positioned(Leaf(), end: a, bottom: b) } },
         ["Positioned beside a fraction"] = (a, b) =>
-            new Stack { Children = { Leaf(200, 80), new Positioned(Leaf(), top: a, start: b) { TopFraction = 0.25f, StartFraction = 0.5f } } },
+            new Stack { Children = { Leaf(200, 80), new Positioned(Leaf(), top: a, start: b,
+                topFraction: 0.25f,
+                startFraction: 0.5f) } },
         ["Positioned to every edge"] = (a, b) => new Stack
         {
             Children =
@@ -76,24 +79,32 @@ public class LayoutVocabularySpaceNativeTests
                 new Positioned(Stretched(), top: b, end: 2, bottom: a, start: 3),
             },
         },
-        ["Pinned.Offset"] = (a, _) => new ScrollView(new Column { new Pinned(Leaf(), a), Leaf(30, 400) }) { Height = 100, Offset = 60 },
+        ["Pinned.Offset"] = (a, _) => new ScrollView(new Column { new Pinned(Leaf(), a), Leaf(30, 400) },
+            height: 100,
+            offset: 60),
         ["Pinned.Offset over a padding that ends it"] = (a, b) => new ScrollView(new Column
         {
             new Column(padding: new EdgeInsets(0, 0, 0, b)) { new Pinned(Leaf(), a), Leaf(30, 80) }, Leaf(30, 400),
-        }) { Height = 100, Offset = 70 },
+        },
+            height: 100,
+            offset: 70),
         ["Pinned.Offset over a box that ends it"] = (a, b) => new ScrollView(new Column
         {
             new Box(new BoxStyle { Padding = new EdgeInsets(0, 0, 0, b), Border = new Border(2, Ink) },
                 new Column { new Pinned(Leaf(), a), Leaf(30, 80) }), Leaf(30, 400),
-        }) { Height = 100, Offset = 70 },
+        },
+            height: 100,
+            offset: 70),
         ["Pinned.Offset that collapses"] = (_, b) => new ScrollView(new Column
-            { new Pinned(Leaf(30, 60), b) { CollapseExtent = 40 }, Leaf(30, 400) }) { Height = 100, Offset = 25 },
-        ["Pinned.Offset of a floating header"] = (a, _) => new Column { new Pinned(Pressed(Leaf()), a) { Float = true }, Leaf() },
+            { new Pinned(Leaf(30, 60), b, collapseExtent: 40), Leaf(30, 400) },
+            height: 100,
+            offset: 25),
+        ["Pinned.Offset of a floating header"] = (a, _) => new Column { new Pinned(Pressed(Leaf()), a, @float: true), Leaf() },
         ["Anchored.Gap"] = (a, _) => new Anchored(Leaf(), Pressed(Leaf(60)), gap: a, open: true),
         ["Anchored.Gap above"] = (_, b) => new Anchored(Leaf(), Pressed(Leaf(60)), AnchorPlacement.TopEnd, gap: b, open: true),
         ["Anchored.Gap at a point"] = (a, _) => new Anchored(Leaf(), Pressed(Leaf(60)), at: new Point(4, 6), gap: a, open: true),
-        ["SafeArea.Extra"] = (a, b) => new SafeArea(Leaf()) { Extra = new EdgeInsets(a, b, 3, a) },
-        ["Divider.LeadingInset"] = (a, _) => new Divider(DividerInset.Leading) { LeadingInset = a },
+        ["SafeArea.Extra"] = (a, b) => new SafeArea(Leaf(), extra: new EdgeInsets(a, b, 3, a)),
+        ["Divider.LeadingInset"] = (a, _) => new Divider(DividerInset.Leading, leadingInset: a),
         ["CodeSurface.Notes"] = (a, b) => new CodeSurface(Leaf(120, 60), new CodeEditorController("x")) { Notes = [new Positioned(Leaf(), top: a, start: b)] },
         // The floors a line gives its shares, which the intrinsic walks sum on their own.
         ["the least width of what a line holds"] = (a, b) => new Box(new BoxStyle { Width = 160 }, new Row
@@ -102,7 +113,7 @@ public class LayoutVocabularySpaceNativeTests
                 new Row(gap: b, padding: EdgeInsets.Symmetric(b, 0)) { Leaf(), Spacer.Fixed(a), new Column(padding: EdgeInsets.Symmetric(a, 0)) { Leaf() } })),
             new Flexible(new Text("words that wrap onto several lines", TypeRole.BodyM)),
         }),
-        ["the least height of what a column holds"] = (a, b) => new Column { Height = 90 }
+        ["the least height of what a column holds"] = (a, b) => new Column(height: 90)
          .With(new Flexible(new Box(new BoxStyle { Padding = EdgeInsets.Symmetric(0, a), Background = Ink }, Leaf(30, 50))))
          .With(new Flexible(new Column(padding: EdgeInsets.Symmetric(0, b)) { Leaf(30, 50) })),
     };

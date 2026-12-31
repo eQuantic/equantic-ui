@@ -30,8 +30,9 @@ async function mount(page: Page, layer: Layer, under: Under = 'a button'): Promi
       new v.Box(new v.BoxStyle({ width, height, background: v.getPhotonTheme().surface }), child);
     const words = () => new v.Text('Closed');
     const dot = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
-    const row = () => new v.Row(0, { width: v.SizeValue.fill }).with(words());
-    const column = () => new v.Column(0, 'start', 'start', false, null, null, { width: v.SizeValue.fill }).with(words());
+    const across = () => new v.Row(0, 'start', 'center', false, null, null, v.SizeValue.fill);
+    const row = () => across().with(words());
+    const column = () => new v.Column(0, 'start', 'start', false, null, null, v.SizeValue.fill).with(words());
     const stack = (...layers: unknown[]) => {
       const all = new v.Stack();
       for (const layer of layers) all.add(layer);
@@ -43,14 +44,14 @@ async function mount(page: Page, layer: Layer, under: Under = 'a button'): Promi
       'a column on four edges': () => new v.Positioned(column(), 0, 0, 0, 0),
       'a bare row': row,
       'a bare column': column,
-      'a picture': () => new v.Row(0, { width: v.SizeValue.fill }).with(new v.Canvas(() => undefined, 50, 24)),
-      'an icon': () => new v.Row(0, { width: v.SizeValue.fill }).with(new v.Icon(v.IconGlyph.fromIcons('check'), 24)),
+      'a picture': () => across().with(new v.Canvas(() => undefined, 50, 24)),
+      'an icon': () => across().with(new v.Icon(v.IconGlyph.fromIcons('check'), 24)),
       'a paragraph with a link': () => new v.Positioned(new v.Link('#there', words()), 0, null, null, 0),
-      'a row with a link': () => new v.Row(0, { width: v.SizeValue.fill }).with(new v.Link('#there', words())),
-      'a button': () => new v.Positioned(press(new v.Row(0, {}).with(words()), 'front'), 0, null, null, 0),
+      'a row with a link': () => across().with(new v.Link('#there', words())),
+      'a button': () => new v.Positioned(press(new v.Row().with(words()), 'front'), 0, null, null, 0),
       'a disabled button in a card': () =>
-        new v.Positioned(press(filled(200, 100, press(new v.Row(0, {}).with(words()), 'inner', true)), 'card'), 0, null, null, 0),
-      'a canvas in a button': () => new v.Positioned(press(new v.Row(0, {}).with(new v.Canvas(() => undefined, 50, 24)), 'front'), 0, null, null, 0),
+        new v.Positioned(press(filled(200, 100, press(new v.Row().with(words()), 'inner', true)), 'card'), 0, null, null, 0),
+      'a canvas in a button': () => new v.Positioned(press(new v.Row().with(new v.Canvas(() => undefined, 50, 24)), 'front'), 0, null, null, 0),
       'a layer the page is used through': () => new v.Overlay(stack(new v.Positioned(words(), 80, null, null, 300)), false),
       'a word past the edge of its button': () =>
         new v.Positioned(press(stack(filled(100, 48), new v.Positioned(words(), 48, null, null, 0)), 'front'), 0, null, null, 0),
@@ -58,12 +59,12 @@ async function mount(page: Page, layer: Layer, under: Under = 'a button'): Promi
       'the same card in a layer the page is used through': () => new v.Overlay(stack(new v.Positioned(card(), 80, null, null, 300)), false),
       'a modal overlay': () => new v.Overlay(stack(new v.Positioned(filled(100, 48), 80, null, null, 300))),
       'a header painted once scrolled': () =>
-        new v.Pinned(row(), 80, { float: true, scrolledStyle: new v.StyleDiff({ background: v.getPhotonTheme().surface }) }),
+        new v.Pinned(row(), 80, 0, true, new v.StyleDiff({ background: v.getPhotonTheme().surface })),
       'a row with an icon and a word': () =>
-        new v.Row(0, { width: v.SizeValue.fill }).with(new v.Icon(v.IconGlyph.fromIcons('check'), 24)).with(words()),
-      'a row with an image': () => new v.Row(0, { width: v.SizeValue.fill }).with(new v.Image(dot, 50, 24)),
+        across().with(new v.Icon(v.IconGlyph.fromIcons('check'), 24)).with(words()),
+      'a row with an image': () => across().with(new v.Image(dot, 50, 24)),
       'a field with its panel open': () => new v.Positioned(new v.Anchored(
-        new v.TextEntry(''), new v.Column(40, 'start', 'start', false, null, null, { width: 200, height: 160 }).with(words()),
+        new v.TextEntry(''), new v.Column(40, 'start', 'start', false, null, null, 200, 160).with(words()),
         'bottomStart', null, 4, true, () => void pressed.push('dismissed')), 0, null, null, 0),
       'a painted box': () => new v.Positioned(filled(100, 48), 0, null, null, 0),
       'a field': () => new v.Positioned(new v.Box(new v.BoxStyle({ width: 100 }), new v.TextEntry('')), 0, null, null, 0),
@@ -71,13 +72,13 @@ async function mount(page: Page, layer: Layer, under: Under = 'a button'): Promi
       'an opaque listener': () => new v.Positioned(
         new v.Listener(new v.Box(new v.BoxStyle({ width: 100, height: 48 })), () => void pressed.push('listener'),
           null, null, null, null, null, null, null, null, 'opaque'), 0, null, null, 0),
-      'a scroll view': () => new v.Positioned(new v.ScrollView(filled(100, 400), 'vertical', { height: 48 }), 0, null, null, 0),
+      'a scroll view': () => new v.Positioned(new v.ScrollView(filled(100, 400), 'vertical', undefined, 48), 0, null, null, 0),
       'an empty box': () => new v.Box(new v.BoxStyle({ width: v.SizeValue.fill, height: v.SizeValue.fill })),
     };
     class Page extends v.StatefulComponent {
       build() {
-        const all = new v.Stack('topStart', { width: 400, height: 400 });
-        all.add(under === 'a list' ? new v.ScrollView(filled(400, 2000), 'vertical', { height: 400 }) : under === 'a text'
+        const all = new v.Stack('topStart', 400, 400);
+        all.add(under === 'a list' ? new v.ScrollView(filled(400, 2000), 'vertical', undefined, 400) : under === 'a text'
           ? new v.Listener(filled(400, 400, new v.Text('what lies behind the layer '.repeat(40))), () => void pressed.push('behind'))
           : new v.DropTarget(press(filled(400, 400), 'behind'), (files: { name: string }[]) => void pressed.push(`${files[0].name} dropped`)));
         all.add(layers[on as string]());
@@ -197,7 +198,7 @@ test("a button's words press it past its edge, and a card's press the card over 
   for (const layer of ['a word over a button in a card', 'the same card in a layer the page is used through'] as Layer[]) {
     await mount(page, layer);
     expect(await click(page, 12, 12), `on the word: ${layer}`).toEqual(['card']);
-    expect(await click(page, 80, 40), `beside it: ${layer}`).toEqual(['inner', 'card']);
+    expect(await click(page, 80, 40), `beside it: ${layer}`).toEqual(['inner']);
   }
 });
 
@@ -262,10 +263,11 @@ test('the wheel turns a list under the item that is carried over it', async ({ p
     const v = Object.assign({}, await import('@equantic/runtime' as string), await import('@equantic/runtime/sortable-nodes.js' as string)) as Record<string, any>;
     class List extends v.StatefulComponent {
       build() {
-        const all = new v.Column(0, 'start', 'start', false, null, null, { width: 400 });
+        const all = new v.Column(0, 'start', 'start', false, null, null, 400);
         for (let i = 0; i < 40; i++)
-          all.add(new v.SortableItem(new v.Row(0, { width: 300, padding: v.EdgeInsets.all(8) }).with(new v.Text(`Item ${i}`)), `i${i}`, true, `Item ${i}`));
-        return new v.ScrollView(new v.Sortable(all, 'list', () => undefined), 'vertical', { height: 400 });
+          all.add(new v.SortableItem(
+            new v.Row(0, 'start', 'center', false, null, v.EdgeInsets.all(8), 300).with(new v.Text(`Item ${i}`)), `i${i}`, true, `Item ${i}`));
+        return new v.ScrollView(new v.Sortable(all, 'list', () => undefined), 'vertical', undefined, 400);
       }
     }
     const host = document.createElement('div');

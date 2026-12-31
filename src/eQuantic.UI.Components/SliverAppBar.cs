@@ -109,7 +109,7 @@ public sealed class SliverAppBar : Sliver
         // of a background has an opacity of 0 in every mode, so drawing it would paint a layer nothing ever shows.
         var flexibleSpace = collapse > 0 ? FlexibleSpace : null;
 
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         if (flexibleSpace is not null && flexibleSpace.Background is { } background)
         {
             // The background moves down inside the bar as it collapses, past the bar's end, so it is cut at the bar's edges,
@@ -125,7 +125,7 @@ public sealed class SliverAppBar : Sliver
                 }, background)));
         }
 
-        var column = new Column { Width = SizeValue.Fill, Height = SizeValue.Fixed(height) };
+        var column = new Column(width: SizeValue.Fill, height: SizeValue.Fixed(height));
         // The toolbar is a header nested in the bar: it pins inside it, at the viewport's start while the bar collapses
         // (under the headers before the bar, as the bar is), and leaves with the bar's end. It collapses nothing itself,
         // so the boxes in it still follow the bar's fraction.
@@ -176,7 +176,7 @@ public sealed class SliverAppBar : Sliver
         {
             Padding = new EdgeInsets(Leading is null ? TitleInset : TitleInsetWithLeading, 0, 0, TitleBottom),
         }, scaled);
-        var region = new Stack(Alignment.BottomStart) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var region = new Stack(Alignment.BottomStart, width: SizeValue.Fill, height: SizeValue.Fill);
         region.Add(padded);
         return region;
     }

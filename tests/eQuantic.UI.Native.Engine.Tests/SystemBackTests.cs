@@ -66,7 +66,7 @@ public class SystemBackTests
     {
         var dialogClosed = 0;
         var sheetClosed = 0;
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(new Dialog("Under", "Body", [new DialogAction("Ok", () => { })],
             dismissible: true, onDismiss: () => dialogClosed++));
         stack.Add(new BottomSheet(new Text("Over"), onDismiss: () => sheetClosed++));

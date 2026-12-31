@@ -269,8 +269,8 @@ public sealed class TextInput : StatefulComponent
         // Fill the container's content box so Cross=Center centers within the 48dp frame —
         // a hug-height row would sit at the top of the Box on both targets.
         var row = several
-            ? new Row(gap: slot?.Gap ?? 10) { Cross = CrossAlign.Start }
-            : new Row(gap: slot?.Gap ?? 10) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
+            ? new Row(gap: slot?.Gap ?? 10, cross: CrossAlign.Start)
+            : new Row(gap: slot?.Gap ?? 10, height: SizeValue.Fill, cross: CrossAlign.Center);
         if (Leading is { } leading)
         {
             // Spec B9: the 20dp leading glyph in the muted colour, stated for whatever the node is (#2091).
@@ -335,7 +335,7 @@ public sealed class TextInput : StatefulComponent
         // The title, the box and the line below it are one column's children, so the parts beside the entry reach it
         // together: a part that reached it claims it, and one further out would describe the dialog around the
         // field instead. The gaps are the title's and the line's own padding.
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         if (title is not null && !TitleHidden)
         {
             var drawn = new Box(new BoxStyle
@@ -374,7 +374,7 @@ public sealed class TextInput : StatefulComponent
     private static VisualNode Beside(VisualNode node, bool several, float cell)
     {
         if (!several) return node;
-        var beside = new Row { Height = cell, Cross = CrossAlign.Center };
+        var beside = new Row(height: cell, cross: CrossAlign.Center);
         beside.Add(node);
         return beside;
     }

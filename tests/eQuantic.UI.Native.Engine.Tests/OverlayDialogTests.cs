@@ -29,7 +29,7 @@ public class OverlayDialogTests
     private static VisualNode PageWithDialog(bool dialog = true, Action? pageTap = null,
         bool dismissible = false, Action? onDismiss = null)
     {
-        var column = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S3, width: SizeValue.Fill);
         column.Add(new Text("Cards", TypeRole.Title));
         column.Add(new Button("Open", onPressed: pageTap));
         if (dialog)
@@ -102,7 +102,7 @@ public class OverlayDialogTests
     {
         var dismissed = false;
         var kept = false;
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         column.Add(new Dialog("Sign out?", "You can sign back in anytime.",
             [new DialogAction("Stay", () => kept = true, Variant.Ghost), new DialogAction("Sign out")],
             dismissible: true, onDismiss: () => dismissed = true));

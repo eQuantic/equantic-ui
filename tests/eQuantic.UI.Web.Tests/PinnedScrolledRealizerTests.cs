@@ -22,7 +22,7 @@ public class PinnedScrolledRealizerTests
     private static string ScrolledSheet(StyleDiff scrolled)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(new Pinned(new Box(new BoxStyle { Height = 40 })) { ScrolledStyle = scrolled }, Theme,
+        WebRealizer.Lower(new Pinned(new Box(new BoxStyle { Height = 40 }), scrolledStyle: scrolled), Theme,
             styles: sink).Render();
         return sink.Css;
     }

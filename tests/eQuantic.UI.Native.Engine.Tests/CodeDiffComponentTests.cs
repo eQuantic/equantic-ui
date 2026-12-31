@@ -163,7 +163,7 @@ public class CodeDiffComponentTests
         var modified = original.Replace("line 5", "first").Replace("line 20", "second");
         var top = new CodeDiff(original, modified, "plaintext") { MaxHeight = 150 };
         var bottom = new CodeDiff(original, modified, "plaintext") { MaxHeight = 150 };
-        var page = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S4, width: SizeValue.Fill);
         page.Add(top);
         page.Add(bottom);
         var host = Host(page);

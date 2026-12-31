@@ -24,16 +24,16 @@ export class Tabs extends StatelessComponent {
         let primary = theme.colors('primary');
         let slot = NavigationTheme.merge(theme.navigation, this.style);
         let indicator = slot?.indicatorThickness ?? 3;
-        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: slot?.tabHeight ?? 48 });
+        let row = new Row(0, 'start', 'center', false, null, null, SizeValue.fill, slot?.tabHeight ?? 48);
         for (let i = 0; i < $eq.collections.count(this.labels); i = i + 1 | 0) {
             let isActive = i === this.selected;
             let index = i;
             let tint = isActive ? primary.base : slot?.inactiveColor ?? theme.textMuted;
             let type = new TypeStyle(slot?.tabLabelSize ?? 14, slot?.tabLabelLineHeight ?? 18, isActive ? slot?.tabSelectedLabelWeight ?? 'bold' : slot?.tabLabelWeight ?? 'semiBold', slot?.tabLabelTracking ?? Math.fround(0.1), TypeScaling.linear(1, Math.fround(1.3)));
-            let labelRow = new Row(0, 'start', 'center', false, null, null, { main: 'center', height: SizeValue.fill });
+            let labelRow = new Row(0, 'center', 'center', false, null, null, undefined, SizeValue.fill);
             let builder: any; 
             if ((builder = this.tabBuilder) != null) labelRow.add(new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ role: 'caption', type: type, maxLines: 1 }) }), builder(index))); else labelRow.add(new Text($eq.collections.item(this.labels, i), 'caption', tint, 1, null, false, false, null, 0, false, false, null, null, null, { styleOverride: type }));
-            let cell = new Column(0, 'start', 'stretch', false, null, null, { height: SizeValue.fill });
+            let cell = new Column(0, 'start', 'stretch', false, null, null, undefined, SizeValue.fill);
             cell.add(new Flexible(labelRow));
             cell.add(new Box(new BoxStyle({ width: SizeValue.fill, height: indicator, padding: EdgeInsets.symmetric(slot?.indicatorInset ?? Space.fromFloat(16), Space.fromFloat(0)) }), isActive ? new Box(new BoxStyle({ width: SizeValue.fill, height: indicator, background: primary.base, cornerRadius: new CornerRadii(slot?.indicatorRadius ?? 2, slot?.indicatorRadius ?? 2, 0, 0) })) : null));
             let surface = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, pressed: new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }) }), cell);

@@ -16,36 +16,12 @@ export class CustomScrollView extends StatefulComponent {
     _extents: SliverExtents;
     _correction: number = 0;
     _delivered: number = 0;
-    _cacheExtent: number = 250;
-    _width!: SizeValue;
-    _height!: SizeValue;
     _viewportGuess: number = 800;
     _crossAxisGuess: number = 800;
     declare slivers: Sliver[];
-
-    get cacheExtent() {
-        return this._cacheExtent;
-    }
-
-    set cacheExtent(value) {
-        this._cacheExtent = value;
-    }
-
-    get width() {
-        return this._width;
-    }
-
-    set width(value) {
-        this._width = value;
-    }
-
-    get height() {
-        return this._height;
-    }
-
-    set height(value) {
-        this._height = value;
-    }
+    declare cacheExtent: number;
+    declare width: SizeValue;
+    declare height: SizeValue;
 
     get viewportGuess() {
         return this._viewportGuess;
@@ -63,9 +39,13 @@ export class CustomScrollView extends StatefulComponent {
         this._crossAxisGuess = value;
     }
 
-    constructor(slivers?: any, props?: any) {
+    constructor(slivers?: any, width?: any, height?: any, cacheExtent: any = 250, props?: any) {
         super();
+        if (this.cacheExtent === undefined) this.cacheExtent = 0;
         this.slivers = slivers;
+        this.width = width;
+        this.height = height;
+        this.cacheExtent = cacheExtent;
         this._sequence = new SliverSequence(slivers);
         this._extents = new SliverExtents($eq.delegates.bound(this, this.onMeasured));
         if (props && typeof props === 'object') Object.assign(this, props);
@@ -95,7 +75,7 @@ export class CustomScrollView extends StatefulComponent {
         }
         this._extents.endBuild();
         this._delivered = this._correction;
-        return new ScrollView(content, 'vertical', { width: this.width, height: this.height, offsetCorrection: this._correction, onScrolled: $eq.delegates.bound(this, this.onScrolled), onViewportChanged: $eq.delegates.bound(this, this.onViewportChanged) });
+        return new ScrollView(content, 'vertical', this.width, this.height, this._correction, 0, null, $eq.delegates.bound(this, this.onScrolled), $eq.delegates.bound(this, this.onViewportChanged));
     }
 
     adoptConfig(next: UiComponent) {
@@ -103,9 +83,9 @@ export class CustomScrollView extends StatefulComponent {
         if (!((next instanceof CustomScrollView && (fresh = next, true)))) return;
         this.slivers = fresh.slivers;
         this._sequence = new SliverSequence(fresh.slivers);
-        this._cacheExtent = fresh.cacheExtent;
-        this._width = fresh.width;
-        this._height = fresh.height;
+        this.cacheExtent = fresh.cacheExtent;
+        this.width = fresh.width;
+        this.height = fresh.height;
         this._viewportGuess = fresh.viewportGuess;
         this._crossAxisGuess = fresh.crossAxisGuess;
     }

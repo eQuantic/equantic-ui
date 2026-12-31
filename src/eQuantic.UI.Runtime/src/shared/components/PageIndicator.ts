@@ -31,7 +31,7 @@ export class PageIndicator extends StatelessComponent {
             return new Text(label, 'caption', slot?.pageColor ?? theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true });
         }
         let dotSize = slot?.dotSize ?? 6;
-        let row = new Row(slot?.dotGap ?? Space.fromFloat(4), 'start', 'center', false, null, null, { cross: 'center' });
+        let row = new Row(slot?.dotGap ?? 4, 'start', 'center');
         for (let i = 0; i < this.count; i = i + 1 | 0) {
             let index = i;
             let current = index === this.currentIndex;
@@ -42,7 +42,7 @@ export class PageIndicator extends StatelessComponent {
     }
 
     static hitPadded(dot: VisualNode) {
-        let centered = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center' });
+        let centered = new Row(0, 'center', 'center', false, null, null, SizeValue.fill, SizeValue.fill);
         centered.add(dot);
         return new Box(new BoxStyle({ height: 48, padding: EdgeInsets.symmetric(Space.fromFloat(4), Space.fromFloat(0)) }), centered);
     }

@@ -22,7 +22,7 @@ public class NodePoolTests
     {
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Padding = EdgeInsets.All(Space.S3) };
+            var column = new Column(gap: Space.S2, padding: EdgeInsets.All(Space.S3));
             for (var i = 0; i < 12; i++)
             {
                 var row = new Row(gap: Space.S2);
@@ -99,7 +99,7 @@ public class NodePoolTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Padding = EdgeInsets.All(Space.S3) };
+            var column = new Column(gap: Space.S2, padding: EdgeInsets.All(Space.S3));
             for (var i = 0; i < Presses.Length; i++)
             {
                 var at = i;
@@ -139,7 +139,7 @@ public class NodePoolTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Padding = EdgeInsets.All(Space.S3) };
+            var column = new Column(gap: Space.S2, padding: EdgeInsets.All(Space.S3));
             column.Add(new Box(new BoxStyle { Width = 40, Height = 40, Background = context.Theme.SurfaceSubtle }));
             if (Listening)
                 column.Add(new Listener(new Box(new BoxStyle { Width = 40, Height = 40, Background = context.Theme.Border }),

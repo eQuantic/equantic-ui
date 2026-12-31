@@ -22,7 +22,7 @@ public static partial class Gallery
 
     private static VisualNode Week(IAppTheme theme, SectionState state, Action<Action> mutate)
     {
-        var days = new Row(gap: Space.S1) { Cross = CrossAlign.Start, Width = SizeValue.Fill };
+        var days = new Row(gap: Space.S1, cross: CrossAlign.Start, width: SizeValue.Fill);
         days.Add(WeekHourly(theme));
         for (var i = 0; i < WeekDays.Length; i++) days.Add(new Flexible(WeekDay(theme, state, mutate, i), 1));
 
@@ -38,7 +38,7 @@ public static partial class Gallery
     /// <summary>The hours down the start of the week.</summary>
     private static VisualNode WeekHourly(IAppTheme theme)
     {
-        var hours = new Stack { Width = 40, Height = WeekHalfHour * 2 * WeekHours };
+        var hours = new Stack(width: 40, height: WeekHalfHour * 2 * WeekHours);
         for (var hour = 0; hour < WeekHours; hour++)
             hours.Add(new Positioned(new Text($"{WeekFirstHour + hour:D2}:00", TypeRole.Caption, theme.TextSecondary,
                 maxLines: 1), top: hour * WeekHalfHour * 2));
@@ -52,7 +52,7 @@ public static partial class Gallery
     {
         var day = WeekDays[index];
         var closed = day == "Wed";
-        var grid = new Stack { Width = SizeValue.Fill, Height = WeekHalfHour * 2 * WeekHours };
+        var grid = new Stack(width: SizeValue.Fill, height: WeekHalfHour * 2 * WeekHours);
         // The hour lines, under everything.
         for (var hour = 1; hour < WeekHours; hour++)
             grid.Add(new Positioned(new Box(new BoxStyle { Height = 1, Background = theme.Border }),
@@ -70,7 +70,7 @@ public static partial class Gallery
             grid.Add(new Positioned(DragItem(WeekEventOf(theme, state, mutate, e), e.Id, name: e.Title),
                 top: e.Start / 30f * WeekHalfHour, end: 2, start: 2));
 
-        var body = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var body = new Column(gap: Space.S2, width: SizeValue.Fill);
         body.Add(new Text(day, TypeRole.Label, closed ? theme.TextMuted : theme.TextSecondary, maxLines: 1));
         body.Add(new Box(new BoxStyle
         {

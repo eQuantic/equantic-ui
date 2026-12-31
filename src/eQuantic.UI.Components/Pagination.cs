@@ -51,7 +51,7 @@ public sealed class Pagination : StatelessComponent
         // and handed to the cells and the ellipsis, which would otherwise read the theme's slot again.
         var slot = NavigationTheme.Merge(theme.Navigation, Style);
 
-        var numbers = new Row(gap: slot?.PageGap ?? 3) { Cross = CrossAlign.Center };
+        var numbers = new Row(gap: slot?.PageGap ?? 3, cross: CrossAlign.Center);
         var previous = 0;
         foreach (var page in Pages(PageCount, current))
         {
@@ -60,7 +60,7 @@ public sealed class Pagination : StatelessComponent
             previous = page;
         }
 
-        var row = new Row(gap: slot?.PaginationGap ?? Space.S2) { Cross = CrossAlign.Center };
+        var row = new Row(gap: slot?.PaginationGap ?? Space.S2, cross: CrossAlign.Center);
         row.Add(Step(SdkStrings.PreviousPage, current > 1, () => OnChanged?.Invoke(current - 1)));
         row.Add(numbers);
         row.Add(Step(SdkStrings.NextPage, current < PageCount, () => OnChanged?.Invoke(current + 1)));
@@ -96,13 +96,11 @@ public sealed class Pagination : StatelessComponent
     private VisualNode Number(IAppTheme theme, NavigationTheme? slot, int page, bool current)
     {
         var cell = slot?.PageCellSize ?? 30;
-        var centered = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-        };
+        var centered = new Row(gap: 0,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            main: MainAlign.Center,
+            cross: CrossAlign.Center);
         centered.Add(new Text(page.ToString(), TypeRole.Caption,
             current ? theme.Colors(Variant.Primary).OnBase : slot?.PageColor ?? theme.TextSecondary, maxLines: 1)
         {
@@ -128,13 +126,11 @@ public sealed class Pagination : StatelessComponent
     private static VisualNode Ellipsis(IAppTheme theme, NavigationTheme? slot)
     {
         var cell = slot?.PageCellSize ?? 30;
-        var centered = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-        };
+        var centered = new Row(gap: 0,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            main: MainAlign.Center,
+            cross: CrossAlign.Center);
         centered.Add(new Text("…", TypeRole.Caption, slot?.EllipsisColor ?? theme.TextMuted, maxLines: 1));
         return new Box(new BoxStyle { Width = cell, Height = cell }, centered);
     }

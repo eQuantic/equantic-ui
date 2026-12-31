@@ -19,7 +19,7 @@ public class Wave1GoldenTests
         chips.Add(new Chip("Income", ChipKind.Filter, onPressed: () => { }));
         chips.Add(new Chip("Beta", ChipKind.Tag, variant: Variant.Info));
 
-        var badges = new Row(gap: Space.S3) { Cross = CrossAlign.Center };
+        var badges = new Row(gap: Space.S3, cross: CrossAlign.Center);
         badges.Add(new Avatar("AB", SizeVariant.Large, name: "Ana Beatriz"));
         badges.Add(new Avatar("TK", SizeVariant.Medium, name: "Tomás K"));
         badges.Add(new Badge(3));
@@ -27,11 +27,7 @@ public class Wave1GoldenTests
         badges.Add(new Badge(7, neutral: true));
         badges.Add(Badge.AsDot());
 
-        var column = new Column(gap: Space.S3)
-        {
-            Width = SizeValue.Fill,
-            Padding = EdgeInsets.All(Space.S4),
-        };
+        var column = new Column(gap: Space.S3, width: SizeValue.Fill, padding: EdgeInsets.All(Space.S4));
         column.Add(new Banner(Variant.Warning, "Your card expires this month.", "Renew it to keep automatic payments running."));
         column.Add(badges);
         column.Add(new Divider());

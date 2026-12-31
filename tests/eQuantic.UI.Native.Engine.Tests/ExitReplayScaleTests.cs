@@ -27,7 +27,7 @@ public class ExitReplayScaleTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
             stack.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }));
             if (Showing)
             {

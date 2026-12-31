@@ -16,13 +16,13 @@ public class LinkTests
 {
     private static VisualNode Page()
     {
-        var column = new Column(gap: Space.S3) { Width = SizeValue.Fill, Padding = EdgeInsets.All(Space.S4) };
+        var column = new Column(gap: Space.S3, width: SizeValue.Fill, padding: EdgeInsets.All(Space.S4));
         column.Add(new Link("/users/2", new Text("Open user", TypeRole.Label)));
 
         var inner = new Row(gap: Space.S2);
         inner.Add(new Text("Card", TypeRole.BodyM));
         inner.Add(new Button("Act", onPressed: () => { }));
-        column.Add(new Link("/detail", new Card(inner, CardKind.Outlined) { Width = SizeValue.Fill }));
+        column.Add(new Link("/detail", new Card(inner, CardKind.Outlined, width: SizeValue.Fill)));
         return column;
     }
 
@@ -100,7 +100,7 @@ public class LinkTests
     public void ALinkThatOpensBeside_HandsAnAddressToTheSystem_AndNavigatesARoute(
         string destination, bool goesToTheSystem, bool byActivation)
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         column.Add(new Link(destination, new Text("Terms", TypeRole.Label), opensBeside: true));
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 360, 300);
         var frame = host.RenderFrame(new DisplayListBuilder());

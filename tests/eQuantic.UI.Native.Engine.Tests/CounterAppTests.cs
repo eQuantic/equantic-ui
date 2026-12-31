@@ -44,7 +44,7 @@ public class CounterAppTests
             content.Add(new Button("Increment", onPressed: Increment) { Key = "inc" });
 
             return new Box(new BoxStyle { Padding = EdgeInsets.All(Space.S4), Width = SizeValue.Fill },
-                new Card(content, CardKind.Outlined) { Width = SizeValue.Fill });
+                new Card(content, CardKind.Outlined, width: SizeValue.Fill));
         }
     }
 

@@ -122,7 +122,7 @@ public class LoopMotionTests
     [InlineData(ThemeMode.Dark, "loop-indeterminate-dark")]
     public void IndeterminateProgressBar_GoldenAtHalfPeriod(ThemeMode mode, string golden)
     {
-        var column = new Column(gap: Space.S2) { Padding = EdgeInsets.All(Space.S2) };
+        var column = new Column(gap: Space.S2, padding: EdgeInsets.All(Space.S2));
         column.Add(new ProgressBar());
         column.Add(new ProgressBar(variant: Variant.Success, prominent: true));
 

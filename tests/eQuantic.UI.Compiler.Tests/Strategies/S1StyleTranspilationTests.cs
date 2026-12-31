@@ -23,7 +23,7 @@ public class S1StyleTranspilationTests
         {
             public override VisualNode Build(ComponentContext context)
             {
-                var row = new Row(gap: Space.S2) { Cross = CrossAlign.End };
+                var row = new Row(gap: Space.S2, cross: CrossAlign.End);
                 row.Add(new Box(new BoxStyle
                 {
                     Opacity = 0.85f,

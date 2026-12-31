@@ -13,7 +13,7 @@ export class CodeNoteBuilder {
         this.proseLine = this.prose.scaledLineHeight(context.typeScale);
         this._most = Math.fround(Math.fround(CodeNoteBuilder.maxColumns * metrics.columnWidth) + CodeNoteBuilder.across);
         if (windowWidth > 0) this._most = Math.min(this._most, windowWidth);
-        this._stack = new Column(CodeNoteBuilder.gap, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        this._stack = new Column(CodeNoteBuilder.gap, 'start', 'stretch', false, null, null, SizeValue.fill);
         this._height = CodeNoteBuilder.down;
     }
 

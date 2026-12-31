@@ -589,7 +589,7 @@ public class FocusNodeHostTests
         for (var i = 0; i < 12; i++) strip.Add(Button($"S{i}"));
         var column = Controls(Button("A"));
         Fill(column, 20);
-        column.Add(new ScrollView(strip) { Axis = ScrollAxis.Horizontal });
+        column.Add(new ScrollView(strip, axis: ScrollAxis.Horizontal));
         Fill(column, 20);
         var host = Settle(Host(new ScrollView(column)));
 
@@ -793,7 +793,7 @@ public class FocusNodeHostTests
     {
         var told = new List<bool>();
         var host = Settle(Host(Controls(Button("A"),
-            new Focus(new FocusScope(Controls(Button("B"), new Pinned(Button("C")) { Float = true })), onFocusChange: told.Add),
+            new Focus(new FocusScope(Controls(Button("B"), new Pinned(Button("C"), @float: true))), onFocusChange: told.Add),
             Button("D"))));
 
         Tab(host, 4).Should().Equal("A", "B", "C", "B");

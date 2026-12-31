@@ -32,7 +32,8 @@ public class ACollapsedLookOnPhotonTests
 
     /// <summary>A header collapsing by <see cref="Extent"/>, 200 tall, holding <paramref name="content"/>.</summary>
     private static Pinned Header(VisualNode content) =>
-        new(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, content)) { CollapseExtent = Extent };
+        new(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, content),
+            collapseExtent: Extent);
 
     /// <summary>A page of <paramref name="top"/> and a long body, scrolled to <paramref name="offset"/>.</summary>
     private static ScrollView Page(VisualNode top, float offset, ScrollRequest? request = null) =>
@@ -40,13 +41,11 @@ public class ACollapsedLookOnPhotonTests
         {
             top,
             new Box(new BoxStyle { Width = SizeValue.Fill, Height = 1800 }),
-        })
-        {
-            Width = SizeValue.Fill,
-            Height = Viewport,
-            Offset = offset,
-            Request = request,
-        };
+        },
+            width: SizeValue.Fill,
+            height: Viewport,
+            offset: offset,
+            request: request);
 
     private static PhotonHost Host(VisualNode root) =>
         new(root, Theme, TestSettings.Light, 300, Viewport) { SmoothScroll = false };
@@ -125,11 +124,9 @@ public class ACollapsedLookOnPhotonTests
     [Fact]
     public void AFloatingHeader_CollapsesNothing()
     {
-        var floating = new Pinned(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, Fading()))
-        {
-            CollapseExtent = Extent,
-            Float = true,
-        };
+        var floating = new Pinned(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, Fading()),
+            collapseExtent: Extent,
+            @float: true);
 
         Layers(Frame(Page(floating, 72))).Should().BeEmpty();
     }
@@ -141,7 +138,7 @@ public class ACollapsedLookOnPhotonTests
     [Fact]
     public void AFloatingHeaderWrittenInACollapsingOne_BlendsByIt()
     {
-        var floating = new Pinned(Fading()) { Float = true };
+        var floating = new Pinned(Fading(), @float: true);
 
         Layers(Frame(Page(Header(floating), 72))).Should().Equal(0.5f);
     }
@@ -161,7 +158,8 @@ public class ACollapsedLookOnPhotonTests
     {
         // The outer is at 0.5 (scrolled by 72 and 144 to collapse). The inner pins inside it, 150 tall in the outer's 200,
         // collapsing by 100: drawn at -72 where it would pin at -100, so its own fraction is 72 / 100.
-        var inner = new Pinned(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 150 }, Fading())) { CollapseExtent = 100 };
+        var inner = new Pinned(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 150 }, Fading()),
+            collapseExtent: 100);
 
         var layers = Layers(Frame(Page(Header(inner), 72)));
 
@@ -605,7 +603,8 @@ public class ACollapsedLookOnPhotonTests
                         Collapsed = i == 0 ? new StyleDiff { Opacity = 0 } : null,
                     }, new Text($"Item {i}")),
                     itemExtent: 50),
-            ]) { Height = SizeValue.Fixed(Viewport) },
+            ],
+                height: SizeValue.Fixed(Viewport)),
             Theme, TestSettings.Light, 600, Viewport)
         {
             SmoothScroll = false,
@@ -646,7 +645,8 @@ public class ACollapsedLookOnPhotonTests
                 bar,
                 new SliverList(100, i => new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(50) }, new Text($"Item {i}")),
                     itemExtent: 50),
-            ]) { Height = SizeValue.Fixed(Viewport) },
+            ],
+                height: SizeValue.Fixed(Viewport)),
             Theme, TestSettings.Light, 600, Viewport)
         {
             SmoothScroll = false,

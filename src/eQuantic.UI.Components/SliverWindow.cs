@@ -11,7 +11,7 @@ namespace eQuantic.UI.Components;
 /// </summary>
 internal sealed class SliverWindow
 {
-    private readonly Column _column = new() { Width = SizeValue.Fill };
+    private readonly Column _column = new(width: SizeValue.Fill);
 
     /// <param name="before">The extent before the first child built.</param>
     public SliverWindow(float before) => Pad(before);

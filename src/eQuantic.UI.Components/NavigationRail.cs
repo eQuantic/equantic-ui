@@ -94,11 +94,7 @@ public sealed class NavigationRail : StatelessComponent
         var gap = slot?.RailGap ?? Space.S2;
 
         // C16's own gap, not the bar's: a rail stacks its cells 8 apart.
-        var destinations = new Column(gap: gap)
-        {
-            Width = SizeValue.Fill,
-            Cross = CrossAlign.Center,
-        };
+        var destinations = new Column(gap: gap, width: SizeValue.Fill, cross: CrossAlign.Center);
         for (var i = 0; i < Items.Count; i++)
         {
             var item = Items[i];
@@ -133,13 +129,11 @@ public sealed class NavigationRail : StatelessComponent
 
             // The cell is 80×56 and the HIT is the whole cell, so the pressable wraps the cell and
             // not just the pill and its label.
-            var column = new Column(gap: slot?.PillLabelGap ?? 2)
-            {
-                Width = SizeValue.Fill,
-                Height = slot?.RailItemHeight ?? 56,
-                Main = MainAlign.Center,
-                Cross = CrossAlign.Center,
-            };
+            var column = new Column(gap: slot?.PillLabelGap ?? 2,
+                width: SizeValue.Fill,
+                height: slot?.RailItemHeight ?? 56,
+                main: MainAlign.Center,
+                cross: CrossAlign.Center);
             column.Add(pill);
             // Selection is also a WEIGHT here (C16: label 700 when selected), not only a tint.
             TypeStyle? type = isActive
@@ -168,13 +162,11 @@ public sealed class NavigationRail : StatelessComponent
         // The ALIGNMENT belongs to the outer column: it is the one with the rail's full height, so it
         // is the only one with slack to distribute. Setting it on the destinations (which hug their
         // content) would centre nothing at all.
-        var rail = new Column(gap: gap)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Cross = CrossAlign.Center,
-            Main = Alignment,
-        };
+        var rail = new Column(gap: gap,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            cross: CrossAlign.Center,
+            main: Alignment);
         if (Leading is { } leading) rail.Add(leading);
         rail.Add(destinations);
 

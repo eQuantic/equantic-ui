@@ -43,7 +43,7 @@ export class CodeActionView {
     }
 
     static cell(metrics: CodeBlock$CodeMetrics) {
-        return new Row(undefined, 'center', 'center', false, null, null, { width: SizeValue.fixed(metrics.lineHeight), height: SizeValue.fixed(metrics.lineHeight) });
+        return new Row(undefined, 'center', 'center', false, null, null, SizeValue.fixed(metrics.lineHeight), SizeValue.fixed(metrics.lineHeight));
     }
 
     static drawn(theme: any, metrics: CodeBlock$CodeMetrics) {

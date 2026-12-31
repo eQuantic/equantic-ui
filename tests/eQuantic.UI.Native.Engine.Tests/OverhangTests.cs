@@ -52,7 +52,7 @@ public class OverhangTests
     /// <summary>The surface, its stack, and the field before or after the content.</summary>
     private static VisualNode Tree(bool clip, bool fieldFirst)
     {
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         var field = new Positioned(FieldBox(), top: -64, end: -80);
         if (fieldFirst) stack.Add(field);
         stack.Add(new Positioned(ContentBox(), top: 0, start: 0));

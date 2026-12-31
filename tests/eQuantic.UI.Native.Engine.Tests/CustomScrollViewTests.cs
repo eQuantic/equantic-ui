@@ -26,7 +26,7 @@ public class CustomScrollViewTests
 
     private static PhotonHost Open(params Sliver[] slivers)
     {
-        var host = new PhotonHost(new CustomScrollView(slivers) { Height = SizeValue.Fixed(Viewport) }, PhotonTheme.Instance,
+        var host = new PhotonHost(new CustomScrollView(slivers, height: SizeValue.Fixed(Viewport)), PhotonTheme.Instance,
             TestSettings.Light, 600, Viewport)
         {
             // A wheel glides over many frames; direct offsets make each frame a pure function of the input.
@@ -144,7 +144,7 @@ public class CustomScrollViewTests
     /// of its own, rendered until the windows have built against the reported viewport.</summary>
     private static PhotonHost OpenAcross(float width, SizeValue viewWidth, params Sliver[] slivers)
     {
-        var view = new CustomScrollView(slivers) { Width = viewWidth, Height = SizeValue.Fixed(Viewport) };
+        var view = new CustomScrollView(slivers, width: viewWidth, height: SizeValue.Fixed(Viewport));
         var host = new PhotonHost(view, PhotonTheme.Instance, TestSettings.Light, width, Viewport) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -210,7 +210,7 @@ public class CustomScrollViewTests
     public void BeforeTheViewportIsReported_AViewOfAFixedHeight_HandsThatHeight(float height)
     {
         var probe = new Along();
-        var view = new CustomScrollView([probe]) { Width = SizeValue.Fill, Height = SizeValue.Fixed(height) };
+        var view = new CustomScrollView([probe], width: SizeValue.Fill, height: SizeValue.Fixed(height));
         var host = new PhotonHost(view, PhotonTheme.Instance, TestSettings.Light, 400, 1600) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
 
@@ -221,7 +221,7 @@ public class CustomScrollViewTests
     public void BeforeTheViewportIsReported_AViewThatStatesNoHeight_HandsTheGuess()
     {
         var probe = new Along();
-        var view = new CustomScrollView([probe]) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var view = new CustomScrollView([probe], width: SizeValue.Fill, height: SizeValue.Fill);
         var host = new PhotonHost(view, PhotonTheme.Instance, TestSettings.Light, 400, 1600) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
 

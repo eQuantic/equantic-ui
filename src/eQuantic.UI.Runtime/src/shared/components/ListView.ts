@@ -26,7 +26,7 @@ export class ListView extends StatelessComponent {
     }
 
     build(_context: BuildContext) {
-        return new CustomScrollView(this.count === 0 || this.itemExtent <= 0 ? [new SliverList(0, this.itemBuilder, 1)] : [new SliverList(this.count, this.itemBuilder, this.itemExtent)], { width: this.width, height: this.height, cacheExtent: Math.fround(Math.fround(this.overscan) * Math.max(0, this.itemExtent)), viewportGuess: Math.fround(Math.max(0, this.itemExtent) * 12) });
+        return new CustomScrollView(this.count === 0 || this.itemExtent <= 0 ? [new SliverList(0, this.itemBuilder, 1)] : [new SliverList(this.count, this.itemBuilder, this.itemExtent)], this.width, this.height, Math.fround(Math.fround(this.overscan) * Math.max(0, this.itemExtent)), { viewportGuess: Math.fround(Math.max(0, this.itemExtent) * 12) });
     }
 }
 

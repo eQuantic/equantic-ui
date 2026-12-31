@@ -49,7 +49,7 @@ public class IndeterminateAxisTests
     {
         var tree = Measure(() =>
         {
-            var row = new Row(gap: 12) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+            var row = new Row(gap: 12, width: SizeValue.Fill, cross: CrossAlign.Center);
             row.Add(new Badge(3));
             row.Add(new Chip("Beta", ChipKind.Tag));
             return row;
@@ -66,7 +66,7 @@ public class IndeterminateAxisTests
         // slack to centre within), so the wrapper legitimately asks for everything.
         var tree2 = Measure(() =>
         {
-            var row = new Row(gap: 0) { Width = SizeValue.Fill };
+            var row = new Row(gap: 0, width: SizeValue.Fill);
             row.Add(new Box(new BoxStyle { MinWidth = 16, Padding = EdgeInsets.Symmetric(4, 0) },
                 new Text("9", TypeRole.Caption).Centered()));
             return row;
@@ -87,7 +87,7 @@ public class IndeterminateAxisTests
     public void AFillChild_OfAFillParent_StillFills()
     {
         Find<Box>(Measure(() => new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 },
-            new Row(gap: 0) { Width = SizeValue.Fill, Height = 20 })))
+            new Row(gap: 0, width: SizeValue.Fill, height: 20))))
             .Children[0].Bounds.Width.Should().Be(600);
     }
 }

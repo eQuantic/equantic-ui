@@ -47,7 +47,7 @@ export class FileUpload extends StatefulComponent {
         invitation.add(FileUpload.part(config.hint ?? new Text(FileUpload.accepted(config.policy)), 'caption', theme.textSecondary));
         invitation.add(new Button(VisualNode.fromString(config.multiple ? SdkStrings.uploadChooseFiles : SdkStrings.uploadChooseFile), 'secondary', 'small', () => this.choose(picker, uploads), null, null, !enabled));
         let area = new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(Space.fromFloat(24)), background: this._over && enabled ? theme.colors('primary').subtle : slot?.fill ?? theme.surfaceSubtle, border: new Border(this._over && enabled ? 2 : slot?.borderWidth ?? 1, this._over && enabled ? theme.colors('primary').base : slot?.borderColor ?? theme.borderStrong), cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('large')), opacity: enabled ? null : Math.fround(0.6) }), invitation);
-        let column = new Column(12, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        let column = new Column(12, 'start', 'stretch', false, null, null, SizeValue.fill);
         column.add(new DropTarget(area, (files) => this.send(uploads, files), (over: boolean) => this.setState(() => this._over = over), enabled));
         for (const upload of $eq.collections.listWalk(this._uploads)) column.add(this.rowOf(upload, theme));
         column.add(new LiveRegion(new Text(this._announcement, 'caption', theme.textSecondary, 3)));
@@ -76,10 +76,10 @@ export class FileUpload extends StatefulComponent {
     rowOf(upload: Upload, theme: any) {
         let state: $UploadStateValue = upload.state;
         let failed = state === 'failed';
-        let heading = new Row(8, 'start', 'center', false, null, null, { width: SizeValue.fill });
+        let heading = new Row(8, 'start', 'center', false, null, null, SizeValue.fill);
         heading.add(new Flexible(new Text(upload.file.name, 'label', theme.textPrimary, 1)));
         heading.add(new Text(FileUpload.statusOf(upload), 'caption', failed ? theme.colors('destructive').base : theme.textSecondary, 1));
-        let row = new Column(8, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        let row = new Column(8, 'start', 'stretch', false, null, null, SizeValue.fill);
         row.add(heading);
         row.add(new ProgressBar(FileUpload.fraction(upload), failed ? 'destructive' : state === 'completed' ? 'success' : 'primary', null, SdkStrings.uploadProgress(upload.file.name)));
         let reason: any; 

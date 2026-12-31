@@ -398,7 +398,7 @@ public class CodeEditorComponentTests
     {
         var text = string.Join("\n", Enumerable.Range(0, 60).Select(i => $"var line{i} = {i};"));
         var editor = new CodeEditor(text, "csharp") { ShowLineNumbers = false, Height = SizeValue.Fixed(200) };
-        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill);
         page.Add(editor);
         page.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, new Text("below", TypeRole.BodyM)));
         var host = Host(page, 500, 400);

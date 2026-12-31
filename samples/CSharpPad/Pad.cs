@@ -55,7 +55,7 @@ public sealed class Pad : StatefulComponent
             Background = context.Theme.Background,
             Padding = EdgeInsets.All(Space.S4),
         },
-        new Row(gap: Space.S4) { Width = SizeValue.Fill, Height = SizeValue.Fill, Cross = CrossAlign.Stretch }
+        new Row(gap: Space.S4, width: SizeValue.Fill, height: SizeValue.Fill, cross: CrossAlign.Stretch)
             .With(Flexible(_shapes))
             .With(Flexible(_script)));
 

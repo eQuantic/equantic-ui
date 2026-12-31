@@ -23,17 +23,17 @@ public class ClippedInputTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var body = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var body = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
             body.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 56 },
                 new Button("Toolbar", onPressed: () => Fired.Add("Toolbar"))));
 
-            var list = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var list = new Column(gap: Space.S2, width: SizeValue.Fill);
             for (var i = 0; i < 20; i++)
             {
                 var index = i;
                 list.Add(new Button($"B{index}", onPressed: () => Fired.Add($"B{index}")));
             }
-            body.Add(new Flexible(new ScrollView(list) { Width = SizeValue.Fill }, 1));
+            body.Add(new Flexible(new ScrollView(list, width: SizeValue.Fill), 1));
             return body;
         }
     }
@@ -102,11 +102,11 @@ public class ClippedInputTests
     {
         public override VisualNode Build(ComponentContext context)
         {
-            var body = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
-            var list = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var body = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
+            var list = new Column(gap: Space.S2, width: SizeValue.Fill);
             for (var i = 0; i < 20; i++)
                 list.Add(new Link($"/p{i}", new Text($"page {i}", TypeRole.Label)));
-            body.Add(new Flexible(new ScrollView(list) { Width = SizeValue.Fill }, 1));
+            body.Add(new Flexible(new ScrollView(list, width: SizeValue.Fill), 1));
             body.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 56 },
                 new Text("footer", TypeRole.Label)));
             return body;

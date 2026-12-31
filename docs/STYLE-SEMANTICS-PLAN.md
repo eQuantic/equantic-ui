@@ -65,7 +65,7 @@ The flex model stays the backbone (one axis, Gap, Flexible). It gains:
 
 ```csharp
 // WRAP — flow layouts (chip rows, tag clouds, galleries). RunGap spaces the wrapped lines.
-new Row(gap: Space.S2) { Wrap = true, RunGap = Space.S2 } // Photon: line-breaking in LayoutEngine
+new Row(gap: Space.S2, wrap: true, runGap: Space.S2) // Photon: line-breaking in LayoutEngine
 
 // GRID — true 2D tracks. Track sizes reuse SizeValue (Fixed/Flex/Hug); spans are per-child.
 new Grid(columns: [GridTrack.Flex(1), GridTrack.Flex(1), GridTrack.Fixed(240)],

@@ -151,7 +151,7 @@ public class OpacityMaskRealizerTests
     [Fact]
     public void AFillChildInARow_MakesTheWrapperTheRowsItem()
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Main = MainAlign.Center };
+        var row = new Row(gap: 0, width: SizeValue.Fill, main: MainAlign.Center);
         row.Add(new OpacityMask(new LinearOpacityGradient(90, Ramp),
             new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 980 })));
 
@@ -165,7 +165,7 @@ public class OpacityMaskRealizerTests
     [Fact]
     public void APositionedOpacityMaskBox_StillSpansBetweenItsAnchors()
     {
-        var stack = new Stack { Width = SizeValue.Fixed(200), Height = SizeValue.Fixed(90) };
+        var stack = new Stack(width: SizeValue.Fixed(200), height: SizeValue.Fixed(90));
         stack.Add(new Positioned(
             new OpacityMask(new LinearOpacityGradient(90, Ramp), new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill })),
             top: 30, end: 0));

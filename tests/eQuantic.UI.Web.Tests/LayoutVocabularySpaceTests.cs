@@ -44,17 +44,19 @@ public class LayoutVocabularySpaceTests
         { "Spacer.FixedLength in a Column", () => new Column { Spacer.Fixed(TwiceS2) }, ["height:calc(var(--eq-space-s2) * 2)"] },
         { "Positioned", () => new Primitives.Stack { Children = { new Positioned(Leaf(), top: S4, start: -S4), new Positioned(Leaf(), end: TwiceS2, bottom: 6) } },
             ["top:var(--eq-space-s4)", "inset-inline-start:calc(var(--eq-space-s4) * -1)", "inset-inline-end:calc(var(--eq-space-s2) * 2)", "bottom:6px"] },
-        { "Positioned beside a fraction", () => new Primitives.Stack { Children = { new Positioned(Leaf(), top: S4, start: -S4) { TopFraction = 0.5f, StartFraction = 0.3f } } },
+        { "Positioned beside a fraction", () => new Primitives.Stack { Children = { new Positioned(Leaf(), top: S4, start: -S4,
+            topFraction: 0.5f,
+            startFraction: 0.3f) } },
             ["top:calc(50% + var(--eq-space-s4))", "inset-inline-start:calc(30% - var(--eq-space-s4))"] },
         { "Pinned.Offset", () => new Pinned(Leaf(), S4), ["top:var(--eq-space-s4)"] },
-        { "Pinned.Offset that collapses", () => new Pinned(Leaf(), TwiceS2) { CollapseExtent = 40 }, ["top:calc(calc(var(--eq-space-s2) * 2) - 40px)"] },
+        { "Pinned.Offset that collapses", () => new Pinned(Leaf(), TwiceS2, collapseExtent: 40), ["top:calc(calc(var(--eq-space-s2) * 2) - 40px)"] },
         { "Anchored.Gap", () => new Anchored(Leaf(), Leaf(), gap: S4, open: true), ["margin-top:var(--eq-space-s4)"] },
         { "Anchored.Gap on hover", () => new Anchored(Leaf(), Leaf(), AnchorPlacement.TopStart, gap: S4, openOnHover: true), ["padding-bottom:var(--eq-space-s4)"] },
         { "Anchored.Gap at a point", () => new Anchored(Leaf(), Leaf(), at: new Point(3, 5), gap: S4, open: true),
             ["margin-left:var(--eq-space-s4)", "margin-top:var(--eq-space-s4)"] },
-        { "SafeArea.Extra", () => new SafeArea(Leaf(), SafeEdges.Top) { Extra = new EdgeInsets(S4, TwiceS2, 0, 8) },
+        { "SafeArea.Extra", () => new SafeArea(Leaf(), SafeEdges.Top, extra: new EdgeInsets(S4, TwiceS2, 0, 8)),
             ["calc(env(safe-area-inset-top, 0px) + calc(var(--eq-space-s2) * 2))", "var(--eq-space-s4)"] },
-        { "Divider.LeadingInset", () => new Divider(DividerInset.Leading) { LeadingInset = S4 }, ["padding-inline:var(--eq-space-s4) 0"] },
+        { "Divider.LeadingInset", () => new Divider(DividerInset.Leading, leadingInset: S4), ["padding-inline:var(--eq-space-s4) 0"] },
         // The controller divides the pointer's travel by an indent, so it is the number the section's scale gives it.
         { "Sortable.Indent", () => Outline(), ["data-eq-sort-indent=\"24\""] },
     };
@@ -91,6 +93,6 @@ public class LayoutVocabularySpaceTests
     {
         Drawn(new Row(gap: Space.S4, padding: EdgeInsets.All(Space.S2)) { Leaf() }).Should()
             .Contain("gap:16px").And.Contain("padding:8px 8px 8px 8px").And.NotContain("var(--eq-space-s4)");
-        Drawn(new Pinned(Leaf(), 56) { CollapseExtent = 144 }).Should().Contain("top:-88px");
+        Drawn(new Pinned(Leaf(), 56, collapseExtent: 144)).Should().Contain("top:-88px");
     }
 }

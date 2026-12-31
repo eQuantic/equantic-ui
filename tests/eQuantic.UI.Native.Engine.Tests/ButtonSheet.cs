@@ -46,10 +46,10 @@ internal sealed class ButtonSheet(IAppTheme theme, IReadOnlyList<(string Name, F
 
     private VisualNode Page()
     {
-        var column = new Column(gap: Gap) { Padding = EdgeInsets.All(Gap), Width = SizeValue.Fill };
+        var column = new Column(gap: Gap, padding: EdgeInsets.All(Gap), width: SizeValue.Fill);
         for (var i = 0; i < kinds.Count; i++)
         {
-            var row = new Row { Height = height is null ? Row - Gap : SizeValue.Hug, Cross = CrossAlign.Center };
+            var row = new Row(height: height is null ? Row - Gap : SizeValue.Hug, cross: CrossAlign.Center);
             row.Add(Cell(i));
             column.Add(row);
         }

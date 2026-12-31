@@ -4,7 +4,7 @@ import { ScrollView, Text } from './vocabulary';
 
 describe('ScrollView (spec A6) client lowering', () => {
   it('vertical: overflow auto on the axis, hidden cross (the C# cross-pin)', () => {
-    const node = new ScrollView(new Text('content'), 'vertical', { height: 100 }).render();
+    const node = new ScrollView(new Text('content'), 'vertical', undefined, 100).render();
     expect(effectiveStyle(node)).toContain('height: 100px');
     expect(effectiveStyle(node)).toContain('overflow-x: hidden; overflow-y: auto');
   });

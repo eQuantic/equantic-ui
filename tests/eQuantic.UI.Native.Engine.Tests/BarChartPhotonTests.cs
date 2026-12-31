@@ -114,7 +114,7 @@ public class BarChartPhotonTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column { Width = SizeValue.Fill };
+            var column = new Column(width: SizeValue.Fill);
             column.Add(Fewer
                 ? new BarChart([new ChartSeries("Alpha", [12, 18])], new CategoryAxis(["Q1", "Q2"]), title: "Revenue")
                 : Chart());

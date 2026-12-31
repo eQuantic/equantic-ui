@@ -2,7 +2,7 @@
  * WHERE A NUMBER CROSSES AS ITSELF, THE TWIN MAKES IT THE DISTANCE C# MADE (#2448).
  *
  * `Space`'s conversion from a number is `[ConversionPassesThrough]`, as `SizeValue`'s and `TileLength`'s are
- * (`size-seams.spec.ts`): eqc hands a twin the number, `Gap = 12` as `{ gap: 12 }`, and C# made a literal of 12 dp of it. A
+ * (`size-seams.spec.ts`): eqc hands a twin the number, `gap: 12` as `12`, and C# made a literal of 12 dp of it. A
  * twin that keeps the number answers `gap.step` with nothing, and is written `12px` where its server wrote the same by the
  * other road.
  *
@@ -30,7 +30,7 @@ import {
   TableTheme,
 } from './theme-slots';
 import { EdgeInsets, Space } from './value-types';
-import { Anchored, Box, Column, Grid, GridTrack, Pinned, Positioned, Row, Spacer } from './vocabulary';
+import { Anchored, Box, Column, Grid, GridTrack, Pinned, Positioned, Row } from './vocabulary';
 
 const box = (): Box => new Box();
 const columns = (): GridTrack[] => [GridTrack.flex()];
@@ -63,12 +63,8 @@ const seams: Record<string, (dp: number) => unknown> = {
   'EdgeInsets.End': (dp) => changed({ end: dp }).end,
   'EdgeInsets.Start': (dp) => changed({ start: dp }).start,
   'EdgeInsets.Top': (dp) => changed({ top: dp }).top,
-  'FlexNode.Gap': (dp) => new Row(0, 'start', 'center', false, null, null, { gap: dp }).gap,
-  'FlexNode.RunGap': (dp) => new Row(0, 'start', 'center', true, null, null, { runGap: dp }).runGap,
   'Grid(gap)': (dp) => new Grid(columns(), dp).gap,
   'Grid(rowGap)': (dp) => new Grid(columns(), 0, dp).rowGap,
-  'Grid.Gap': (dp) => new Grid(columns(), 0, null, { gap: dp }).gap,
-  'Grid.RowGap': (dp) => new Grid(columns(), 0, null, { rowGap: dp }).rowGap,
   'InputTheme.CaptionGap': (dp) => new InputTheme({ captionGap: dp }).captionGap,
   'InputTheme.Gap': (dp) => new InputTheme({ gap: dp }).gap,
   'InputTheme.LabelGap': (dp) => new InputTheme({ labelGap: dp }).labelGap,
@@ -119,15 +115,10 @@ const seams: Record<string, (dp: number) => unknown> = {
   'NoticeTheme.BannerIconGap': (dp) => new NoticeTheme({ bannerIconGap: dp }).bannerIconGap,
   'NoticeTheme.ToastGap': (dp) => new NoticeTheme({ toastGap: dp }).toastGap,
   'Pinned(offset)': (dp) => new Pinned(box(), dp).offset,
-  'Pinned.Offset': (dp) => new Pinned(box(), 0, { offset: dp }).offset,
   'Positioned(bottom)': (dp) => new Positioned(box(), null, null, dp).bottom,
   'Positioned(end)': (dp) => new Positioned(box(), null, dp).end,
   'Positioned(start)': (dp) => new Positioned(box(), null, null, null, dp).start,
   'Positioned(top)': (dp) => new Positioned(box(), dp).top,
-  'Positioned.Bottom': (dp) => new Positioned(box(), null, null, null, null, { bottom: dp }).bottom,
-  'Positioned.End': (dp) => new Positioned(box(), null, null, null, null, { end: dp }).end,
-  'Positioned.Start': (dp) => new Positioned(box(), null, null, null, null, { start: dp }).start,
-  'Positioned.Top': (dp) => new Positioned(box(), null, null, null, null, { top: dp }).top,
   'Row(gap)': (dp) => new Row(dp).gap,
   'Row(runGap)': (dp) => new Row(0, 'start', 'center', true, dp).runGap,
   'SegmentedTheme.Inset': (dp) => new SegmentedTheme({ inset: dp }).inset,
@@ -139,7 +130,6 @@ const seams: Record<string, (dp: number) => unknown> = {
   'SpaceLadder.Small': (dp) => new SpaceLadder({ small: dp }).small,
   'SpaceLadder.XLarge': (dp) => new SpaceLadder({ xLarge: dp }).xLarge,
   'SpaceLadder.XSmall': (dp) => new SpaceLadder({ xSmall: dp }).xSmall,
-  'Spacer.FixedLength': (dp) => new Spacer(1, { fixedLength: dp }).fixedLength,
   'TableTheme.CellPaddingX': (dp) => new TableTheme({ cellPaddingX: dp }).cellPaddingX,
   'TableTheme.CellPaddingY': (dp) => new TableTheme({ cellPaddingY: dp }).cellPaddingY,
   'TableTheme.ColumnGap': (dp) => new TableTheme({ columnGap: dp }).columnGap,

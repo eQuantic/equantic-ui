@@ -44,13 +44,11 @@ public sealed class ListView : StatelessComponent
     public override VisualNode Build(ComponentContext context) =>
         new CustomScrollView(Count == 0 || ItemExtent <= 0
             ? [new SliverList(0, ItemBuilder, itemExtent: 1)]
-            : [new SliverList(Count, ItemBuilder, itemExtent: ItemExtent)])
+            : [new SliverList(Count, ItemBuilder, itemExtent: ItemExtent)],
+            // The overscan in rows is the scroll view's extent built beyond each edge.
+            Width, Height, cacheExtent: Overscan * Math.Max(0, ItemExtent))
         {
-            Width = Width,
-            Height = Height,
-            // The overscan in rows is the scroll view's extent built beyond each edge, and the first frame
-            // builds against a dozen rows until the realized frame reports the viewport.
-            CacheExtent = Overscan * Math.Max(0, ItemExtent),
+            // The first frame builds against a dozen rows until the realized frame reports the viewport.
             ViewportGuess = Math.Max(0, ItemExtent) * 12,
         };
 }

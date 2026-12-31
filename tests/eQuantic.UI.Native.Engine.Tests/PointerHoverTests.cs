@@ -36,7 +36,7 @@ public class PointerHoverTests
     [Fact]
     public void PointerMove_HoversTheBoxUnderThePointer_AndLeaveRestores()
     {
-        var column = new Column(gap: 10) { Padding = EdgeInsets.All(0) };
+        var column = new Column(gap: 10, padding: EdgeInsets.All(0));
         column.Add(HoverBox());               // y 0–30
         column.Add(new Box(new BoxStyle { Width = 60, Height = 30, Background = BaseFill })); // inert
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 200, 200);

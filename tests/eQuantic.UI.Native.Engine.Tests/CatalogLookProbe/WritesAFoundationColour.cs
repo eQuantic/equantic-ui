@@ -19,7 +19,7 @@ internal sealed class WritesAFoundationColour : StatelessComponent
     {
         var theme = context.Theme;
         var slot = Style ?? theme.Values.Get<LookProbeSlot>();
-        var row = new Row(gap: slot?.Gap ?? 8) { Cross = CrossAlign.Center, Width = SizeValue.Fill };
+        var row = new Row(gap: slot?.Gap ?? 8, cross: CrossAlign.Center, width: SizeValue.Fill);
         row.Add(new Box(new BoxStyle
         {
             Foreground = theme.TextSecondary,

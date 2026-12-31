@@ -127,11 +127,11 @@ export class CodeDiff extends StatefulComponent {
         let modifiedBlock = new CodeBlock('', null, { document: modified.document, language: modified.highlighter.language, highlighter: modified.highlighter, rows: layout.modified, decorations: CodeDiff.marksOf(source, true, modifiedLines[0], modifiedLines[1], added.subtle, added.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, modified.composition), fillerDocument: inline ? original.document : null, fillerHighlighter: inline ? original.highlighter : null, fillerDecorations: inline ? CodeDiff.marksOf(source, false, fillerLines[0], fillerLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, null) : [], fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, true)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._modifiedWidth, viewportLeft: this._modifiedLeft, selectionBands: modified.selectionBandsIn(modifiedLines[0], modifiedLines[1]), selections: modified.selectionsIn(modifiedLines[0], modifiedLines[1]), widestLine: inline ? Math.max(modified.widestLine, original.widestLine) : modified.widestLine });
         let ink = CodeBlock.inkFor(this.inverse, theme);
         let modifiedSurface: VisualNode = new CodeSurface(modifiedBlock, modified, { label: this.modifiedCaption ?? SdkStrings.diffModified, caretColor: ink, onChanged: () => this.setState(() => this.notify()) });
-        let modifiedScroll = new ScrollView(modifiedSurface, 'horizontal', { width: SizeValue.fill, onViewportChanged: (viewport) => {
+        let modifiedScroll = new ScrollView(modifiedSurface, 'horizontal', SizeValue.fill, undefined, null, 0, null, (offset: number) => this.slideTo(false, offset, modifiedBlock.widestLine ?? 0, metrics.columnWidth), (viewport) => {
             if (Math.abs(Math.fround(viewport.width - this._modifiedWidth)) < 1) return;
             this.setState(() => this._modifiedWidth = viewport.width);
-        }, onScrolled: (offset: number) => this.slideTo(false, offset, modifiedBlock.widestLine ?? 0, metrics.columnWidth) });
-        let body = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'stretch' });
+        });
+        let body = new Row(0, 'start', 'stretch', false, null, null, SizeValue.fill);
         if (inline) {
             body.add(modifiedBlock.gutter(context, (row) => CodeDiff.originalNumberOf(source, row)));
             body.add(modifiedBlock.gutter(context, (row) => row.kind === 'line' ? $eq.text.plain(source.modifiedNumber(row.line), 'int32') : null));
@@ -140,14 +140,14 @@ export class CodeDiff extends StatefulComponent {
             let originalLines = layout.original.linesIn(first, last);
             let originalBlock = new CodeBlock('', null, { document: original.document, language: original.highlighter.language, highlighter: original.highlighter, rows: layout.original, decorations: CodeDiff.marksOf(source, false, originalLines[0], originalLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, null), fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, false)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._originalWidth, viewportLeft: this._originalLeft, selectionBands: original.selectionBandsIn(originalLines[0], originalLines[1]), selections: original.selectionsIn(originalLines[0], originalLines[1]), widestLine: original.widestLine });
             let originalSurface: VisualNode = new CodeSurface(originalBlock, original, { label: this.originalCaption ?? SdkStrings.diffOriginal, caretColor: ink, onChanged: () => this.setState(() => {}) });
-            let originalScroll = new ScrollView(originalSurface, 'horizontal', { width: SizeValue.fill, onViewportChanged: (viewport) => {
+            let originalScroll = new ScrollView(originalSurface, 'horizontal', SizeValue.fill, undefined, null, 0, null, (offset: number) => this.slideTo(true, offset, original.widestLine, metrics.columnWidth), (viewport) => {
                 if (Math.abs(Math.fround(viewport.width - this._originalWidth)) < 1) return;
                 this.setState(() => this._originalWidth = viewport.width);
-            }, onScrolled: (offset: number) => this.slideTo(true, offset, original.widestLine, metrics.columnWidth) });
-            let originalSide = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'start' });
+            });
+            let originalSide = new Row(0, 'start', 'start', false, null, null, SizeValue.fill);
             originalSide.add(originalBlock.gutter(context, (row) => row.kind === 'line' ? $eq.text.plain(source.originalNumber(row.line), 'int32') : null));
             originalSide.add(new Flexible(originalScroll));
-            let modifiedSide = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'start' });
+            let modifiedSide = new Row(0, 'start', 'start', false, null, null, SizeValue.fill);
             modifiedSide.add(modifiedBlock.gutter(context, (row) => row.kind === 'line' ? $eq.text.plain(source.modifiedNumber(row.line), 'int32') : null));
             modifiedSide.add(new Flexible(modifiedScroll));
             body.add(new Flexible(originalSide));
@@ -156,16 +156,16 @@ export class CodeDiff extends StatefulComponent {
         }
         let viewport: VisualNode = body;
         if (windowed) {
-            viewport = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, maxHeight: !bounded && this.maxHeight > 0 ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), new ScrollView(body, 'vertical', { width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, onScrolled: (offset: number) => {
+            viewport = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, maxHeight: !bounded && this.maxHeight > 0 ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), new ScrollView(body, 'vertical', SizeValue.fill, bounded ? SizeValue.fill : SizeValue.hug, null, 0, null, (offset: number) => {
                 if (Math.abs(Math.fround(offset - this._offset)) < 1) return;
                 this.setState(() => this._offset = offset);
-            }, onViewportChanged: (viewport) => {
+            }, (viewport) => {
                 if (Math.abs(Math.fround(viewport.height - this._viewport)) < 1) return;
                 this.setState(() => this._viewport = viewport.height);
-            } }));
+            }));
         }
         let frame: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, background: CodeBlock.surfaceFor(this.inverse, theme), cornerRadius: new CornerRadii(theme.shape('medium')), clip: true }), viewport);
-        let whole = new Column(8, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug });
+        let whole = new Column(8, 'start', 'stretch', false, null, null, SizeValue.fill, bounded ? SizeValue.fill : SizeValue.hug);
         if (this.showToolbar) whole.add(this.toolbar(theme, source, inline));
         whole.add(bounded ? new Flexible(frame) : frame);
         let shortcuts: VisualNode = new Shortcut(whole, new KeyChord('F7'), () => this.stepTo(true), true);
@@ -295,7 +295,7 @@ export class CodeDiff extends StatefulComponent {
             addedLines = addedLines + change.modifiedCount | 0;
             removedLines = removedLines + change.originalCount | 0;
         }
-        let bar = new Row(8, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center' });
+        let bar = new Row(8, 'start', 'center', false, null, null, SizeValue.fill);
         let title = this.modifiedCaption ?? this.originalCaption;
         bar.add(new Flexible(new Text(title ?? '', 'label', theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, null, { mono: true })));
         bar.add(new Text(`+${$eq.text.plain(addedLines, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));

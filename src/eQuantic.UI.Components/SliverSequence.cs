@@ -68,5 +68,5 @@ internal sealed class SliverSequence
 
     /// <summary>The column that holds what slivers build along the axis, a group's and a scroll view's alike: a header is
     /// held by the node that holds it, so a header always has one.</summary>
-    public static Column Holder() => new Column { Width = SizeValue.Fill };
+    public static Column Holder() => new Column(width: SizeValue.Fill);
 }

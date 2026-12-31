@@ -36,25 +36,21 @@ public class AbstractNodeGoldenTests
         var primary = Theme.Colors(Variant.Primary);
         var mint = Theme.Colors(Variant.Success);
 
-        var root = new Column(gap: Space.S3)
-        {
-            Padding = EdgeInsets.All(Space.S4),
-            Width = SizeValue.Fill,
-        };
+        var root = new Column(gap: Space.S3, padding: EdgeInsets.All(Space.S4), width: SizeValue.Fill);
         // fixed + Flexible(1) + Flexible(2)
-        var flexRow = new Row(gap: Space.S2) { Width = SizeValue.Fill };
+        var flexRow = new Row(gap: Space.S2, width: SizeValue.Fill);
         flexRow.Add(Swatch(primary.Base, 56));
         flexRow.Add(new Flexible(Swatch(primary.Subtle, SizeValue.Fill), flex: 1));
         flexRow.Add(new Flexible(Swatch(mint.Subtle, SizeValue.Fill), flex: 2));
         root.Add(flexRow);
         // SpaceBetween
-        var between = new Row(gap: 0) { Width = SizeValue.Fill, Main = MainAlign.SpaceBetween };
+        var between = new Row(gap: 0, width: SizeValue.Fill, main: MainAlign.SpaceBetween);
         between.Add(Swatch(mint.Base, 48));
         between.Add(Swatch(mint.Base, 48));
         between.Add(Swatch(mint.Base, 48));
         root.Add(between);
         // Spacer push-apart
-        var spacerRow = new Row(gap: 0) { Width = SizeValue.Fill };
+        var spacerRow = new Row(gap: 0, width: SizeValue.Fill);
         spacerRow.Add(Swatch(primary.Base, 72));
         spacerRow.Add(new Spacer());
         spacerRow.Add(Swatch(primary.Pressed, 72));
@@ -102,13 +98,11 @@ public class AbstractNodeGoldenTests
             Padding = EdgeInsets.Symmetric(Space.S3, 10),
         }, new Text("Extrato", TypeRole.Label, Theme.TextPrimary, maxLines: 1)));
 
-        var card = new Column(gap: Space.S3)
-        {
-            Width = SizeValue.Fill,
-            Padding = EdgeInsets.All(Space.S4),
-            Background = Theme.Surface,
-            CornerRadius = new CornerRadii(Radius.Lg),
-        };
+        var card = new Column(gap: Space.S3,
+            width: SizeValue.Fill,
+            padding: EdgeInsets.All(Space.S4),
+            background: Theme.Surface,
+            cornerRadius: new CornerRadii(Radius.Lg));
         card.Add(new Text("Portfolio overview", TypeRole.Title));
         card.Add(header);
         card.Add(actions);
@@ -142,7 +136,7 @@ public class AbstractNodeGoldenTests
         states.Add(new eQuantic.UI.Components.Button("Disabled", disabled: true));
         states.Add(new eQuantic.UI.Components.Button("CTA expand", expand: true));
 
-        var root = new Column(gap: Space.S3) { Padding = EdgeInsets.All(Space.S4), Width = SizeValue.Fill };
+        var root = new Column(gap: Space.S3, padding: EdgeInsets.All(Space.S4), width: SizeValue.Fill);
         root.Add(variants);
         root.Add(sizes);
         root.Add(states);

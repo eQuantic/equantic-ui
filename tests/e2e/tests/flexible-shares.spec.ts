@@ -81,11 +81,11 @@ test('keyed shares of a line that reorders move whole, and one that draws again 
     class Line extends StatefulComponent {
       order = ['a', 'b', 'c'];
       build() {
-        const line = new Row(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fixed(80) });
+        const line = new Row(0, 'start', 'stretch', false, null, null, SizeValue.fill, SizeValue.fixed(80));
         for (const name of this.order) {
           const counting = new Counting(name, name === 'b' ? { width: SizeValue.fixed(60), height: SizeValue.fixed(24) } : {});
           // One of the two that fill stands in a wrapper, which takes its size.
-          line.add(new Flexible(name === 'c' ? new Group(counting, { label: 'group' }) : counting, name === 'a' ? 2 : 1, 0, 1, { key: name }));
+          line.add(new Flexible(name === 'c' ? new Group(counting, { label: 'group' }) : counting, name === 'a' ? 2 : 1, 0, 1, false, { key: name }));
         }
         return line;
       }

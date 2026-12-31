@@ -47,7 +47,7 @@ export class SliverPersistentHeader extends Sliver {
     }
 
     static hold(held: VisualNode, maxExtent: number, minExtent: number, pinned: boolean, constraints: SliverConstraints) {
-        let header = new Pinned(held, constraints.overlap, { collapseExtent: Math.fround(maxExtent - minExtent) });
+        let header = new Pinned(held, constraints.overlap, Math.fround(maxExtent - minExtent));
         if (pinned) return header;
         return new Box(SliverPersistentHeader.extent(maxExtent), header);
     }

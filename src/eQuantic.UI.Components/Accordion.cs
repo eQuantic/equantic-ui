@@ -76,7 +76,7 @@ public sealed class Accordion : StatefulComponent
         // The accordion's own style over the theme's List slot (§3.10).
         var slot = ListTheme.Merge(theme.List, Style);
         var paddingX = slot?.SectionPaddingX ?? Space.S3;
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
 
         for (var i = 0; i < Items.Count; i++)
         {
@@ -84,7 +84,10 @@ public sealed class Accordion : StatefulComponent
             var index = i;
             var open = IsOpen(i);
 
-            var header = new Row(gap: slot?.HeaderGap ?? Space.S2) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var header = new Row(gap: slot?.HeaderGap ?? Space.S2,
+                cross: CrossAlign.Center,
+                width: SizeValue.Fill,
+                height: SizeValue.Fill);
             // The header's look, stated on the box around the title for whatever it is (#1615).
             header.Add(new Box(new BoxStyle { Content = new ContentStyle { Role = TypeRole.Label } }, item.Title));
             header.Add(new Flexible(new Spacer()));

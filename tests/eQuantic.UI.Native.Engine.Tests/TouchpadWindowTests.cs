@@ -55,11 +55,9 @@ public class TouchpadWindowTests
                 Child = new ScrollView(new Box(new BoxStyle
                 {
                     Width = 300, Height = 9000, Background = new ColorToken(Color.FromRgb(0x20, 0x60, 0x80)),
-                }))
-                {
-                    Offset = 2000,
-                    OnScrolled = offset => _offset = offset,
-                },
+                }),
+                    offset: 2000,
+                    onScrolled: offset => _offset = offset),
             },
                 onPointerScroll: Hear,
                 onPointerPanZoomStart: Hear,

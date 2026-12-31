@@ -115,7 +115,7 @@ public sealed class MarkdownScreen : StatefulComponent
     {
         var theme = context.Theme;
 
-        var column = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S4, width: SizeValue.Fill);
         column.Add(new Text("Markdown", TypeRole.Heading, theme.TextPrimary, maxLines: 1));
         column.Add(new Text("A document, a chat answer — same component, the app's theme.",
             TypeRole.BodyM, theme.TextMuted, maxLines: 2));
@@ -129,8 +129,8 @@ public sealed class MarkdownScreen : StatefulComponent
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S5),
         }, new Markdown(_document == 0 ? Doc : _document == 1 ? Chat : Diagrams,
-            style: new MarkdownTheme { CodeLineNumbers = _document == 0 })))
-        { Width = SizeValue.Fill });
+            style: new MarkdownTheme { CodeLineNumbers = _document == 0 })),
+            width: SizeValue.Fill));
 
         var page = new Box(new BoxStyle
         {

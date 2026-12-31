@@ -38,15 +38,13 @@ public class ScrollRequestTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var rows = new Column(gap: 0) { Width = SizeValue.Fill };
+            var rows = new Column(gap: 0, width: SizeValue.Fill);
             for (var i = 0; i < _rows; i++) rows.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }));
-            return new ScrollView(rows)
-            {
-                Height = SizeValue.Fill,
-                Offset = _offset ?? Offset,
-                Request = _request,
-                OnScrolled = offset => Reported = offset,
-            };
+            return new ScrollView(rows,
+                height: SizeValue.Fill,
+                offset: _offset ?? Offset,
+                request: _request,
+                onScrolled: offset => Reported = offset);
         }
     }
 
@@ -197,10 +195,11 @@ public class ScrollRequestTests
         }
 
         public override VisualNode Build(ComponentContext context) =>
-            new ScrollView(new Box(new BoxStyle { Width = 800, Height = 800 }), _view.Axis)
-            {
-                Width = SizeValue.Fill, Height = SizeValue.Fill, Offset = _view.Offset, Request = _view.Request,
-            };
+            new ScrollView(new Box(new BoxStyle { Width = 800, Height = 800 }), _view.Axis,
+                width: SizeValue.Fill,
+                height: SizeValue.Fill,
+                offset: _view.Offset,
+                request: _view.Request);
     }
 
     /// <summary>A window resized across a threshold draws the view in the other arm, at the place it stood in the first
@@ -252,10 +251,11 @@ public class ScrollRequestTests
 
     /// <summary>A view that fills its room over content of 2000 by 2000.</summary>
     private static ScrollView View(ScrollAxis axis = ScrollAxis.Vertical, float offset = 0, ScrollRequest? request = null) =>
-        new(new Box(new BoxStyle { Width = 2000, Height = 2000 }), axis)
-        {
-            Width = SizeValue.Fill, Height = SizeValue.Fill, Offset = offset, Request = request,
-        };
+        new(new Box(new BoxStyle { Width = 2000, Height = 2000 }), axis,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            offset: offset,
+            request: request);
 
     /// <summary>What <paramref name="view"/> builds in a box at least 500 wide, 200 high, in a window of 300: measured in
     /// the row's unbounded room first, and then in 500.</summary>

@@ -66,12 +66,10 @@ public sealed class EmptyState : StatelessComponent
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
         }, wellContent);
 
-        var column = new Column(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Cross = CrossAlign.Center,
-            Padding = EdgeInsets.Symmetric(slot?.EmptyPaddingX ?? Space.S4, slot?.EmptyPaddingY ?? Space.S12),
-        };
+        var column = new Column(gap: 0,
+            width: SizeValue.Fill,
+            cross: CrossAlign.Center,
+            padding: EdgeInsets.Symmetric(slot?.EmptyPaddingX ?? Space.S4, slot?.EmptyPaddingY ?? Space.S12));
         column.Add(well);
         column.Add(Spacer.Fixed(slot?.WellGap ?? Space.S4));
         column.Add(new Box(new BoxStyle
@@ -97,7 +95,7 @@ public sealed class EmptyState : StatelessComponent
         if (Action is not null || SecondaryAction is not null)
         {
             column.Add(Spacer.Fixed(slot?.ActionsGap ?? Space.S5));
-            var actions = new Row(gap: slot?.ActionSpacing ?? Space.S2) { Main = MainAlign.Center };
+            var actions = new Row(gap: slot?.ActionSpacing ?? Space.S2, main: MainAlign.Center);
             if (Action is { } action) actions.Add(action);
             if (SecondaryAction is { } secondary) actions.Add(secondary);
             column.Add(actions);
@@ -169,7 +167,7 @@ public sealed class Skeleton : StatelessComponent
 
         // The glint: two mirrored gradients, one per half, make the symmetric highlight band. The layer is
         // full-size, so LoopMotion's own-width fractions equal placeholder fractions.
-        var glint = new Row(gap: 0) { Width = SizeValue.Fill, Height = height };
+        var glint = new Row(gap: 0, width: SizeValue.Fill, height: height);
         glint.Add(new Flexible(new Box(new BoxStyle
         {
             Height = height,

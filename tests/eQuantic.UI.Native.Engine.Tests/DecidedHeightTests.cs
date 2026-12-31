@@ -27,7 +27,7 @@ public class DecidedHeightTests
     [Fact]
     public void ARowInsideABarFillsTheBar()
     {
-        var row = new Row(gap: 8) { Cross = CrossAlign.Center };
+        var row = new Row(gap: 8, cross: CrossAlign.Center);
         row.Add(new Text("Title", TypeRole.Label));
         var bar = new Box(new BoxStyle { Width = SizeValue.Fill, Height = 56 }, row);
 
@@ -42,7 +42,7 @@ public class DecidedHeightTests
     [Fact]
     public void AndItsContentIsCentredInTheBar()
     {
-        var row = new Row(gap: 8) { Cross = CrossAlign.Center };
+        var row = new Row(gap: 8, cross: CrossAlign.Center);
         row.Add(new Text("Title", TypeRole.Label));
         var laid = Layout(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 56 }, row));
 
@@ -55,7 +55,7 @@ public class DecidedHeightTests
     [Fact]
     public void AHuggingBoxStillHugs()
     {
-        var row = new Row(gap: 8) { Cross = CrossAlign.Center };
+        var row = new Row(gap: 8, cross: CrossAlign.Center);
         row.Add(new Text("Title", TypeRole.Label));
         var laid = Layout(new Box(new BoxStyle { Width = SizeValue.Fill }, row));
 

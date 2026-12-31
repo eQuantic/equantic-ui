@@ -18,9 +18,9 @@ public class AnchorPanelWidthTests
 {
     private static (PhotonHost Host, Rect Field) OpenSelect(float column = 550, float window = 1180)
     {
-        var col = new Column(gap: 0) { Width = column };
+        var col = new Column(gap: 0, width: column);
         col.Add(new Select(["Checking ··· 4821", "Savings ··· 1190"], 0, _ => { }));
-        var page = new Row(gap: 0) { Width = SizeValue.Fill };
+        var page = new Row(gap: 0, width: SizeValue.Fill);
         page.Add(col);
 
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, window, 820);
@@ -56,7 +56,7 @@ public class AnchorPanelWidthTests
     {
         // The exact inner shape of a selected option row: text + Flexible(Spacer) + icon, inside a
         // Fill box inside a hugging panel. The spacer must not claim the window's leftover.
-        var row = new Row(gap: 0) { Width = SizeValue.Fill };
+        var row = new Row(gap: 0, width: SizeValue.Fill);
         row.Add(new Text("Checking", TypeRole.BodyM));
         row.Add(new Flexible(new Spacer()));
         row.Add(new Icon(Icons.Check, IconSize.Sm, PhotonTheme.Instance.TextPrimary));

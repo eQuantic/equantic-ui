@@ -64,6 +64,17 @@ public class VocabularyConfigShapeTests
         return text[open..(index - 1)];
     }
 
+    /// <summary>The body of the class that constructs this one: its own, or the nearest one above it that declares a
+    /// constructor, which a class that declares none inherits (<c>Row</c> and <c>Column</c>, one line's).</summary>
+    private static string ConstructedBy(string text, Match declaration)
+    {
+        var body = Body(text, declaration.Index + declaration.Length);
+        if (body.Contains("constructor(", StringComparison.Ordinal)
+            || Regex.Match(declaration.Value, @"\bextends (\w+)") is not { Success: true } extends) return body;
+        var above = Regex.Match(text, $@"(?:export )?(?:abstract )?\bclass {extends.Groups[1].Value}\b[^{{]*\{{");
+        return above.Success ? ConstructedBy(text, above) : body;
+    }
+
     private static string Camel(string name) => char.ToLowerInvariant(name[0]) + name[1..];
 
     /// <summary>
@@ -301,8 +312,8 @@ public class VocabularyConfigShapeTests
         var text = MirrorText();
         var shapes = WireShapes();
         var interfaces = Interfaces(text, shapes);
-        // 9 once a pressable's knobs became arguments: every one the mirror names, so one the reading stops finding lowers it.
-        interfaces.Should().HaveCountGreaterThanOrEqualTo(9, "every config interface of the mirror has to be read");
+        // 5 once the layout nodes' knobs became arguments: every one the mirror names, so one the reading stops finding lowers it.
+        interfaces.Should().HaveCountGreaterThanOrEqualTo(5, "every config interface of the mirror has to be read");
         var csharp = VocabularyTypesByTwinName.Get();
         var baseline = Baseline();
         baseline.Values.Should().NotContain(string.Empty, "every entry of the baseline says why the member is absent");
@@ -318,7 +329,7 @@ public class VocabularyConfigShapeTests
         foreach (Match declaration in Regex.Matches(text, @"(?:export )?(?:abstract )?\bclass (\w+)[^{]*\{"))
         {
             var taker = declaration.Groups[1].Value;
-            if (ConfigOf(taker, Body(text, declaration.Index + declaration.Length), interfaces, shapes) is not var (name, members, named))
+            if (ConfigOf(taker, ConstructedBy(text, declaration), interfaces, shapes) is not var (name, members, named))
                 continue;
             if (named.Any(open.Contains)) continue;
             read++;
@@ -380,7 +391,7 @@ public class VocabularyConfigShapeTests
         {
             var name = declaration.Groups[1].Value;
             if (!csharp.TryGetValue(name, out var type) || !typeof(Primitives.VisualNode).IsAssignableFrom(type)) continue;
-            var body = Body(text, declaration.Index + declaration.Length);
+            var body = ConstructedBy(text, declaration);
             var constructor = body.IndexOf("constructor(", StringComparison.Ordinal);
             if (constructor < 0 || type.GetConstructors().MaxBy(ctor => ctor.GetParameters().Length) is not { } widest) continue;
             read.Add(name);
@@ -392,7 +403,7 @@ public class VocabularyConfigShapeTests
                 offenders.Add($"{name} takes ({string.Join(", ", twin)}), and C#'s takes ({string.Join(", ", expected)})");
         }
 
-        read.Should().Contain(["Sortable", "TableViewport", "Listener", "Canvas", "Pressable"],
+        read.Should().Contain(["Sortable", "TableViewport", "Listener", "Canvas", "Pressable", "Row", "Column"],
             "the scan must reach the twins it exists for, or the check below holds on nothing");
         string.Join("\n", offenders).Should().BeEmpty("a transpiled creation hands its arguments on by position");
     }

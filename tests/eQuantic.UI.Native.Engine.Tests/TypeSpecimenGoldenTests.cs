@@ -20,7 +20,7 @@ public class TypeSpecimenGoldenTests
 
     private static VisualNode Specimen(IAppTheme theme)
     {
-        var column = new Column(gap: 4) { Padding = EdgeInsets.All(8), Width = SizeValue.Fill };
+        var column = new Column(gap: 4, padding: EdgeInsets.All(8), width: SizeValue.Fill);
         foreach (var role in Enum.GetValues<TypeRole>())
             column.Add(new Text("Hamburgefonstiv", role, maxLines: 1, color: theme.TextPrimary));
         return column;

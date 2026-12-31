@@ -169,7 +169,7 @@ public class FlexibleWeightTests
     [Fact]
     public void AZeroWeight_SetByAnInitializer_RendersAsTheConstructorsDoes()
     {
-        var initialized = StyleOf(new Flexible(new Text("t")) { Flex = 0, Basis = 540 });
+        var initialized = StyleOf(new Flexible(new Text("t"), flex: 0, basis: 540));
 
         initialized.Should().Contain("flex: 0 1 540px");
         initialized.Should().Be(StyleOf(new Flexible(new Text("t"), flex: 0, basis: 540)));
@@ -187,19 +187,16 @@ public class FlexibleWeightTests
 
     /// <summary>A negative weight, basis or shrink means nothing on any target (CSS drops the
     /// declaration whole), so it is refused where it is written, through the constructor and through
-    /// an initializer, and never clamped into a number nobody wrote.</summary>
+    /// the factory, and never clamped into a number nobody wrote.</summary>
     [Fact]
     public void ANegativeNumber_IsRefused_AtEveryDoor()
     {
-        Refused(() => new Flexible(new Text("t"), flex: -1), nameof(Flexible.Flex));
-        Refused(() => new Flexible(new Text("t")) { Flex = -1 }, nameof(Flexible.Flex));
-        Refused(() => Components.UI.Flexible(new Text("t"), flex: -1), nameof(Flexible.Flex));
+        Refused(() => new Flexible(new Text("t"), flex: -1), "flex");
+        Refused(() => Components.UI.Flexible(new Text("t"), flex: -1), "flex");
 
-        Refused(() => new Flexible(new Text("t"), basis: -20), nameof(Flexible.Basis));
-        Refused(() => new Flexible(new Text("t")) { Basis = -20 }, nameof(Flexible.Basis));
+        Refused(() => new Flexible(new Text("t"), basis: -20), "basis");
 
-        Refused(() => new Flexible(new Text("t"), shrink: -2), nameof(Flexible.Shrink));
-        Refused(() => new Flexible(new Text("t")) { Shrink = -2 }, nameof(Flexible.Shrink));
+        Refused(() => new Flexible(new Text("t"), shrink: -2), "shrink");
     }
 
     /// <summary>A basis is a size: NaN read as "no basis" and an infinity would reach the browser as
@@ -207,8 +204,8 @@ public class FlexibleWeightTests
     [Fact]
     public void ABasisThatIsNotAFiniteSize_IsRefused()
     {
-        Refused(() => new Flexible(new Text("t"), basis: float.NaN), nameof(Flexible.Basis));
-        Refused(() => new Flexible(new Text("t"), basis: float.PositiveInfinity), nameof(Flexible.Basis));
+        Refused(() => new Flexible(new Text("t"), basis: float.NaN), "basis");
+        Refused(() => new Flexible(new Text("t"), basis: float.PositiveInfinity), "basis");
     }
 
     private static void Refused(Func<Flexible> build, string member) =>

@@ -150,7 +150,7 @@ public class LayoutTransparencyTests
         {
             // Anchored at the top only, 30dp down: a fill spans to the opposite edge, 60dp, where a
             // child the stack does not see filling takes the whole room it was offered, 90.
-            var stack = new Stack { Width = SizeValue.Fixed(200), Height = SizeValue.Fixed(90) };
+            var stack = new Stack(width: SizeValue.Fixed(200), height: SizeValue.Fixed(90));
             stack.Add(new Positioned(wrapper, top: 30, end: 0));
             var laid = LayoutEngine.Layout(stack, 400, 400, Ctx);
             if (laid.Children[0].Bounds.Height != 60) hugged.Add($"{wrapper.GetType().Name} ({laid.Children[0].Bounds.Height})");
@@ -164,7 +164,7 @@ public class LayoutTransparencyTests
     [Fact]
     public void APinned_FillsNoHeight_AndStandsAtItsAnchor()
     {
-        var stack = new Stack { Width = SizeValue.Fixed(200), Height = SizeValue.Fixed(90) };
+        var stack = new Stack(width: SizeValue.Fixed(200), height: SizeValue.Fixed(90));
         stack.Add(new Positioned(
             new Pinned(new Box(new BoxStyle { Width = 30, Height = SizeValue.Fill }, FixedBox(30, 12))), start: 0, bottom: 10));
 
@@ -196,7 +196,7 @@ public class LayoutTransparencyTests
         foreach (var cross in new[] { CrossAlign.Start, CrossAlign.Stretch })
         foreach (var wrapper in Transparent(FixedBox(120, 8)))
         {
-            var column = new Column(gap: 0) { Width = SizeValue.Fill, Cross = cross };
+            var column = new Column(gap: 0, width: SizeValue.Fill, cross: cross);
             column.Add(wrapper);
 
             var laid = LayoutEngine.Layout(column, 600f, 400f, Ctx);
@@ -302,7 +302,7 @@ public class LayoutTransparencyTests
     /// </summary>
     private static (float Width, float Right, int Lines, bool Ellipsized) InTheSlot(VisualNode second)
     {
-        var row = new Row(gap: 8) { Width = SizeValue.Fixed(150) };
+        var row = new Row(gap: 8, width: SizeValue.Fixed(150));
         row.Add(FixedBox(120, 20));
         row.Add(second);
         var item = LayoutEngine.Layout(row, 150, 300, Ctx).Children[1];
@@ -350,7 +350,7 @@ public class LayoutTransparencyTests
         var alone = LayoutEngine.Layout(rich, 400, 300, Ctx);
         alone.TextRuns.Should().NotBeNullOrEmpty("a rich paragraph is laid out as runs");
 
-        var row = new Row(gap: 8) { Width = SizeValue.Fixed(150) };
+        var row = new Row(gap: 8, width: SizeValue.Fixed(150));
         row.Add(FixedBox(120, 20));
         row.Add(rich);
         var cut = LayoutEngine.Layout(row, 150, 300, Ctx).Children[1];
@@ -564,7 +564,7 @@ public class LayoutTransparencyTests
                 new TextRun(" deltaepsilonzetaeta"),
             ]);
 
-        var row = new Row(gap: 8) { Width = SizeValue.Fixed(190) };
+        var row = new Row(gap: 8, width: SizeValue.Fixed(190));
         row.Add(FixedBox(120, 20));
         row.Add(rich);
         var cut = LayoutEngine.Layout(row, 190, 300, Ctx).Children[1];
@@ -592,7 +592,7 @@ public class LayoutTransparencyTests
     {
         static float HeightUnderStretch(VisualNode only)
         {
-            var row = new Row(gap: 0, cross: CrossAlign.Stretch) { Height = SizeValue.Fixed(100) };
+            var row = new Row(gap: 0, cross: CrossAlign.Stretch, height: SizeValue.Fixed(100));
             row.Add(only);
             return LayoutEngine.Layout(row, 400, 100, Ctx).Children[0].Bounds.Height;
         }
@@ -609,7 +609,7 @@ public class LayoutTransparencyTests
 
     private static float WidthOfSecond(VisualNode second, float rowWidth = 150)
     {
-        var row = new Row(gap: 8) { Width = SizeValue.Fixed(rowWidth) };
+        var row = new Row(gap: 8, width: SizeValue.Fixed(rowWidth));
         row.Add(FixedBox(120, 20));
         row.Add(second);
         return LayoutEngine.Layout(row, rowWidth, 300, Ctx).Children[1].Bounds.Width;
@@ -693,7 +693,7 @@ public class LayoutTransparencyTests
         // so a Row nested inside a cut wrapper wraps its own text as it always did. Without that,
         // one overflowing item would ellipsize paragraphs anywhere below it.
         var inner = new Text("a very long description that will not fit", TypeRole.BodyM);
-        var row = new Row(gap: 8) { Width = SizeValue.Fixed(150) };
+        var row = new Row(gap: 8, width: SizeValue.Fixed(150));
         row.Add(FixedBox(120, 20));
         row.Add(new Pressable(new Column(gap: 0) { inner }));
 

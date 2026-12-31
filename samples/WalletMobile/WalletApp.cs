@@ -83,7 +83,7 @@ public sealed class WalletApp : StatefulComponent
         greeting.Add(new Text("Good morning", TypeRole.BodyM, theme.TextMuted, maxLines: 1));
         greeting.Add(new Text(_ledger.HolderName, TypeRole.Heading, theme.TextPrimary, maxLines: 1));
 
-        var head = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var head = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Center);
         head.Add(new Flexible(greeting, 1));
         head.Add(new Box(new BoxStyle
         {
@@ -94,7 +94,7 @@ public sealed class WalletApp : StatefulComponent
             Border = new Border(1, theme.Border),
         }, new Icon(Icons.Notifications, IconSize.Md, theme.TextPrimary).Centered()));
 
-        var filters = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var filters = new Row(gap: Space.S2, cross: CrossAlign.Center);
         var names = new[] { "All", "Income", "Bills" };
         for (var i = 0; i < names.Length; i++)
         {
@@ -103,11 +103,11 @@ public sealed class WalletApp : StatefulComponent
                 () => SetState(() => _filter = index)));
         }
 
-        var recentHead = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var recentHead = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         recentHead.Add(new Flexible(new Text("Recent", TypeRole.Title, theme.TextPrimary, maxLines: 1), 1));
         recentHead.Add(new Text("See all", TypeRole.Label, theme.LinkColor, maxLines: 1));
 
-        var content = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var content = new Column(gap: Space.S4, width: SizeValue.Fill);
         content.Add(head);
         content.Add(BalanceCard(theme));
         content.Add(filters);
@@ -125,14 +125,14 @@ public sealed class WalletApp : StatefulComponent
             Padding = EdgeInsets.Symmetric(Space.S4, Space.S2),
         }, content));
 
-        var phone = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var phone = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         phone.Add(new Flexible(Body(), 1));
         phone.Add(TabBar(theme));
 
         // Past 600dp the destinations stand up on the leading edge instead of eating a band of a
         // screen that is now wider than it is tall. Same four destinations, same handler, same
         // state: the shell follows the WINDOW, and nothing above it is told which one it got.
-        var wide = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var wide = new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         wide.Add(Rail(theme));
         wide.Add(new Flexible(Body(), 1));
 
@@ -146,15 +146,15 @@ public sealed class WalletApp : StatefulComponent
     {
         var primary = theme.Colors(Variant.Primary);
 
-        var label = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var label = new Row(gap: Space.S2, cross: CrossAlign.Center);
         label.Add(new Text("Total balance", TypeRole.Caption, primary.OnBase, maxLines: 1));
         label.Add(new Icon(Icons.Close, IconSize.Sm, primary.OnBase));
 
-        var actions = new Row(gap: Space.S2) { Width = SizeValue.Fill };
+        var actions = new Row(gap: Space.S2, width: SizeValue.Fill);
         actions.Add(new Flexible(HeroAction(theme, Icons.ChevronUp, "Send"), 1));
         actions.Add(new Flexible(HeroAction(theme, Icons.Search, "Pay"), 1));
 
-        var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S2, width: SizeValue.Fill);
         column.Add(label);
         column.Add(new Text(WalletData.Balance, TypeRole.Display, primary.OnBase, maxLines: 1)
         {
@@ -177,13 +177,11 @@ public sealed class WalletApp : StatefulComponent
     {
         var onPrimary = theme.Colors(Variant.Primary).OnBase;
 
-        var row = new Row(gap: 6)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-        };
+        var row = new Row(gap: 6,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            main: MainAlign.Center,
+            cross: CrossAlign.Center);
         row.Add(new Icon(glyph, IconSize.Dense, onPrimary));
         row.Add(new Text(label, TypeRole.Label, onPrimary, maxLines: 1));
 
@@ -201,7 +199,7 @@ public sealed class WalletApp : StatefulComponent
     /// <summary>A grouped card of ledger rows, hairline-separated — the iOS list idiom.</summary>
     private static VisualNode EntryCard(IAppTheme theme, IReadOnlyList<Entry> entries)
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = 0; i < entries.Count; i++)
         {
             if (i > 0) column.Add(new Divider(DividerInset.Leading));
@@ -231,16 +229,11 @@ public sealed class WalletApp : StatefulComponent
         }, new Icon(entry.Icon, IconSize.Dense,
             entry.Tone == Variant.Secondary ? theme.TextSecondary : colors.OnSubtle).Centered());
 
-        var text = new Column(gap: 1) { Width = SizeValue.Fill };
+        var text = new Column(gap: 1, width: SizeValue.Fill);
         text.Add(new Text(entry.Title, TypeRole.BodyM, theme.TextPrimary, maxLines: 1));
         text.Add(new Text(entry.Subtitle, TypeRole.Caption, theme.TextMuted, maxLines: 1));
 
-        var row = new Row(gap: Space.S3)
-        {
-            Width = SizeValue.Fill,
-            Height = 62,
-            Cross = CrossAlign.Center,
-        };
+        var row = new Row(gap: Space.S3, width: SizeValue.Fill, height: 62, cross: CrossAlign.Center);
         row.Add(avatar);
         row.Add(new Flexible(text, 1));
 
@@ -332,12 +325,12 @@ public sealed class WalletApp : StatefulComponent
         var tabs = new Tabs(["All", "Income", "Expenses", "Bills"], _tab2,
             i => SetState(() => _tab2 = i));
 
-        var header = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var header = new Column(gap: Space.S2, width: SizeValue.Fill);
         header.Add(bar);
         header.Add(search);
         header.Add(tabs);
 
-        var list = new Column(gap: 0) { Width = SizeValue.Fill };
+        var list = new Column(gap: 0, width: SizeValue.Fill);
         list.Add(SectionLabel(theme, "Today"));
 
         // The first row reveals its action on a swipe; the rest are plain.
@@ -352,7 +345,7 @@ public sealed class WalletApp : StatefulComponent
         foreach (var entry in _ledger.Yesterday) list.Add(EntryRow(theme, entry));
         list.Add(PendingRow(theme));
 
-        var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         page.Add(new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
@@ -378,11 +371,11 @@ public sealed class WalletApp : StatefulComponent
 
     private static VisualNode PendingRow(IAppTheme theme)
     {
-        var text = new Column(gap: 6) { Width = SizeValue.Fill };
+        var text = new Column(gap: 6, width: SizeValue.Fill);
         text.Add(new Skeleton(SkeletonShape.Line, 160));
         text.Add(new Skeleton(SkeletonShape.Line, 96));
 
-        var row = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var row = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Center);
         row.Add(new Skeleton(SkeletonShape.Circle, 40));
         row.Add(new Flexible(text, 1));
 
@@ -397,25 +390,20 @@ public sealed class WalletApp : StatefulComponent
 
     private VisualNode Detail(IAppTheme theme)
     {
-        var identity = new Column(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var identity = new Column(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         identity.Add(new Avatar("MR", SizeVariant.XLarge, "Marcos Ribeiro"));
         identity.Add(new Text("Marcos Ribeiro", TypeRole.Title, theme.TextPrimary, maxLines: 1));
         identity.Add(new Text("+ R$ 640,00", TypeRole.Display,
             theme.Colors(Variant.Success).OnSubtle, maxLines: 1) { Tabular = true });
         identity.Add(Pill(theme, "Completed", Variant.Success));
 
-        var rows = new Column(gap: 0) { Width = SizeValue.Fill };
+        var rows = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = 0; i < WalletData.DetailRows.Length; i++)
         {
             if (i > 0) rows.Add(new Divider());
             var (label, value, mono) = WalletData.DetailRows[i];
 
-            var row = new Row(gap: Space.S3)
-            {
-                Width = SizeValue.Fill,
-                Height = 48,
-                Cross = CrossAlign.Center,
-            };
+            var row = new Row(gap: Space.S3, width: SizeValue.Fill, height: 48, cross: CrossAlign.Center);
             row.Add(new Flexible(new Text(label, TypeRole.BodyM, theme.TextMuted, maxLines: 1), 1));
             row.Add(new Text(value, TypeRole.BodyM, theme.TextPrimary, maxLines: 1) { Mono = mono });
             rows.Add(new Box(new BoxStyle
@@ -425,7 +413,7 @@ public sealed class WalletApp : StatefulComponent
             }, row));
         }
 
-        var content = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var content = new Column(gap: Space.S4, width: SizeValue.Fill);
         content.Add(new AppBar("", leading: new IconButton(new Icon(Icons.ChevronLeft), "Back")));
         content.Add(identity);
         content.Add(Grouped(theme, rows));
@@ -454,19 +442,19 @@ public sealed class WalletApp : StatefulComponent
 
     private VisualNode RepeatSheet(IAppTheme theme)
     {
-        var amounts = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var amounts = new Row(gap: Space.S2, cross: CrossAlign.Center);
         amounts.Add(new Chip("R$ 100", ChipKind.Filter));
         amounts.Add(new Chip("R$ 500", ChipKind.Filter));
         amounts.Add(new Chip("R$ 640", ChipKind.Filter, selected: true));
 
-        var body = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var body = new Column(gap: Space.S4, width: SizeValue.Fill);
         body.Add(new TextInput("R$ 640,00", null, "Amount"));
         body.Add(amounts);
         body.Add(new Banner(Variant.Info, "Instant transfers settle in up to 10 seconds."));
         body.Add(new Button("Confirm R$ 640,00", Variant.Primary, SizeVariant.XLarge, leading: new Icon(Icons.Check),
             expand: true));
 
-        var sheet = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var sheet = new Column(gap: Space.S4, width: SizeValue.Fill);
         sheet.Add(new Text("Repeat this transfer", TypeRole.Title, theme.TextPrimary, maxLines: 1));
         sheet.Add(body);
         return new BottomSheet(new SafeArea(sheet, SafeEdges.Bottom));
@@ -486,15 +474,15 @@ public sealed class WalletApp : StatefulComponent
 
     private VisualNode Settings(IAppTheme theme)
     {
-        var account = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var account = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Center);
         account.Add(new Avatar("AB", SizeVariant.Large, "Ana Beatriz Nogueira"));
-        var who = new Column(gap: 1) { Width = SizeValue.Fill };
+        var who = new Column(gap: 1, width: SizeValue.Fill);
         who.Add(new Text("Ana Beatriz Nogueira", TypeRole.BodyM, theme.TextPrimary, maxLines: 1));
         who.Add(new Text("Business account · verified", TypeRole.Caption, theme.TextMuted, maxLines: 1));
         account.Add(new Flexible(who, 1));
         account.Add(new Icon(Icons.ChevronRight, IconSize.Dense, theme.TextMuted));
 
-        var security = new Column(gap: 0) { Width = SizeValue.Fill };
+        var security = new Column(gap: 0, width: SizeValue.Fill);
         security.Add(SettingRow(theme, Icons.Person, "Face ID",
             new Switch(_faceId, () => SetState(() => _faceId = !_faceId))));
         security.Add(new Divider(DividerInset.Leading));
@@ -504,7 +492,7 @@ public sealed class WalletApp : StatefulComponent
         security.Add(SettingRow(theme, Icons.Search, "Change password",
             new Icon(Icons.ChevronRight, IconSize.Dense, theme.TextMuted)));
 
-        var limitHead = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var limitHead = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         limitHead.Add(new Flexible(new Text("Daily transfer limit", TypeRole.BodyM, theme.TextPrimary,
             maxLines: 1), 1));
         limitHead.Add(new Text($"R$ {_limit * 10000:0}", TypeRole.BodyM, theme.TextPrimary, maxLines: 1)
@@ -513,11 +501,11 @@ public sealed class WalletApp : StatefulComponent
             Tabular = true,
         });
 
-        var ends = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var ends = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         ends.Add(new Flexible(new Text("R$ 0", TypeRole.Caption, theme.TextMuted, maxLines: 1), 1));
         ends.Add(new Text("R$ 10.000", TypeRole.Caption, theme.TextMuted, maxLines: 1));
 
-        var cards = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var cards = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Center);
         cards.Add(new Flexible(new Text("Cards per invoice", TypeRole.BodyM, theme.TextPrimary,
             maxLines: 1), 1));
         cards.Add(new Stepper(_cardsPerInvoice, v => SetState(() => _cardsPerInvoice = v),
@@ -526,21 +514,21 @@ public sealed class WalletApp : StatefulComponent
             size: SizeVariant.Small,
             label: "Cards per invoice"));
 
-        var limits = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var limits = new Column(gap: Space.S2, width: SizeValue.Fill);
         limits.Add(limitHead);
         limits.Add(new Slider(_limit, v => SetState(() => _limit = v), step: 0.05f, label: "Daily transfer limit"));
         limits.Add(ends);
         limits.Add(new Divider());
         limits.Add(cards);
 
-        var appearance = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var appearance = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Center);
         appearance.Add(new Flexible(new Text("Theme", TypeRole.BodyM, theme.TextPrimary, maxLines: 1), 1));
         appearance.Add(new SegmentedControl(["Light", "Dark"], _theme,
             i => SetState(() => _theme = i),
             size: SizeVariant.Small,
             stretch: false));
 
-        var content = new Column(gap: Space.S5) { Width = SizeValue.Fill };
+        var content = new Column(gap: Space.S5, width: SizeValue.Fill);
         content.Add(new Text("Settings", TypeRole.Heading, theme.TextPrimary, maxLines: 1));
         content.Add(Grouped(theme, new Box(new BoxStyle
         {
@@ -569,7 +557,7 @@ public sealed class WalletApp : StatefulComponent
 
     private static VisualNode Section(IAppTheme theme, string label, VisualNode child)
     {
-        var column = new Column(gap: 6) { Width = SizeValue.Fill };
+        var column = new Column(gap: 6, width: SizeValue.Fill);
         column.Add(new Text(label.ToUpperInvariant(), TypeRole.Caption, theme.TextMuted, maxLines: 1));
         column.Add(child);
         return column;
@@ -577,12 +565,7 @@ public sealed class WalletApp : StatefulComponent
 
     private static VisualNode SettingRow(IAppTheme theme, Icons glyph, string label, VisualNode trailing)
     {
-        var row = new Row(gap: Space.S3)
-        {
-            Width = SizeValue.Fill,
-            Height = 52,
-            Cross = CrossAlign.Center,
-        };
+        var row = new Row(gap: Space.S3, width: SizeValue.Fill, height: 52, cross: CrossAlign.Center);
         row.Add(new Icon(glyph, IconSize.Md, theme.TextSecondary));
         row.Add(new Flexible(new Text(label, TypeRole.BodyM, theme.TextPrimary, maxLines: 1), 1));
         row.Add(trailing);
@@ -603,7 +586,7 @@ public sealed class WalletApp : StatefulComponent
             action: new Button("Add card", Variant.Primary, leading: new Icon(Icons.Plus)),
             secondaryAction: new Button("Learn about virtual cards", Variant.Link));
 
-        var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         page.Add(new AppBar("Cards",
             leading: new IconButton(new Icon(Icons.ChevronLeft), "Back"),
             actions: [new IconButton(new Icon(Icons.Plus), "Add card")]));
@@ -629,21 +612,21 @@ public sealed class WalletApp : StatefulComponent
 
     private VisualNode Onboarding(IAppTheme theme)
     {
-        var head = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var head = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         head.Add(new IconButton(new Icon(Icons.Close), "Cancel"));
         head.Add(new Spacer(1));
         head.Add(new Text("Step 2 of 4", TypeRole.Caption, theme.TextMuted, maxLines: 1));
 
-        var people = new Row(gap: Space.S4) { Cross = CrossAlign.Start };
+        var people = new Row(gap: Space.S4, cross: CrossAlign.Start);
         foreach (var (initials, name) in WalletData.RecentPeople)
         {
-            var person = new Column(gap: 6) { Cross = CrossAlign.Center };
+            var person = new Column(gap: 6, cross: CrossAlign.Center);
             person.Add(new Avatar(initials, SizeVariant.Large, name));
             person.Add(new Text(name, TypeRole.Caption, theme.TextPrimary, maxLines: 1));
             people.Add(person);
         }
 
-        var content = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var content = new Column(gap: Space.S4, width: SizeValue.Fill);
         content.Add(head);
         content.Add(new ProgressBar(0.5f, label: "Monthly spending"));
         content.Add(new Text("Who are you\nsending to?", TypeRole.Heading, theme.TextPrimary, maxLines: 2));

@@ -18,7 +18,8 @@ public sealed class InViewFilledPage : StatefulComponent
             new Pinned(Box(new BoxStyle { Height = InViewPage.Bar, Background = context.Theme.Surface }, Row(gap: Space.S2, children: [
                 Button("Line", onPressed: () => _line.EnsureVisible(vertical: ScrollAlignment.Start)),
                 Button("Cut", onPressed: () => _cut.EnsureVisible()),
-            ]))) { Float = true },
+            ])),
+                @float: true),
             Gap(900),
             new Box(new BoxStyle { Height = 30 }, Text("The line")) { GlobalKey = _line },
             Gap(900),

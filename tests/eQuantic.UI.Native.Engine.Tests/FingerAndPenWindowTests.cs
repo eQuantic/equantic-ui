@@ -89,15 +89,13 @@ public class FingerAndPenWindowTests
                 onPointerUp: Hear,
                 onPointerCancel: Hear,
                 onPointerHover: Hear));
-            row.Add(new ScrollView(Filled(2000, 0x50))
-            {
-                Width = 200,
-                Height = 400,
-                OnScrolled = offset =>
+            row.Add(new ScrollView(Filled(2000, 0x50),
+                width: 200,
+                height: 400,
+                onScrolled: offset =>
                 {
                     if (offset > 0) Say("scrolled");
-                },
-            });
+                }));
             row.Add(new ContextTarget(new Pressable(Filled(400, 0x80), () => Say("pressed")), _ => Say("menu")));
             return row;
         }

@@ -22,7 +22,7 @@ export function CodeSignatureCard$build(context: BuildContext, session: CodeSign
     if ((($0) => (($0 != null && $0.length > 0) && (documentation = $0, true)))(signature.documentation)) note.want(note.widest(documentation, note.prose));
     let room = note.fit();
     let labelLines = note.linesOf(signature.label, note.code, Math.fround(room - counterWidth));
-    let first = new Row(8, 'start', 'start', false, null, null, { width: SizeValue.fill });
+    let first = new Row(8, 'start', 'start', false, null, null, SizeValue.fill);
     first.add(new Flexible(new Text(signature.label, 'labelSmall', theme.textPrimary, labelLines, null, false, false, null, 0, false, false, CodeSignatureCard$marked(theme, signature, active), null, null, { mono: true, styleOverride: note.code })));
     if (!(counter == null)) first.add(new Text(counter, 'labelSmall', theme.textMuted, 1, null, false, false, null, 0, false, false, null, null, null, { styleOverride: note.prose }));
     note.add(first, Math.max(Math.fround(Math.fround(labelLines) * note.codeLine), counter == null ? 0 : note.proseLine));

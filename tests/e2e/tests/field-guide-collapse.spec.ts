@@ -407,7 +407,8 @@ test.describe('the flexible space\'s background, by CollapseMode', () => {
                 ),
                 new SliverList(100, (row: number) => new Text(`Species ${row}`, 'bodyM'), 56),
               ],
-              { width: SizeValue.fill, height: SizeValue.fixed(560) },
+              SizeValue.fill,
+              SizeValue.fixed(560),
             );
           }
         }

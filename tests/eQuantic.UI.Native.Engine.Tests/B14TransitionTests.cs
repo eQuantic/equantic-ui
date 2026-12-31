@@ -15,13 +15,14 @@ public class B14TransitionTests
 {
     private static Row Bar(int filled, bool animate = true, string? key = null)
     {
-        var track = new Row(gap: 0) { Width = SizeValue.Fill, Height = 8, Key = key };
+        var track = new Row(gap: 0, width: SizeValue.Fill, height: 8) { Key = key };
         track.Add(new Flexible(new Box(new BoxStyle
         {
             Height = 8, Background = new ColorToken(Color.FromRgb(0x00, 0x50, 0xA0)),
-        }), filled) { AnimateChanges = animate });
+        }), filled,
+            animateChanges: animate));
         // B14: the counterweight animates WITH the fill (constant denominator → the ratio glides).
-        track.Add(new Spacer(1000 - filled) { AnimateChanges = animate });
+        track.Add(new Spacer(1000 - filled, animateChanges: animate));
         return track;
     }
 

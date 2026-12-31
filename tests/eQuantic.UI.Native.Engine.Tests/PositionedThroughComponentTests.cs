@@ -17,7 +17,7 @@ public class PositionedThroughComponentTests
 
     private static LayoutNode Corner(VisualNode corner)
     {
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 100 }));
         stack.Add(corner);
         var frame = PhotonRealizer.Realize(stack, 200, 100, PhotonTheme.Instance, TestSettings.Light,

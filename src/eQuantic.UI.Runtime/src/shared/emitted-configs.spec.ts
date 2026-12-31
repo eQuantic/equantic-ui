@@ -12,12 +12,9 @@ import { describe, expect, it } from 'vitest';
 import { EmittedConfigs$downward } from './__fixtures__/EmittedConfigs$downward';
 import { EmittedConfigs$grouped } from './__fixtures__/EmittedConfigs$grouped';
 import { EmittedConfigs$inked } from './__fixtures__/EmittedConfigs$inked';
-import { EmittedConfigs$inset } from './__fixtures__/EmittedConfigs$inset';
 import { EmittedConfigs$labelled } from './__fixtures__/EmittedConfigs$labelled';
 import { EmittedConfigs$reparented } from './__fixtures__/EmittedConfigs$reparented';
-import { EmittedConfigs$rigid } from './__fixtures__/EmittedConfigs$rigid';
 import { EmittedConfigs$titled } from './__fixtures__/EmittedConfigs$titled';
-import { Space } from './value-types';
 import { Text } from './vocabulary';
 
 describe('a config takes what its C# class lets an initializer set', () => {
@@ -33,10 +30,6 @@ describe('a config takes what its C# class lets an initializer set', () => {
     expect([group.bookmark, group.alignSelf, group.gridSpan]).toEqual(['totals', 'center', 2]);
   });
 
-  it('a spacer holds the fixed length its initializer sets', () => {
-    expect(EmittedConfigs$rigid().fixedLength).toEqual(Space.fromFloat(8));
-  });
-
   it('a member the constructor also takes holds what the initializer set, over the parameter', () => {
     const first = new Text('first');
     const second = new Text('second');
@@ -45,7 +38,6 @@ describe('a config takes what its C# class lets an initializer set', () => {
     expect(EmittedConfigs$labelled().label).toBe('Chart');
     expect([text.role, text.maxLines]).toEqual(['title', 2]);
     expect(EmittedConfigs$reparented(first, second).child).toBe(second);
-    expect(EmittedConfigs$inset(first).edges).toBe(3);
     const downward = EmittedConfigs$downward();
     expect([downward.line.direction, downward.clipTo]).toEqual(['toBottom', 'padding']);
   });

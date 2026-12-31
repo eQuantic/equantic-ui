@@ -192,7 +192,7 @@ export class Spreadsheet extends SheetView {
         let [inBand, whole] = this.columnEmphasis(c);
         let stack = new Stack();
         stack.add(Spreadsheet.headerCell(CellRef.columnName(c), palette, inBand, whole));
-        stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(Spreadsheet.grip), height: SizeValue.fixed(Spreadsheet.headerHeight), cursor: 'colResize' })), (delta: number) => this.commitResize('cols', col, delta), 'horizontal', -4000, 4000, 0, (delta: number) => this.previewResize('cols', col, delta), false, false), 0, 0, null, null, { layer: 1 }));
+        stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(Spreadsheet.grip), height: SizeValue.fixed(Spreadsheet.headerHeight), cursor: 'colResize' })), (delta: number) => this.commitResize('cols', col, delta), 'horizontal', -4000, 4000, 0, (delta: number) => this.previewResize('cols', col, delta), false, false), 0, 0, null, null, null, null, null, null, 0, 0, 1));
         return stack;
     }
 
@@ -201,7 +201,7 @@ export class Spreadsheet extends SheetView {
         let [inBand, whole] = this.rowEmphasis(r);
         let stack = new Stack();
         stack.add(Spreadsheet.headerCell(`${$eq.text.plain(r + 1 | 0, 'int32')}`, palette, inBand, whole));
-        stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(width), height: SizeValue.fixed(Spreadsheet.grip), cursor: 'rowResize' })), (delta: number) => this.commitResize('rows', row, delta), 'vertical', -4000, 4000, 0, (delta: number) => this.previewResize('rows', row, delta), false, false), null, null, 0, 0, { layer: 1 }));
+        stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(width), height: SizeValue.fixed(Spreadsheet.grip), cursor: 'rowResize' })), (delta: number) => this.commitResize('rows', row, delta), 'vertical', -4000, 4000, 0, (delta: number) => this.previewResize('rows', row, delta), false, false), null, null, 0, 0, null, null, null, null, 0, 0, 1));
         return stack;
     }
 
@@ -282,7 +282,7 @@ export class Spreadsheet extends SheetView {
         for (let col = source.col; col < cell.col; col = col + 1 | 0) before = Math.fround(before + document.colWidth(col));
         let across = 0;
         for (let col = source.col; col <= run; col = col + 1 | 0) across = Math.fround(across + document.colWidth(col));
-        let slice = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
+        let slice = new Stack('topStart', SizeValue.fill, SizeValue.fill);
         $eq.collections.listAdd(slice.children, new Positioned(Spreadsheet.aligned(text, 'text'), 0, Math.fround(Math.fround(before + document.colWidth(cell.col)) - across), 0, -before));
         return slice;
     }
@@ -292,7 +292,7 @@ export class Spreadsheet extends SheetView {
     }
 
     static aligned(text: Text, kind: $SheetValueKindValue) {
-        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, cross: 'start', main: (() => { const $s = kind; if (($s === 'number' || $s === 'date')) return 'end'; if (($s === 'boolean' || $s === 'error')) return 'center'; return 'start'; })() });
+        let row = new Row(0, (() => { const $s = kind; if (($s === 'number' || $s === 'date')) return 'end'; if (($s === 'boolean' || $s === 'error')) return 'center'; return 'start'; })(), 'start', false, null, null, SizeValue.fill, SizeValue.fill);
         row.add(text);
         return row;
     }

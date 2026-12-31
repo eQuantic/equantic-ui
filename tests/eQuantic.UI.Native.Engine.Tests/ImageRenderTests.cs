@@ -40,7 +40,7 @@ public class ImageRenderTests
     [Fact]
     public void Image_ContainFits_AndFailedDecodeFallsBack()
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill };
+        var row = new Row(gap: 0, width: SizeValue.Fill);
         row.Add(new Image("ok", 100, 100, ImageFit.Contain));
         row.Add(new Image("missing", 40, 40));
 
@@ -64,7 +64,7 @@ public class ImageRenderTests
     /// <summary>The destination of the one texture a frame with <paramref name="image"/> draws.</summary>
     private static Rect DrawnAt(Image image)
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill };
+        var row = new Row(gap: 0, width: SizeValue.Fill);
         row.Add(image);
         var host = new PhotonHost(row, PhotonTheme.Instance, TestSettings.Light, 400, 400) { ImageLoader = new FakeLoader() };
         var builder = new DisplayListBuilder();
@@ -122,7 +122,7 @@ public class ImageRenderTests
     {
         // The layout contract: stretch fills AUTO cross sizes only — an Image's size is always
         // explicit (the constructor demands it), so a stretching Column must not widen it.
-        var column = new Column(gap: 0) { Width = SizeValue.Fill }; // Cross defaults to Stretch
+        var column = new Column(gap: 0, width: SizeValue.Fill); // Cross defaults to Stretch
         column.Add(new Image("x", 240, 160));
 
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 800, 600);
@@ -157,7 +157,7 @@ public class ImageRenderTests
 
     private static Column ColumnOf(CrossAlign cross, params VisualNode[] children)
     {
-        var column = new Column(gap: 0) { Cross = cross };
+        var column = new Column(gap: 0, cross: cross);
         foreach (var child in children) column.Add(child);
         return column;
     }
@@ -166,7 +166,7 @@ public class ImageRenderTests
 
     private static Row RowOf(CrossAlign cross, params VisualNode[] children)
     {
-        var row = new Row(gap: 0) { Cross = cross };
+        var row = new Row(gap: 0, cross: cross);
         foreach (var child in children) row.Add(child);
         return row;
     }

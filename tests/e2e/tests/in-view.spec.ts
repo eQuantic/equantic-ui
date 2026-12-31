@@ -62,11 +62,11 @@ async function mount(page: Page, scene: Scene): Promise<void> {
           : plain;
         const column = new Column(0, 'start', 'start');
         column.add(sized(200, before));
-        column.add(new InView(child, (visible: boolean) => seen.push(visible), { threshold: threshold ?? 0.5 }));
+        column.add(new InView(child, (visible: boolean) => seen.push(visible), threshold ?? 0.5));
         column.add(sized(200, 2000));
         return view === undefined
           ? column
-          : new ScrollView(column, 'vertical', { width: SizeValue.fixed(900), height: SizeValue.fixed(view) });
+          : new ScrollView(column, 'vertical', SizeValue.fixed(900), SizeValue.fixed(view));
       }
     }
     const host = document.createElement('div');

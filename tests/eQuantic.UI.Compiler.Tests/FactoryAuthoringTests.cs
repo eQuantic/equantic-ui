@@ -153,10 +153,10 @@ public class FactoryAuthoringTests
             """);
 
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
-        // width/height and the node's key (#2500) are three more knobs between gap and the trailing children —
-        // each omitted one is filled with its own default (`default(SizeValue)` has no JS literal: undefined, which
+        // width/height, background and cornerRadius (#2146) and the node's key (#2500) are five more knobs between gap
+        // and the trailing children — each omitted one is filled with its own default (`default(SizeValue)` has no JS literal: undefined, which
         // the twin's constructor reads as "unset"), never by shifting the array left.
-        Assert.Contains("UI$column(Space.fromFloat(12), 'start', 'stretch', false, null, null, undefined, undefined, null, [UI$text('x', 'bodyM')])",
+        Assert.Contains("UI$column(Space.fromFloat(12), 'start', 'stretch', false, null, null, undefined, undefined, null, undefined, null, [UI$text('x', 'bodyM')])",
             result.TypeScript);
     }
 

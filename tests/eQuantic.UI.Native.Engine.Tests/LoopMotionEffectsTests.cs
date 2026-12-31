@@ -93,7 +93,7 @@ public class LoopMotionEffectsTests
     [Fact]
     public void ADotInAColumn_PulsesAboutItsOwnCentre_NotTheColumns()
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         column.Add(new LoopMotion(Dot(), LoopEffect.Scale, 1, 2, 1000));
 
         var (list, _) = RenderAt(column, timeMs: 500);
@@ -120,7 +120,7 @@ public class LoopMotionEffectsTests
 
         foreach (var wrapper in wrappers)
         {
-            var column = new Column(gap: 0) { Width = SizeValue.Fixed(600) };
+            var column = new Column(gap: 0, width: SizeValue.Fixed(600));
             column.Add(wrapper);
             LayoutEngine.Layout(column, 800, 400, context).Children[0].Bounds.Width.Should().Be(600, wrapper.NodeKind);
             LayoutEngine.Layout(new Box(new BoxStyle { Width = 600 }, wrapper), 800, 400, context)

@@ -54,7 +54,7 @@ export class BarChart extends StatefulComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         this._theme = theme;
-        let root = new Column(8, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        let root = new Column(8, 'start', 'stretch', false, null, null, SizeValue.fill);
         if (this._title != null) root.add(new Text(this._title, 'title', theme.textPrimary, 1));
         if (this._subtitle != null) root.add(new Text(this._subtitle, 'caption', theme.textMuted, 2));
         if ($eq.collections.count(this._series) > 1) root.add(this.legend(theme));
@@ -150,11 +150,11 @@ export class BarChart extends StatefulComponent {
         let canvas = new Canvas(($n0 = $eq.delegates.bound(this, this.draw), $n1 = this._title, $n2 = $eq.delegates.bound(this, this.pointer), $n0), SizeValue.fill, SizeValue.fill, null, $n2, null, () => {
             if (this._hover >= 0) this.setState(() => this._hover = -1);
         }, null, $n1);
-        let stack = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fixed(this._plotHeight) });
+        let stack = new Stack('topStart', SizeValue.fill, SizeValue.fixed(this._plotHeight));
         stack.add(canvas);
         let tooltip = this.tooltip(theme);
         if (tooltip != null) stack.add(tooltip);
-        let column = new Column(4, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        let column = new Column(4, 'start', 'stretch', false, null, null, SizeValue.fill);
         let plotRow = new Row(undefined, 'start', 'stretch');
         let axisRow = new Row(undefined, 'start', 'start');
         if (vertical) {
@@ -179,7 +179,7 @@ export class BarChart extends StatefulComponent {
     valueLabelsBeside(context: BuildContext, ticks: ValueTicks, band: number) {
         let theme = context.theme;
         let lineHeight = theme.type('caption').scaledLineHeight(context.typeScale);
-        let stack = new Stack('topStart', { width: SizeValue.fixed(band), height: SizeValue.fixed(this._plotHeight) });
+        let stack = new Stack('topStart', SizeValue.fixed(band), SizeValue.fixed(this._plotHeight));
         for (let i = 0; i < ticks.count; i = i + 1 | 0) {
             let y = Math.fround(this._plotHeight - BarChartLayout$tickOffset(ticks, i, this._plotHeight));
             let label = new Box(new BoxStyle({ width: SizeValue.fixed(Math.fround(band - 4)) }), new Text(this._values.label(ticks.at(i)), 'caption', theme.textMuted, 1, 'end', false, true));
@@ -201,7 +201,7 @@ export class BarChart extends StatefulComponent {
         let count = $eq.collections.count(this._categories.categories);
         let slot = count === 0 ? this._plotHeight : Math.fround(this._plotHeight / Math.fround(count));
         let lineHeight = theme.type('caption').scaledLineHeight(context.typeScale);
-        let stack = new Stack('topStart', { width: SizeValue.fixed(BarChart.categoryAxisWidth), height: SizeValue.fixed(this._plotHeight) });
+        let stack = new Stack('topStart', SizeValue.fixed(BarChart.categoryAxisWidth), SizeValue.fixed(this._plotHeight));
         for (let c = 0; c < count; c = c + 1 | 0) {
             let label = new Box(new BoxStyle({ width: SizeValue.fixed(Math.fround(BarChart.categoryAxisWidth - 8)) }), new Text($eq.collections.item(this._categories.categories, c), 'caption', theme.textMuted, 1, 'end'));
             stack.add(new Positioned(label, Math.fround(Math.fround(Math.fround(Math.fround(c) * slot) + Math.fround(slot / 2)) - Math.fround(lineHeight / 2)), null, null, 0));

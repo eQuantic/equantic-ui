@@ -7,13 +7,14 @@ export class Divider extends StatelessComponent {
     declare leadingInset: any;
     declare style: any;
 
-    constructor(inset: any = 'none', axis: any = 'horizontal', style: any = null, props?: any) {
+    constructor(inset: any = 'none', axis: any = 'horizontal', style: any = null, leadingInset: any = null, props?: any) {
         super();
         if (this.inset === undefined) this.inset = 'none';
         if (this.axis === undefined) this.axis = 'horizontal';
         this.inset = inset;
         this.axis = axis;
         this.style = style;
+        this.leadingInset = leadingInset;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 

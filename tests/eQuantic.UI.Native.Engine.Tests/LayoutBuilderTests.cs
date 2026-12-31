@@ -106,7 +106,7 @@ public class LayoutBuilderTests
     public void ABuilderInARow_IsToldTheRoomTheRowLeavesIt()
     {
         var told = new List<BoxConstraints>();
-        var row = new Row { Width = SizeValue.Fill };
+        var row = new Row(width: SizeValue.Fill);
         row.Add(new Box(new BoxStyle { Width = 100, Height = 20 }));
         row.Add(Telling(told));
         Open(new Box(new BoxStyle { Width = 400, Height = 300 }, row));
@@ -185,14 +185,12 @@ public class LayoutBuilderTests
     {
         var log = new List<string>();
         var told = new List<BoxConstraints>();
-        var badged = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fixed(80) };
+        var badged = new Stack(width: SizeValue.Fill, height: SizeValue.Fixed(80));
         badged.Add(Telling(told, _ => new Wide(log)));
         badged.Add(new Positioned(new Box(new BoxStyle { Width = 16, Height = 16 }), top: -4, end: -4));
-        var host = Open(new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = 300 }, badged), ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fill,
-            FillViewport = true,
-        }, width: 980, height: 300);
+        var host = Open(new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = 300 }, badged), ScrollAxis.Horizontal,
+            width: SizeValue.Fill,
+            fillViewport: true), width: 980, height: 300);
 
         for (var frame = 1; frame <= 3; frame++) Frame(host, 16 * frame);
 
@@ -282,7 +280,7 @@ public class LayoutBuilderTests
     [Fact]
     public void AConstrainedBoxInAWideSlot_IsItsMaximumWide()
     {
-        var column = new Column { Width = SizeValue.Fill };
+        var column = new Column(width: SizeValue.Fill);
         column.Add(new eQuantic.UI.Components.ConstrainedBox(BoxConstraints.Loose(new Size(320, 480)),
             new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 })));
         var root = Frame(Open(new Box(new BoxStyle { Width = 600, Height = 300 }, column), width: 800));

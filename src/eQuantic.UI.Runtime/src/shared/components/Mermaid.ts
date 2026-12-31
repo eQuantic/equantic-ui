@@ -23,7 +23,7 @@ export class Mermaid extends StatelessComponent {
         let graph = MermaidParser.parse(this.source);
         if (graph == null) return new CodeBlock(this.source, 'mermaid', { showLineNumbers: false });
         let scene = MermaidLayout$solve(graph);
-        let canvas = new Stack('topStart', { width: scene.width, height: scene.height });
+        let canvas = new Stack('topStart', scene.width, scene.height);
         let ink = theme.borderStrong;
         for (const curve of $eq.collections.listWalk(scene.curves)) canvas.add(new Positioned(new Vector(new IconGlyph('edge', curve.path, 'stroke', curve.viewBox, Mermaid.edgeWidth), curve.w, ink, null, curve.h), curve.y, null, null, curve.x));
         for (const segment of $eq.collections.listWalk(scene.segments)) canvas.add(new Positioned(new Box(new BoxStyle({ width: segment.w, height: segment.h, background: ink })), segment.y, null, null, segment.x));
@@ -33,7 +33,7 @@ export class Mermaid extends StatelessComponent {
             canvas.add(new Positioned(new Box(new BoxStyle({ padding: new EdgeInsets(6, 1, 6, 1), background: theme.background, border: new Border(1, theme.border), cornerRadius: new CornerRadii(6) }), new Text(label.text, 'caption', theme.textMuted, 1)), Math.fround(label.y - 10), null, null, Math.fround(label.x - Math.fround(width / 2))));
         }
         for (const placed of $eq.collections.listWalk(scene.nodes)) canvas.add(new Positioned(Mermaid.nodeView(placed, theme), placed.y, null, null, placed.x));
-        return new Directionality('leftToRight', new ScrollView(canvas, 'horizontal', { width: SizeValue.fill }));
+        return new Directionality('leftToRight', new ScrollView(canvas, 'horizontal', SizeValue.fill));
     }
 
     static nodeView(placed: MermaidPlacedNode, theme: any) {
@@ -46,7 +46,7 @@ export class Mermaid extends StatelessComponent {
     static diamondView(placed: MermaidPlacedNode, theme: any) {
         let side = placed.w;
         let rhombus = new IconGlyph('mermaidDiamond', 'M50 0 L100 50 L50 100 L0 50 Z', 'fill', '0 0 100 100');
-        let stack = new Stack('topStart', { width: side, height: side });
+        let stack = new Stack('topStart', side, side);
         stack.add(new Vector(rhombus, side, theme.borderStrong));
         stack.add(new Positioned(new Vector(rhombus, Math.fround(side - 6), theme.surface), 3, null, null, 3));
         stack.add(new Box(new BoxStyle({ width: side, height: side }), VisualNodeExtensions.centered(new Text(placed.node.label, 'labelSmall', theme.textPrimary, 2, 'center'))));

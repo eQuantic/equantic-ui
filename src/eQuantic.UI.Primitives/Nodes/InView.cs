@@ -25,10 +25,17 @@ public sealed class InView : SingleChildNode
 {
     public override string NodeKind => "inView";
 
-    public InView(VisualNode child, Action<bool> onChanged)
+    /// <exception cref="ArgumentOutOfRangeException">A <paramref name="threshold"/> that is no part of the child: under 0,
+    /// over 1 or NaN. A percentage is written as a fraction, 0.5 and not 50.</exception>
+    public InView(VisualNode child, Action<bool> onChanged, float threshold = 0)
         : base(child)
     {
         OnChanged = onChanged;
+        // NaN is neither, and fails both.
+        if (!(threshold >= 0 && threshold <= 1))
+            throw new ArgumentOutOfRangeException(nameof(threshold), threshold,
+                "A threshold is the part of the child that has to show, from 0, any sliver of it, to 1, all of it.");
+        Threshold = threshold;
     }
 
     /// <summary>
@@ -40,7 +47,7 @@ public sealed class InView : SingleChildNode
     /// it said last stands while its child becomes another node (#3353).
     /// </para>
     /// </summary>
-    public Action<bool> OnChanged { get; init; }
+    public Action<bool> OnChanged { get; }
 
     /// <summary>
     /// How much of the child has to be showing before it counts, 0–1. The default is any sliver of
@@ -56,22 +63,7 @@ public sealed class InView : SingleChildNode
     /// stands at is.
     /// </para>
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">A number that is no part of the child: under 0, over 1 or NaN. A
-    /// percentage is written as a fraction, 0.5 and not 50.</exception>
-    public float Threshold
-    {
-        get => _threshold;
-        init
-        {
-            // NaN is neither, and fails both.
-            if (!(value >= 0 && value <= 1))
-                throw new ArgumentOutOfRangeException(nameof(Threshold), value,
-                    "A threshold is the part of the child that has to show, from 0, any sliver of it, to 1, all of it.");
-            _threshold = value;
-        }
-    }
-
-    private readonly float _threshold;
+    public float Threshold { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

@@ -308,7 +308,7 @@ describe('the tree of a bar, transpiled', () => {
   });
 
   it('sets any title as the bar does: a semantics node around it, drawn as given', () => {
-    const own = new Row(0, 'start', 'center', false, null, null, {});
+    const own = new Row();
     const plain = new Text('Plain');
 
     for (const title of [own, plain]) {

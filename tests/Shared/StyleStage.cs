@@ -206,23 +206,19 @@ internal sealed class StyleStage
             {
                 new Pinned(OverStripes(Staged(medium))),
                 new Box(new BoxStyle { Width = 200, Height = 600 }),
-            })
-            {
-                Height = 200,
-                Offset = 40,
-            }),
+            },
+                height: 200,
+                offset: 40)),
             // Half collapsed: a header that collapses by 80, scrolled by 40, publishes 0.5 to the boxes in it (#2426). The
             // box stands 40 down the header, the part the collapse takes above the viewport, so its top edge is seen (#712).
             ("collapsed", new ScrollView(new Column(gap: 0)
             {
-                new Pinned(new Column(gap: 0) { new Box(new BoxStyle { Height = 40 }), OverStripes(Staged(medium)) })
-                    { CollapseExtent = 80 },
+                new Pinned(new Column(gap: 0) { new Box(new BoxStyle { Height = 40 }), OverStripes(Staged(medium)) },
+                    collapseExtent: 80),
                 new Box(new BoxStyle { Width = 200, Height = 600 }),
-            })
-            {
-                Height = 200,
-                Offset = 40,
-            }),
+            },
+                height: 200,
+                offset: 40)),
         ];
     }
 

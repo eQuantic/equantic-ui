@@ -139,9 +139,9 @@ class Placed extends MultiChildLayoutDelegate {
 }
 
 const row: Item = (id, key) =>
-  filled(new Row(0, undefined, undefined, undefined, undefined, undefined, (key ? { key } : {}) as never), [press(id, null, 'gridCell')]);
+  filled(new Row(0, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { key }), [press(id, null, 'gridCell')]);
 const positioned: Item = (id, key) => Object.assign(new Positioned(press(id, null) as never, 0), key ? { key } : {});
-const share: Item = (id, key) => new Flexible(press(id, null) as never, 1, 0, 1, (key ? { key } : {}) as never);
+const share: Item = (id, key) => new Flexible(press(id, null) as never, 1, 0, 1, false, { key });
 const layoutId: Item = (id, key) => new LayoutId(id, press(id, null) as never, (key ? { key } : {}) as never);
 
 /** The items that kept their element through a rotation. */

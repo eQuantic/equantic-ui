@@ -561,7 +561,7 @@ public class CodeEditorProblemsTests : IDisposable
     {
         var editor = new CodeEditor(Lines(), "csharp") { Height = 300, HoverProviders = [new Explainer()] };
         Controller(editor);
-        var column = new Column { Width = SizeValue.Fill };
+        var column = new Column(width: SizeValue.Fill);
         column.Add(new Button("Run", onPressed: () => { }));
         column.Add(editor);
         var host = Host(column);
@@ -587,7 +587,7 @@ public class CodeEditorProblemsTests : IDisposable
     {
         var editor = new CodeEditor(Lines(), "csharp") { Height = 300, HoverProviders = [new Explainer()] };
         Controller(editor);
-        var column = new Column { Width = SizeValue.Fill };
+        var column = new Column(width: SizeValue.Fill);
         column.Add(new Button("Run", onPressed: () => { }));
         column.Add(editor);
         var host = Host(column);
@@ -614,7 +614,7 @@ public class CodeEditorProblemsTests : IDisposable
     {
         var under = 0;
         var inside = 0;
-        var code = new Column { Width = SizeValue.Fill };
+        var code = new Column(width: SizeValue.Fill);
         code.Add(new Pressable(new Box(new BoxStyle { Width = 120, Height = 40 }), () => under++));
         code.Add(new Box(new BoxStyle { Width = 120, Height = 200 }));
         var card = new Column();

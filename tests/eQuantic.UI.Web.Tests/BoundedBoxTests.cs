@@ -29,7 +29,7 @@ public class BoundedBoxTests
 
     private static ScrollView Scroller() => new(new Text("line", TypeRole.BodyM));
 
-    private static Row Filling() => new(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+    private static Row Filling() => new(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
 
     /// <summary>What asks for all the height, by what it is: a scroller, a row, a component that builds one, and an adaptive
     /// node whose arms all do.</summary>
@@ -88,7 +88,7 @@ public class BoundedBoxTests
     public void EachArmOfAnAdaptiveNode_AnswersForItsOwnWidth()
     {
         var control = new Pressable(new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill }), () => { }, "Press");
-        var auto = new Row(gap: 0) { Height = SizeValue.Fill };
+        var auto = new Row(gap: 0, height: SizeValue.Fill);
         var box = new Box(new BoxStyle { MinHeight = 60 }, new AdaptiveNode(Filling(), auto, control));
 
         StyleOf(box)!.JustifyItems.Should().BeNull("it would be every arm's");

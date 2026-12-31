@@ -12,7 +12,7 @@ public class FocusRingTests
 {
     private static PhotonHost Host()
     {
-        var row = new Row(gap: Space.S4) { Padding = EdgeInsets.All(Space.S4) };
+        var row = new Row(gap: Space.S4, padding: EdgeInsets.All(Space.S4));
         row.Add(new Button("Save", onPressed: () => { }));
         row.Add(new Button("Disabled", disabled: true));
         row.Add(new Button("Ghost", Variant.Ghost, onPressed: () => { }));
@@ -97,7 +97,7 @@ public class FocusRingTests
     [Fact]
     public void AFocusedLinkRingsItselfAndNotTheBoxAfterIt()
     {
-        var page = new Column(gap: Space.S2, padding: EdgeInsets.All(8)) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, padding: EdgeInsets.All(8), width: SizeValue.Fill);
         page.Add(new Link("/home", new Text("home", TypeRole.Label)));
         page.Add(new Button("Save", onPressed: () => { }));
 

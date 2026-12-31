@@ -134,7 +134,7 @@ public class AppKitAccessibilityTests
     [MacFact]
     public void ATabBarARadioGroupAComboBoxAndADialogReachAppKitInItsOwnWords()
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new Tabs(["Overview", "Activity"], 1, _ => { }));
         page.Add(new RadioGroup(["Small", "Large"], 0, _ => { }, "Size"));
         page.Add(new Select(["Lisbon", "Porto"], 0, _ => { }));
@@ -290,7 +290,7 @@ public class AppKitAccessibilityTests
     [MacFact]
     public void AModalLayerReachesAppKitAsADialog()
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new Text("Cards", TypeRole.Title));
         page.Add(new Overlay(new Text("Are you sure?", TypeRole.BodyM), label: "Confirm"));
 
@@ -579,7 +579,7 @@ public class AppKitAccessibilityTests
     [MacFact]
     public void AFieldThatFailsItsValidation_ReachesAppKitAsAXInvalid()
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new TextEntry("ana@", _ => { }, label: "Email", invalid: true));
         page.Add(new TextEntry("Ana", _ => { }, label: "Name"));
 
@@ -612,7 +612,7 @@ public class AppKitAccessibilityTests
     [MacFact]
     public void AnInvalidCodeSurface_ReachesAppKitAsAXInvalid_DescribedByItsHelp()
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new CodeSurface(new Text("B0", TypeRole.BodyM),
             new eQuantic.UI.Code.CodeEditorController("B0", eQuantic.UI.Code.CodeLanguages.PlainText) { SingleLine = true })
         {
@@ -636,7 +636,7 @@ public class AppKitAccessibilityTests
     [MacFact]
     public void APasswordsField_ReachesAppKitAsASecureTextField_AndNoOtherFieldDoes()
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new TextEntry("Ada", _ => { }, label: "Name"));
         page.Add(new TextEntry("1234", _ => { }, label: "PIN", obscure: true));
 

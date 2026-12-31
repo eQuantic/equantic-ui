@@ -36,12 +36,10 @@ public class HeaderScrolledNativeTests
         {
             top,
             new Box(new BoxStyle { Width = 200, Height = 1000 }),
-        })
-        {
-            Height = 200,
-            Offset = offset,
-            Request = request,
-        };
+        },
+            height: 200,
+            offset: offset,
+            request: request);
 
     private static DrawCommand[] Frame(VisualNode root, float timeMs = 0) =>
         Frame(new PhotonHost(root, Theme, TestSettings.Light, 200, 200), timeMs);
@@ -119,11 +117,9 @@ public class HeaderScrolledNativeTests
         {
             new Pinned(Link()),
             new Box(new BoxStyle { Width = 200, Height = 600 }),
-        })
-        {
-            Height = 120,
-            Offset = listOffset,
-        });
+        },
+            height: 120,
+            offset: listOffset));
 
         Fills(Frame(Page(Rail(listOffset: 0), offset: 50)), Dark).Should().BeFalse(
             "the rail is scrolled, and the group's own header, at the top of its list, is not");

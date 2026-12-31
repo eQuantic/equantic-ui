@@ -33,12 +33,14 @@ public class ANodeBroughtIntoViewTests
 
     private static Column Lines(params VisualNode[] lines)
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         foreach (var line in lines) column.Add(line);
         return column;
     }
 
-    private static ScrollView Filling(VisualNode content) => new(content) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+    private static ScrollView Filling(VisualNode content) => new(content,
+        width: SizeValue.Fill,
+        height: SizeValue.Fill);
 
     /// <summary>A section on a scale of the app's own, a grid of six, or on the page's.</summary>
     private static VisualNode Section(bool onSix, VisualNode content) =>
@@ -120,7 +122,7 @@ public class ANodeBroughtIntoViewTests
     public void AViewInsideAnother_AndThePage_BothMove()
     {
         var row = new GlobalKey();
-        var panel = new ScrollView(Lines(Sized(600), Sized(50, row), Sized(600))) { Width = SizeValue.Fill, Height = 150 };
+        var panel = new ScrollView(Lines(Sized(600), Sized(50, row), Sized(600)), width: SizeValue.Fill, height: 150);
         var host = Mount(Filling(Lines(Sized(900), panel, Sized(900))));
 
         row.EnsureVisible(ScrollAlignment.Start);
@@ -132,7 +134,9 @@ public class ANodeBroughtIntoViewTests
     public void ANodeTallerThanItsPanel_BringsThePageToThePanel_AndNotPastIt()
     {
         var row = new GlobalKey();
-        var panel = new ScrollView(Lines(Sized(600), Sized(400, row), Sized(600))) { Width = SizeValue.Fill, Height = 100 };
+        var panel = new ScrollView(Lines(Sized(600), Sized(400, row), Sized(600)),
+            width: SizeValue.Fill,
+            height: 100);
         var host = Mount(Filling(Lines(Sized(900), panel, Sized(900))));
 
         row.EnsureVisible(ScrollAlignment.End);
@@ -145,7 +149,7 @@ public class ANodeBroughtIntoViewTests
     public void ANodeThatFillsItsPanel_BringsThePageAsFarAsThePanel()
     {
         var row = new GlobalKey();
-        var panel = new ScrollView(Lines(Sized(400, row), Sized(600))) { Width = SizeValue.Fill, Height = 100 };
+        var panel = new ScrollView(Lines(Sized(400, row), Sized(600)), width: SizeValue.Fill, height: 100);
         var host = Mount(Filling(Lines(Sized(900), panel, Sized(900))));
 
         row.EnsureVisible();
@@ -159,7 +163,7 @@ public class ANodeBroughtIntoViewTests
         var tab = new GlobalKey();
         var cells = new Row(gap: 0);
         for (var i = 0; i < 20; i++) cells.Add(Sized(40, i == 12 ? tab : null, width: 100));
-        var strip = new ScrollView(cells, ScrollAxis.Horizontal) { Width = SizeValue.Fill };
+        var strip = new ScrollView(cells, ScrollAxis.Horizontal, width: SizeValue.Fill);
         var host = Mount(Filling(Lines(Sized(50), strip, Sized(900))));
 
         tab.EnsureVisible(horizontal: ScrollAlignment.Center);
@@ -227,7 +231,7 @@ public class ANodeBroughtIntoViewTests
     {
         var row = new GlobalKey();
         // As tall as the window, so what counts it as a header has no room left for the node.
-        var beside = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
+        var beside = new Row(gap: 0, width: SizeValue.Fill, cross: CrossAlign.Start);
         beside.Add(new Pinned(Sized(Height, width: 60)));
         // The header of its own column covers it, whatever stands beside.
         beside.Add(new Flexible(under ? Lines(new Pinned(Sized(40)), Sized(900), Sized(50, row), Sized(900))
@@ -243,9 +247,10 @@ public class ANodeBroughtIntoViewTests
     public void ABarOverTheWindow_CoversThePage_AndNotAPanelInIt()
     {
         var row = new GlobalKey();
-        var panel = new ScrollView(Lines(new Pinned(Sized(30)), Sized(600), Sized(50, row), Sized(600)))
-            { Width = SizeValue.Fill, Height = 120 };
-        var host = Mount(Filling(Lines(new Pinned(Sized(40)) { Float = true }, Sized(900), panel, Sized(900))));
+        var panel = new ScrollView(Lines(new Pinned(Sized(30)), Sized(600), Sized(50, row), Sized(600)),
+            width: SizeValue.Fill,
+            height: 120);
+        var host = Mount(Filling(Lines(new Pinned(Sized(40), @float: true), Sized(900), panel, Sized(900))));
 
         row.EnsureVisible(ScrollAlignment.Start);
 
@@ -257,8 +262,9 @@ public class ANodeBroughtIntoViewTests
     public void AHeaderPinnedInAPanel_CoversNothingOfThePageAround()
     {
         var row = new GlobalKey();
-        var panel = new ScrollView(Lines(new Pinned(Sized(30)), Sized(600), Sized(50, row), Sized(600)))
-            { Width = SizeValue.Fill, Height = 120 };
+        var panel = new ScrollView(Lines(new Pinned(Sized(30)), Sized(600), Sized(50, row), Sized(600)),
+            width: SizeValue.Fill,
+            height: 120);
         var host = Mount(Filling(Lines(Sized(900), panel, Sized(900))));
 
         row.EnsureVisible(ScrollAlignment.Start);
@@ -270,9 +276,9 @@ public class ANodeBroughtIntoViewTests
     public void APanelHalfUnderTheBar_GoesToItsOwnStart_AndThePageBringsItOut()
     {
         var (row, shown) = (new GlobalKey(), new GlobalKey());
-        var panel = new ScrollView(Lines(Sized(600), Sized(50, row), Sized(600)))
-            { Width = SizeValue.Fill, Height = 150, GlobalKey = shown };
-        var host = Mount(Filling(Lines(new Pinned(Sized(40)) { Float = true }, Sized(300), panel, Sized(900))));
+        var panel = new ScrollView(Lines(Sized(600), Sized(50, row), Sized(600)), width: SizeValue.Fill, height: 150)
+            { GlobalKey = shown };
+        var host = Mount(Filling(Lines(new Pinned(Sized(40), @float: true), Sized(300), panel, Sized(900))));
         host.ScrollBy(150, 150, 0, 290);
         host.RenderFrame(new DisplayListBuilder(), 8);
 
@@ -286,10 +292,12 @@ public class ANodeBroughtIntoViewTests
     public void ABarOverTheWindow_CoversAPageThatStandsBesideOthers()
     {
         var row = new GlobalKey();
-        var page = new ScrollView(Lines(Sized(900), Sized(50, row), Sized(900))) { Width = Width, Height = Height };
-        var beside = new ScrollView(Lines(Sized(20))) { Width = Width, Height = Height };
-        var pages = new ScrollView(new Row(gap: 0) { page, beside }, ScrollAxis.Horizontal) { Width = SizeValue.Fill, Height = Height };
-        var host = Mount(Lines(new Pinned(Sized(40)) { Float = true }, pages));
+        var page = new ScrollView(Lines(Sized(900), Sized(50, row), Sized(900)), width: Width, height: Height);
+        var beside = new ScrollView(Lines(Sized(20)), width: Width, height: Height);
+        var pages = new ScrollView(new Row(gap: 0) { page, beside }, ScrollAxis.Horizontal,
+            width: SizeValue.Fill,
+            height: Height);
+        var host = Mount(Lines(new Pinned(Sized(40), @float: true), pages));
 
         row.EnsureVisible(ScrollAlignment.Start);
 
@@ -392,7 +400,7 @@ public class ANodeBroughtIntoViewTests
     {
         var cells = new Row(gap: 0);
         for (var i = 0; i < 20; i++) cells.Add(Sized(40, i == 12 ? tab : null, width: 100));
-        return new ScrollView(cells, ScrollAxis.Horizontal) { Width = Width };
+        return new ScrollView(cells, ScrollAxis.Horizontal, width: Width);
     }
 
     private static void Pass(PhotonHost host, int from, int to)
@@ -406,7 +414,7 @@ public class ANodeBroughtIntoViewTests
     public void TwoNodesOfOneHandler_AreBothShown(bool floating)
     {
         var (step, tab) = (new GlobalKey(), new GlobalKey());
-        var host = Mount(Filling(Lines(new Pinned(Strip(tab)) { Float = floating }, Sized(900), Sized(40, step), Sized(900))),
+        var host = Mount(Filling(Lines(new Pinned(Strip(tab), @float: floating), Sized(900), Sized(40, step), Sized(900))),
             smooth: true);
 
         step.EnsureVisible(ScrollAlignment.Start);
@@ -437,7 +445,7 @@ public class ANodeBroughtIntoViewTests
     public void ANodeInAFloatingBar_ScrollsNoPageUnderIt(ScrollAlignment vertical)
     {
         var (tab, line) = (new GlobalKey(), new GlobalKey());
-        var bar = new Pinned(Lines(Sized(20), Strip(tab))) { Float = true };
+        var bar = new Pinned(Lines(Sized(20), Strip(tab)), @float: true);
         var host = Mount(Filling(Lines(bar, Sized(100), Sized(40, line), Sized(900))));
         host.ScrollBy(150, 150, 0, 60);
         host.RenderFrame(new DisplayListBuilder(), 8);
@@ -467,7 +475,7 @@ public class ANodeBroughtIntoViewTests
 
     private static Stack Under(Pinned bar, VisualNode page)
     {
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(page);
         stack.Add(bar);
         return stack;
@@ -480,7 +488,7 @@ public class ANodeBroughtIntoViewTests
         // 200 tall and drawn at half about its middle: from 50 to 150, below a bar of 40.
         var half = new Box(new BoxStyle { Width = SizeValue.Fill, Height = Height, Transform = Transform2D.Scale(0.5f) },
             Filling(Lines(Sized(900), Sized(40, row), Sized(900))));
-        var host = Mount(Under(new Pinned(Sized(40)) { Float = true }, half));
+        var host = Mount(Under(new Pinned(Sized(40), @float: true), half));
 
         row.EnsureVisible(ScrollAlignment.Start);
 
@@ -493,7 +501,7 @@ public class ANodeBroughtIntoViewTests
         var row = new GlobalKey();
         var half = new Box(new BoxStyle { Width = SizeValue.Fill, Height = Height, Transform = Transform2D.Scale(0.5f) },
             Filling(Lines(Sized(900), Sized(40, row), Sized(900))));
-        var host = Mount(Under(new Pinned(Sized(70)) { Float = true }, half));
+        var host = Mount(Under(new Pinned(Sized(70), @float: true), half));
 
         row.EnsureVisible(ScrollAlignment.Start);
 
@@ -544,7 +552,7 @@ public class ANodeBroughtIntoViewTests
     {
         var row = new GlobalKey();
         var page = Turning(Transform2D.Rotate(180), Filling(Lines(Sized(900), Sized(40, row), Sized(900))));
-        var host = Mount(Under(new Pinned(Sized(70)) { Float = true }, page));
+        var host = Mount(Under(new Pinned(Sized(70), @float: true), page));
 
         row.EnsureVisible(ScrollAlignment.End);
 
@@ -586,7 +594,7 @@ public class ANodeBroughtIntoViewTests
     public void APanelDrawnUpsideDown_HandsThePageWhatItShowsWhereItIsDrawn()
     {
         var row = new GlobalKey();
-        var panel = new ScrollView(Lines(Sized(900), Sized(40, row), Sized(900))) { Width = SizeValue.Fill, Height = 100 };
+        var panel = new ScrollView(Lines(Sized(900), Sized(40, row), Sized(900)), width: SizeValue.Fill, height: 100);
         var turned = new Box(new BoxStyle { Width = SizeValue.Fill, Height = 100, Transform = Transform2D.Rotate(180) }, panel);
         var host = Mount(Filling(Lines(Sized(600), turned, Sized(900))));
 
@@ -621,10 +629,10 @@ public class ANodeBroughtIntoViewTests
     public void AGlide_GoesOnToItsNode_ThoughWhatIsAboveItGrew()
     {
         var key = new GlobalKey();
-        var page = new Page(more => new ScrollView(Lines(Sized(more ? 1080 : 1000), Sized(40, key), Sized(900)))
-        {
-            Width = SizeValue.Fill, Height = SizeValue.Fill, OffsetCorrection = more ? 80 : 0,
-        });
+        var page = new Page(more => new ScrollView(Lines(Sized(more ? 1080 : 1000), Sized(40, key), Sized(900)),
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            offsetCorrection: more ? 80 : 0));
         var host = Mount(page, smooth: true);
         key.EnsureVisible(ScrollAlignment.Start);
         Pass(host, 16, 80);

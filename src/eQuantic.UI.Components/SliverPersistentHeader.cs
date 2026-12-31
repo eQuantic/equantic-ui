@@ -91,7 +91,7 @@ public sealed class SliverPersistentHeader : Sliver
     {
         // Pinned at the overlap it was given, less what it collapses by: it scrolls away by that much first, and then
         // the last minExtent of it stays.
-        var header = new Pinned(held, constraints.Overlap) { CollapseExtent = maxExtent - minExtent };
+        var header = new Pinned(held, constraints.Overlap, collapseExtent: maxExtent - minExtent);
         if (pinned) return header;
         // A header that is not pinned is a pinned one in a box of exactly its extent: the box leaves it no room to move,
         // so it scrolls with the content while the realizers still publish how far it has collapsed from where it is

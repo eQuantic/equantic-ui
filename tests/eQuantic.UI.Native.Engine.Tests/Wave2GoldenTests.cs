@@ -14,15 +14,11 @@ public class Wave2GoldenTests
 {
     private static VisualNode Gallery()
     {
-        var column = new Column(gap: Space.S3)
-        {
-            Width = SizeValue.Fill,
-            Padding = EdgeInsets.All(Space.S4),
-        };
+        var column = new Column(gap: Space.S3, width: SizeValue.Fill, padding: EdgeInsets.All(Space.S4));
 
         column.Add(new Tabs(["Overview", "Holdings", "Activity"], selected: 0));
 
-        var iconRow = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var iconRow = new Row(gap: Space.S2, cross: CrossAlign.Center);
         iconRow.Add(new IconButton(new Icon(Icons.Search), "Search"));
         iconRow.Add(new IconButton(new Icon(Icons.Heart), "Favorite", IconButtonKind.Tonal, selectedIcon: new Icon(Icons.HeartFilled),
             selected: true));
@@ -30,7 +26,7 @@ public class Wave2GoldenTests
         iconRow.Add(new IconButton(new Icon(Icons.Close), "Close", IconButtonKind.Outline));
         column.Add(iconRow);
 
-        var forms = new Row(gap: Space.S5) { Cross = CrossAlign.Center };
+        var forms = new Row(gap: Space.S5, cross: CrossAlign.Center);
         forms.Add(new Checkbox(true, title: "Agree"));
         forms.Add(new Checkbox(false, title: "News"));
         forms.Add(new Switch(true));

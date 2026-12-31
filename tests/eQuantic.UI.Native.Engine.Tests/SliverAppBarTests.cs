@@ -439,7 +439,7 @@ public class SliverAppBarTests
 
     private static PhotonHost Open(params Sliver[] slivers)
     {
-        var host = new PhotonHost(new CustomScrollView(slivers) { Height = SizeValue.Fixed(Viewport) }, Photon,
+        var host = new PhotonHost(new CustomScrollView(slivers, height: SizeValue.Fixed(Viewport)), Photon,
             TestSettings.Light, 600, Viewport)
         {
             SmoothScroll = false,
@@ -554,10 +554,8 @@ public class SliverAppBarTests
     {
         // 200 tall in a view of 100: it scrolls by 100, which is all there is, and a wheel asking for 300 gets that.
         var host = new PhotonHost(
-            new CustomScrollView([new SliverAppBar("Inbox", null, null, new FlexibleSpaceBar(Cover()), 200, true)])
-            {
-                Height = SizeValue.Fixed(100),
-            }, Photon, TestSettings.Light, 600, 100)
+            new CustomScrollView([new SliverAppBar("Inbox", null, null, new FlexibleSpaceBar(Cover()), 200, true)],
+                height: SizeValue.Fixed(100)), Photon, TestSettings.Light, 600, 100)
         {
             SmoothScroll = false,
         };

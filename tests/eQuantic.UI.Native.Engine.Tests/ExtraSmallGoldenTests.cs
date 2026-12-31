@@ -25,7 +25,7 @@ public class ExtraSmallGoldenTests
     {
         // The segmented control takes no size of its own: a style states the control ladder's default for it.
         var extraSmall = new SegmentedTheme { Controls = new ControlsTheme { DefaultSize = SizeVariant.XSmall } };
-        var column = new Column(gap: 8) { Padding = EdgeInsets.All(8), Width = SizeValue.Fill, Cross = CrossAlign.Start };
+        var column = new Column(gap: 8, padding: EdgeInsets.All(8), width: SizeValue.Fill, cross: CrossAlign.Start);
         column.Add(new Button("Save", size: SizeVariant.XSmall));
         column.Add(new IconButton(new Icon(Icons.Check), "Done", size: SizeVariant.XSmall));
         column.Add(new SegmentedControl(["Day", "Week"], 0, style: extraSmall, stretch: false));

@@ -69,7 +69,7 @@ public sealed class BottomNavigation : StatelessComponent
         var primary = theme.Colors(Variant.Primary);
         // The instance's style over the theme's Navigation slot, then the component's own (§3.10).
         var slot = NavigationTheme.Merge(theme.Navigation, Style);
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var row = new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         for (var i = 0; i < Items.Count; i++)
         {
             var item = Items[i];
@@ -100,12 +100,10 @@ public sealed class BottomNavigation : StatelessComponent
                 Pressed = isActive ? null : new StyleDiff { Background = primary.Subtle.WithOpacity(slot?.PillPressOpacity ?? 0.4f) },
             }, pillContent);
 
-            var column = new Column(gap: slot?.PillLabelGap ?? 2)
-            {
-                Height = SizeValue.Fill,
-                Main = MainAlign.Center,
-                Cross = CrossAlign.Center,
-            };
+            var column = new Column(gap: slot?.PillLabelGap ?? 2,
+                height: SizeValue.Fill,
+                main: MainAlign.Center,
+                cross: CrossAlign.Center);
             column.Add(pill);
             var type = new TypeStyle(slot?.BarLabelSize ?? 11, slot?.BarLabelLineHeight ?? 14,
                 slot?.BarLabelWeight ?? FontWeight.Bold, slot?.BarLabelTracking ?? 0.1f, TypeScaling.Linear(1, 1.3f));

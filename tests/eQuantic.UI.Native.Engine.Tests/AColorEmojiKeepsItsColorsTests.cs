@@ -279,7 +279,7 @@ public class AColorEmojiKeepsItsColorsTests
     private static Color[] Draw(Target target, VisualNode shown, SystemSettings settings)
     {
         var service = Service(target);
-        var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         page.Add(new Box(new BoxStyle { Padding = EdgeInsets.All(8) }, shown));
         var host = new PhotonHost(page, PhotonTheme.Instance, settings, Width / Scale, Height / Scale, service)
         {

@@ -23,7 +23,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
 
   /** The collapsing header around a box of `style`, lowered; the box's own element. */
   const lowered = (style: BoxStyle): HtmlNode =>
-    new Pinned(new Box(style), 0, { collapseExtent: 144 }).render().children[0] as HtmlNode;
+    new Pinned(new Box(style), 0, 144).render().children[0] as HtmlNode;
   const collapsed = (style: BoxStyle): string => stateStyle(lowered(style), HEADER_COLLAPSED);
 
   it('interpolates a number from its resting value', () => {
@@ -222,7 +222,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
         ),
       ),
       0,
-      { collapseExtent: 144 },
+      144,
     ).render();
     const surface = box.children[0] as HtmlNode;
 
@@ -233,7 +233,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
   // A disabled control shows no state, so a hover pictured inside one takes no member from the collapse (C# twin).
   it('leaves nothing to a hover pictured in a disabled control', () => {
     const box = new Box(new BoxStyle({ collapsed: new StyleDiff({ opacity: 0 }), hover: new StyleDiff({ opacity: 0.75 }) }));
-    const header = new Pinned(new Control(new Simulated(1, box), true), 0, { collapseExtent: 144 }).render();
+    const header = new Pinned(new Control(new Simulated(1, box), true), 0, 144).render();
     const control = header.children[0] as HtmlNode;
 
     expect(stateStyle(control.children[0] as HtmlNode, HEADER_COLLAPSED)).toBe(`opacity: calc(1 + -1 * ${F})`);
@@ -246,7 +246,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
         () => {},
       ),
       0,
-      { collapseExtent: 144 },
+      144,
     ).render();
     const surface = (control.children[0] as HtmlNode).children[0] as HtmlNode;
 

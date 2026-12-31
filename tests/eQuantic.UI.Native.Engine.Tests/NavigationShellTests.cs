@@ -29,11 +29,11 @@ public class NavigationShellTests
     /// an adaptive node are real trees.</summary>
     private static VisualNode Shell()
     {
-        var phone = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var phone = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         phone.Add(new Flexible(new Text("body", TypeRole.BodyM), 1));
         phone.Add(new BottomNavigation(Destinations(), selected: 0));
 
-        var wide = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var wide = new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         wide.Add(new NavigationRail(Destinations(), selected: 0));
         wide.Add(new Flexible(new Text("body", TypeRole.BodyM), 1));
 

@@ -22,7 +22,7 @@ public class NestedScrollViewsTests
         var strip = new Row(gap: 0);
         for (var i = 0; i < 9; i++) strip.Add(new Pressable(Sized(100, 160), pressed ?? (() => { })));
         var page = new Column(gap: 0);
-        page.Add(new ScrollView(strip, ScrollAxis.Horizontal) { Width = SizeValue.Fill });
+        page.Add(new ScrollView(strip, ScrollAxis.Horizontal, width: SizeValue.Fill));
         page.Add(Sized(Width, 1040));
         return Filling(page);
     }
@@ -31,13 +31,13 @@ public class NestedScrollViewsTests
     private static VisualNode BoardWithAList()
     {
         var board = new Row(gap: 0);
-        board.Add(new ScrollView(Sized(250, 1200)) { Width = 250, Height = Height });
+        board.Add(new ScrollView(Sized(250, 1200), width: 250, height: Height));
         board.Add(Sized(650, Height));
-        return new ScrollView(board, ScrollAxis.Horizontal) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        return new ScrollView(board, ScrollAxis.Horizontal, width: SizeValue.Fill, height: SizeValue.Fill);
     }
 
     private static ScrollView Filling(VisualNode content) =>
-        new(content) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        new(content, width: SizeValue.Fill, height: SizeValue.Fill);
 
     private static Box Sized(float width, float height) => new(new BoxStyle { Width = width, Height = height });
 
@@ -172,7 +172,7 @@ public class NestedScrollViewsTests
     public void AStripInADialog_LeavesThePageBehindItWhereItIs()
     {
         // The page behind a dialog scrolls down and is under the finger too, but the strip is not inside it.
-        var strip = new ScrollView(Sized(900, 100), ScrollAxis.Horizontal) { Width = 280, Height = 100 };
+        var strip = new ScrollView(Sized(900, 100), ScrollAxis.Horizontal, width: 280, height: 100);
         var page = new Column(gap: 0);
         page.Add(Sized(Width, 1200));
         page.Add(new Overlay(strip));
@@ -262,7 +262,7 @@ public class NestedScrollViewsTests
         static Column Tall()
         {
             var content = new Column(gap: 0);
-            content.Add(new ScrollView(Sized(900, 160), ScrollAxis.Horizontal) { Width = SizeValue.Fill });
+            content.Add(new ScrollView(Sized(900, 160), ScrollAxis.Horizontal, width: SizeValue.Fill));
             content.Add(Sized(Width, 1040));
             return content;
         }
@@ -306,7 +306,7 @@ public class NestedScrollViewsTests
         var rows = new Column(gap: 0);
         for (var i = 0; i < 20; i++)
         {
-            var row = new Row(gap: 0, main: MainAlign.SpaceBetween) { Width = width, Height = 48 };
+            var row = new Row(gap: 0, main: MainAlign.SpaceBetween, width: width, height: 48);
             row.Add(new Pressable(Sized(80, 48), () => { }, label: $"{i} first"));
             row.Add(new Pressable(Sized(80, 48), () => { }, label: $"{i} last"));
             rows.Add(row);
@@ -326,7 +326,7 @@ public class NestedScrollViewsTests
     [Fact]
     public void Tab_ToAControlInAStripInAPage_BringsItIntoTheWindowOnBothAxes_AndBack()
     {
-        var host = Mount(Filling(new ScrollView(Rows(900), ScrollAxis.Horizontal) { Width = SizeValue.Fill }));
+        var host = Mount(Filling(new ScrollView(Rows(900), ScrollAxis.Horizontal, width: SizeValue.Fill)));
 
         for (var i = 0; i < 20; i++) host.KeyDown("Tab");
         ShouldShowTheFocus(host, "9 last");
@@ -341,7 +341,7 @@ public class NestedScrollViewsTests
         // The inner view stands 300 down the page and shows 160 of its 960.
         var page = new Column(gap: 0);
         page.Add(Sized(Width, 300));
-        page.Add(new ScrollView(Rows(Width)) { Width = SizeValue.Fill, Height = 160 });
+        page.Add(new ScrollView(Rows(Width), width: SizeValue.Fill, height: 160));
         page.Add(Sized(Width, 300));
         var host = Mount(Filling(page));
 

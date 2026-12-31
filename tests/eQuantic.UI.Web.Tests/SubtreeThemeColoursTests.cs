@@ -169,7 +169,7 @@ public class SubtreeThemeColoursTests
     public void ACollapsingHeaderThatIsASectionsRoot_StartsFromTheSectionsInk(bool framed)
     {
         Box Bar() => new(new BoxStyle { Collapsed = new StyleDiff { Foreground = Plum } }, Plain());
-        string Collapsed(VisualNode node) => Lower(new Pinned(node) { CollapseExtent = 144 }, framed).Css.Split('}')
+        string Collapsed(VisualNode node) => Lower(new Pinned(node, collapseExtent: 144), framed).Css.Split('}')
             .Single(rule => rule.Contains("{color:color-mix(", StringComparison.Ordinal));
         var ink = $", var(--eq-color-text-primary, {TokenCss.ValueAt(Ivory, ContrastLevel.Standard)}))";
 
@@ -248,14 +248,16 @@ public class SubtreeThemeColoursTests
     {
         ["a box"] = tint => new Box(new BoxStyle { Background = Tile(tint) }, Plain()),
         ["a box's hover"] = tint => new Box(new BoxStyle { Hover = new StyleDiff { Background = Tile(tint) } }, Plain()),
-        ["a row"] = tint => new Row(gap: Space.S2) { Background = Tile(tint) },
-        ["a header once it is scrolled"] = tint => new Pinned(Plain()) { ScrolledStyle = new StyleDiff { Background = Tile(tint) } },
+        ["a row"] = tint => new Row(gap: Space.S2, background: Tile(tint)),
+        ["a header once it is scrolled"] = tint => new Pinned(Plain(),
+            scrolledStyle: new StyleDiff { Background = Tile(tint) }),
         // The colour is clipped otherwise than the tile, so the collapse writes the tile again above the colour it blends.
         ["a header that collapses"] = tint => new Pinned(new Box(new BoxStyle
         {
             Background = Brush.Layered(new SolidBrush(App.Surface) { ClipTo = BoxArea.Content }, Tile(tint)),
             Collapsed = new StyleDiff { Background = Plum },
-        }, Plain())) { CollapseExtent = 144 },
+        }, Plain()),
+            collapseExtent: 144),
     };
 
     private static DrawingPattern Tile(ColorToken? tint) => new(new VectorDrawing(0, 0, 10, 10,

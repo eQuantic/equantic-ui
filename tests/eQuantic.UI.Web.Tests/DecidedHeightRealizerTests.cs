@@ -22,7 +22,7 @@ public class DecidedHeightRealizerTests
 
     private static Row Bar()
     {
-        var row = new Row(gap: 8) { Cross = CrossAlign.Center };
+        var row = new Row(gap: 8, cross: CrossAlign.Center);
         row.Add(new Text("Title", TypeRole.Label));
         return row;
     }

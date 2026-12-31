@@ -43,7 +43,7 @@ public sealed class PaymentsPage : StatefulComponent
 
         // The console's frame is the app's layout (ConsoleLayout), which lights this screen as the
         // root route and names it in the breadcrumb, so the screen is its content alone.
-        var content = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var content = new Column(gap: Space.S4, width: SizeValue.Fill);
         content.Add(Actions(theme));
         // Every affordance in this screen ANSWERS; the ones whose answer is a sentence say it here.
         if (_notice is { } notice)
@@ -134,8 +134,8 @@ public sealed class PaymentsPage : StatefulComponent
                 {
                     OnPressed = () => SetState(() => _newPayment = true),
                 },
-            ]))
-        { ExpandedFrom = 1120 };
+            ]),
+            expandedFrom: 1120);
 
     /// <summary>
     /// The palette's ENTRY POINT, not a field: it opens the command palette, and it shows the
@@ -190,11 +190,11 @@ public sealed class PaymentsPage : StatefulComponent
     // compact the title keeps its size and the controls take the next line, instead of everyone
     // truncating a little (each branch builds its own nodes; AdaptiveNode's contract).
     private VisualNode Header(IAppTheme theme) =>
-        new AdaptiveNode(HeaderStacked(theme), null, HeaderRow(theme)) { ExpandedFrom = 640 };
+        new AdaptiveNode(HeaderStacked(theme), null, HeaderRow(theme), expandedFrom: 640);
 
     private VisualNode HeaderRow(IAppTheme theme)
     {
-        var row = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var row = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Center);
         row.Add(new Flexible(HeaderTitle(theme), 1));
         row.Add(RangeControl());
         row.Add(ExportMenu());
@@ -203,14 +203,14 @@ public sealed class PaymentsPage : StatefulComponent
 
     private VisualNode HeaderStacked(IAppTheme theme)
     {
-        var controls = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var controls = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Center);
         // The share pushes the export to the end, and the row in it keeps the control as wide as its options (#2590).
         var range = new Row();
         range.Add(RangeControl());
         controls.Add(new Flexible(range, 1));
         controls.Add(ExportMenu());
 
-        var column = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S3, width: SizeValue.Fill);
         column.Add(HeaderTitle(theme));
         column.Add(controls);
         return column;
@@ -246,18 +246,12 @@ public sealed class PaymentsPage : StatefulComponent
         // Four across only when the window can afford it — 2×2 otherwise. Each branch builds its
         // own cards: the web mounts EVERY branch and shows the one the width calls for, so a shared
         // node instance in two branches would be one child with two parents.
-        return new AdaptiveNode(KpiGrid(theme, columns: 2), null, KpiGrid(theme, columns: 4))
-        {
-            ExpandedFrom = 1024,
-        };
+        return new AdaptiveNode(KpiGrid(theme, columns: 2), null, KpiGrid(theme, columns: 4), expandedFrom: 1024);
     }
 
     private VisualNode KpiGrid(IAppTheme theme, int columns)
     {
-        var grid = new Grid(GridTrack.Repeat(columns, GridTrack.Flex()), gap: Space.S3)
-        {
-            Width = SizeValue.Fill,
-        };
+        var grid = new Grid(GridTrack.Repeat(columns, GridTrack.Flex()), gap: Space.S3, width: SizeValue.Fill);
         grid.Add(Kpi(theme, $"Volume · {ConsoleData.LabelOf(_range)}", ConsoleData.VolumeOf(_range),
             Chip(theme, "▲ 12,4%", Variant.Success), "vs prev."));
         grid.Add(Kpi(theme, "Success rate", "98,2%",
@@ -271,14 +265,14 @@ public sealed class PaymentsPage : StatefulComponent
     private static VisualNode Kpi(IAppTheme theme, string label, string value, VisualNode footer,
         string? note)
     {
-        var head = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var head = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         head.Add(new Flexible(new Text(label, TypeRole.Caption, theme.TextMuted, maxLines: 1), 1));
 
-        var foot = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var foot = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         foot.Add(footer);
         if (note is not null) foot.Add(new Text(note, TypeRole.Caption, theme.TextMuted, maxLines: 1));
 
-        var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S2, width: SizeValue.Fill);
         column.Add(head);
         column.Add(new Text(value, TypeRole.Title, theme.TextPrimary, maxLines: 1) { Tabular = true });
         column.Add(foot);
@@ -287,10 +281,8 @@ public sealed class PaymentsPage : StatefulComponent
         {
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S4),
-        }, column))
-        {
-            Width = SizeValue.Fill,
-        };
+        }, column),
+            width: SizeValue.Fill);
     }
 
     /// <summary>A tinted delta pill — the same Subtle/OnSubtle pair every status uses.</summary>
@@ -310,18 +302,15 @@ public sealed class PaymentsPage : StatefulComponent
     private VisualNode ChartAndActivity(IAppTheme theme)
     {
         // Side by side needs real width; below the threshold the two cards stack.
-        var stacked = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var stacked = new Column(gap: Space.S3, width: SizeValue.Fill);
         stacked.Add(Chart(theme));
         stacked.Add(Activity(theme));
 
-        var grid = new Grid([GridTrack.Flex(1.55f), GridTrack.Flex()], gap: Space.S3)
-        {
-            Width = SizeValue.Fill,
-        };
+        var grid = new Grid([GridTrack.Flex(1.55f), GridTrack.Flex()], gap: Space.S3, width: SizeValue.Fill);
         grid.Add(Chart(theme));
         grid.Add(Activity(theme));
 
-        return new AdaptiveNode(stacked, null, grid) { ExpandedFrom = 1024 };
+        return new AdaptiveNode(stacked, null, grid, expandedFrom: 1024);
     }
 
     /// <summary>
@@ -334,22 +323,17 @@ public sealed class PaymentsPage : StatefulComponent
         var primary = theme.Colors(Variant.Primary).Base;
         var success = theme.Colors(Variant.Success).Base;
 
-        var bars = new Row(gap: Space.S2)
-        {
-            Width = SizeValue.Fill,
-            Height = 150,
-            Cross = CrossAlign.Stretch,
-        };
+        var bars = new Row(gap: Space.S2, width: SizeValue.Fill, height: 150, cross: CrossAlign.Stretch);
         foreach (var day in ConsoleData.Volume)
         {
-            var stack = new Column(gap: 2) { Height = SizeValue.Fill };
+            var stack = new Column(gap: 2, height: SizeValue.Fill);
             stack.Add(new Flexible(new Box(new BoxStyle()), Weight(1 - day.Pix - day.Card)));
             stack.Add(new Flexible(Bar(success, top: true), Weight(day.Pix)));
             stack.Add(new Flexible(Bar(primary, top: false), Weight(day.Card)));
             bars.Add(new Flexible(stack, 1));
         }
 
-        var axis = new Row(gap: Space.S2) { Width = SizeValue.Fill };
+        var axis = new Row(gap: Space.S2, width: SizeValue.Fill);
         foreach (var day in ConsoleData.Volume)
         {
             axis.Add(new Flexible(new Text(day.Label, TypeRole.Caption, theme.TextMuted, maxLines: 1)
@@ -360,11 +344,11 @@ public sealed class PaymentsPage : StatefulComponent
             }, 1));
         }
 
-        var legend = new Row(gap: Space.S3) { Cross = CrossAlign.Center };
+        var legend = new Row(gap: Space.S3, cross: CrossAlign.Center);
         legend.Add(LegendKey(theme, primary, "Card"));
         legend.Add(LegendKey(theme, success, "PIX"));
 
-        var head = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var head = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Center);
         var titles = new Column(gap: 0);
         titles.Add(new Text("Volume by day", TypeRole.Label, theme.TextPrimary, maxLines: 1));
         titles.Add(new Text($"{ConsoleData.LabelOf(_range)} · settled payments", TypeRole.Caption,
@@ -372,7 +356,7 @@ public sealed class PaymentsPage : StatefulComponent
         head.Add(new Flexible(titles, 1));
         head.Add(legend);
 
-        var column = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S4, width: SizeValue.Fill);
         column.Add(head);
         column.Add(bars);
         column.Add(axis);
@@ -386,10 +370,8 @@ public sealed class PaymentsPage : StatefulComponent
         {
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S4),
-        }, column))
-        {
-            Width = SizeValue.Fill,
-        };
+        }, column),
+            width: SizeValue.Fill);
     }
 
     /// <summary>Flex weights are integers, so a fraction of the chart's height becomes per-mille.</summary>
@@ -406,7 +388,7 @@ public sealed class PaymentsPage : StatefulComponent
 
     private static VisualNode LegendKey(IAppTheme theme, ColorToken fill, string label)
     {
-        var row = new Row(gap: 5) { Cross = CrossAlign.Center };
+        var row = new Row(gap: 5, cross: CrossAlign.Center);
         row.Add(new Box(new BoxStyle
         {
             Width = 9,
@@ -420,15 +402,15 @@ public sealed class PaymentsPage : StatefulComponent
 
     private VisualNode Activity(IAppTheme theme)
     {
-        var head = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var head = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         head.Add(new Flexible(new Text("Activity", TypeRole.Label, theme.TextPrimary, maxLines: 1), 1));
         // The ledger screen IS the log this card summarises — 10 000 entries, virtualized.
         head.Add(new Link("/rows", new Text("View log", TypeRole.Caption, theme.LinkColor, maxLines: 1)));
 
-        var feed = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var feed = new Column(gap: Space.S3, width: SizeValue.Fill);
         foreach (var entry in ConsoleData.Activity) feed.Add(ActivityRow(theme, entry));
 
-        var column = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S3, width: SizeValue.Fill);
         column.Add(head);
         column.Add(new Tabs(["All", "Mine", "System"], _activityTab,
             i => SetState(() => _activityTab = i)));
@@ -439,10 +421,8 @@ public sealed class PaymentsPage : StatefulComponent
         {
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S4),
-        }, column))
-        {
-            Width = SizeValue.Fill,
-        };
+        }, column),
+            width: SizeValue.Fill);
     }
 
     private static VisualNode ActivityRow(IAppTheme theme, ActivityEntry entry)
@@ -457,12 +437,12 @@ public sealed class PaymentsPage : StatefulComponent
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
         }, new Icon(entry.Icon, IconSize.Sm, colors.OnSubtle).Centered());
 
-        var text = new Column(gap: 1) { Width = SizeValue.Fill };
+        var text = new Column(gap: 1, width: SizeValue.Fill);
         text.Add(new Text($"{entry.Text} {entry.Detail}", TypeRole.Caption, theme.TextPrimary,
             maxLines: 2));
         text.Add(new Text(entry.When, TypeRole.Caption, theme.TextMuted, maxLines: 1));
 
-        var row = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
+        var row = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Start);
         row.Add(badge);
         row.Add(new Flexible(text, 1));
         return row;
@@ -486,7 +466,7 @@ public sealed class PaymentsPage : StatefulComponent
 
     private VisualNode TableCard(IAppTheme theme)
     {
-        var head = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var head = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         head.Add(new Text("Recent payments", TypeRole.Label, theme.TextPrimary, maxLines: 1));
         head.Add(Chip(theme, $"{Visible().Count}", Variant.Secondary));
         head.Add(new Spacer(1));
@@ -521,12 +501,12 @@ public sealed class PaymentsPage : StatefulComponent
             PendingRows = 1,
         };
 
-        var foot = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var foot = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Center);
         foot.Add(new Flexible(new Text($"{_selected.Count} of {Visible().Count} selected", TypeRole.Caption,
             theme.TextMuted, maxLines: 1) { Tabular = true }, 1));
         foot.Add(new Pagination(70, _page, page => SetState(() => _page = page)));
 
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         column.Add(new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
@@ -539,7 +519,7 @@ public sealed class PaymentsPage : StatefulComponent
             Padding = EdgeInsets.All(Space.S4),
         }, foot));
 
-        return new Card(column) { Width = SizeValue.Fill };
+        return new Card(column, width: SizeValue.Fill);
     }
 
     /// <summary>
@@ -571,11 +551,11 @@ public sealed class PaymentsPage : StatefulComponent
             Mono = true,
         });
 
-        var customer = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var customer = new Row(gap: Space.S2, cross: CrossAlign.Center);
         customer.Add(new Avatar(payment.Initials, SizeVariant.Small, payment.Customer));
         customer.Add(identity);
 
-        var method = new Row(gap: 6) { Cross = CrossAlign.Center };
+        var method = new Row(gap: 6, cross: CrossAlign.Center);
         method.Add(new Icon(ConsoleData.MethodIcon(payment.Method), IconSize.Sm, theme.TextMuted));
         method.Add(new Text(ConsoleData.MethodLabel(payment.Method), TypeRole.Caption,
             theme.TextSecondary, maxLines: 1));
@@ -598,7 +578,7 @@ public sealed class PaymentsPage : StatefulComponent
     {
         var colors = theme.Colors(ConsoleData.StatusTone(status));
 
-        var row = new Row(gap: 5) { Cross = CrossAlign.Center };
+        var row = new Row(gap: 5, cross: CrossAlign.Center);
         row.Add(new Box(new BoxStyle
         {
             Width = 6,
@@ -621,10 +601,7 @@ public sealed class PaymentsPage : StatefulComponent
 
     private VisualNode Footer(IAppTheme theme)
     {
-        var grid = new Grid(GridTrack.Repeat(2, GridTrack.Flex()), gap: Space.S3)
-        {
-            Width = SizeValue.Fill,
-        };
+        var grid = new Grid(GridTrack.Repeat(2, GridTrack.Flex()), gap: Space.S3, width: SizeValue.Fill);
         grid.Add(PayoutSettings(theme));
         grid.Add(Explainer(theme));
         return grid;
@@ -632,27 +609,27 @@ public sealed class PaymentsPage : StatefulComponent
 
     private VisualNode PayoutSettings(IAppTheme theme)
     {
-        var scheduleAndMinimum = new Row(gap: Space.S3) { Width = SizeValue.Fill };
+        var scheduleAndMinimum = new Row(gap: Space.S3, width: SizeValue.Fill);
 
-        var schedule = new Column(gap: 5) { Width = SizeValue.Fill };
+        var schedule = new Column(gap: 5, width: SizeValue.Fill);
         schedule.Add(new Text("Schedule", TypeRole.Caption, theme.TextSecondary, maxLines: 1));
         schedule.Add(new SegmentedControl(["Daily", "Weekly", "Manual"], _schedule,
             i => SetState(() => _schedule = i),
             size: SizeVariant.Small));
 
-        var minimum = new Column(gap: 5) { Width = SizeValue.Fill };
+        var minimum = new Column(gap: 5, width: SizeValue.Fill);
         minimum.Add(new Text("Minimum", TypeRole.Caption, theme.TextSecondary, maxLines: 1));
         minimum.Add(new TextInput("R$ 250,00", null, size: SizeVariant.Medium));
 
         scheduleAndMinimum.Add(new Flexible(schedule, 1));
         scheduleAndMinimum.Add(new Flexible(minimum, 1));
 
-        var receipts = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var receipts = new Row(gap: Space.S3, width: SizeValue.Fill, cross: CrossAlign.Center);
         receipts.Add(new Switch(_receipts, () => SetState(() => _receipts = !_receipts)));
         receipts.Add(new Flexible(new Text("Email me every payout receipt", TypeRole.BodyM,
             theme.TextPrimary, maxLines: 1), 1));
 
-        var actions = new Row(gap: Space.S2) { Width = SizeValue.Fill, Main = MainAlign.End };
+        var actions = new Row(gap: Space.S2, width: SizeValue.Fill, main: MainAlign.End);
         var dirty = (_schedule, _receipts, _account) != _savedPayout;
         actions.Add(new Button("Cancel", Variant.Ghost, SizeVariant.Small, disabled: !dirty)
         {
@@ -672,7 +649,7 @@ public sealed class PaymentsPage : StatefulComponent
             }),
         });
 
-        var column = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S4, width: SizeValue.Fill);
         column.Add(new Text("Payout settings", TypeRole.Label, theme.TextPrimary, maxLines: 1));
         column.Add(new Select(["Checking ··· 4821", "Savings ··· 1190"], _account,
             i => SetState(() => _account = i), hint: "Destination account", title: "Payout account"));
@@ -686,21 +663,19 @@ public sealed class PaymentsPage : StatefulComponent
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S4),
-        }, column))
-        {
-            Width = SizeValue.Fill,
-        };
+        }, column),
+            width: SizeValue.Fill);
     }
 
     /// <summary>What is web-only here, and what is emphatically not.</summary>
     private static VisualNode Explainer(IAppTheme theme)
     {
-        var chips = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var chips = new Row(gap: Space.S2, cross: CrossAlign.Center);
         chips.Add(Chip(theme, "Same tokens", Variant.Primary));
         chips.Add(Chip(theme, "Same variants", Variant.Success));
         chips.Add(Chip(theme, "Web anatomy", Variant.Warning));
 
-        var column = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S3, width: SizeValue.Fill);
         column.Add(new Text("Web-only affordances in this screen", TypeRole.Label, theme.TextPrimary,
             maxLines: 1));
         column.Add(new Text(
@@ -722,9 +697,7 @@ public sealed class PaymentsPage : StatefulComponent
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S4),
-        }, column))
-        {
-            Width = SizeValue.Fill,
-        };
+        }, column),
+            width: SizeValue.Fill);
     }
 }

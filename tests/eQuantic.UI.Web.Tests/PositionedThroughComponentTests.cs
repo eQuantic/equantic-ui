@@ -95,7 +95,7 @@ public class PositionedSpanTests
 
     private static Stack Corner(VisualNode child)
     {
-        var stack = new Stack { Width = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill);
         stack.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 100 }));
         stack.Add(new Positioned(child, top: 0, end: 0));
         return stack;
@@ -103,7 +103,7 @@ public class PositionedSpanTests
 
     private static Row FillingRow()
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill };
+        var row = new Row(gap: 0, width: SizeValue.Fill);
         row.Add(new Spacer(1));
         row.Add(new Primitives.Box(new BoxStyle { Width = 32, Height = 32 }));
         return row;
@@ -132,7 +132,7 @@ public class PositionedSpanTests
     [Fact]
     public void BothEdgesGiven_AreLeftAlone()
     {
-        var stack = new Stack { Width = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill);
         stack.Add(new Positioned(FillingRow(), top: 0, start: 8, end: 8));
 
         Css(stack).Should().Contain("inset-inline-start:8px").And.Contain("inset-inline-end:8px");
@@ -145,14 +145,12 @@ public class PositionedSpanTests
     [Fact]
     public void FractionsOfTheStackAndAShiftOfTheChild_LowerToPercentagesCalcAndATranslate()
     {
-        var stack = new Stack { Width = SizeValue.Fill };
-        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 100, Height = 30 }), top: -16)
-        {
-            StartFraction = 0.5f,
-            TopFraction = 0.25f,
-            ShiftX = -0.5f,
-            ShiftY = -1f,
-        });
+        var stack = new Stack(width: SizeValue.Fill);
+        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 100, Height = 30 }), top: -16,
+            startFraction: 0.5f,
+            topFraction: 0.25f,
+            shiftX: -0.5f,
+            shiftY: -1f));
 
         Css(stack).Should().Contain("inset-inline-start:50%")
             .And.Contain("top:calc(25% - 16px)")
@@ -167,8 +165,8 @@ public class PositionedSpanTests
     public void AFillingDrawing_ThroughAPressable_PinsTheOppositeEdge()
     {
         var art = new VectorDrawing(0, 0, 10, 10, [new VectorShape("M0 0L10 0L10 10Z", VectorPaint.Solid(Color.FromRgb(0, 0, 0)))]);
-        var stack = new Stack { Width = SizeValue.Fill };
-        stack.Add(new Positioned(new Pressable(new Drawing(art, SizeValue.Fill), () => { })) { StartFraction = 0.5f });
+        var stack = new Stack(width: SizeValue.Fill);
+        stack.Add(new Positioned(new Pressable(new Drawing(art, SizeValue.Fill), () => { }), startFraction: 0.5f));
 
         var css = Css(stack);
         css.Should().Contain("inset-inline-start:50%").And.Contain("inset-inline-end:0");
@@ -181,8 +179,9 @@ public class PositionedSpanTests
     [Fact]
     public void AShiftInAStretchedAnchor_MovesByTheChild()
     {
-        var stack = new Stack { Width = SizeValue.Fill };
-        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 100, Height = 30 }), start: 10, end: 10) { ShiftX = -0.5f });
+        var stack = new Stack(width: SizeValue.Fill);
+        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 100, Height = 30 }), start: 10, end: 10,
+            shiftX: -0.5f));
 
         var css = Css(stack);
         css.Should().Contain("width:fit-content").And.Contain("transform:translate(calc(var(--eq-inline, 1) * -50%), 0)");
@@ -192,8 +191,8 @@ public class PositionedSpanTests
     [Fact]
     public void AnEndFractionAlone_IsAPercentage_AndNoShiftIsNoTransform()
     {
-        var stack = new Stack { Width = SizeValue.Fill };
-        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 40, Height = 20 })) { EndFraction = 0.1f });
+        var stack = new Stack(width: SizeValue.Fill);
+        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 40, Height = 20 }), endFraction: 0.1f));
 
         var css = Css(stack);
         css.Should().Contain("inset-inline-end:10%");

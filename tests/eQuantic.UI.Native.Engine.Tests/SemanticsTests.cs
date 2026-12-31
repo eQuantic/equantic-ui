@@ -23,7 +23,7 @@ public class SemanticsTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
             column.Add(new Text("Payments", TypeRole.Heading, context.Theme.TextPrimary));
             column.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(32) }),
                 () => SetState(() => Exports++),

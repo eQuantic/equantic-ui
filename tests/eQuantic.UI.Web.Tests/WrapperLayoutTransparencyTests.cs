@@ -67,7 +67,7 @@ public class WrapperLayoutTransparencyTests
     [MemberData(nameof(Wrappers))]
     public void AWrapperCarriesTheChildsCap_NotOnlyItsFill(string name, VisualNode wrapper)
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Main = MainAlign.Center };
+        var row = new Row(gap: 0, width: SizeValue.Fill, main: MainAlign.Center);
         row.Add(wrapper);
 
         // The row's own element also says `width: 100%`, so the wrapper is taken by POSITION —
@@ -87,7 +87,7 @@ public class WrapperLayoutTransparencyTests
         // Half a contract is its own divergence, and it bit twice in this PR from opposite sides:
         // the twin's Link was short a height, and this side's Adjustable was. A wrapper mirrors
         // the axes it stands in for, or the two targets lay the same tree out differently.
-        var column = new Column(gap: 0) { Height = SizeValue.Fill };
+        var column = new Column(gap: 0, height: SizeValue.Fill);
         column.Add(wrapper);
 
         var lowered = Render(column).Children.Should().ContainSingle().Which;
@@ -133,7 +133,7 @@ public class WrapperLayoutTransparencyTests
             _ => new DescriptionPart(fill),
         };
 
-        var row = new Row(gap: 0) { Width = SizeValue.Fill };
+        var row = new Row(gap: 0, width: SizeValue.Fill);
         row.Add(new Progress(wrapped));
 
         var lowered = Render(row).Children.Should().ContainSingle().Which;
@@ -155,7 +155,7 @@ public class WrapperLayoutTransparencyTests
     {
         // The pass-through only mirrors what the child declared. A plain Fill child must not
         // acquire a limit it never had.
-        var row = new Row(gap: 0) { Width = SizeValue.Fill };
+        var row = new Row(gap: 0, width: SizeValue.Fill);
         row.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill }, new Text("x")), () => { }));
 
         var lowered = Render(row).Children.Should().ContainSingle().Which;
@@ -173,7 +173,7 @@ public class WrapperLayoutTransparencyTests
     [Fact]
     public void ASafeAreaCarriesItsChildsWholeContract()
     {
-        var column = new Column(gap: 0) { Height = SizeValue.Fill };
+        var column = new Column(gap: 0, height: SizeValue.Fill);
         column.Add(new SafeArea(CappedCard()));
 
         var style = Render(column).Children.Should().ContainSingle().Which.Attributes.GetValueOrDefault("style", "");
@@ -189,7 +189,7 @@ public class WrapperLayoutTransparencyTests
     [Fact]
     public void ASafeAreaCarriesTheFillOfWhatAComponentBuilt()
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var row = new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         row.Add(new SafeArea(new TallStrip(), SafeEdges.Start | SafeEdges.Bottom));
 
         var style = Render(row).Children.Should().ContainSingle().Which.Attributes.GetValueOrDefault("style", "");
@@ -208,7 +208,7 @@ public class WrapperLayoutTransparencyTests
     {
         static string InARow(VisualNode node)
         {
-            var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var row = new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
             row.Add(node);
             return Render(row).Children.Should().ContainSingle().Which.Attributes.GetValueOrDefault("style") ?? "";
         }
@@ -244,12 +244,12 @@ public class WrapperLayoutTransparencyTests
             return focused ? new Focus(entry) : entry;
         }
 
-        var stack = new Primitives.Stack { Width = SizeValue.Fixed(300), Height = SizeValue.Fixed(400) };
+        var stack = new Primitives.Stack(width: SizeValue.Fixed(300), height: SizeValue.Fixed(400));
         stack.Add(new Positioned(Field(), top: 8, start: 8));
         var corner = Render(stack).Children.Should().ContainSingle().Which.Attributes["style"];
         corner.Should().Contain("top: 8px").And.NotContain("bottom");
 
-        var row = new Row(gap: 0) { Height = SizeValue.Fixed(80) };
+        var row = new Row(gap: 0, height: SizeValue.Fixed(80));
         row.Add(Field());
         var held = Render(row).Children.Should().ContainSingle().Which;
         if (focused)
@@ -272,15 +272,13 @@ public class WrapperLayoutTransparencyTests
     [Fact]
     public void ASafeAreaAroundAnAdaptiveNode_FillsWhereEveryArmFills()
     {
-        static VisualNode Arm(bool fills) => new Column(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = fills ? SizeValue.Fill : SizeValue.Hug,
-        };
+        static VisualNode Arm(bool fills) => new Column(gap: 0,
+            width: SizeValue.Fill,
+            height: fills ? SizeValue.Fill : SizeValue.Hug);
 
-        var both = new Column(gap: 0) { Height = SizeValue.Fill };
+        var both = new Column(gap: 0, height: SizeValue.Fill);
         both.Add(new SafeArea(new AdaptiveNode(Arm(fills: true), Arm(fills: true)), SafeEdges.Top));
-        var one = new Column(gap: 0) { Height = SizeValue.Fill };
+        var one = new Column(gap: 0, height: SizeValue.Fill);
         one.Add(new SafeArea(new AdaptiveNode(Arm(fills: true), Arm(fills: false)), SafeEdges.Top));
 
         Render(both).Children.Should().ContainSingle().Which.Attributes.GetValueOrDefault("style", "")
@@ -299,7 +297,7 @@ public class WrapperLayoutTransparencyTests
     [Fact]
     public void ASafeAreaReadsThroughABoxlessWrapper_AndNeverGrowsPastItsParent()
     {
-        var column = new Column(gap: 0) { Height = SizeValue.Fill };
+        var column = new Column(gap: 0, height: SizeValue.Fill);
         column.Add(new SafeArea(new InView(CappedCard(), _ => { })));
 
         var style = Render(column).Children.Should().ContainSingle().Which.Attributes.GetValueOrDefault("style", "");
@@ -311,7 +309,7 @@ public class WrapperLayoutTransparencyTests
     [Fact]
     public void ASafeAreaAroundAChildThatHugs_HugsToo()
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill };
+        var row = new Row(gap: 0, width: SizeValue.Fill);
         row.Add(new SafeArea(new Text("x")));
 
         var style = Render(row).Children.Should().ContainSingle().Which.Attributes.GetValueOrDefault("style", "");
@@ -326,7 +324,7 @@ public class WrapperLayoutTransparencyTests
     [Fact]
     public void APinned_FillsNoHeight_SoItStandsAtTheEdgeItIsAnchoredTo()
     {
-        var stack = new Stack { Height = 90 };
+        var stack = new Stack(height: 90);
         stack.Add(new Positioned(new Pinned(new Box(new BoxStyle { Width = 30, Height = SizeValue.Fill })), start: 0, bottom: 10));
 
         Render(stack).Children.Should().ContainSingle().Which.Attributes.GetValueOrDefault("style", "")

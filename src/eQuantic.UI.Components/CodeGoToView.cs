@@ -135,7 +135,7 @@ internal static class CodeGoToView
         var entries = goTo.Entries;
         // The columns a row has for its name and its container: the field's width less a row's chrome.
         var columns = (int)MathF.Floor((width - 2 * Space.S2 - metrics.LineHeight - Space.S1) / metrics.ColumnWidth);
-        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill);
         var heading = Lists(goTo.Mode) ? Title(goTo, entries.Count) : SdkStrings.SymbolsCount(entries.Count);
         page.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.Symmetric(Space.S2, Space.S1) },
             new Text(heading, TypeRole.LabelSmall, theme.TextMuted, maxLines: 1)));
@@ -170,7 +170,7 @@ internal static class CodeGoToView
         var ink = entry.Deprecated ? theme.TextMuted : selected ? theme.Colors(Variant.Primary).OnSubtle : theme.TextPrimary;
         var accent = theme.Colors(Variant.Primary).Base;
         var name = CodeCompletionView.Fit(entry.Name, columns);
-        var row = new Row(gap: Space.S1) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var row = new Row(gap: Space.S1, width: SizeValue.Fill, height: SizeValue.Fill);
         if (entry.Kind is { } kind) row.Add(CodeCompletionView.Glyph(theme, metrics, KindOf(kind)));
         row.Add(new Text(name, TypeRole.LabelSmall, ink, maxLines: 1,
             spans: CodeCompletionView.Marked(name, entry.Matches, ink, accent))

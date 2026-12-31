@@ -8,13 +8,15 @@ export class Card extends StatelessComponent {
     declare width: SizeValue;
     declare style: any;
 
-    constructor(child?: any, kind: any = 'elevated', style: any = null, props?: any) {
+    constructor(child?: any, kind: any = 'elevated', style: any = null, padding: any = null, width?: any, props?: any) {
         super();
         if (this.kind === undefined) this.kind = 'elevated';
-        if (this.padding === undefined) this.padding = EdgeInsets.all(Space.fromFloat(16));
+        if (this.padding === undefined) this.padding = new EdgeInsets();
         this.child = child;
         this.kind = kind;
         this.style = style;
+        this.padding = padding ?? EdgeInsets.all(Space.fromFloat(16));
+        this.width = width;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 

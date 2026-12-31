@@ -104,7 +104,7 @@ public sealed class Banner : StatelessComponent
         }
 
         // Spec B18: status icon Md 20 + gap 10, top-aligned with the lead-in.
-        var content = new Row(gap: slot?.BannerIconGap ?? 10) { Cross = CrossAlign.Start };
+        var content = new Row(gap: slot?.BannerIconGap ?? 10, cross: CrossAlign.Start);
         content.Add(new Icon(glyph, IconSize.Dense, tint.OnSubtle));
         content.Add(new Flexible(column));
         if (OnDismiss != null)

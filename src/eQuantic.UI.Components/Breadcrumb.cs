@@ -45,7 +45,7 @@ public sealed class Breadcrumb : StatelessComponent
         var theme = context.Theme;
         // The instance's style over the theme's Navigation slot, then the component's own (§3.10).
         var slot = NavigationTheme.Merge(theme.Navigation, Style);
-        var row = new Row(gap: slot?.CrumbGap ?? Space.S1) { Cross = CrossAlign.Center };
+        var row = new Row(gap: slot?.CrumbGap ?? Space.S1, cross: CrossAlign.Center);
 
         for (var i = 0; i < Crumbs.Count; i++)
         {

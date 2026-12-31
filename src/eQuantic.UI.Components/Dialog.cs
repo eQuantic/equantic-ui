@@ -91,7 +91,7 @@ public sealed class Dialog : StatelessComponent
             Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 6 },
         }, Content));
 
-        var actions = new Row(gap: slot?.DialogActionGap ?? 8) { Main = MainAlign.End };
+        var actions = new Row(gap: slot?.DialogActionGap ?? 8, main: MainAlign.End);
         // §10 initial focus: the dialog starts on its SAFE action (the Ghost), so Enter pressed on reflex
         // cancels instead of committing. Exactly one asks for it, of the layer's scope (#1899). In the flow there is
         // no layer, and the ask would take the page's own focus.
@@ -102,7 +102,7 @@ public sealed class Dialog : StatelessComponent
             actions.Add(ReferenceEquals(action, safe) ? new Focus(button, autofocus: true) : button);
         }
 
-        var body = new Column(gap: slot?.DialogGap ?? 20) { Width = SizeValue.Fill };
+        var body = new Column(gap: slot?.DialogGap ?? 20, width: SizeValue.Fill);
         body.Add(texts);
         body.Add(actions);
 
@@ -134,17 +134,15 @@ public sealed class Dialog : StatelessComponent
         // wants the first and none of the second — see InFlow.
         if (context.InFlow) return elevated;
 
-        var centering = new Column(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-            Padding = EdgeInsets.Symmetric(slot?.DialogGutter ?? Space.S6, 0),
-        };
+        var centering = new Column(gap: 0,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            main: MainAlign.Center,
+            cross: CrossAlign.Center,
+            padding: EdgeInsets.Symmetric(slot?.DialogGutter ?? Space.S6, 0));
         centering.Add(elevated);
 
-        var layers = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var layers = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         layers.Add(scrim);
         layers.Add(centering);
         // Enter motion (spec §06): the whole layer fades in as one — scrim and card together.

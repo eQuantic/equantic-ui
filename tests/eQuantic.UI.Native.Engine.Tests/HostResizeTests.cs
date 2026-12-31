@@ -14,7 +14,7 @@ public class HostResizeTests
     public void Resize_AdoptsTheViewport_AndKeepsInteractionAlive()
     {
         var presses = 0;
-        var root = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var root = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         root.Add(new Button("Go", onPressed: () => presses++, expand: true));
 
         var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);

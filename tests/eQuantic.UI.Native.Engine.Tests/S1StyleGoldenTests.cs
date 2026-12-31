@@ -15,7 +15,7 @@ public class S1StyleGoldenTests
 {
     private static VisualNode Gallery()
     {
-        var column = new Column(gap: Space.S3) { Padding = EdgeInsets.All(Space.S3), Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S3, padding: EdgeInsets.All(Space.S3), width: SizeValue.Fill);
 
         // Group opacity: two overlapping filled boxes inside ONE 50% layer — a single composite.
         var overlap = new Stack();
@@ -49,7 +49,7 @@ public class S1StyleGoldenTests
         }));
 
         // Align-self: middle chip overrides the row's End alignment with Start.
-        var row = new Row(gap: Space.S2) { Cross = CrossAlign.End, Height = 56 };
+        var row = new Row(gap: Space.S2, cross: CrossAlign.End, height: 56);
         row.Add(new Box(new BoxStyle { Width = 40, Height = 20, Background = new ColorToken(Color.FromRgb(0x88, 0x88, 0x88)) }));
         row.Add(new Box(new BoxStyle { Width = 40, Height = 20, Background = new ColorToken(Color.FromRgb(0xC5, 0x8A, 0x12)) }) { AlignSelf = CrossAlign.Start });
         row.Add(new Box(new BoxStyle { Width = 40, Height = 20, Background = new ColorToken(Color.FromRgb(0x88, 0x88, 0x88)) }));

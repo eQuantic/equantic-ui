@@ -195,34 +195,34 @@ export class CodeEditor extends StatefulComponent {
         if (!editor.actions.isOpen) this._fromBulb = false;
         let offers = this._offers.build(context, editor, metrics, this._offers.room ?? new SurfaceRoom(view, view), true, false, null, null, (index: number) => this.pick(editor, index), this._fromBulb ? bulb : null);
         let surface: VisualNode = new CodeSurface(block, editor, { label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3], onRoomChanged: (room) => this._offers.keep(room, CodeEditor.offers(editor), (change: () => void) => this.setState(change)) });
-        let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (viewport) => {
-            if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
-            this.setState(() => this._viewportWidth = viewport.width);
-        }, onScrolled: (offset: number) => {
+        let viewport: VisualNode = new ScrollView(surface, 'horizontal', SizeValue.fill, undefined, null, 0, editor.horizontalScroll, (offset: number) => {
             this._slideStands = true;
             if (Math.abs(Math.fround(offset - this._scrollX)) < 1) return;
             if (CodeEditor.offers(editor) || editor.rename.isOpen || editor.actions.isOffering || CodeBlock.showsOtherColumns(editor.widestLine, this._scrollX, offset, metrics.columnWidth)) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
             this.reportView(editor, windowed);
-        }, request: editor.horizontalScroll });
-        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'stretch' });
+        }, (viewport) => {
+            if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
+            this.setState(() => this._viewportWidth = viewport.width);
+        }, true);
+        let row = new Row(0, 'start', 'stretch', false, null, null, SizeValue.fill);
         if (this.showLineNumbers) row.add(block.gutter(context));
         row.add(new Flexible(new Focus(viewport, null, this.autofocus)));
         viewport = row;
         if (windowed) {
-            viewport = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, maxHeight: !bounded && this.maxHeight > 0 ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), new ScrollView(viewport, 'vertical', { width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, fillViewport: true, onScrolled: (offset: number) => {
+            viewport = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, maxHeight: !bounded && this.maxHeight > 0 ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), new ScrollView(viewport, 'vertical', SizeValue.fill, bounded ? SizeValue.fill : SizeValue.hug, null, 0, editor.verticalScroll, (offset: number) => {
                 this._viewportStands = true;
                 if (Math.abs(Math.fround(offset - this._offset)) < 1) return;
                 this.setState(() => this._offset = offset);
                 this.reportView(editor, windowed);
-            }, request: editor.verticalScroll, onViewportChanged: (viewport) => {
+            }, (viewport) => {
                 this._viewportStands = true;
                 if (Math.abs(Math.fround(viewport.height - this._viewport)) < 1) return;
                 this.setState(() => this._viewport = viewport.height);
-            } }));
+            }, true));
         }
         surface = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, background: CodeBlock.surfaceFor(this.inverse, context.theme), cornerRadius: new CornerRadii(context.theme.shape('medium')), clip: true }), viewport);
         let capped = bounded && this.maxHeight > 0;
-        let layers = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
+        let layers = new Stack('topStart', SizeValue.fill, SizeValue.fill);
         layers.add(surface);
         let corner: any; 
         if ((corner = CodeBlock.corner(this.caption, null, this.inverse, context.theme)) != null) layers.add(corner);
@@ -247,7 +247,7 @@ export class CodeEditor extends StatefulComponent {
             }
             this._goToTop = Math.max(0, Math.min(this._goToTop, $eq.collections.count(goTo.entries) - 10 | 0));
             goTo.pageSize = 10;
-            let centred = new Row(undefined, 'center', 'center', false, null, null, { width: SizeValue.fill });
+            let centred = new Row(undefined, 'center', 'center', false, null, null, SizeValue.fill);
             centred.add(CodeGoToView$build(context, editor, metrics, width, this._goToTop, (typed: string) => this.setState(() => goTo.query = typed), () => this.setState(() => {
                 if (goTo.accept()) this.notify(editor);
             }), () => this.setState(() => goTo.dismiss()), (index: number) => this.setState(() => {

@@ -162,6 +162,8 @@ internal static class FactoryArguments
         // A mask is a closed set whose kinds hold what a gradient needs: one stop, fully opaque, is the plainest
         // one every kind accepts (#1938).
         if (type == typeof(OpacityGradient)) { value = new LinearOpacityGradient(90, [new OpacityStop(0, 1)]); return true; }
+        // A brush is a closed set too, and a plain colour is what a line's background is written with (#2146).
+        if (type == typeof(Brush)) { value = new SolidBrush(new ColorToken(Color.Black)); return true; }
         if (type.IsAbstract || type.IsInterface) return false;
 
         foreach (var ctor in type.GetConstructors().OrderBy(c => c.GetParameters().Length))

@@ -93,7 +93,7 @@ public class PresenceMotionTests
 
     private static VisualNode Page(VisualNode presence)
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         column.Add(presence);
         return column;
     }
@@ -258,7 +258,7 @@ public class PresenceMotionTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: 0) { Width = SizeValue.Fill };
+            var column = new Column(gap: 0, width: SizeValue.Fill);
             column.Add(new Text("Page", TypeRole.BodyM));
             if (_open)
                 column.Add(new BottomSheet(new Text("Sheet", TypeRole.BodyM),
@@ -277,7 +277,7 @@ public class PresenceMotionTests
         var content = new Column(gap: Space.S2);
         content.Add(new Text("Share this card", TypeRole.Title));
         content.Add(new Text("Choose a destination.", TypeRole.BodyM));
-        var page = new Column(gap: 0) { Width = SizeValue.Fill, Padding = EdgeInsets.All(Space.S4) };
+        var page = new Column(gap: 0, width: SizeValue.Fill, padding: EdgeInsets.All(Space.S4));
         page.Add(new Text("Page behind", TypeRole.Heading));
         page.Add(new BottomSheet(content));
 

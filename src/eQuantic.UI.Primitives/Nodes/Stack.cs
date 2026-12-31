@@ -10,11 +10,16 @@ public sealed class Stack : VisualNode
 {
     public sealed override string NodeKind => "stack";
 
-    public Stack(Alignment align = Alignment.TopStart) => Align = align;
+    public Stack(Alignment align = Alignment.TopStart, SizeValue width = default, SizeValue height = default)
+    {
+        Align = align;
+        Width = width;
+        Height = height;
+    }
 
-    public Alignment Align { get; init; }
-    public SizeValue Width { get; init; }
-    public SizeValue Height { get; init; }
+    public Alignment Align { get; }
+    public SizeValue Width { get; }
+    public SizeValue Height { get; }
     public List<VisualNode> Children { get; } = new();
 
     public void Add(VisualNode child) => Children.Add(child);

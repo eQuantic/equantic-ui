@@ -82,10 +82,10 @@ public class StackRealizerTests
         {
             "box" => new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }),
             "component" => new Builds(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill })),
-            "scroller" => new ScrollView(new Primitives.Text("x")) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+            "scroller" => new ScrollView(new Primitives.Text("x"), width: SizeValue.Fill, height: SizeValue.Fill),
             _ => new Canvas(_ => { }, SizeValue.Fill, SizeValue.Fill),
         };
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(new Positioned(child, top: 12, start: 12, end: 30, bottom: 72));
 
         var anchor = Render(stack).Children[0];
@@ -117,10 +117,8 @@ public class StackRealizerTests
     public void AStackCell_CannotGrowPastTheStack()
     {
         var stack = new Stack();
-        stack.Add(new ScrollView(new Primitives.Box(new BoxStyle { Width = 4000 }), ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fill,
-        });
+        stack.Add(new ScrollView(new Primitives.Box(new BoxStyle { Width = 4000 }), ScrollAxis.Horizontal,
+            width: SizeValue.Fill));
 
         var cell = Render(stack).Children[0].Attributes["style"]!;
 
@@ -180,11 +178,9 @@ public class StackRealizerTests
         var fixedBox = CellOf(new Primitives.Box(new BoxStyle { Width = 44, Height = 24 }));
         fixedBox.Should().NotContain("min-width").And.NotContain("min-height");
 
-        var fixedScroller = CellOf(new ScrollView(new Primitives.Box(new BoxStyle { Width = 4000 }), ScrollAxis.Horizontal)
-        {
-            Width = 300,
-            Height = 20,
-        });
+        var fixedScroller = CellOf(new ScrollView(new Primitives.Box(new BoxStyle { Width = 4000 }), ScrollAxis.Horizontal,
+            width: 300,
+            height: 20));
         fixedScroller.Should().NotContain("min-width").And.NotContain("min-height");
 
         // A scroller further down sizes the track as one at the top does, and Photon caps it the same.
@@ -275,12 +271,13 @@ public class StackRealizerTests
     [Fact]
     public void TheHerosField_WritesTheEdgesThatGive92And96Percent()
     {
-        var stack = new Stack { Width = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill);
         stack.Add(new Positioned(
             new OpacityMask(new RadialOpacityGradient(new Point(0.7f, 0.35f), RadialExtent.Fraction(0.7f, 0.7f), [new(0.35f, 1), new(0.76f, 0)]),
                 new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill })),
-            top: -64, end: -80, bottom: 64, start: 80)
-        { StartFraction = 0.08f, BottomFraction = 0.04f });
+            top: -64, end: -80, bottom: 64, start: 80,
+            startFraction: 0.08f,
+            bottomFraction: 0.04f));
         stack.Add(new Primitives.Text("profile", TypeRole.BodyM));
 
         var cells = Render(stack).Children;

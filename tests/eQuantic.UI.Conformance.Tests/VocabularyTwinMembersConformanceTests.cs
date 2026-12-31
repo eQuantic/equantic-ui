@@ -64,7 +64,7 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("return new ImageData([1, 2, 3, 250], \"image/png\").ToDataUri();")]
     // ---- a layer's edges and an ink nobody gave ----
     [InlineData("var p = new Positioned(new Text(\"a\"), start: 0); return p.AnchorsStart + \"|\" + p.AnchorsEnd + \"|\" + p.AnchorsTop + \"|\" + p.AnchorsBottom;")]
-    [InlineData("var p = new Positioned(new Text(\"a\")) { EndFraction = 0.5f, BottomFraction = 0, TopFraction = 1 }; return p.AnchorsStart + \"|\" + p.AnchorsEnd + \"|\" + p.AnchorsTop + \"|\" + p.AnchorsBottom;")]
+    [InlineData("var p = new Positioned(new Text(\"a\"), endFraction: 0.5f, bottomFraction: 0, topFraction: 1); return p.AnchorsStart + \"|\" + p.AnchorsEnd + \"|\" + p.AnchorsTop + \"|\" + p.AnchorsBottom;")]
     // ---- a container's children, walked as the container ----
     [InlineData("var row = new Row { new Text(\"a\"), new Text(\"b\") }; var n = 0; foreach (var child in row) n++; return n;")]
     [InlineData("var grid = new Grid([GridTrack.Flex()]) { new Text(\"a\") }; var n = 0; foreach (var child in grid) n++; return n;")]

@@ -95,7 +95,7 @@ public class Wave3GoldenTests
 
     private static VisualNode Page(VisualNode content)
     {
-        var column = new Column(gap: Space.S3) { Padding = EdgeInsets.All(Space.S3), Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S3, padding: EdgeInsets.All(Space.S3), width: SizeValue.Fill);
         column.Add(new Text("Content behind", TypeRole.Caption));
         column.Add(content);
         return column;

@@ -112,7 +112,7 @@ public class ATableWiderThanItsRoomScrollsTests
     [InlineData(980, 200)]
     public void TheTable_IsAsTallAsItsRows_InATallerAndInAShorterRoom(float room, float height)
     {
-        var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fixed(height) };
+        var page = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fixed(height));
         page.Add(PaymentsTable(rows: 10));
         page.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }));
 
@@ -280,7 +280,7 @@ public class ATableWiderThanItsRoomScrollsTests
     {
         const int row = 15;
         var table = PaymentsTable(rows: 20, last: at => new Button($"Pay {at}", Variant.Primary, SizeVariant.Small, () => { }));
-        var host = Open(new ScrollView(table) { Width = SizeValue.Fill, Height = 600 }, 314);
+        var host = Open(new ScrollView(table, width: SizeValue.Fill, height: 600), 314);
         static LayoutNode ItsText(LayoutNode root) => Walk(root).First(node => node.Source is Text { Content: "Pay 15" });
         var start = ItsText(Draw(host)).Bounds;
         start.Top.Should().BeGreaterThan(600, "the button starts below the window");
@@ -306,11 +306,11 @@ public class ATableWiderThanItsRoomScrollsTests
     [Fact]
     public void AFingerOverTheTable_ScrollsThePage_AndOneAlongItTheTable()
     {
-        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill);
         page.Add(PaymentsTable());
         page.Add(new Box(new BoxStyle { Width = 100, Height = 900 }));
         var down = 0f;
-        var host = Open(new ScrollView(page) { Width = SizeValue.Fill, Height = 600, OnScrolled = offset => down = offset }, 314);
+        var host = Open(new ScrollView(page, width: SizeValue.Fill, height: 600, onScrolled: offset => down = offset), 314);
 
         var root = Draw(host);
         Swipe(0, -30);
@@ -335,11 +335,11 @@ public class ATableWiderThanItsRoomScrollsTests
     [Fact]
     public void AWheelOverTheTable_ScrollsThePage_AndASidewaysOneTheTable()
     {
-        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill);
         page.Add(PaymentsTable());
         page.Add(new Box(new BoxStyle { Width = 100, Height = 900 }));
         var down = 0f;
-        var host = Open(new ScrollView(page) { Width = SizeValue.Fill, Height = 600, OnScrolled = offset => down = offset }, 314);
+        var host = Open(new ScrollView(page, width: SizeValue.Fill, height: 600, onScrolled: offset => down = offset), 314);
         var customer = Rows(Draw(host))[1][1].Bounds.Center;
 
         host.ScrollBy(customer.X, customer.Y, 0, 60).Should().BeTrue();

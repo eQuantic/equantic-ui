@@ -1,0 +1,82 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.AdaptiveNode.ExpandedFrom.init -> void
+*REMOVED*eQuantic.UI.Primitives.AdaptiveNode.MediumFrom.init -> void
+*REMOVED*eQuantic.UI.Primitives.FlexNode.Background.init -> void
+*REMOVED*eQuantic.UI.Primitives.FlexNode.CornerRadius.init -> void
+*REMOVED*eQuantic.UI.Primitives.FlexNode.Gap.init -> void
+*REMOVED*eQuantic.UI.Primitives.FlexNode.Height.init -> void
+*REMOVED*eQuantic.UI.Primitives.FlexNode.Main.init -> void
+*REMOVED*eQuantic.UI.Primitives.FlexNode.Padding.init -> void
+*REMOVED*eQuantic.UI.Primitives.FlexNode.RunGap.init -> void
+*REMOVED*eQuantic.UI.Primitives.FlexNode.Width.init -> void
+*REMOVED*eQuantic.UI.Primitives.FlexNode.Wrap.init -> void
+*REMOVED*eQuantic.UI.Primitives.Flexible.AnimateChanges.init -> void
+*REMOVED*eQuantic.UI.Primitives.Flexible.Basis.init -> void
+*REMOVED*eQuantic.UI.Primitives.Flexible.Flex.init -> void
+*REMOVED*eQuantic.UI.Primitives.Flexible.Flexible(eQuantic.UI.Primitives.VisualNode! child, int flex = 1, float basis = 0, int shrink = 1) -> void
+*REMOVED*eQuantic.UI.Primitives.Flexible.Shrink.init -> void
+*REMOVED*eQuantic.UI.Primitives.Grid.Gap.init -> void
+*REMOVED*eQuantic.UI.Primitives.Grid.Height.init -> void
+*REMOVED*eQuantic.UI.Primitives.Grid.Padding.init -> void
+*REMOVED*eQuantic.UI.Primitives.Grid.RowGap.init -> void
+*REMOVED*eQuantic.UI.Primitives.Grid.Width.init -> void
+*REMOVED*eQuantic.UI.Primitives.InView.InView(eQuantic.UI.Primitives.VisualNode! child, System.Action<bool>! onChanged) -> void
+*REMOVED*eQuantic.UI.Primitives.InView.OnChanged.init -> void
+*REMOVED*eQuantic.UI.Primitives.InView.Threshold.init -> void
+*REMOVED*eQuantic.UI.Primitives.Pinned.CollapseExtent.init -> void
+*REMOVED*eQuantic.UI.Primitives.Pinned.Float.init -> void
+*REMOVED*eQuantic.UI.Primitives.Pinned.Offset.init -> void
+*REMOVED*eQuantic.UI.Primitives.Pinned.ScrolledStyle.init -> void
+*REMOVED*eQuantic.UI.Primitives.Pinned.Transition.init -> void
+*REMOVED*eQuantic.UI.Primitives.Positioned.Bottom.init -> void
+*REMOVED*eQuantic.UI.Primitives.Positioned.BottomFraction.init -> void
+*REMOVED*eQuantic.UI.Primitives.Positioned.End.init -> void
+*REMOVED*eQuantic.UI.Primitives.Positioned.EndFraction.init -> void
+*REMOVED*eQuantic.UI.Primitives.Positioned.Layer.init -> void
+*REMOVED*eQuantic.UI.Primitives.Positioned.ShiftX.init -> void
+*REMOVED*eQuantic.UI.Primitives.Positioned.ShiftY.init -> void
+*REMOVED*eQuantic.UI.Primitives.Positioned.Start.init -> void
+*REMOVED*eQuantic.UI.Primitives.Positioned.StartFraction.init -> void
+*REMOVED*eQuantic.UI.Primitives.Positioned.Top.init -> void
+*REMOVED*eQuantic.UI.Primitives.Positioned.TopFraction.init -> void
+*REMOVED*eQuantic.UI.Primitives.SafeArea.Edges.init -> void
+*REMOVED*eQuantic.UI.Primitives.SafeArea.Extra.init -> void
+*REMOVED*eQuantic.UI.Primitives.SafeArea.SafeArea(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.SafeEdges edges = eQuantic.UI.Primitives.SafeEdges.All) -> void
+*REMOVED*eQuantic.UI.Primitives.ScrollView.Axis.init -> void
+*REMOVED*eQuantic.UI.Primitives.ScrollView.FillViewport.init -> void
+*REMOVED*eQuantic.UI.Primitives.ScrollView.Height.init -> void
+*REMOVED*eQuantic.UI.Primitives.ScrollView.Offset.init -> void
+*REMOVED*eQuantic.UI.Primitives.ScrollView.OffsetCorrection.init -> void
+*REMOVED*eQuantic.UI.Primitives.ScrollView.OnScrolled.init -> void
+*REMOVED*eQuantic.UI.Primitives.ScrollView.OnViewportChanged.init -> void
+*REMOVED*eQuantic.UI.Primitives.ScrollView.Request.init -> void
+*REMOVED*eQuantic.UI.Primitives.ScrollView.ScrollView(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.ScrollAxis axis = eQuantic.UI.Primitives.ScrollAxis.Vertical) -> void
+*REMOVED*eQuantic.UI.Primitives.ScrollView.Width.init -> void
+*REMOVED*eQuantic.UI.Primitives.Spacer.AnimateChanges.init -> void
+*REMOVED*eQuantic.UI.Primitives.Spacer.FixedLength.init -> void
+*REMOVED*eQuantic.UI.Primitives.Spacer.Flex.init -> void
+*REMOVED*eQuantic.UI.Primitives.Spacer.Spacer(int flex = 1) -> void
+*REMOVED*eQuantic.UI.Primitives.Stack.Align.init -> void
+*REMOVED*eQuantic.UI.Primitives.Stack.Height.init -> void
+*REMOVED*eQuantic.UI.Primitives.Stack.Stack(eQuantic.UI.Primitives.Alignment align = eQuantic.UI.Primitives.Alignment.TopStart) -> void
+*REMOVED*eQuantic.UI.Primitives.Stack.Width.init -> void
+*REMOVED*override eQuantic.UI.Primitives.Column.Cross.get -> eQuantic.UI.Primitives.CrossAlign
+*REMOVED*override eQuantic.UI.Primitives.Column.Cross.init -> void
+*REMOVED*override eQuantic.UI.Primitives.Row.Cross.get -> eQuantic.UI.Primitives.CrossAlign
+*REMOVED*override eQuantic.UI.Primitives.Row.Cross.init -> void
+*REMOVED*abstract eQuantic.UI.Primitives.FlexNode.Cross.get -> eQuantic.UI.Primitives.CrossAlign
+*REMOVED*abstract eQuantic.UI.Primitives.FlexNode.Cross.init -> void
+*REMOVED*eQuantic.UI.Primitives.AdaptiveNode.AdaptiveNode(eQuantic.UI.Primitives.VisualNode! compact, eQuantic.UI.Primitives.VisualNode? medium = null, eQuantic.UI.Primitives.VisualNode? expanded = null) -> void
+eQuantic.UI.Primitives.AdaptiveNode.AdaptiveNode(eQuantic.UI.Primitives.VisualNode! compact, eQuantic.UI.Primitives.VisualNode? medium = null, eQuantic.UI.Primitives.VisualNode? expanded = null, float mediumFrom = 600, float expandedFrom = 840) -> void
+eQuantic.UI.Primitives.Column.Column(eQuantic.UI.Primitives.Space gap = default(eQuantic.UI.Primitives.Space), eQuantic.UI.Primitives.MainAlign main = eQuantic.UI.Primitives.MainAlign.Start, eQuantic.UI.Primitives.CrossAlign cross = eQuantic.UI.Primitives.CrossAlign.Stretch, bool wrap = false, eQuantic.UI.Primitives.Space? runGap = null, eQuantic.UI.Primitives.EdgeInsets? padding = null, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.Brush? background = null, eQuantic.UI.Primitives.CornerRadii cornerRadius = default(eQuantic.UI.Primitives.CornerRadii)) -> void
+eQuantic.UI.Primitives.FlexNode.Cross.get -> eQuantic.UI.Primitives.CrossAlign
+eQuantic.UI.Primitives.Flexible.Flexible(eQuantic.UI.Primitives.VisualNode! child, int flex = 1, float basis = 0, int shrink = 1, bool animateChanges = false) -> void
+eQuantic.UI.Primitives.Grid.Grid(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GridTrack>! columns, eQuantic.UI.Primitives.Space gap = default(eQuantic.UI.Primitives.Space), eQuantic.UI.Primitives.Space? rowGap = null, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.EdgeInsets? padding = null) -> void
+eQuantic.UI.Primitives.InView.InView(eQuantic.UI.Primitives.VisualNode! child, System.Action<bool>! onChanged, float threshold = 0) -> void
+eQuantic.UI.Primitives.Pinned.Pinned(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.Space offset = default(eQuantic.UI.Primitives.Space), float collapseExtent = 0, bool float = false, eQuantic.UI.Primitives.StyleDiff? scrolledStyle = null, eQuantic.UI.Primitives.TransitionSpec? transition = null) -> void
+eQuantic.UI.Primitives.Positioned.Positioned(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.Space? top = null, eQuantic.UI.Primitives.Space? end = null, eQuantic.UI.Primitives.Space? bottom = null, eQuantic.UI.Primitives.Space? start = null, float? topFraction = null, float? endFraction = null, float? bottomFraction = null, float? startFraction = null, float shiftX = 0, float shiftY = 0, int layer = 0) -> void
+eQuantic.UI.Primitives.Row.Row(eQuantic.UI.Primitives.Space gap = default(eQuantic.UI.Primitives.Space), eQuantic.UI.Primitives.MainAlign main = eQuantic.UI.Primitives.MainAlign.Start, eQuantic.UI.Primitives.CrossAlign cross = eQuantic.UI.Primitives.CrossAlign.Center, bool wrap = false, eQuantic.UI.Primitives.Space? runGap = null, eQuantic.UI.Primitives.EdgeInsets? padding = null, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.Brush? background = null, eQuantic.UI.Primitives.CornerRadii cornerRadius = default(eQuantic.UI.Primitives.CornerRadii)) -> void
+eQuantic.UI.Primitives.SafeArea.SafeArea(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.SafeEdges edges = eQuantic.UI.Primitives.SafeEdges.All, eQuantic.UI.Primitives.EdgeInsets? extra = null) -> void
+eQuantic.UI.Primitives.ScrollView.ScrollView(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.ScrollAxis axis = eQuantic.UI.Primitives.ScrollAxis.Vertical, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), float? offsetCorrection = null, float offset = 0, eQuantic.UI.Primitives.ScrollRequest? request = null, System.Action<float>? onScrolled = null, System.Action<eQuantic.UI.Primitives.Size>? onViewportChanged = null, bool fillViewport = false) -> void
+eQuantic.UI.Primitives.Spacer.Spacer(int flex = 1, bool animateChanges = false) -> void
+eQuantic.UI.Primitives.Stack.Stack(eQuantic.UI.Primitives.Alignment align = eQuantic.UI.Primitives.Alignment.TopStart, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue)) -> void

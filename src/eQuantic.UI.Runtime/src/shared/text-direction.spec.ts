@@ -167,7 +167,7 @@ describe('the web under a direction', () => {
   it('measures a positioned start and end from the inline sides, and shifts toward the end', () => {
     const stack = new Stack()
       .with(new Positioned(new Text('x', 'bodyM'), 4, 8, null, 16))
-      .with(new Positioned(new Text('c', 'bodyM'), null, null, null, null, { startFraction: 0.5, shiftX: -0.5 }));
+      .with(new Positioned(new Text('c', 'bodyM'), null, null, null, null, null, null, null, 0.5, -0.5));
     const lowered = lower(stack);
 
     const anchor = declarations(lowered.children[0] as HtmlNode);

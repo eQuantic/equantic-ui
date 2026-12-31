@@ -119,7 +119,7 @@ public sealed class TimePicker : StatefulComponent
         // pointing at nothing is worse for a screen reader than none at all.
         var highlight = times.Count > 0 ? Math.Min(_highlight, times.Count - 1) : -1;
 
-        var field = new Row(gap: gap) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var field = new Row(gap: gap, cross: CrossAlign.Center, width: SizeValue.Fill, height: SizeValue.Fill);
         field.Add(new Icon(Icons.Clock, input?.IconSize ?? IconSize.Dense, theme.TextMuted));
         field.Add(new Text(Selected is { } value ? Format(value) : SdkStrings.ChooseTime,
             TypeRole.BodyM, Selected is null ? theme.TextMuted : theme.TextPrimary, maxLines: 1));
@@ -138,7 +138,7 @@ public sealed class TimePicker : StatefulComponent
             Hover = Disabled ? null : new StyleDiff { Border = new Border(borderWidth, theme.Colors(Variant.Primary).Base) },
         }, field);
 
-        var list = new Column(gap: 0) { Width = SizeValue.Fill };
+        var list = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = 0; i < times.Count; i++)
         {
             var slot = times[i];
@@ -146,7 +146,7 @@ public sealed class TimePicker : StatefulComponent
             // The keyboard's row wears the hover coat — one visual language for "you are here",
             // whichever hand is steering. Same rule the Select keeps.
             var highlighted = i == highlight;
-            var row = new Row(gap: gap) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var row = new Row(gap: gap, cross: CrossAlign.Center, width: SizeValue.Fill, height: SizeValue.Fill);
             row.Add(new Text(Format(slot), TypeRole.BodyM,
                 picked ? theme.Colors(Variant.Primary).OnSubtle : theme.TextPrimary, maxLines: 1));
 
@@ -209,7 +209,7 @@ public sealed class TimePicker : StatefulComponent
 
         // The title above the picker, in a field's look and at a field's gap, naming the combobox through its part as a
         // field's title names its entry, the two in one column, unless a semantic label names it (#2061).
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         var drawn = new Box(new BoxStyle
         {
             Foreground = theme.TextSecondary,

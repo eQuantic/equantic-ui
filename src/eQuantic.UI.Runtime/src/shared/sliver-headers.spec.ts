@@ -250,19 +250,19 @@ describe('a header whose extents cannot be held, transpiled', () => {
 
 describe('the vocabulary of a collapse, refused where it is written', () => {
   it('a header collapses by a distance of zero or more', () => {
-    expect(new Pinned(text('Bar') as never, 0, { collapseExtent: 144 }).collapseExtent).toBe(144);
-    expect(() => new Pinned(text('Bar') as never, 0, { collapseExtent: -1 })).toThrow(
-      /CollapseExtent/,
+    expect(new Pinned(text('Bar') as never, 0, 144).collapseExtent).toBe(144);
+    expect(() => new Pinned(text('Bar') as never, 0, -1)).toThrow(
+      /collapseExtent/,
     );
-    expect(() => new Pinned(text('Bar') as never, 0, { collapseExtent: Number.NaN })).toThrow(
-      /CollapseExtent/,
+    expect(() => new Pinned(text('Bar') as never, 0, Number.NaN)).toThrow(
+      /collapseExtent/,
     );
     expect(
-      () => new Pinned(text('Bar') as never, 0, { collapseExtent: Number.POSITIVE_INFINITY }),
-    ).toThrow(/CollapseExtent/);
+      () => new Pinned(text('Bar') as never, 0, Number.POSITIVE_INFINITY),
+    ).toThrow(/collapseExtent/);
     expect(
-      () => new Pinned(text('Bar') as never, 0, { collapseExtent: Number.NEGATIVE_INFINITY }),
-    ).toThrow(/CollapseExtent/);
+      () => new Pinned(text('Bar') as never, 0, Number.NEGATIVE_INFINITY),
+    ).toThrow(/collapseExtent/);
   });
 
   it('a collapsed look cannot set a fill that is not one plain colour, or a border width', () => {

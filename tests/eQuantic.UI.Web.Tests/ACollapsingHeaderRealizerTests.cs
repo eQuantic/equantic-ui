@@ -13,11 +13,9 @@ public class ACollapsingHeaderRealizerTests
 {
     private static HtmlElement Header(float offset, float collapseExtent, bool floating = false) =>
         WebRealizer.Lower(
-            new Pinned(new Primitives.Box(new BoxStyle { Height = 200 }), offset)
-            {
-                CollapseExtent = collapseExtent,
-                Float = floating,
-            },
+            new Pinned(new Primitives.Box(new BoxStyle { Height = 200 }), offset,
+                collapseExtent: collapseExtent,
+                @float: floating),
             PhotonTheme.Instance);
 
     [Fact]

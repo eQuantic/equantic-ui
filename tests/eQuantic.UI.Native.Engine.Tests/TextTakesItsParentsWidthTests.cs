@@ -69,7 +69,7 @@ public class TextTakesItsParentsWidthTests
     [Fact]
     public void ACentredLineInAStretchingColumn_IsCentredAcrossTheColumn()
     {
-        var column = new Column(gap: 0) { Width = 380, Cross = CrossAlign.Stretch };
+        var column = new Column(gap: 0, width: 380, cross: CrossAlign.Stretch);
         column.Add(Centred());
 
         TextNode(Layout(column)).Bounds.Width.Should().Be(380, "a stretched flex item takes the line's cross size");
@@ -80,7 +80,7 @@ public class TextTakesItsParentsWidthTests
     [Fact]
     public void ALineInAFlexibleOfAStretchingColumn_IsCentredAcrossTheColumn()
     {
-        var column = new Column(gap: 0) { Width = 380, Height = 200, Cross = CrossAlign.Stretch };
+        var column = new Column(gap: 0, width: 380, height: 200, cross: CrossAlign.Stretch);
         column.Add(new Flexible(Centred()));
 
         var bar = Bar(column);
@@ -114,7 +114,7 @@ public class TextTakesItsParentsWidthTests
     [Fact]
     public void InAStretchingRow_TheTextTakesTheRowsHeight_AndItsLineStaysAtTheTop()
     {
-        var row = new Row(gap: 0) { Height = 60, Cross = CrossAlign.Stretch };
+        var row = new Row(gap: 0, height: 60, cross: CrossAlign.Stretch);
         row.Add(Centred());
 
         TextNode(Layout(row)).Bounds.Height.Should().Be(60);
@@ -125,7 +125,7 @@ public class TextTakesItsParentsWidthTests
     [Fact]
     public void InAWrappingRow_TheTextTakesItsLinesHeight()
     {
-        var row = new Row(gap: 0) { Wrap = true, Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
+        var row = new Row(gap: 0, wrap: true, width: SizeValue.Fill, cross: CrossAlign.Stretch);
         row.Add(new Box(new BoxStyle { Width = 40, Height = 48 }));
         row.Add(Centred());
 

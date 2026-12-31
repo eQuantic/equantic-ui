@@ -93,7 +93,7 @@ public sealed class FormScreen : StatefulComponent
         // be a GTM container the server installed.
         _analytics = context.GetService<IAnalytics>();
         var theme = context.Theme;
-        var column = new Column(gap: Space.S4) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
+        var column = new Column(gap: Space.S4, width: SizeValue.Fill, cross: CrossAlign.Start);
 
         // `Assets/mark.svg`, read at BUILD time into `Vectors.Mark` — the same drawing data the
         // browser gets as inline <svg> and a native window gets as GPU pixels. The tint answers
@@ -108,7 +108,7 @@ public sealed class FormScreen : StatefulComponent
             + "Try ana@equantic.tech to see the server disagree with a valid-looking form.",
             TypeRole.BodyM, theme.TextSecondary, maxLines: 3));
 
-        var card = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var card = new Column(gap: Space.S3, width: SizeValue.Fill);
         // The kind opens the e-mail keyboard on a phone and offers the browser's autofill for it.
         card.Add(new FormInput(_form, "Email", "Email", placeholder: "you@example.com",
             helper: "We never share it.", kind: TextEntryKind.Email));
@@ -140,7 +140,7 @@ public sealed class FormScreen : StatefulComponent
         if (_created is { } created)
             card.Add(new Banner(Variant.Success, $"Welcome, {created}."));
 
-        var actions = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var actions = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         actions.Add(new FormSubmit(_form, "Create account", Submit));
         // The tooltip is a11y-complete now: keyboard focus reveals it exactly like hover, and
         // the pill is a real role=tooltip the button points at with aria-describedby — a screen

@@ -25,7 +25,7 @@ async function mount(page: Page, scene: Scene, direction: 'ltr' | 'rtl' = 'ltr')
     const [{ ListView }, { LayoutBuilder }, { CustomMultiChildLayout, MultiChildLayoutDelegate }] = await Promise.all(
       ['ListView', 'layout-builder-node', 'custom-layout-nodes'].map((name) => import(`@equantic/runtime/${name}.js`)));
     const column = (...children: any[]) => {
-      const made = new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill });
+      const made = new Column(0, 'start', 'start', false, null, null, SizeValue.fill);
       for (const child of children) made.add(child);
       return made;
     };
@@ -33,9 +33,9 @@ async function mount(page: Page, scene: Scene, direction: 'ltr' | 'rtl' = 'ltr')
     const items: Record<string, (id: string) => any> = {
       lists: (id) => new ListView(500, 40, (at: number) => new Text(`${id} ${at}`), SizeValue.fill, SizeValue.fixed(180)),
       inside: (id) => new Box(new BoxStyle({ width: SizeValue.fill }),
-        column(new Text(id), new ScrollView(sized(100, 4000), 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(150) }))),
+        column(new Text(id), new ScrollView(sized(100, 4000), 'vertical', SizeValue.fill, SizeValue.fixed(150)))),
       across: (id) => new Box(new BoxStyle({ width: SizeValue.fill }),
-        column(new Text(id), new ScrollView(sized(4000, 40), 'horizontal', { width: SizeValue.fill, height: SizeValue.fixed(60) }))),
+        column(new Text(id), new ScrollView(sized(4000, 40), 'horizontal', SizeValue.fill, SizeValue.fixed(60)))),
     };
     /** Its one child, as tall as it is. */
     class Alone extends MultiChildLayoutDelegate {
@@ -45,32 +45,32 @@ async function mount(page: Page, scene: Scene, direction: 'ltr' | 'rtl' = 'ltr')
         return new Size(room.maxWidth, child.height);
       }
     }
-    const view = (child: any, config: object) =>
-      column(new ScrollView(child, 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(200), ...config }));
+    const view = (child: any, offset = 0, request: any = null) =>
+      column(new ScrollView(child, 'vertical', SizeValue.fill, SizeValue.fixed(200), null, offset, request));
     const one: Record<string, (height: number) => any> = {
-      opens: (height) => view(new LayoutBuilder(() => sized(100, height)), { offset: 500 }),
-      asked: (height) => view(new LayoutBuilder(() => sized(100, height)), { request: Object.assign(new ScrollRequest(1), { offset: 500 }) }),
-      nested: (height) => view(new LayoutBuilder(() => column(sized(100, 300), new LayoutBuilder(() => sized(100, height)))), { offset: 500 }),
+      opens: (height) => view(new LayoutBuilder(() => sized(100, height)), 500),
+      asked: (height) => view(new LayoutBuilder(() => sized(100, height)), 0, Object.assign(new ScrollRequest(1), { offset: 500 })),
+      nested: (height) => view(new LayoutBuilder(() => column(sized(100, 300), new LayoutBuilder(() => sized(100, height)))), 500),
       placed: (height) => {
         const layout = new CustomMultiChildLayout(new Alone());
         layout.add(new LayoutId(0, sized(100, height)));
-        return view(layout, { offset: 500 });
+        return view(layout, 500);
       },
       // A page that scrolls, over an item that scrolls and one that is another with every height: the height is its key.
       around: (height) => {
         const item = (key: string, child: any) => Object.assign(new Box(new BoxStyle({ width: SizeValue.fill }), child), { key });
-        const first = item('kept', new ScrollView(sized(100, 4000), 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(150) }));
+        const first = item('kept', new ScrollView(sized(100, 4000), 'vertical', SizeValue.fill, SizeValue.fixed(150)));
         const second = item(`long-${height}`, sized(100, height));
         const tail = item('tail', sized(100, 20));
-        return view(height === 2400 ? column(first, second, tail) : column(tail, second, first), {});
+        return view(height === 2400 ? column(first, second, tail) : column(tail, second, first));
       },
       // A custom layout that grows in the pass that asks for its new end.
       grows: (height) => {
         const layout = new CustomMultiChildLayout(new Alone());
         layout.add(new LayoutId(0, sized(100, height)));
-        return view(layout, { request: Object.assign(new ScrollRequest(height), { offset: height - 200 }) });
+        return view(layout, 0, Object.assign(new ScrollRequest(height), { offset: height - 200 }));
       },
-      ends: (height) => view(new LayoutBuilder(() => sized(100, height - 2000)), { offset: 500 }),
+      ends: (height) => view(new LayoutBuilder(() => sized(100, height - 2000)), 500),
     };
     class Probe extends StatefulComponent {
       order = ['a', 'b', 'c'];

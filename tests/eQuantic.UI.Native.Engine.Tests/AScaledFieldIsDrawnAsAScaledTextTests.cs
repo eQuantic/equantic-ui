@@ -25,7 +25,7 @@ public class AScaledFieldIsDrawnAsAScaledTextTests(ITestOutputHelper output)
 
     private static PhotonHost Host(VisualNode shown, float scale)
     {
-        var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill);
         page.Add(new Box(new BoxStyle { Padding = EdgeInsets.All(40) },
             new Box(new BoxStyle { Width = 140, Transform = scale == 1 ? null : Transform2D.Scale(scale) }, shown)));
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, Width / 2f, Height / 2f, new CoreTextService())

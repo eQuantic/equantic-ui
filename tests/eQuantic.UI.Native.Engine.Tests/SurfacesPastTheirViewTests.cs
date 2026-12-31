@@ -21,11 +21,11 @@ public class SurfacesPastTheirViewTests
     /// </summary>
     private static PhotonHost Mount(VisualNode surface)
     {
-        var content = new Column(gap: 0) { Width = SizeValue.Fill };
+        var content = new Column(gap: 0, width: SizeValue.Fill);
         content.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 90 }));
         content.Add(surface);
-        var page = new Column(gap: 0) { Width = SizeValue.Fill };
-        page.Add(new ScrollView(content) { Width = SizeValue.Fill, Height = SizeValue.Fixed(100) });
+        var page = new Column(gap: 0, width: SizeValue.Fill);
+        page.Add(new ScrollView(content, width: SizeValue.Fill, height: SizeValue.Fixed(100)));
         page.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, new Text("below", TypeRole.BodyM)));
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());

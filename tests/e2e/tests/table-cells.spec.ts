@@ -138,7 +138,7 @@ test('a cell is as tall as its row, and what it draws stands in its middle (#282
           new DataRow('button', [new Text('Ana'), new Button(new Text('Pay'), 'primary', 'small', () => {})]),
           new DataRow('tall', [new Text('Ana'), new Box(new BoxStyle({ width: SizeValue.fixed(20), height: SizeValue.fixed(80) }))]),
         ];
-        const column = new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill });
+        const column = new Column(0, 'start', 'start', false, null, null, SizeValue.fill);
         column.add(new DataTable(columns, rows, null, null, { pendingRows: 1, selection: new Set(), onToggleRow: () => {}, onToggleAll: () => {} }));
         column.add(new DataTable(columns, rows, null, new TableTheme({ dataRowHeight: 72, borderWidth: 3 })));
         return column;
@@ -204,7 +204,7 @@ async function mountTable(page: Page): Promise<void> {
           [new DataColumn('Customer', GridTrack.flex()), new DataColumn('Plan', GridTrack.fixed(180)),
             new DataColumn('Pay', GridTrack.fixed(90)), new DataColumn('More', GridTrack.fixed(80), 'end')],
           rows, null, null, { onColumnResized: () => {}, onColumnsReordered: () => {} });
-        const column = new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill });
+        const column = new Column(0, 'start', 'start', false, null, null, SizeValue.fill);
         column.add(table);
         column.add(new Box(new BoxStyle({ width: SizeValue.fixed(156), height: SizeValue.fixed(600) }), new Select(plans, 0, () => {})));
         column.add(new DataTable(
@@ -214,7 +214,7 @@ async function mountTable(page: Page): Promise<void> {
         for (const action of ['Approve', 'Refund', 'Archive']) actions.add(new Button(new Text(action), 'secondary', 'small', () => {}));
         column.add(new DataTable([new DataColumn('Actions', GridTrack.fixed(120)), new DataColumn('Note', GridTrack.flex())],
           [new DataRow('actions', [actions, new Button(new Text('Note'), 'secondary', 'small', () => {})])]));
-        return new ScrollView(column, 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(420) });
+        return new ScrollView(column, 'vertical', SizeValue.fill, SizeValue.fixed(420));
       }
     }
     const host = document.createElement('div');
@@ -367,11 +367,11 @@ for (const plan of ['Dialog', 'Scaled']) test(`a list opened in a table of a ${p
     // A list 200 wide that scrolls, one of whose rows shows a layer over the page, as a row that opens a dialog does.
     class Probe extends StatefulComponent {
       build() {
-        const column = new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill });
+        const column = new Column(0, 'start', 'start', false, null, null, SizeValue.fill);
         column.add(plan === 'Dialog'
           ? new Overlay(new Box(new BoxStyle({ width: SizeValue.fixed(400), height: SizeValue.fixed(200) }), table()))
           : new Box(new BoxStyle({ width: SizeValue.fill, transform: { scaleX: 0.8, scaleY: 0.8 } }), table()));
-        return new ScrollView(column, 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(300) });
+        return new ScrollView(column, 'vertical', SizeValue.fill, SizeValue.fixed(300));
       }
     }
     const host = document.createElement('div');
@@ -413,7 +413,7 @@ async function mountCell(page: Page, kind: 'glide' | 'nested' | 'tip' | 'long' |
         return new Box(new BoxStyle({ width: SizeValue.fixed(260), height: SizeValue.fixed(80), clip: true }), new Anchored(toggle, panel, 'bottomStart', null, 4, this.open));
       }
       build() {
-        const column = new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill });
+        const column = new Column(0, 'start', 'start', false, null, null, SizeValue.fill);
         column.add(new DataTable([new DataColumn('Customer', GridTrack.flex()), new DataColumn('Plan', GridTrack.fixed(kind === 'whole' ? 300 : 120), 'end')],
           [new DataRow('a', [new Text('Ana'), this.cell()])]));
         column.add(new Button(new Text('Again'), 'secondary', 'small', () => this.setState(() => {})));

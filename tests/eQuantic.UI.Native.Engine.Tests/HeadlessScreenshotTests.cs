@@ -136,7 +136,7 @@ public class HeadlessScreenshotTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var screen = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var screen = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
             screen.Add(Bar(CultureInfo.CurrentUICulture.Name == "pt-BR" ? 300 : 100));
             return screen;
         }

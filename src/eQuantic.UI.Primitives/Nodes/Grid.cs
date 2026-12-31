@@ -13,7 +13,8 @@ public sealed class Grid : VisualNode, IEnumerable<VisualNode>
 
     public override string NodeKind => "grid";
 
-    public Grid(IReadOnlyList<GridTrack> columns, Space gap = default, Space? rowGap = null)
+    public Grid(IReadOnlyList<GridTrack> columns, Space gap = default, Space? rowGap = null,
+        SizeValue width = default, SizeValue height = default, EdgeInsets? padding = null)
     {
         // An auto-fill track decides the column count from the width; beside another track it would
         // need a solver to share the width with it, and no handoff asks for that.
@@ -24,16 +25,19 @@ public sealed class Grid : VisualNode, IEnumerable<VisualNode>
         Columns = columns;
         Gap = gap;
         RowGap = rowGap;
+        Width = width;
+        Height = height;
+        Padding = padding ?? default;
     }
 
     public IReadOnlyList<GridTrack> Columns { get; }
 
     /// <summary>Gap between COLUMNS. <see cref="RowGap"/> defaults to it.</summary>
-    public Space Gap { get; init; }
-    public Space? RowGap { get; init; }
-    public EdgeInsets Padding { get; init; }
-    public SizeValue Width { get; init; }
-    public SizeValue Height { get; init; }
+    public Space Gap { get; }
+    public Space? RowGap { get; }
+    public EdgeInsets Padding { get; }
+    public SizeValue Width { get; }
+    public SizeValue Height { get; }
 
     public IReadOnlyList<VisualNode> Children => _children;
     public void Add(VisualNode child) => _children.Add(child);

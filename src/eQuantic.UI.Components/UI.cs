@@ -43,10 +43,10 @@ public static class UI
     /// <summary>Vertical flex without <c>new</c> — <c>Column(gap: Space.S3, children: [ … ])</c>.</summary>
     public static Column Column(Space gap = default, MainAlign main = MainAlign.Start,
         CrossAlign cross = CrossAlign.Stretch, bool wrap = false, Space? runGap = null,
-        EdgeInsets? padding = null, SizeValue width = default, SizeValue height = default,
-        string? key = null, VisualNode[]? children = null)
+        EdgeInsets? padding = null, SizeValue width = default, SizeValue height = default, Brush? background = null,
+        CornerRadii cornerRadius = default, string? key = null, VisualNode[]? children = null)
     {
-        var node = new Column(gap, main, cross, wrap, runGap, padding) { Width = width, Height = height, Key = key };
+        var node = new Column(gap, main, cross, wrap, runGap, padding, width, height, background, cornerRadius) { Key = key };
         if (children != null)
             foreach (var child in children)
                 node.Add(child);
@@ -55,7 +55,8 @@ public static class UI
 
     /// <summary>Tells you when its child is ON SCREEN, and when it leaves — the question a table of
     /// contents asks, without wrapping the page in a scroll view to ask it.</summary>
-    public static InView InView(VisualNode child, Action<bool> onChanged, string? key = null) => new InView(child, onChanged) { Key = key };
+    public static InView InView(VisualNode child, Action<bool> onChanged, float threshold = 0, string? key = null) =>
+        new InView(child, onChanged, threshold) { Key = key };
 
     /// <summary>Tells you the size its child turned out to have, the first one included and each one after. What is built
     /// from a size shows in the frame after it: a layout that must be right in the same frame is a custom layout's.</summary>
@@ -85,10 +86,10 @@ public static class UI
     /// <summary>Horizontal flex without <c>new</c> — <c>Row(gap: Space.S2, children: [ … ])</c>.</summary>
     public static Row Row(Space gap = default, MainAlign main = MainAlign.Start,
         CrossAlign cross = CrossAlign.Center, bool wrap = false, Space? runGap = null,
-        EdgeInsets? padding = null, SizeValue width = default, SizeValue height = default,
-        string? key = null, VisualNode[]? children = null)
+        EdgeInsets? padding = null, SizeValue width = default, SizeValue height = default, Brush? background = null,
+        CornerRadii cornerRadius = default, string? key = null, VisualNode[]? children = null)
     {
-        var node = new Row(gap, main, cross, wrap, runGap, padding) { Width = width, Height = height, Key = key };
+        var node = new Row(gap, main, cross, wrap, runGap, padding, width, height, background, cornerRadius) { Key = key };
         if (children != null)
             foreach (var child in children)
                 node.Add(child);
@@ -97,9 +98,10 @@ public static class UI
 
     /// <summary>True 2D layout (spec S4) — tracks first, then the auto-flowing children.</summary>
     public static Grid Grid(IReadOnlyList<GridTrack> columns, Space gap = default, Space? rowGap = null,
-        SizeValue width = default, SizeValue height = default, string? key = null, VisualNode[]? children = null)
+        SizeValue width = default, SizeValue height = default, EdgeInsets? padding = null, string? key = null,
+        VisualNode[]? children = null)
     {
-        var node = new Grid(columns, gap, rowGap) { Width = width, Height = height, Key = key };
+        var node = new Grid(columns, gap, rowGap, width, height, padding) { Key = key };
         if (children != null)
             foreach (var child in children)
                 node.Add(child);
@@ -121,7 +123,7 @@ public static class UI
     public static Stack Stack(Alignment align = Alignment.TopStart, SizeValue width = default,
         SizeValue height = default, string? key = null, VisualNode[]? children = null)
     {
-        var node = new Stack(align) { Width = width, Height = height, Key = key };
+        var node = new Stack(align, width, height) { Key = key };
         if (children != null)
             foreach (var child in children)
                 node.Add(child);
@@ -231,12 +233,13 @@ public static class UI
 
     /// <summary>Flex child sharing LEFTOVER main-axis space by weight (spec A2). A non-zero
     /// <paramref name="basis"/> is the size a WRAPPING parent breaks lines against.</summary>
-    public static Flexible Flexible(VisualNode child, int flex = 1, float basis = 0, int shrink = 1, string? key = null) =>
-        new Flexible(child, flex, basis, shrink) { Key = key };
+    public static Flexible Flexible(VisualNode child, int flex = 1, float basis = 0, int shrink = 1,
+        bool animateChanges = false, string? key = null) =>
+        new Flexible(child, flex, basis, shrink, animateChanges) { Key = key };
 
     /// <summary>Layout-only space that collapses when siblings need it (spec A4).</summary>
-    public static Spacer Spacer(int flex = 1, string? key = null) =>
-        new Spacer(flex) { Key = key };
+    public static Spacer Spacer(int flex = 1, bool animateChanges = false, string? key = null) =>
+        new Spacer(flex, animateChanges) { Key = key };
 
     /// <summary>
     /// A RIGID gap of <paramref name="space"/> — the one-off rhythm break a container's own
@@ -254,22 +257,19 @@ public static class UI
     /// <summary>Anchors a Stack child to the stack's edges with signed offsets (spec A3).</summary>
     public static Positioned Positioned(VisualNode child, Space? top = null, Space? end = null,
         Space? bottom = null, Space? start = null, float? topFraction = null, float? endFraction = null,
-        float? bottomFraction = null, float? startFraction = null, float shiftX = 0, float shiftY = 0, string? key = null) =>
-        new Positioned(child, top, end, bottom, start)
-        {
-            TopFraction = topFraction,
-            EndFraction = endFraction,
-            BottomFraction = bottomFraction,
-            StartFraction = startFraction,
-            ShiftX = shiftX,
-            ShiftY = shiftY, Key = key,
-        };
+        float? bottomFraction = null, float? startFraction = null, float shiftX = 0, float shiftY = 0, int layer = 0,
+        string? key = null) =>
+        new Positioned(child, top, end, bottom, start, topFraction, endFraction, bottomFraction, startFraction, shiftX,
+            shiftY, layer) { Key = key };
 
     /// <summary>A scrolling viewport over bounded content (spec A6). <paramref name="offsetCorrection"/> is a running total:
     /// what the content before the offset has grown by, which the view moves by so what is being read stays put.</summary>
     public static ScrollView ScrollView(VisualNode child, ScrollAxis axis = ScrollAxis.Vertical,
-        SizeValue width = default, SizeValue height = default, float? offsetCorrection = null, string? key = null) =>
-        new ScrollView(child, axis) { Width = width, Height = height, OffsetCorrection = offsetCorrection, Key = key };
+        SizeValue width = default, SizeValue height = default, float? offsetCorrection = null, float offset = 0,
+        ScrollRequest? request = null, Action<float>? onScrolled = null, Action<Size>? onViewportChanged = null,
+        bool fillViewport = false, string? key = null) =>
+        new ScrollView(child, axis, width, height, offsetCorrection, offset, request, onScrolled, onViewportChanged,
+            fillViewport) { Key = key };
 
     /// <summary>
     /// A window onto a grid of rows and columns, its leading rows and columns pinned, scrolling both
@@ -307,17 +307,24 @@ public static class UI
         };
 
     /// <summary>Keeps the child clear of system-owned display regions (notch, home indicator).</summary>
-    public static SafeArea SafeArea(VisualNode child, SafeEdges edges = SafeEdges.All, string? key = null) =>
-        new SafeArea(child, edges) { Key = key };
+    public static SafeArea SafeArea(VisualNode child, SafeEdges edges = SafeEdges.All, EdgeInsets? extra = null,
+        string? key = null) =>
+        new SafeArea(child, edges, extra) { Key = key };
 
     /// <summary>Scroll-anchored chrome (spec S7): pins to the viewport start once scrolled.</summary>
     /// <param name="child">The header.</param>
     /// <param name="offset">Where the header pins, from the viewport's start.</param>
     /// <param name="collapseExtent">How far the header scrolls past <paramref name="offset"/> before it pins, the
     /// part of it that collapses (<see cref="Primitives.Pinned.CollapseExtent"/>).</param>
+    /// <param name="float">Whether the header is fixed to the window, the page sliding under it
+    /// (<see cref="Primitives.Pinned.Float"/>).</param>
+    /// <param name="scrolledStyle">What the header looks like once its surface has scrolled
+    /// (<see cref="Primitives.Pinned.ScrolledStyle"/>).</param>
+    /// <param name="transition">How it glides between the two looks (<see cref="Primitives.Pinned.Transition"/>).</param>
     /// <param name="key">The node's identity among its siblings (<see cref="VisualNode.Key"/>).</param>
-    public static Pinned Pinned(VisualNode child, Space offset = default, float collapseExtent = 0, string? key = null) =>
-        new Pinned(child, offset) { CollapseExtent = collapseExtent, Key = key };
+    public static Pinned Pinned(VisualNode child, Space offset = default, float collapseExtent = 0, bool @float = false,
+        StyleDiff? scrolledStyle = null, TransitionSpec? transition = null, string? key = null) =>
+        new Pinned(child, offset, collapseExtent, @float, scrolledStyle, transition) { Key = key };
 
     /// <summary>The viewport layer: the child escapes the page flow and paints above it.</summary>
     public static Overlay Overlay(VisualNode child, bool modal = true, string? label = null, bool alert = false,
@@ -478,8 +485,9 @@ public static class UI
 
     /// <summary>A subtree that adapts to the window size class (spec S6).</summary>
     public static AdaptiveNode AdaptiveNode(VisualNode compact, VisualNode? medium = null,
-        VisualNode? expanded = null, string? key = null) =>
-        new AdaptiveNode(compact, medium, expanded) { Key = key };
+        VisualNode? expanded = null, float mediumFrom = WindowSizeClasses.MediumMinDp,
+        float expandedFrom = WindowSizeClasses.ExpandedMinDp, string? key = null) =>
+        new AdaptiveNode(compact, medium, expanded, mediumFrom, expandedFrom) { Key = key };
 
     /// <summary>A child built for the room its box is given: <paramref name="builder"/> is handed the
     /// <see cref="BoxConstraints"/>, and what it answers is the child.</summary>
@@ -644,8 +652,9 @@ public static class UI
         new CookieConsent(policyHref, title, content, accept, reject, policy, style) { Key = key };
 
     /// <summary>The surface container (spec A13).</summary>
-    public static Card Card(VisualNode child, CardKind kind = CardKind.Elevated, CardTheme? style = null, string? key = null) =>
-        new Card(child, kind, style) { Key = key };
+    public static Card Card(VisualNode child, CardKind kind = CardKind.Elevated, CardTheme? style = null,
+        EdgeInsets? padding = null, SizeValue width = default, string? key = null) =>
+        new Card(child, kind, style, padding, width) { Key = key };
 
     /// <summary>Compact tag/filter control.</summary>
     public static Chip Chip(VisualNode child, ChipKind kind = ChipKind.Filter, bool selected = false,
@@ -814,8 +823,9 @@ public static class UI
 
     /// <summary>Hairline separator.</summary>
     public static Divider Divider(DividerInset inset = DividerInset.None,
-        DividerAxis axis = DividerAxis.Horizontal, ListTheme? style = null, string? key = null) =>
-        new Divider(inset, axis, style) { Key = key };
+        DividerAxis axis = DividerAxis.Horizontal, ListTheme? style = null, Space? leadingInset = null,
+        string? key = null) =>
+        new Divider(inset, axis, style, leadingInset) { Key = key };
 
     /// <summary>A markdown document, rendered as the design system — themed by the app's own
     /// <c>IAppTheme</c> like every other component on the page.</summary>
@@ -932,7 +942,7 @@ public static class UI
     /// built, in points.</summary>
     public static CustomScrollView CustomScrollView(IReadOnlyList<Sliver> slivers, SizeValue width = default,
         SizeValue height = default, float cacheExtent = 250, string? key = null) =>
-        new CustomScrollView(slivers) { Width = width, Height = height, CacheExtent = cacheExtent, Key = key };
+        new CustomScrollView(slivers, width, height, cacheExtent) { Key = key };
 
     /// <summary>A tree of nodes, loaded as they open, walked by the keyboard as the WAI-ARIA tree pattern;
     /// given a height, it scrolls and keeps the keyboard's item in view (#1530). Its nodes are renamed and

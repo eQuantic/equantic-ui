@@ -56,10 +56,8 @@ public class PrimaryCtorCaptureTests
             {
                 var heading = new Text(headingId, TypeRole.BodyM);
                 if (onHeadingSeen == null) return heading;
-                return new InView(heading, (visible) => onHeadingSeen(headingId, visible))
-                {
-                    Threshold = 0.6f,
-                };
+                return new InView(heading, (visible) => onHeadingSeen(headingId, visible),
+                    threshold: 0.6f);
             }
         }
         """;
@@ -103,10 +101,8 @@ public class PrimaryCtorCaptureTests
                 {
                     var heading = new Text(headingId, TypeRole.BodyM);
                     if (onHeadingSeen == null || headingId.Length == 0) return heading;
-                    return new InView(heading, (visible) => onHeadingSeen(headingId, visible))
-                    {
-                        Threshold = 0.6f,
-                    };
+                    return new InView(heading, (visible) => onHeadingSeen(headingId, visible),
+                        threshold: 0.6f);
                 }
             }
             """);

@@ -20,7 +20,7 @@ public class AHoverInsideAControlTests
     /// <summary>A 300x40 control: a 260-unit label box, then a 40-unit arrow box that nudges on hover.</summary>
     private static VisualNode Button(VisualNode? nested = null)
     {
-        var row = new Row(gap: 0) { Width = 300, Height = 40 };
+        var row = new Row(gap: 0, width: 300, height: 40);
         row.Add(new Box(new BoxStyle { Width = 260, Height = 40, Background = Label }));
         row.Add(new Box(new BoxStyle
         {
@@ -60,7 +60,7 @@ public class AHoverInsideAControlTests
     [Fact]
     public void ABoxOutsideEveryControl_StillHoversItself()
     {
-        var row = new Row(gap: 0) { Width = 300, Height = 40 };
+        var row = new Row(gap: 0, width: 300, height: 40);
         row.Add(new Box(new BoxStyle { Width = 260, Height = 40, Background = Label }));
         row.Add(new Box(new BoxStyle
         {

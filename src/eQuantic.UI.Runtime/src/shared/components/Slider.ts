@@ -49,7 +49,7 @@ export class Slider extends StatelessComponent {
         let thumbSize = slot?.sliderThumbSize ?? Slider.thumbSize;
         let trackHeight = slot?.sliderTrackHeight ?? Slider.trackHeight;
         let thumb = new Box(new BoxStyle({ width: thumbSize, height: thumbSize, background: slot?.thumbFill ?? theme.surface, cornerRadius: new CornerRadii(theme.shape('full')), border: new Border(slot?.sliderThumbBorder ?? Slider.thumbBorder, slot?.sliderThumbBorderColor ?? theme.border), elevation: slot?.sliderThumbElevation ?? 2, transition: TransitionSpec.of(1, Motion.press) }));
-        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center' });
+        let row = new Row(0, 'start', 'center', false, null, null, SizeValue.fill);
         row.add(new Flexible(Slider.trackHalf(fill, trackHeight, true, !this.disabled, () => this.onChanged?.(Math.max(this.min, Math.fround(this.value - step)))), Slider.weight(fraction)));
         row.add(thumb);
         row.add(new Flexible(Slider.trackHalf(slot?.sliderRestTrack ?? theme.surfaceSubtle, trackHeight, false, !this.disabled, () => this.onChanged?.(Math.min(this.max, Math.fround(this.value + step)))), Slider.weight(Math.fround(1 - fraction))));
@@ -68,7 +68,7 @@ export class Slider extends StatelessComponent {
 
     static trackHalf(color: ColorToken, trackHeight: number, filled: boolean, enabled: boolean, onPressed: () => void) {
         let bar = new Box(new BoxStyle({ width: SizeValue.fill, height: trackHeight, background: color, cornerRadius: filled ? new CornerRadii(Math.fround(trackHeight / 2), 0, 0, Math.fround(trackHeight / 2)) : new CornerRadii(0, Math.fround(trackHeight / 2), Math.fround(trackHeight / 2), 0), transition: TransitionSpec.of(1, Motion.press) }));
-        let centered = new Column(0, 'start', 'stretch', false, null, null, { height: SizeValue.fill, main: 'center' });
+        let centered = new Column(0, 'center', 'stretch', false, null, null, undefined, SizeValue.fill);
         centered.add(bar);
         let target = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }), centered);
         return enabled ? new Pressable(target, onPressed, filled ? 'Decrease' : 'Increase') : target;

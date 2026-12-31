@@ -101,7 +101,7 @@ public sealed class Chip : StatelessComponent
             IconSize = iconSize,
         };
 
-        var content = new Row(gap: slot?.Gap ?? 6) { Main = MainAlign.Center, Height = SizeValue.Fill };
+        var content = new Row(gap: slot?.Gap ?? 6, main: MainAlign.Center, height: SizeValue.Fill);
         if (Kind == ChipKind.Filter && Selected)
         {
             // The check takes the avatar's place, as Flutter's FilterChip draws it.

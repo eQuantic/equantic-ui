@@ -40,7 +40,7 @@ public sealed class Mermaid : StatelessComponent
             return new CodeBlock(Source, "mermaid") { ShowLineNumbers = false };
 
         var scene = MermaidLayout.Solve(graph);
-        var canvas = new Stack { Width = scene.Width, Height = scene.Height };
+        var canvas = new Stack(width: scene.Width, height: scene.Height);
 
         // Paint order: lines under heads under labels under nodes — a label chip sits ON its
         // edge, a node covers whatever routed beneath it.
@@ -87,7 +87,7 @@ public sealed class Mermaid : StatelessComponent
         // same containment contract every block on a page owes its column. A diagram reads left to
         // right in every language, as its layout placed it (#1568).
         return new Directionality(TextDirection.LeftToRight,
-            new ScrollView(canvas, ScrollAxis.Horizontal) { Width = SizeValue.Fill });
+            new ScrollView(canvas, ScrollAxis.Horizontal, width: SizeValue.Fill));
     }
 
     // ---- Nodes -------------------------------------------------------------------------------
@@ -124,7 +124,7 @@ public sealed class Mermaid : StatelessComponent
         var side = placed.W;
         var rhombus = new IconGlyph("mermaidDiamond", "M50 0 L100 50 L50 100 L0 50 Z", ViewBox: "0 0 100 100");
 
-        var stack = new Stack { Width = side, Height = side };
+        var stack = new Stack(width: side, height: side);
         stack.Add(new Vector(rhombus, side, theme.BorderStrong));
         stack.Add(new Positioned(new Vector(rhombus, side - 6, theme.Surface), top: 3, start: 3));
         stack.Add(new Box(new BoxStyle { Width = side, Height = side },

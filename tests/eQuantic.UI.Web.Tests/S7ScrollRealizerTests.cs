@@ -25,7 +25,7 @@ public class S7ScrollRealizerTests
     {
         var stack = new Stack();
         stack.Add(new Primitives.Box(new BoxStyle { Width = 10, Height = 10 }));
-        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 10, Height = 10 }), top: 0) { Layer = 3 });
+        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 10, Height = 10 }), top: 0, layer: 3));
 
         var element = WebRealizer.Lower(stack, PhotonTheme.Instance);
         ((HtmlElement)element.Children[1]).Style!.ToCssString().Should().Contain("z-index: 3");
@@ -56,7 +56,7 @@ public class S7ScrollRealizerTests
             return WebRealizer.Lower(line, PhotonTheme.Instance).Render().Children[0].Attributes["style"]!;
         }
         static ScrollView Scroller(SizeValue width, SizeValue height) =>
-            new(new Primitives.Box(new BoxStyle()), ScrollAxis.Both) { Width = width, Height = height };
+            new(new Primitives.Box(new BoxStyle()), ScrollAxis.Both, width: width, height: height);
 
         Style(new Row(gap: 0), Scroller(540, SizeValue.Hug)).Should().Contain("flex-shrink: 0");
         Style(new Column(gap: 0), Scroller(SizeValue.Hug, 540)).Should().Contain("flex-shrink: 0");

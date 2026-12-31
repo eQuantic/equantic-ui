@@ -28,12 +28,10 @@ public class AScrollViewStandsTests
     [InlineData(Held.CustomLayout, true)]
     public void AViewOverWhatIsBuiltForItsRoom_OpensWhereItIsAsked(Held held, bool requested)
     {
-        var view = new ScrollView(Content(held))
-        {
-            Height = SizeValue.Fill,
-            Offset = requested ? 0 : 500,
-            Request = requested ? new ScrollRequest(1) { Offset = 500 } : null,
-        };
+        var view = new ScrollView(Content(held),
+            height: SizeValue.Fill,
+            offset: requested ? 0 : 500,
+            request: requested ? new ScrollRequest(1) { Offset = 500 } : null);
         var host = new PhotonHost(view, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
 
         Tall(host.RenderFrame(new DisplayListBuilder()).Root).Single()
@@ -60,7 +58,7 @@ public class AScrollViewStandsTests
         Held.Builder => new LayoutBuilder(_ => TallBox()),
         Held.BuilderInABuilder => new LayoutBuilder(_ =>
         {
-            var column = new Column { Width = SizeValue.Fill };
+            var column = new Column(width: SizeValue.Fill);
             column.Add(new Box(new BoxStyle { Width = 100, Height = 300 }));
             column.Add(new LayoutBuilder(_ => TallBox()));
             return column;
@@ -103,8 +101,8 @@ public class AScrollViewStandsTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column { Width = SizeValue.Fill };
-            foreach (var id in _order) column.Add(new ScrollView(TallBox()) { Key = id, Height = 100, Width = SizeValue.Fill });
+            var column = new Column(width: SizeValue.Fill);
+            foreach (var id in _order) column.Add(new ScrollView(TallBox(), height: 100, width: SizeValue.Fill) { Key = id });
             return column;
         }
     }

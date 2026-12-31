@@ -28,7 +28,7 @@ public class InputsTakeTheDevelopersContentTests
 
     private static Row WithAnIcon(Icons icon, string words)
     {
-        var row = new Row(gap: 4) { Cross = CrossAlign.Center };
+        var row = new Row(gap: 4, cross: CrossAlign.Center);
         row.Add(new Icon(icon));
         row.Add(new Text(words));
         return row;

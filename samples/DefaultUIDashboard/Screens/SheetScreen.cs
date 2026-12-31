@@ -20,7 +20,7 @@ public sealed class SheetScreen : StatefulComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var page = new Column(gap: Space.S3) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var page = new Column(gap: Space.S3, width: SizeValue.Fill, height: SizeValue.Fill);
         page.Add(new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
@@ -46,10 +46,10 @@ public sealed class SheetScreen : StatefulComponent
     /// status bar under it, all four views of the one controller.</summary>
     private static VisualNode Excel(SheetController sheet)
     {
-        var bars = new Row(gap: Space.S2) { Width = SizeValue.Fill };
+        var bars = new Row(gap: Space.S2, width: SizeValue.Fill);
         bars.Add(NameBox(sheet));
         bars.Add(new Flexible(FormulaBar(sheet), 1));
-        var layout = new Column(gap: Space.S2) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var layout = new Column(gap: Space.S2, width: SizeValue.Fill, height: SizeValue.Fill);
         layout.Add(bars);
         layout.Add(new Flexible(Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill), 1));
         layout.Add(StatusBar(sheet));

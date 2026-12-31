@@ -71,7 +71,7 @@ public sealed class RadioGroup : StatelessComponent
             ?? Sizing.SelectionBox(context.Density);
         var dot = ControlMetrics.AtDensity(slot?.RadioDot, context.Density) ?? Sizing.RadioDot(context.Density);
 
-        var options = new Column(gap: Space.S1) { Width = SizeValue.Fill };
+        var options = new Column(gap: Space.S1, width: SizeValue.Fill);
         for (var i = 0; i < Options.Count; i++)
         {
             var isSelected = i == Selected;
@@ -95,12 +95,10 @@ public sealed class RadioGroup : StatelessComponent
                 Border = new Border(slot?.BorderWidth ?? 2f, isSelected ? primary.Base : slot?.BorderColor ?? theme.BorderStrong),
             }, circleContent);
 
-            var row = new Row(gap: slot?.LabelGap ?? Space.S3)
-            {
-                Cross = CrossAlign.Center,
-                Width = SizeValue.Fill,
-                Height = slot?.RadioRowHeight ?? 44,
-            };
+            var row = new Row(gap: slot?.LabelGap ?? Space.S3,
+                cross: CrossAlign.Center,
+                width: SizeValue.Fill,
+                height: slot?.RadioRowHeight ?? 44);
             row.Add(circle);
             var textColor = Disabled ? theme.TextMuted : theme.TextPrimary;
             // The builder draws the content and the group keeps the chrome: the ring, the row's target
@@ -134,7 +132,7 @@ public sealed class RadioGroup : StatelessComponent
                 role: AdjustableRole.Radiogroup);
         }
 
-        var column = new Column(gap: Space.S1) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S1, width: SizeValue.Fill);
         if (Title is { } title)
         {
             // The heading's look, which the box states for whatever the title is: a string or a bare Text is drawn

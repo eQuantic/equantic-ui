@@ -90,12 +90,10 @@ internal sealed class EntryDecorator
             Background = palette.CellBackground,
             Border = new Border(invalid ? 2f : 1f, invalid ? destructive.Base : palette.Gridline),
             Clip = true,
-        }, new ScrollView(surface, ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fill,
-            OnViewportChanged = Resized,
-            OnScrolled = Scrolled,
-        });
+        }, new ScrollView(surface, ScrollAxis.Horizontal,
+            width: SizeValue.Fill,
+            onViewportChanged: Resized,
+            onScrolled: Scrolled));
 
         VisualNode message = problem is { } words
             ? new Box(new BoxStyle

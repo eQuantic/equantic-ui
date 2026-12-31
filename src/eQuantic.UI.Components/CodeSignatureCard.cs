@@ -48,7 +48,7 @@ internal static class CodeSignatureCard
         var room = note.Fit();
 
         var labelLines = note.LinesOf(signature.Label, note.Code, room - counterWidth);
-        var first = new Row(gap: Space.S2, cross: CrossAlign.Start) { Width = SizeValue.Fill };
+        var first = new Row(gap: Space.S2, cross: CrossAlign.Start, width: SizeValue.Fill);
         first.Add(new Flexible(new Text(signature.Label, TypeRole.LabelSmall, theme.TextPrimary, maxLines: labelLines,
             spans: Marked(theme, signature, active))
         {

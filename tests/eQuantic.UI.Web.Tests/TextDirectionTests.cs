@@ -207,7 +207,7 @@ public class TextDirectionTests
     public void AShiftAcross_MovesTowardTheEnd_ThroughTheTokenSheetsSign()
     {
         var stack = new Primitives.Stack();
-        stack.Add(new Positioned(new Text("x", TypeRole.BodyM)) { StartFraction = 0.5f, ShiftX = -0.5f, ShiftY = -1f });
+        stack.Add(new Positioned(new Text("x", TypeRole.BodyM), startFraction: 0.5f, shiftX: -0.5f, shiftY: -1f));
 
         StyleOf(Render(stack).Children[0])
             .Should().Contain("transform: translate(calc(var(--eq-inline, 1) * -50%), -100%)");

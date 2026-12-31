@@ -164,7 +164,7 @@ public class StateShapeRealizerTests
     [Fact]
     public void ASizeInAHeadersScrolledStyle_WhichStylesNoBox_IsRefused()
     {
-        var lower = () => Lowered(new Pinned(new Box(new BoxStyle())) { ScrolledStyle = new StyleDiff { Height = 20 } });
+        var lower = () => Lowered(new Pinned(new Box(new BoxStyle()), scrolledStyle: new StyleDiff { Height = 20 }));
 
         lower.Should().Throw<InvalidOperationException>().WithMessage("A state sets Height*");
     }
@@ -254,7 +254,8 @@ public class StateShapeRealizerTests
             Height = 40,
             CornerRadius = new CornerRadii(999),
             Collapsed = new StyleDiff { CornerRadius = new CornerRadii(8) },
-        })) { CollapseExtent = 144 });
+        }),
+            collapseExtent: 144));
 
         lowered.Css.Should().Contain("{border-radius:calc(20px + -12px * var(--eq-collapse, 0))}");
     }

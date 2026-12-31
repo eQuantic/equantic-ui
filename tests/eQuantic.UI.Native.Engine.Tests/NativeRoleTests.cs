@@ -251,7 +251,7 @@ public class NativeRoleTests
     [Fact]
     public void EveryControlTheFrameMakesReachableAffordsWhatItAdvertises()
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new Pressable(new Text("press", TypeRole.Label), () => { }, label: "Press"));
         page.Add(new TextEntry("42", _ => { }, placeholder: "Search"));
         page.Add(new Adjustable(new Text("x", TypeRole.Label), _ => { }, label: "Volume"));
@@ -360,7 +360,7 @@ public class NativeRoleTests
     {
         var code = new CodeEditorController("x");
         var sheet = new SheetController(rows: 2, cols: 2);
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new CodeSurface(new Text("code", TypeRole.BodyM), code) { Label = "Source" });
         page.Add(new SheetSurface(new Text("sheet", TypeRole.BodyM), sheet) { Label = "Budget" });
 
@@ -397,7 +397,7 @@ public class NativeRoleTests
     public void TabArrivesAtACodeSurfaceAndOnlyActivateEntersIt()
     {
         var code = new CodeEditorController("x");
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new CodeSurface(new Text("code", TypeRole.BodyM), code) { Label = "Source" });
         page.Add(new Pressable(new Text("after", TypeRole.Label), () => { }, label: "After"));
 
@@ -430,7 +430,7 @@ public class NativeRoleTests
     public void EnterOnAnArrivedCodeSurfaceEntersItAsWell()
     {
         var code = new CodeEditorController("x");
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new CodeSurface(new Text("code", TypeRole.BodyM), code) { Label = "Source" });
 
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
@@ -463,7 +463,7 @@ public class NativeRoleTests
     [Fact]
     public void ALinkIsATabStopAndActivateFollowsIt()
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new Link("/home", new Text("home", TypeRole.Label)));
 
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
@@ -495,7 +495,7 @@ public class NativeRoleTests
     [InlineData(" ")]
     public void TabLandsOnALinkAndEnterFollowsIt(string key)
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new Link("/pricing", new Text("pricing", TypeRole.Label)));
 
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
@@ -527,7 +527,7 @@ public class NativeRoleTests
     {
         var paragraph = new Text("", TypeRole.BodyM,
             spans: [new TextRun("read the "), new TextRun("guide") { Destination = "/inner" }]);
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(new Link("/outer", paragraph));
 
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
@@ -562,7 +562,7 @@ public class NativeRoleTests
         var cell = new Text("", TypeRole.BodyM, spans: [new TextRun("open") { Destination = "/inner" }]);
         var row = new Row(gap: 0);
         row.Add(cell);
-        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill);
         page.Add(new Navigable(_ => { }, [row]));
 
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
@@ -589,7 +589,7 @@ public class NativeRoleTests
     [Fact]
     public void AnEmptyDestinationFollowsTheSameRouteOnBothHalves()
     {
-        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill);
         page.Add(new Link("", new Text("here", TypeRole.Label)));
 
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
@@ -642,7 +642,7 @@ public class NativeRoleTests
     [InlineData("Navigable", "Adjustable")]
     public void AControlThatSwallowsItsSubtreeIsOneStopAndOneAnnouncement(string outer, string inner)
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, width: SizeValue.Fill);
         page.Add(Control(outer, Control(inner, new Text("go", TypeRole.Label))));
 
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);

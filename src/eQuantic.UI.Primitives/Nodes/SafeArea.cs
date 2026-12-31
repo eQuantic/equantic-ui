@@ -14,16 +14,17 @@ public sealed class SafeArea : SingleChildNode
 {
     public override string NodeKind => "safeArea";
 
-    public SafeArea(VisualNode child, SafeEdges edges = SafeEdges.All)
+    public SafeArea(VisualNode child, SafeEdges edges = SafeEdges.All, EdgeInsets? extra = null)
         : base(child)
     {
         Edges = edges;
+        Extra = extra ?? default;
     }
 
-    public SafeEdges Edges { get; init; }
+    public SafeEdges Edges { get; }
 
     /// <summary>Added to whatever the host reports — a bar's own padding on top of the inset.</summary>
-    public EdgeInsets Extra { get; init; }
+    public EdgeInsets Extra { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

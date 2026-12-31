@@ -38,7 +38,7 @@ public class CanvasUnderALayerTests
             onPointerMove: interactive ? _ => { } : null,
             onPointerDown: pressed ? _ => { } : null);
 
-        var stack = new Stack { Width = SizeValue.Fixed(200), Height = SizeValue.Fixed(200) };
+        var stack = new Stack(width: SizeValue.Fixed(200), height: SizeValue.Fixed(200));
         stack.Add(canvas);
         stack.Add(new Positioned(new Box(new BoxStyle
         {

@@ -86,7 +86,7 @@ public sealed class CookieConsent : StatefulComponent
         // The card's own style over the notices' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either
         // names, or today's.
         var slot = NoticeTheme.Merge(theme.Notice, config.Style);
-        var actions = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Wrap = true, RunGap = Space.S2 };
+        var actions = new Row(gap: Space.S2, cross: CrossAlign.Center, wrap: true, runGap: Space.S2);
         actions.Add(new Button(config.Accept ?? SdkStrings.AcceptCookies, Variant.Primary, SizeVariant.Small,
             () => Answer(consent.Grant)));
         actions.Add(new Button(config.Reject ?? SdkStrings.RejectCookies, Variant.Secondary, SizeVariant.Small,
@@ -104,7 +104,7 @@ public sealed class CookieConsent : StatefulComponent
         // The title and the content state the look they were always drawn in on the box around them, for whatever the
         // developer handed (#1613): a string or a bare Text is drawn exactly as before, and a Link inside the content
         // keeps its own.
-        var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S2, width: SizeValue.Fill);
         column.Add(new Box(new BoxStyle
         {
             Foreground = theme.TextPrimary,

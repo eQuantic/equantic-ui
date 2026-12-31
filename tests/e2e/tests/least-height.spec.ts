@@ -23,13 +23,13 @@ test('what fills a box is as tall as its least height, and no taller than its gr
     const { fill, fixed } = { fill: SizeValue.fill, fixed: SizeValue.fixed };
     const box = (style: object, child: unknown = null) => new Box(new BoxStyle(style), child);
     const drawn = (height: number) => box({ width: fixed(60), height: fixed(height) });
-    const row = (height = 24, size: object = { width: fill, height: fill }) => {
-      const line = new Row(0, 'start', 'center', false, null, null, size);
+    const row = (height = 24, size: { width?: unknown; height?: unknown } = { width: fill, height: fill }) => {
+      const line = new Row(0, 'start', 'center', false, null, null, size.width, size.height);
       line.add(drawn(height));
       return line;
     };
     const shared = (child: unknown) => {
-      const column = new Column(0, 'start', 'stretch', false, null, null, { width: fill, height: fill });
+      const column = new Column(0, 'start', 'stretch', false, null, null, fill, fill);
       column.add(new Flexible(child));
       return column;
     };
@@ -51,7 +51,7 @@ test('what fills a box is as tall as its least height, and no taller than its gr
     };
     class Probe extends StatefulComponent {
       build() {
-        const column = new Column(0, 'start', 'stretch', false, null, null, { width: fill });
+        const column = new Column(0, 'start', 'stretch', false, null, null, fill);
         for (const child of Object.values(cases)) column.add(child);
         return column;
       }
@@ -112,8 +112,8 @@ async function drawBothWays(what: 'sizes' | 'a layer'): Promise<void> {
   const { fill, fixed } = { fill: SizeValue.fill, fixed: SizeValue.fixed };
   const box = (style: object, child: unknown = null) => new Box(new BoxStyle(style), child);
   const drawn = (height: number) => box({ width: fixed(60), height: fixed(height) });
-  const row = (size: object) => {
-    const line = new Row(0, 'start', 'center', false, null, null, size);
+  const row = (size: { width?: unknown; height?: unknown }) => {
+    const line = new Row(0, 'start', 'center', false, null, null, size.width, size.height);
     line.add(drawn(24));
     return line;
   };
@@ -121,7 +121,7 @@ async function drawBothWays(what: 'sizes' | 'a layer'): Promise<void> {
   const cut = (height: number, own: object = {}) => box({ clip: true, ...own }, drawn(height));
   const press = () => new Pressable(box({ width: fixed(60), height: fill }, fills()), () => {}, 'Press');
   const cases = () => {
-    const column = new Column(0, 'start', 'stretch', false, null, null, { width: fill });
+    const column = new Column(0, 'start', 'stretch', false, null, null, fill);
     const boxes = what === 'a layer' ? [box({ minHeight: 60 }, new AdaptiveNode(new Overlay(drawn(24)), fills()))] : [
       box({ minHeight: 60 }, new AdaptiveNode(fills(), row({ height: fill }), press())),
       box({ minHeight: 60 }, new AdaptiveNode(fills(), row({ width: fill }), box({}, drawn(24)))),
@@ -221,7 +221,7 @@ test("a list's rows and a table's draw in their middle (#3108)", async ({ page }
     const press = () => {};
     class Probe extends StatefulComponent {
       build() {
-        const column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        const column = new Column(0, 'start', 'stretch', false, null, null, SizeValue.fill);
         column.add(new List([
           new ListItem(text('One line')),
           new ListItem(text('Pressed'), null, press),

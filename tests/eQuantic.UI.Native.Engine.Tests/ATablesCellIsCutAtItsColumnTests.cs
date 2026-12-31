@@ -31,10 +31,10 @@ public class ATablesCellIsCutAtItsColumnTests
         var identity = new Column(gap: 0);
         identity.Add(new Text(customer, TypeRole.Caption, maxLines: 1));
         identity.Add(new Text(id, TypeRole.Caption, maxLines: 1));
-        var who = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var who = new Row(gap: Space.S2, cross: CrossAlign.Center);
         who.Add(new Avatar("AB", SizeVariant.Small, customer));
         who.Add(identity);
-        var how = new Row(gap: 6) { Cross = CrossAlign.Center };
+        var how = new Row(gap: 6, cross: CrossAlign.Center);
         how.Add(new Icon(Icons.Search, IconSize.Sm));
         how.Add(new Text(method, TypeRole.Caption, maxLines: 1));
         return new DataRow(id, [who, how, new Text("12 Jul 2026", TypeRole.Caption, maxLines: 1),

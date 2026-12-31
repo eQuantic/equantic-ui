@@ -138,7 +138,7 @@ public sealed class FileUpload : StatefulComponent
             Opacity = enabled ? null : 0.6f,
         }, invitation);
 
-        var column = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S3, width: SizeValue.Fill);
         column.Add(new DropTarget(area, files => Send(uploads, files),
             onDragOverChanged: over => SetState(() => _over = over),
             enabled: enabled));
@@ -161,12 +161,12 @@ public sealed class FileUpload : StatefulComponent
     {
         var state = upload.State;
         var failed = state == UploadState.Failed;
-        var heading = new Row(gap: Space.S2) { Width = SizeValue.Fill };
+        var heading = new Row(gap: Space.S2, width: SizeValue.Fill);
         heading.Add(new Flexible(new Text(upload.File.Name, TypeRole.Label, theme.TextPrimary, maxLines: 1)));
         heading.Add(new Text(StatusOf(upload), TypeRole.Caption,
             failed ? theme.Colors(Variant.Destructive).Base : theme.TextSecondary, maxLines: 1));
 
-        var row = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var row = new Column(gap: Space.S2, width: SizeValue.Fill);
         row.Add(heading);
         row.Add(new ProgressBar(Fraction(upload), failed ? Variant.Destructive
             : state == UploadState.Completed ? Variant.Success : Variant.Primary,

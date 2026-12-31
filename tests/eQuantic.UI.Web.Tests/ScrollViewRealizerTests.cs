@@ -12,7 +12,7 @@ public class ScrollViewRealizerTests
     [Fact]
     public void Vertical_LowersToOverflowYAuto()
     {
-        var node = Render(new ScrollView(new Primitives.Text("content")) { Height = SizeValue.Fixed(100) });
+        var node = Render(new ScrollView(new Primitives.Text("content"), height: SizeValue.Fixed(100)));
         var style = node.Attributes["style"]!;
         style.Should().Contain("height: 100px");
         // CROSS-PIN: the same fragment the TS lowering emits (canonical order overflow-x before -y).
@@ -34,18 +34,14 @@ public class ScrollViewRealizerTests
     [Fact]
     public void AViewportFilledByItsChild_LaysItOutAsAGrowingFlexItem()
     {
-        var vertical = Render(new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill }))
-        {
-            Height = SizeValue.Fixed(100),
-            FillViewport = true,
-        });
+        var vertical = Render(new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill }),
+            height: SizeValue.Fixed(100),
+            fillViewport: true));
         vertical.Attributes["style"].Should().Contain("display: flex").And.Contain("flex-direction: column");
         vertical.Children[0].Attributes["style"].Should().Contain("flex-grow: 1").And.Contain("flex-shrink: 0");
 
-        var sideways = Render(new ScrollView(new Primitives.Box(new BoxStyle { Height = 20 }), ScrollAxis.Horizontal)
-        {
-            FillViewport = true,
-        });
+        var sideways = Render(new ScrollView(new Primitives.Box(new BoxStyle { Height = 20 }), ScrollAxis.Horizontal,
+            fillViewport: true));
         sideways.Attributes["style"].Should().Contain("display: flex").And.Contain("flex-direction: row");
         sideways.Children[0].Attributes["style"].Should().Contain("flex-grow: 1").And.Contain("flex-shrink: 0");
     }
@@ -55,10 +51,8 @@ public class ScrollViewRealizerTests
     [Fact]
     public void AViewportFilledByItsChild_KeepsALengthTheChildStates()
     {
-        var node = Render(new ScrollView(new Primitives.Box(new BoxStyle { Width = 40 }), ScrollAxis.Horizontal)
-        {
-            FillViewport = true,
-        });
+        var node = Render(new ScrollView(new Primitives.Box(new BoxStyle { Width = 40 }), ScrollAxis.Horizontal,
+            fillViewport: true));
 
         node.Children[0].Attributes["style"].Should().Contain("flex-shrink: 0").And.NotContain("flex-grow");
     }
@@ -68,11 +62,9 @@ public class ScrollViewRealizerTests
     [Fact]
     public void AViewportFilledByAWindowSizedChild_KeepsTheWindowsSize()
     {
-        var node = Render(new ScrollView(new Primitives.Box(new BoxStyle { Height = SizeValue.WindowMinus(0) }))
-        {
-            Height = SizeValue.Fixed(1000),
-            FillViewport = true,
-        });
+        var node = Render(new ScrollView(new Primitives.Box(new BoxStyle { Height = SizeValue.WindowMinus(0) }),
+            height: SizeValue.Fixed(1000),
+            fillViewport: true));
 
         node.Children[0].Attributes["style"].Should().Contain("height: 100vh").And.NotContain("flex-grow");
     }
@@ -82,11 +74,9 @@ public class ScrollViewRealizerTests
     [Fact]
     public void AViewportFilledByAPinned_LeavesItAsTallAsItsContent()
     {
-        var node = Render(new ScrollView(new Pinned(new Primitives.Box(new BoxStyle { Height = SizeValue.Fill })))
-        {
-            Height = SizeValue.Fixed(100),
-            FillViewport = true,
-        });
+        var node = Render(new ScrollView(new Pinned(new Primitives.Box(new BoxStyle { Height = SizeValue.Fill })),
+            height: SizeValue.Fixed(100),
+            fillViewport: true));
 
         node.Children[0].Attributes["style"].Should().Contain("height: fit-content").And.Contain("flex-shrink: 0")
             .And.NotContain("flex-grow");
@@ -99,11 +89,9 @@ public class ScrollViewRealizerTests
     {
         var node = Render(new ScrollView(new AdaptiveNode(
             new Primitives.Box(new BoxStyle { Width = SizeValue.Fill }),
-            expanded: new Primitives.Box(new BoxStyle { Width = SizeValue.Fill })))
-        {
-            Height = SizeValue.Fixed(100),
-            FillViewport = true,
-        });
+            expanded: new Primitives.Box(new BoxStyle { Width = SizeValue.Fill })),
+            height: SizeValue.Fixed(100),
+            fillViewport: true));
 
         var arms = Descendants(node).Where(n => n.Attributes.TryGetValue("style", out var style)
             && style!.Contains("width: 100%")).ToList();
@@ -116,11 +104,9 @@ public class ScrollViewRealizerTests
     [Fact]
     public void AViewportFilledThroughAWrapperThatDrawsNoBox_GrowsTheBoxInside()
     {
-        var node = Render(new ScrollView(new InView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill }), _ => { }))
-        {
-            Height = SizeValue.Fixed(100),
-            FillViewport = true,
-        });
+        var node = Render(new ScrollView(new InView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill }), _ => { }),
+            height: SizeValue.Fixed(100),
+            fillViewport: true));
 
         var box = Descendants(node).Single(n => n.Attributes.TryGetValue("style", out var style) && style!.Contains("width: 100%"));
         box.Attributes["style"].Should().Contain("flex-grow: 1").And.Contain("flex-shrink: 0");
@@ -132,7 +118,8 @@ public class ScrollViewRealizerTests
     [Fact]
     public void AViewportNotFilled_LaysItsChildOutAsABlock()
     {
-        var node = Render(new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill })) { Height = SizeValue.Fixed(100) });
+        var node = Render(new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill }),
+            height: SizeValue.Fixed(100)));
 
         node.Attributes["style"].Should().NotContain("display: flex");
         node.Children[0].Attributes["style"].Should().NotContain("flex-grow");

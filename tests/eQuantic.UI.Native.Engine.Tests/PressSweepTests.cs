@@ -21,7 +21,7 @@ public class PressSweepTests(ITestOutputHelper output)
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
 
             void Row(string name, VisualNode node)
             {

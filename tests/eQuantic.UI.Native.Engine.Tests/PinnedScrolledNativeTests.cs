@@ -22,11 +22,9 @@ public class PinnedScrolledNativeTests
     private static readonly StyleDiff Frosted = new() { Background = Veil, Border = Border.Only(BorderSides.Bottom, 1, Hairline) };
 
     private static Pinned Header(StyleDiff? scrolled = null, TransitionSpec? transition = null) =>
-        new(new Box(new BoxStyle { Width = 200, Height = 40 }))
-        {
-            ScrolledStyle = scrolled ?? Frosted,
-            Transition = transition,
-        };
+        new(new Box(new BoxStyle { Width = 200, Height = 40 }),
+            scrolledStyle: scrolled ?? Frosted,
+            transition: transition);
 
     /// <summary>A 200dp window onto a header and a long page, scrolled to <paramref name="offset"/>.</summary>
     private static ScrollView Page(VisualNode header, float offset, ScrollRequest? request = null) =>
@@ -34,12 +32,10 @@ public class PinnedScrolledNativeTests
         {
             header,
             new Box(new BoxStyle { Width = 200, Height = 1000 }),
-        })
-        {
-            Height = 200,
-            Offset = offset,
-            Request = request,
-        };
+        },
+            height: 200,
+            offset: offset,
+            request: request);
 
     private static DrawCommand[] Frame(VisualNode root, float timeMs = 0) =>
         Frame(new PhotonHost(root, Theme, TestSettings.Light, 200, 200), timeMs);
@@ -112,11 +108,7 @@ public class PinnedScrolledNativeTests
         var root = new Column(gap: 0)
         {
             Header(),
-            new ScrollView(new Box(new BoxStyle { Width = 200, Height = 1000 }))
-            {
-                Height = 150,
-                Offset = 300,
-            },
+            new ScrollView(new Box(new BoxStyle { Width = 200, Height = 1000 }), height: 150, offset: 300),
         };
 
         Fills(Frame(root), Veil).Should().BeFalse();
@@ -130,22 +122,18 @@ public class PinnedScrolledNativeTests
         {
             Header(),
             new Box(new BoxStyle { Width = 200, Height = 600 }),
-        })
-        {
-            Height = 120,
-            Offset = 0,
-        };
+        },
+            height: 120,
+            offset: 0);
         Fills(Frame(Page(panel, offset: 50)), Veil).Should().BeFalse("its own surface is at the top");
 
         var scrolledPanel = new ScrollView(new Column(gap: 0)
         {
             Header(),
             new Box(new BoxStyle { Width = 200, Height = 600 }),
-        })
-        {
-            Height = 120,
-            Offset = 50,
-        };
+        },
+            height: 120,
+            offset: 50);
         Fills(Frame(Page(scrolledPanel, offset: 0)), Veil).Should().BeTrue("its own surface has scrolled");
     }
 

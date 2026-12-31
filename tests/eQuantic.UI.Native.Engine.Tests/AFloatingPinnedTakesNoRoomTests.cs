@@ -23,15 +23,15 @@ public class AFloatingPinnedTakesNoRoomTests
     /// is logged by what took it.</summary>
     private static PhotonHost Host(List<string> pressed, float offset)
     {
-        var content = new Column(gap: 10) { Width = SizeValue.Fill };
-        content.Add(new Pinned(new Pressable(Fill(40, Header), () => pressed.Add("header")), offset: 8) { Float = true });
+        var content = new Column(gap: 10, width: SizeValue.Fill);
+        content.Add(new Pinned(new Pressable(Fill(40, Header), () => pressed.Add("header")), offset: 8, @float: true));
         for (var i = 0; i < 8; i++)
         {
             var row = i;
             content.Add(new Pressable(Fill(60, Row), () => pressed.Add($"row {row}")));
         }
 
-        var scroll = new ScrollView(content) { Width = 200, Height = 200, Offset = offset };
+        var scroll = new ScrollView(content, width: 200, height: 200, offset: offset);
         return new PhotonHost(scroll, PhotonTheme.Instance, TestSettings.Light, 300, 200) { SmoothScroll = false };
     }
 
@@ -104,18 +104,18 @@ public class AFloatingPinnedTakesNoRoomTests
     private sealed class Bar(List<string> pressed) : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context) =>
-            new Pinned(new Pressable(Fill(40, Header), () => pressed.Add("header")), offset: 8) { Float = true };
+            new Pinned(new Pressable(Fill(40, Header), () => pressed.Add("header")), offset: 8, @float: true);
     }
 
     [Fact]
     public void BuiltByAComponent_TheHeaderTakesNoGapEither_AndIsAboveTheRows()
     {
         var pressed = new List<string>();
-        var content = new Column(gap: 10) { Width = SizeValue.Fill };
+        var content = new Column(gap: 10, width: SizeValue.Fill);
         content.Add(new Bar(pressed));
         content.Add(new Pressable(Fill(60, Row), () => pressed.Add("row 0")));
         content.Add(new Pressable(Fill(60, Row), () => pressed.Add("row 1")));
-        var host = new PhotonHost(new ScrollView(content) { Width = 200, Height = 200 },
+        var host = new PhotonHost(new ScrollView(content, width: 200, height: 200),
             PhotonTheme.Instance, TestSettings.Light, 300, 200);
 
         var column = host.RenderFrame(new DisplayListBuilder()).Root.Children[0];
@@ -134,11 +134,11 @@ public class AFloatingPinnedTakesNoRoomTests
     {
         var pressed = new List<string>();
         var aside = new ColorToken(Color.FromRgb(0x20, 0x90, 0x40));
-        var content = new Column(gap: 0) { Width = SizeValue.Fill };
-        content.Add(new Pinned(new Pressable(Fill(40, Header), () => pressed.Add("header"))) { Float = true });
+        var content = new Column(gap: 0, width: SizeValue.Fill);
+        content.Add(new Pinned(new Pressable(Fill(40, Header), () => pressed.Add("header")), @float: true));
         content.Add(Fill(400, Row));
-        var page = new Row(gap: 0) { Width = SizeValue.Fill };
-        page.Add(new ScrollView(content) { Width = 200, Height = 200 });
+        var page = new Row(gap: 0, width: SizeValue.Fill);
+        page.Add(new ScrollView(content, width: 200, height: 200));
         page.Add(new Pressable(new Box(new BoxStyle { Width = 100, Height = 200, Background = aside }),
             () => pressed.Add("aside")));
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 300, 200);
@@ -167,15 +167,15 @@ public class AFloatingPinnedTakesNoRoomTests
     {
         Pressable Stop() => new(Fill(40, Row), () => { });
         var (first, sticky, inside, beside, last) = (Stop(), Stop(), Stop(), Stop(), Stop());
-        var stickyContent = new Column(gap: 0) { Width = SizeValue.Fill };
+        var stickyContent = new Column(gap: 0, width: SizeValue.Fill);
         stickyContent.Add(sticky);
-        stickyContent.Add(new Pinned(inside) { Float = true });
-        var content = new Column(gap: 0) { Width = SizeValue.Fill };
+        stickyContent.Add(new Pinned(inside, @float: true));
+        var content = new Column(gap: 0, width: SizeValue.Fill);
         content.Add(first);
         content.Add(new Pinned(stickyContent));
-        content.Add(new Pinned(beside) { Float = true });
+        content.Add(new Pinned(beside, @float: true));
         content.Add(last);
-        var host = new PhotonHost(new ScrollView(content) { Width = 200, Height = 200 },
+        var host = new PhotonHost(new ScrollView(content, width: 200, height: 200),
             PhotonTheme.Instance, TestSettings.Light, 300, 200);
 
         var frame = host.RenderFrame(new DisplayListBuilder());
@@ -187,8 +187,8 @@ public class AFloatingPinnedTakesNoRoomTests
     [Fact]
     public void InAWrappingRow_TheHeaderTakesNoRoomAndNoGap()
     {
-        var line = new Row(gap: 10) { Wrap = true, Width = SizeValue.Fill };
-        line.Add(new Pinned(Fill(40, Header)) { Float = true });
+        var line = new Row(gap: 10, wrap: true, width: SizeValue.Fill);
+        line.Add(new Pinned(Fill(40, Header), @float: true));
         line.Add(new Box(new BoxStyle { Width = 60, Height = 20 }));
         line.Add(new Box(new BoxStyle { Width = 60, Height = 20 }));
         var host = new PhotonHost(line, PhotonTheme.Instance, TestSettings.Light, 300, 200);

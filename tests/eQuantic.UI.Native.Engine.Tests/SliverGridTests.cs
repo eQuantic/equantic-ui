@@ -34,7 +34,7 @@ public class SliverGridTests
 
     private static PhotonHost Open(float width, Func<VisualNode, VisualNode> around, params Sliver[] slivers)
     {
-        var view = new CustomScrollView(slivers) { Height = SizeValue.Fixed(Viewport) };
+        var view = new CustomScrollView(slivers, height: SizeValue.Fixed(Viewport));
         var host = new PhotonHost(around(view), PhotonTheme.Instance, TestSettings.Light, width, Viewport)
         {
             // A wheel glides over many frames; direct offsets make each frame a pure function of the input.
@@ -172,7 +172,8 @@ public class SliverGridTests
         [
             new SliverGrid(200, new SliverGridDelegateWithMaxCrossAxisExtent(200, mainAxisSpacing: 10, crossAxisSpacing: 10),
                 i => Tile("Tile", i)),
-        ]) { Height = statesItsHeight ? SizeValue.Fixed(Viewport) : SizeValue.Fill };
+        ],
+            height: statesItsHeight ? SizeValue.Fixed(Viewport) : SizeValue.Fill);
 
         var served = (ScrollView)view.Build(new ComponentContext(PhotonTheme.Instance));
         var grid = Grids(served).Should().ContainSingle().Subject;
@@ -193,7 +194,8 @@ public class SliverGridTests
         var view = new CustomScrollView(
         [
             new SliverGrid(30, new SliverGridDelegateWithFixedCrossAxisCount(3), i => Tile("Tile", i)),
-        ]) { Height = SizeValue.Fixed(Viewport) };
+        ],
+            height: SizeValue.Fixed(Viewport));
 
         var served = (ScrollView)view.Build(new ComponentContext(PhotonTheme.Instance));
         Grids(served).Single().Columns.Should().HaveCount(3);

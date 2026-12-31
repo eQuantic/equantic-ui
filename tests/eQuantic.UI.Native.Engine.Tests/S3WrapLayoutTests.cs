@@ -25,7 +25,7 @@ public class S3WrapLayoutTests
     public void Wrap_BreaksLines_AtTheMainExtent()
     {
         // Three 90dp chips + 8dp gap in a 200dp row: two fit (90+8+90=188), the third wraps.
-        var row = new Row(gap: 8) { Wrap = true, Width = SizeValue.Fill };
+        var row = new Row(gap: 8, wrap: true, width: SizeValue.Fill);
         row.Add(Chip(90));
         row.Add(Chip(90));
         row.Add(Chip(90));
@@ -41,7 +41,7 @@ public class S3WrapLayoutTests
     [Fact]
     public void RunGap_SpacesLines_IndependentlyOfGap()
     {
-        var row = new Row(gap: 4) { Wrap = true, RunGap = 20, Width = SizeValue.Fill };
+        var row = new Row(gap: 4, wrap: true, runGap: 20, width: SizeValue.Fill);
         for (var i = 0; i < 4; i++) row.Add(Chip(90));
 
         var node = Layout(row);
@@ -53,7 +53,7 @@ public class S3WrapLayoutTests
     [Fact]
     public void AlignSelf_AppliesWithinTheLine()
     {
-        var row = new Row(gap: 8) { Wrap = true, Cross = CrossAlign.End, Width = SizeValue.Fill };
+        var row = new Row(gap: 8, wrap: true, cross: CrossAlign.End, width: SizeValue.Fill);
         row.Add(Chip(60, 40));
         row.Add(Chip(60, 20));
         var node = Layout(row);
@@ -66,8 +66,8 @@ public class S3WrapLayoutTests
     [InlineData(ThemeMode.Dark, "s3-wrap-dark")]
     public void WrapGallery_RendersThePhotonPixels(ThemeMode mode, string golden)
     {
-        var column = new Column(gap: Space.S3) { Padding = EdgeInsets.All(Space.S3), Width = SizeValue.Fill };
-        var tags = new Row(gap: Space.S2) { Wrap = true, RunGap = Space.S3, Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S3, padding: EdgeInsets.All(Space.S3), width: SizeValue.Fill);
+        var tags = new Row(gap: Space.S2, wrap: true, runGap: Space.S3, width: SizeValue.Fill);
         foreach (var w in new float[] { 70, 90, 60, 110, 80, 75, 95 })
         {
             tags.Add(new Box(new BoxStyle

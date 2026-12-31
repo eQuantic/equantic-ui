@@ -19,7 +19,7 @@ export class PullToRefresh extends StatelessComponent {
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let indicator = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: PullToRefresh.threshold, main: 'center', cross: 'center' });
+        let indicator = new Row(0, 'center', 'center', false, null, null, SizeValue.fill, PullToRefresh.threshold);
         let slot = ProgressTheme.merge(theme.progress, this.style);
         indicator.add(new Spinner(slot?.refreshSpinner ?? 20, theme.colors('primary').base));
         let content = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.background }), this.child);

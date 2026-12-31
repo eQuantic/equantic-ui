@@ -208,7 +208,8 @@ public class TheFieldGuideCollapseTableTests
                 bar,
                 new SliverList(100, i => new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(50) }, new Text($"Item {i}")),
                     itemExtent: 50),
-            ]) { Height = SizeValue.Fixed(FieldGuide.ViewHeight) },
+            ],
+                height: SizeValue.Fixed(FieldGuide.ViewHeight)),
             Theme, TestSettings.Light, 600, FieldGuide.ViewHeight)
         {
             SmoothScroll = false,

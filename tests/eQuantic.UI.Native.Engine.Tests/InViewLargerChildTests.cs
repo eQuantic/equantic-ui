@@ -26,7 +26,7 @@ public class InViewLargerChildTests
         public List<bool> Seen { get; } = [];
 
         public InView Of(float width, float height, float threshold = Half) =>
-            new(new Box(new BoxStyle { Width = width, Height = height }), Seen.Add) { Threshold = threshold };
+            new(new Box(new BoxStyle { Width = width, Height = height }), Seen.Add, threshold: threshold);
 
         /// <summary>One frame of <paramref name="node"/> in the window.</summary>
         public Watch Draw(VisualNode node)
@@ -101,7 +101,7 @@ public class InViewLargerChildTests
             var page = Under(100, watch.Of(200, 300));
             page.Add(new Box(new BoxStyle { Width = 200, Height = 100 }));
             watch.Draw(new Box(new BoxStyle { Width = 200, Height = 100, Clip = true },
-                new Stack { Children = { new Positioned(page) { Top = -offset, Start = 0 } } }));
+                new Stack { Children = { new Positioned(page, top: -offset, start: 0) } }));
         }
 
         watch.Seen.Should().Equal(true, false);
@@ -148,7 +148,7 @@ public class InViewLargerChildTests
         var watch = new Watch();
         watch.Draw(new Stack
         {
-            Children = { new Positioned(watch.Of(900, 50)) { Top = 0, Start = left } },
+            Children = { new Positioned(watch.Of(900, 50), top: 0, start: left) },
         });
 
         watch.Seen.Should().Equal(reported ? [true] : []);
@@ -161,7 +161,7 @@ public class InViewLargerChildTests
     public void InAScrollView_TheRoomIsTheView(float top, bool reported)
     {
         var watch = new Watch();
-        watch.Draw(new ScrollView(Under(top, watch.Of(200, 300))) { Width = 200, Height = 60 });
+        watch.Draw(new ScrollView(Under(top, watch.Of(200, 300)), width: 200, height: 60));
 
         watch.Seen.Should().Equal(reported ? [true] : []);
     }
@@ -173,7 +173,7 @@ public class InViewLargerChildTests
     {
         var watch = new Watch();
         // 30 pixels of the list show, and the card fills them all with half of itself.
-        watch.Draw(Under(70, new ScrollView(Under(0, watch.Of(200, 60, threshold: 0.8f))) { Width = 200, Height = 100 }));
+        watch.Draw(Under(70, new ScrollView(Under(0, watch.Of(200, 60, threshold: 0.8f)), width: 200, height: 100)));
 
         watch.Seen.Should().BeEmpty();
     }

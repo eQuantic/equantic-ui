@@ -374,7 +374,7 @@ public class WikiClaimsCompile
     public void TheViewportsSizeAndTheCrossAxisExtent_Compile()
     {
         var height = 0f;
-        var view = new ScrollView(Text("x")) { OnViewportChanged = viewport => height = viewport.Height };
+        var view = new ScrollView(Text("x"), onViewportChanged: viewport => height = viewport.Height);
         view.OnViewportChanged!(new Size(320, 480));
         Assert.Equal(480, height);
 
@@ -400,17 +400,15 @@ public class WikiClaimsCompile
             {
                 Collapsed = new StyleDiff { Opacity = 0, Transform = Transform2D.Translate(0, 108) },
             }, cover)),
-            offset: 0)
-        {
-            CollapseExtent = 144,
-        };
+            offset: 0,
+            collapseExtent: 144);
 
         Assert.Throws<ArgumentException>(() => new BoxStyle
         {
             Border = new Border(1, default), Collapsed = new StyleDiff { Border = new Border(2, default) },
         });
         Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { Background = Brush.Linear(GradientDirection.ToRight, default(ColorToken), default(ColorToken)) } });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Pinned(cover) { CollapseExtent = -1 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Pinned(cover, collapseExtent: -1));
     }
 
     /// <summary>Upgrading, "AppBar.Scrolled is gone" (#1558): a bar that followed the scroll by a flag now follows its
@@ -576,7 +574,7 @@ public class WikiClaimsCompile
         _ = Simulated(SimulatedState.Hovered | SimulatedState.Pressed, Text("x", TypeRole.BodyM));
         _ = InFlow(Text("x", TypeRole.BodyM));
         _ = InView(Text("Heading", TypeRole.Heading), visible => { _ = visible; });
-        _ = new InView(Text("x", TypeRole.BodyM), _ => { }) { Threshold = 0.9f };
+        _ = new InView(Text("x", TypeRole.BodyM), _ => { }, threshold: 0.9f);
         var corner = new Stack();
         corner.Add(new Positioned(Text("x", TypeRole.BodyM), top: 0, end: 0));
 
@@ -635,18 +633,16 @@ public class WikiClaimsCompile
         // Styling, "A header the content scrolls under" (preview.61): a floating header that frosts,
         // raises and draws its bottom hairline once the page scrolls under it.
         var header = Text("header", TypeRole.BodyM);
-        _ = new Pinned(header)
-        {
-            Float = true,
-            ScrolledStyle = new StyleDiff
+        _ = new Pinned(header,
+            @float: true,
+            scrolledStyle: new StyleDiff
             {
                 Background = theme.Surface,
                 Elevation = 2,
                 Border = Border.Only(BorderSides.Bottom, 1, theme.Border),
                 BackdropBlur = 24,
             },
-            Transition = new TransitionSpec(StyleChannels.Colors | StyleChannels.Shadow),
-        };
+            transition: new TransitionSpec(StyleChannels.Colors | StyleChannels.Shadow));
         _ = Primitives.Pinned.ScrolledThreshold;
 
         // Styling, "What is inside a header that scrolls" (preview.70): a large badge that gives way to
@@ -670,7 +666,7 @@ public class WikiClaimsCompile
 
         // WriteOnceComponents, "A weight of zero takes no share" (preview.61, #680): a picture that
         // starts at 540 and never grows, beside text that takes the rest.
-        var story = new Row(gap: Space.S6) { Wrap = true, Width = SizeValue.Fill };
+        var story = new Row(gap: Space.S6, wrap: true, width: SizeValue.Fill);
         story.Add(Flexible(Text("picture", TypeRole.BodyM), flex: 0, basis: 540));
         story.Add(Flexible(Text("story", TypeRole.BodyM), flex: 1, basis: 380));
 

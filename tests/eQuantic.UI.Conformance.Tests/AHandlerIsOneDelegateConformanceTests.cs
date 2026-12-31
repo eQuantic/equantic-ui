@@ -186,8 +186,8 @@ public class AHandlerIsOneDelegateConformanceTests
             public Node DrawnAsGiven() => new Node { OnScrolled = Given() };
             public Node DrawnOf(Page other) => new Node { OnScrolled = other.Handle };
             public Node DrawnStatic() => new Node { Step = Plain.Next };
-            public ScrollView View() => new ScrollView(new Text("a")) { OnScrolled = Handle };
-            public ScrollView ViewAsGiven() => new ScrollView(new Text("a")) { OnScrolled = Given() };
+            public ScrollView View() => new ScrollView(new Text("a"), onScrolled: Handle);
+            public ScrollView ViewAsGiven() => new ScrollView(new Text("a"), onScrolled: Given());
         }
 
         public static class Generic

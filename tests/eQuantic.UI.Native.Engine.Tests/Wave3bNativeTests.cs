@@ -16,7 +16,7 @@ public class Wave3bNativeTests
     [Fact]
     public void Tooltip_ShowsOnHover_AndHidesOnLeave()
     {
-        var root = new Column(gap: 0) { Padding = EdgeInsets.All(Space.S4) };
+        var root = new Column(gap: 0, padding: EdgeInsets.All(Space.S4));
         root.Add(new Tooltip(new Text("Save", TypeRole.Label), "Saves the draft"));
 
         var host = Host(root);
@@ -39,7 +39,7 @@ public class Wave3bNativeTests
     {
         var dismissed = false;
         var pagePressed = false;
-        var root = new Column(gap: 0) { Width = SizeValue.Fill };
+        var root = new Column(gap: 0, width: SizeValue.Fill);
         root.Add(new Button("Page", onPressed: () => pagePressed = true));
         root.Add(new Drawer(new Text("Nav", TypeRole.Label), open: true, onDismiss: () => dismissed = true));
 
@@ -62,7 +62,7 @@ public class Wave3bNativeTests
             new AccordionItem("General") { Content = new Text("body a", TypeRole.BodyM) },
             new AccordionItem("Advanced") { Content = new Text("body b", TypeRole.BodyM) },
         });
-        var root = new Column(gap: 0) { Width = SizeValue.Fill };
+        var root = new Column(gap: 0, width: SizeValue.Fill);
         root.Add(accordion);
 
         var host = Host(root);
@@ -91,7 +91,7 @@ public class Wave3bNativeTests
         var table = new Table(
             new[] { "Name", "Role" },
             new[] { new[] { "Ana", "Admin" }, new[] { "João", "Editor" } });
-        var root = new Column(gap: 0) { Width = SizeValue.Fill };
+        var root = new Column(gap: 0, width: SizeValue.Fill);
         root.Add(table);
 
         var host = Host(root);

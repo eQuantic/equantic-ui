@@ -59,7 +59,7 @@ public class ContainerSeesThroughAComponentTests
     [Fact]
     public void AFlexibleAComponentBuilds_TakesItsShare()
     {
-        var row = new Row(gap: 0) { Width = 400, Height = 20 };
+        var row = new Row(gap: 0, width: 400, height: 20);
         row.Add(new Builds(new Flexible(new Box(new BoxStyle { Width = SizeValue.Fill }), flex: 3)));
         row.Add(new Flexible(new Box(new BoxStyle { Width = SizeValue.Fill }), flex: 1));
 
@@ -73,7 +73,7 @@ public class ContainerSeesThroughAComponentTests
     [Fact]
     public void AnArmAComponentBuilds_IsAlignedByItsLine()
     {
-        var row = new Row(gap: 0, cross: CrossAlign.Start) { Width = 400, Height = 100 };
+        var row = new Row(gap: 0, cross: CrossAlign.Start, width: 400, height: 100);
         row.Add(new Builds(new AdaptiveNode(new Box(new BoxStyle { Width = 40, Height = 20 }) { AlignSelf = CrossAlign.End })));
 
         Laid(row).Children[0].Bounds.Y.Should().Be(80);
@@ -111,7 +111,7 @@ public class ContainerSeesThroughAComponentTests
     public void AStatefulChildOfAFlexibleAComponentBuilds_KeepsItsInstance()
     {
         var counter = new Counter();
-        var row = new Row(gap: 0) { Width = 400, Height = 20 };
+        var row = new Row(gap: 0, width: 400, height: 20);
         row.Add(new Builds(new Flexible(counter, flex: 1)));
         var host = new PhotonHost(row, PhotonTheme.Instance, TestSettings.Light, 400, 100);
 

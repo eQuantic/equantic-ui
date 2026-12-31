@@ -38,13 +38,11 @@ public class ANestedControlKeepsItsOwnStateTests
 
     private static Row Content()
     {
-        var content = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.End,
-            Cross = CrossAlign.Center,
-        };
+        var content = new Row(gap: 0,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            main: MainAlign.End,
+            cross: CrossAlign.Center);
         content.Add(new Pressable(new Box(new BoxStyle
         {
             Width = 40,

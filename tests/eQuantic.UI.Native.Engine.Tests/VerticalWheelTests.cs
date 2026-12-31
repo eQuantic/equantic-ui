@@ -37,16 +37,16 @@ public class VerticalWheelTests
 
         public PhotonHost Host(float below, bool built = false)
         {
-            var content = new Column(gap: 0) { Width = SizeValue.Fill };
-            content.Add(new ScrollView(Sized(900, 100), ScrollAxis.Horizontal)
-            {
-                Width = SizeValue.Fill, Height = 100, OnScrolled = offset => Across = offset,
-            });
+            var content = new Column(gap: 0, width: SizeValue.Fill);
+            content.Add(new ScrollView(Sized(900, 100), ScrollAxis.Horizontal,
+                width: SizeValue.Fill,
+                height: 100,
+                onScrolled: offset => Across = offset));
             content.Add(Sized(100, below));
-            return VerticalWheelTests.Host(new ScrollView(built ? new LayoutBuilder(_ => content) : content)
-            {
-                Width = SizeValue.Fill, Height = 200, OnScrolled = offset => Down = offset,
-            }, 300, 200);
+            return VerticalWheelTests.Host(new ScrollView(built ? new LayoutBuilder(_ => content) : content,
+                width: SizeValue.Fill,
+                height: 200,
+                onScrolled: offset => Down = offset), 300, 200);
         }
     }
 
@@ -118,11 +118,14 @@ public class VerticalWheelTests
     public void ADiagonalMovement_LeavesNothingForAStripAroundTheStrip()
     {
         float inner = 0, outer = 0;
-        var strip = new ScrollView(Sized(900, 100), ScrollAxis.Horizontal) { Width = 200, Height = 100, OnScrolled = offset => inner = offset };
-        var host = Host(new ScrollView(Sized(900, 100, strip), ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fill, Height = 100, OnScrolled = offset => outer = offset,
-        }, 300, 100);
+        var strip = new ScrollView(Sized(900, 100), ScrollAxis.Horizontal,
+            width: 200,
+            height: 100,
+            onScrolled: offset => inner = offset);
+        var host = Host(new ScrollView(Sized(900, 100, strip), ScrollAxis.Horizontal,
+            width: SizeValue.Fill,
+            height: 100,
+            onScrolled: offset => outer = offset), 300, 100);
 
         Wheel(host, 30, 40, x: 100);
         (inner, outer).Should().Be((30, 0));
@@ -155,10 +158,10 @@ public class VerticalWheelTests
         var table = new TableView(new UniformTableSpans(20, 28), new UniformTableSpans(4, 96),
             (row, column) => new Text($"{row}:{column}", TypeRole.BodyM),
             height: SizeValue.Fixed(200));
-        var host = Host(new ScrollView(Sized(900, 200, Sized(250, 200, table)), ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fill, Height = 200, OnScrolled = offset => board = offset,
-        }, 300, 200);
+        var host = Host(new ScrollView(Sized(900, 200, Sized(250, 200, table)), ScrollAxis.Horizontal,
+            width: SizeValue.Fill,
+            height: 200,
+            onScrolled: offset => board = offset), 300, 200);
         for (var i = 0; i < 4; i++) host.RenderFrame(new DisplayListBuilder());
 
         host.ScrollBy(100, 100, 0, 1000, stepped: false).Should().BeTrue();
@@ -178,11 +181,14 @@ public class VerticalWheelTests
         float down = 0, across = 0;
         var content = new Column(gap: 0);
         content.Add(Sized(300, 900));
-        content.Add(new Overlay(new ScrollView(Sized(900, 200), ScrollAxis.Horizontal)
-        {
-            Width = 300, Height = 200, OnScrolled = offset => across = offset,
-        }));
-        var host = Host(new ScrollView(content) { Width = SizeValue.Fill, Height = 200, OnScrolled = offset => down = offset }, 300, 200);
+        content.Add(new Overlay(new ScrollView(Sized(900, 200), ScrollAxis.Horizontal,
+            width: 300,
+            height: 200,
+            onScrolled: offset => across = offset)));
+        var host = Host(new ScrollView(content,
+            width: SizeValue.Fill,
+            height: 200,
+            onScrolled: offset => down = offset), 300, 200);
 
         Wheel(host, 0, 60, y: 100);
         (down, across).Should().Be((0, 60));
@@ -192,11 +198,14 @@ public class VerticalWheelTests
     private static (PhotonHost Host, Func<float> Column, Func<float> Board) Board(float columnHeight)
     {
         float column = 0, board = 0;
-        var cards = new ScrollView(Sized(100, columnHeight)) { Width = 100, Height = 100, OnScrolled = offset => column = offset };
-        var host = Host(new ScrollView(Sized(900, 100, cards), ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fill, Height = 100, OnScrolled = offset => board = offset,
-        }, 300, 100);
+        var cards = new ScrollView(Sized(100, columnHeight),
+            width: 100,
+            height: 100,
+            onScrolled: offset => column = offset);
+        var host = Host(new ScrollView(Sized(900, 100, cards), ScrollAxis.Horizontal,
+            width: SizeValue.Fill,
+            height: 100,
+            onScrolled: offset => board = offset), 300, 100);
         return (host, () => column, () => board);
     }
 }

@@ -47,7 +47,7 @@ public class SliverToBoxAdapterConformanceTests
             : "new SliverList(10, i => new Spacer(), 50)";
         ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(
             "var view = new CustomScrollView(new Sliver[] { " + leading + ", new SliverToBoxAdapter(new Spacer()), "
-            + "new SliverList(100, i => new Spacer(), 20) }) { Height = 400f }; "
+            + "new SliverList(100, i => new Spacer(), 20) }, height: 400f); "
             + "var context = new ComponentContext(null!); "
             + "var scroll = (ScrollView)view.Build(context); "
             + "scroll.OnViewportChanged!(new Size(400, 400)); "
@@ -74,7 +74,7 @@ public class SliverToBoxAdapterConformanceTests
         ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(
             "var view = new CustomScrollView(new Sliver[] { new SliverMainAxisGroup(new Sliver[] { "
             + "new SliverToBoxAdapter(new Spacer { Key = \"a\" }), new SliverToBoxAdapter(new Spacer { Key = \"a\" }), "
-            + "new SliverToBoxAdapter(new Spacer()) }), new SliverList(100, i => new Spacer(), 20) }) { Height = 400f }; "
+            + "new SliverToBoxAdapter(new Spacer()) }), new SliverList(100, i => new Spacer(), 20) }, height: 400f); "
             + "var context = new ComponentContext(null!); "
             + "var scroll = (ScrollView)view.Build(context); "
             + "var group = (Column)((Column)scroll.Child).Children[0]; "

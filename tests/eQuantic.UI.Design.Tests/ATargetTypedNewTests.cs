@@ -40,7 +40,7 @@ public sealed class ATargetTypedNewTests : IDisposable
                     new Meter(0.5f, quiet: true),
                     new Meter(0.6f),
                 ]);
-                Column page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+                Column page = new Column(gap: Space.S2, width: SizeValue.Fill);
                 page.Add(box);
                 page.Add(plain);
                 page.Add(late);
@@ -262,7 +262,7 @@ public sealed class ATargetTypedNewTests : IDisposable
     [InlineData("_meter = new Meter(0.1f)", "GridSpan", "2")]
     [InlineData("late = new Meter(0.3f)", "GridSpan", "2")]
     [InlineData("bare = new Row(", "gap", "Space.S3")]
-    [InlineData("bare = new Row(", "Width", "SizeValue.Fill")]
+    [InlineData("bare = new Row(", "AlignSelf", "CrossAlign.Center")]
     [InlineData("new Meter(0.5f, quiet: true)", "quiet", "false")]
     [InlineData("Held(new Meter(0.7f))", "quiet", "true")]
     [InlineData("box = new Box(", "style.Padding", "EdgeInsets.All(Space.S6)")]

@@ -53,7 +53,8 @@ public sealed class SliverGrid : Sliver
         var rows = new SliverWindow(firstRow * layout.MainAxisStride);
         // The built rows lack the spacing after the last of them, which is what the spacer after them begins with.
         var tiles = new Grid(GridTrack.Repeat(layout.CrossAxisCount, GridTrack.Flex()), layout.CrossAxisSpacing,
-            layout.MainAxisSpacing) { Width = SizeValue.Fill };
+            layout.MainAxisSpacing,
+            width: SizeValue.Fill);
         for (var i = geometry.FirstBuilt; i <= geometry.LastBuilt; i++)
             tiles.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(layout.ChildMainAxisExtent) },
                 ItemBuilder(i)));

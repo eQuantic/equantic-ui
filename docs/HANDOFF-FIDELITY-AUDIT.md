@@ -220,7 +220,7 @@ the pill's 40 down.
 
   ```
   src/eQuantic.UI.Components/TextInput.cs:127-128 (the only implementation of the caption contract, and it is private to TextInput) —
-          var top = new Column(gap: 6) { Width = SizeValue.Fill };
+          var top = new Column(gap: 6, width: SizeValue.Fill);
           if (Label.Length > 0) top.Add(new Text(Label, TypeRole.Label, theme.TextSecondary));
   src/eQuantic.UI.Primitives/Theme/PhotonTheme.cs:119 —
           TypeRole.Label => new TypeStyle(13, 16, FontWeight.SemiBold, 0.1f, 1.3f),
@@ -343,7 +343,10 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs  var column = new Column(gap: slot?.PillLabelGap ?? 2) { Height = SizeValue.Fill, Main = MainAlign.Center, Cross = CrossAlign.Center };
+  BottomNavigation.cs  var column = new Column(gap: slot?.PillLabelGap ?? 2,
+      height: SizeValue.Fill,
+      main: MainAlign.Center,
+      cross: CrossAlign.Center);
   ```
 
 ### B4 BottomNavigation · documented-deviation · **unverified**
@@ -365,7 +368,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tabs.cs  var cell = new Column(gap: 0) { Height = SizeValue.Fill };
+  Tabs.cs  var cell = new Column(gap: 0, height: SizeValue.Fill);
   ```
 
 ### B6 Avatar · missing-feature · **CONFIRMED**
@@ -467,7 +470,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Checkbox.cs:60 — `var row = new Row(gap: Space.S3) { Cross = CrossAlign.Center };`  /  WebLoweringVisitor.Interaction.cs:484 — `var element = new RealizedElement(wrapping ? "span" : "button")` (Style sets Padding/Border/Background/FontFamily/Cursor/TextAlign only)
+  Checkbox.cs:60 — `var row = new Row(gap: Space.S3, cross: CrossAlign.Center);`  /  WebLoweringVisitor.Interaction.cs:484 — `var element = new RealizedElement(wrapping ? "span" : "button")` (Style sets Padding/Border/Background/FontFamily/Cursor/TextAlign only)
   ```
 
 ### B12 Switch · metric · **unverified**
@@ -755,7 +758,7 @@ the pill's 40 down.
 
   ```
   Slider.cs          var bar = new Box(new BoxStyle
-  Slider.cs          var centered = new Column(gap: 0) { Height = SizeValue.Fill, Main = MainAlign.Center };
+  Slider.cs          var centered = new Column(gap: 0, height: SizeValue.Fill, main: MainAlign.Center);
   ```
 
 ### C7 Slider · missing-feature · **CONFIRMED**
@@ -790,7 +793,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs  var row = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
+  Stepper.cs  var row = new Row(gap: 0, height: SizeValue.Fill, cross: CrossAlign.Center);
   Stepper.cs  row.Add(Arm(theme, Icons.Minus, height, canDecrement, ...));
   Stepper.cs  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));
   Stepper.cs  row.Add(Arm(theme, Icons.Plus, height, iconSize, canIncrement,
@@ -851,12 +854,11 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  var indicator = new Row(gap: 0)
-  {
-      Width = SizeValue.Fill,
-      Height = Threshold,
-      Main = MainAlign.Center,
-      Cross = CrossAlign.Center,
+  var indicator = new Row(gap: 0,
+      width: SizeValue.Fill,
+      height: Threshold,
+      main: MainAlign.Center,
+      cross: CrossAlign.Center);
   ```
 
 ### C9 PullToRefresh · missing-feature · **unverified**
@@ -1019,7 +1021,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  var row = new Row(gap: Space.S1) { Cross = CrossAlign.Center };
+  var row = new Row(gap: Space.S1, cross: CrossAlign.Center);
   ```
 
 ### C13 Tooltip · missing-feature · **unverified**
@@ -1100,7 +1102,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Select.cs  var list = new Column(gap: 0) { Width = SizeValue.Fill };
+  Select.cs  var list = new Column(gap: 0, width: SizeValue.Fill);
           for (var i = 0; i < Options.Count; i++)
   ```
 
@@ -1446,7 +1448,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ListItem.cs  var column = new Column(gap: 0) { Width = SizeValue.Fill };
+  ListItem.cs  var column = new Column(gap: 0, width: SizeValue.Fill);
   ListItem.cs  return Style is null ? column : new Theme(theme, column);
   ```
 
@@ -1938,7 +1940,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  RadioGroup.cs:65 — `var row = new Row(gap: Space.S3) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = 44 };` (no Hover; the circle Box at :56-63 has none either)
+  RadioGroup.cs:65 — `var row = new Row(gap: Space.S3, cross: CrossAlign.Center, width: SizeValue.Fill, height: 44);` (no Hover; the circle Box at :56-63 has none either)
   ```
 
 ### B14 ProgressBar · missing-feature · **CONFIRMED**
@@ -2007,7 +2009,10 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  EmptyState.cs  var column = new Column(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Center, Padding = EdgeInsets.Symmetric(Space.S4, Space.S12), };
+  EmptyState.cs  var column = new Column(gap: 0,
+      width: SizeValue.Fill,
+      cross: CrossAlign.Center,
+      padding: EdgeInsets.Symmetric(Space.S4, Space.S12));
   ```
 
 ### B17 EmptyState · missing-feature · **CONFIRMED**
@@ -2065,7 +2070,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Banner.cs  var content = new Row(gap: slot?.BannerIconGap ?? 10) { Cross = CrossAlign.Start };
+  Banner.cs  var content = new Row(gap: slot?.BannerIconGap ?? 10, cross: CrossAlign.Start);
   Banner.cs  return new Box(new BoxStyle { ... }, content);
   ```
 
@@ -3191,7 +3196,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  var row = new Row(gap: 10) { Height = SizeValue.Fill, Cross = CrossAlign.Center };  // TextInput.cs:95 — only Leading (:98) and the Flexible entry (:100) are ever added
+  var row = new Row(gap: 10, height: SizeValue.Fill, cross: CrossAlign.Center);  // TextInput.cs:95 — only Leading (:98) and the Flexible entry (:100) are ever added
   ```
 
 ### B9 TextInput · documented-deviation · **CONFIRMED**

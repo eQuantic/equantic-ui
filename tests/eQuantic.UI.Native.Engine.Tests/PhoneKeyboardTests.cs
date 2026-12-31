@@ -26,7 +26,7 @@ public class PhoneKeyboardTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
             column.Add(new TextEntry(Value, ReadOnly ? null : v => SetState(() =>
             {
                 Changes.Add(v);
@@ -669,7 +669,7 @@ public class PhoneKeyboardTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
             if (_shown) column.Add(new TextEntry("1234", _ => { }, placeholder: "PIN", disabled: _disabled));
             column.Add(new Text("Sending", TypeRole.BodyM));
             return column;
@@ -712,10 +712,10 @@ public class PhoneKeyboardTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var list = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+            var list = new Column(gap: Space.S4, width: SizeValue.Fill);
             for (var i = 0; i < 11; i++) list.Add(new TextEntry("", _ => { }, placeholder: $"F{i}"));
             list.Add(new Focus(new CodeSurface(new Text("code", TypeRole.BodyM), Controller), autofocus: true));
-            return new ScrollView(list) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            return new ScrollView(list, width: SizeValue.Fill, height: SizeValue.Fill);
         }
     }
 
@@ -749,9 +749,9 @@ public class PhoneKeyboardTests
     {
         public override VisualNode Build(ComponentContext context)
         {
-            var list = new Column(gap: Space.S4) { Width = SizeValue.Fill };
+            var list = new Column(gap: Space.S4, width: SizeValue.Fill);
             for (var i = 0; i < 12; i++) list.Add(new TextEntry("", _ => { }, placeholder: $"F{i}"));
-            return new ScrollView(list) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            return new ScrollView(list, width: SizeValue.Fill, height: SizeValue.Fill);
         }
     }
 
@@ -837,7 +837,7 @@ public class PhoneKeyboardTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: 8) { Width = SizeValue.Fill };
+            var column = new Column(gap: 8, width: SizeValue.Fill);
             column.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 360 }));
             column.Add(new TextEntry(Value, v => SetState(() => Value = v), placeholder: "Key"));
             return column;
@@ -1019,7 +1019,7 @@ public class PhoneKeyboardTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
             column.Add(new TextEntry("", _ => { }, placeholder: "Name"));
             column.Add(new TextEntry("", _ => { }, placeholder: "Phone", kind: Second));
             column.Add(new TextEntry("", _ => { }, placeholder: "Price", kind: TextEntryKind.Decimal));
@@ -1097,7 +1097,7 @@ public class PhoneKeyboardTests
     {
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
             column.Add(new TextEntry("", _ => { }, placeholder: "Name"));
             column.Add(new TextEntry("", _ => { }, placeholder: "Email", kind: TextEntryKind.Email));
             column.Add(new TextEntry("", _ => { }, placeholder: "Phone", kind: TextEntryKind.Phone));
@@ -1193,7 +1193,7 @@ public class PhoneKeyboardTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, width: SizeValue.Fill);
             column.Add(new MoneyInput(null, _ => { }, null, Currency.Euro, min: 0, semanticLabel: "Price"));
             column.Add(new MoneyInput(Adjustment, value => SetState(() => Adjustment = value), null, Currency.Euro,
                 min: -100000, max: 100000, semanticLabel: "Adjustment"));

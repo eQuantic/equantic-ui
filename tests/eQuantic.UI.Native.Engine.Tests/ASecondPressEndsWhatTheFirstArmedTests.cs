@@ -206,7 +206,7 @@ public class ASecondPressEndsWhatTheFirstArmedTests
     {
         var hovered = new List<ZoneDrop?>();
         var dropped = new List<ZoneDrop>();
-        var grid = new Stack { Width = 200, Height = 100 };
+        var grid = new Stack(width: 200, height: 100);
         grid.Add(new Positioned(new DragItem(Filled(200, 50), "event"), top: 0, start: 0));
         var host = Open(new DropZone(grid, "day", dropped.Add, onHovered: hovered.Add), Drawn("A", []));
         var before = Shown(host, 16);

@@ -16,7 +16,7 @@ public class OverlayComponentsTests
 {
     private static VisualNode Page(VisualNode overlay, Action? pageAction = null)
     {
-        var column = new Column(gap: Space.S3) { Padding = EdgeInsets.All(Space.S3), Width = SizeValue.Fill };
+        var column = new Column(gap: Space.S3, padding: EdgeInsets.All(Space.S3), width: SizeValue.Fill);
         column.Add(new Button("Page action", onPressed: pageAction));
         column.Add(new Text("Content behind the layer", TypeRole.BodyM));
         column.Add(overlay);

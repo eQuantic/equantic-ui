@@ -65,13 +65,11 @@ public sealed class SwipeableRow : StatelessComponent
         var slot = ListTheme.Merge(theme.List, Style);
         var actionWidth = slot?.SwipeActionWidth ?? 96;
 
-        var actionContent = new Column(gap: slot?.SwipeActionGap ?? 3)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.Center,
-            Cross = CrossAlign.Center,
-        };
+        var actionContent = new Column(gap: slot?.SwipeActionGap ?? 3,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            main: MainAlign.Center,
+            cross: CrossAlign.Center);
         // The action's look, stated on the box around its icon for whatever it is (#2091).
         actionContent.Add(new Box(new BoxStyle
         {

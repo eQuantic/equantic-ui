@@ -54,7 +54,7 @@ public sealed class Toast : StatelessComponent
         var slot = NoticeTheme.Merge(theme.Notice, Style);
         var text = slot?.ToastText ?? theme.TextInverse;
 
-        var row = new Row(gap: slot?.ToastGap ?? Space.S3) { Cross = CrossAlign.Center };
+        var row = new Row(gap: slot?.ToastGap ?? Space.S3, cross: CrossAlign.Center);
         // The status dot: the one splash of role color on the inverse pill.
         row.Add(new Box(new BoxStyle
         {
@@ -91,14 +91,12 @@ public sealed class Toast : StatelessComponent
             MaxWidth = slot?.ToastMaxWidth ?? 480,
         }, row);
 
-        var anchor = new Column(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.End,
-            Cross = CrossAlign.Center,
-            Padding = slot?.ToastMargin ?? EdgeInsets.Symmetric(Space.S4, Space.S6),
-        };
+        var anchor = new Column(gap: 0,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            main: MainAlign.End,
+            cross: CrossAlign.Center,
+            padding: slot?.ToastMargin ?? EdgeInsets.Symmetric(Space.S4, Space.S6));
         // Spec C4: a POLITE live region — the toast tells the user what just happened and must not
         // cut off whatever a reader is saying. It wraps the PILL rather than the layer: the layer
         // fills the viewport, and a live region that size would hand a reader the whole screen as

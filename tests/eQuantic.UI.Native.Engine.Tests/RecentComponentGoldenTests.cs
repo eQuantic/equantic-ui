@@ -41,7 +41,7 @@ public class RecentComponentGoldenTests
         public override VisualNode Build(ComponentContext context) =>
             new ListView(count: 500, itemExtent: 36, index =>
             {
-                var row = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Height = SizeValue.Fixed(36) };
+                var row = new Row(gap: Space.S2, cross: CrossAlign.Center, height: SizeValue.Fixed(36));
                 row.Add(new Box(new BoxStyle
                 {
                     Width = 20, Height = 20,
@@ -92,7 +92,7 @@ public class RecentComponentGoldenTests
     {
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S3) { Padding = EdgeInsets.All(Space.S4), Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S3, padding: EdgeInsets.All(Space.S4), width: SizeValue.Fill);
             column.Add(new Slider(0.6f));
             column.Add(new Stepper(3));
             column.Add(new SegmentedControl(new[] { "Day", "Week", "Month" }, 1, _ => { }));
@@ -114,7 +114,7 @@ public class RecentComponentGoldenTests
     {
         public override VisualNode Build(ComponentContext context)
         {
-            var grid = new Column(gap: Space.S2) { Padding = EdgeInsets.All(Space.S3) };
+            var grid = new Column(gap: Space.S2, padding: EdgeInsets.All(Space.S3));
             var row = new Row(gap: Space.S2);
             var i = 0;
             foreach (var glyph in Enum.GetValues<Icons>())

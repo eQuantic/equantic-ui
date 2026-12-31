@@ -66,12 +66,10 @@ public sealed class SegmentedControl : StatelessComponent
 
         // A Hug track cannot distribute flex, so the inner row and the segments hug with it —
         // Fill inside Hug collapses to nothing, taking the whole control with it.
-        var row = new Row(gap: 0)
-        {
-            Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
-            Height = SizeValue.Fill,
-            Cross = CrossAlign.Stretch,
-        };
+        var row = new Row(gap: 0,
+            width: Stretch ? SizeValue.Fill : SizeValue.Hug,
+            height: SizeValue.Fill,
+            cross: CrossAlign.Stretch);
         for (var i = 0; i < Segments.Count; i++)
         {
             var index = i;
@@ -79,13 +77,11 @@ public sealed class SegmentedControl : StatelessComponent
 
             // Centring needs slack, and only a filling segment has any — a hugging segment centres
             // its label by construction, through its own symmetric padding.
-            var label = new Row(gap: 0)
-            {
-                Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
-                Height = SizeValue.Fill,
-                Main = MainAlign.Center,
-                Cross = CrossAlign.Center,
-            };
+            var label = new Row(gap: 0,
+                width: Stretch ? SizeValue.Fill : SizeValue.Hug,
+                height: SizeValue.Fill,
+                main: MainAlign.Center,
+                cross: CrossAlign.Center);
             // The developer's content, when they drew it; the segment's text otherwise.
             if (SegmentBuilder is { } builder)
                 label.Add(builder(index));

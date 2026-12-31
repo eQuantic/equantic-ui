@@ -156,13 +156,11 @@ public sealed class ListItem : StatelessComponent
         }
 
         // As tall as the row's least height, so what it draws stands in the row's middle (B2, #3108).
-        var row = new Row(gap: slot?.ItemGap ?? Space.S3)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Cross = CrossAlign.Center,
-            Padding = EdgeInsets.Symmetric(slot?.ItemPaddingX ?? Space.S4, slot?.ItemPaddingY ?? Space.S2),
-        };
+        var row = new Row(gap: slot?.ItemGap ?? Space.S3,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            cross: CrossAlign.Center,
+            padding: EdgeInsets.Symmetric(slot?.ItemPaddingX ?? Space.S4, slot?.ItemPaddingY ?? Space.S2));
         if (Leading is { } leading) row.Add(leading);
         row.Add(new Flexible(content));
         if (Trailing is { } trailing) row.Add(trailing);
@@ -238,13 +236,13 @@ public sealed class List : StatelessComponent
         var theme = Style is null
             ? context.Theme
             : context.Theme.With(list: ListTheme.Merge(context.Theme.List, Style));
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = 0; i < Items.Count; i++)
         {
             column.Add(Items[i]);
             // The row ABOVE decides: the hairline continues that row's text edge.
             if (Dividers && i < Items.Count - 1)
-                column.Add(new Divider(DividerInset.Leading) { LeadingInset = Items[i].ContentInset(theme) });
+                column.Add(new Divider(DividerInset.Leading, leadingInset: Items[i].ContentInset(theme)));
         }
         return Style is null ? column : new Theme(theme, column);
     }

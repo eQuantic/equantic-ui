@@ -57,7 +57,8 @@ public class S6AdaptiveTests
         float width)
     {
         var expanded = width >= expandedFrom;
-        AdaptiveNode Node() => new(Marker(0x10), medium: null, expanded: Marker(0x30)) { ExpandedFrom = expandedFrom };
+        AdaptiveNode Node() => new(Marker(0x10), medium: null, expanded: Marker(0x30),
+            expandedFrom: expandedFrom);
 
         var node = Node();
         var root = new ComponentBoundary().StructuralOwner().Build(node, new ComponentContext(PhotonTheme.Instance), width,
@@ -91,7 +92,9 @@ public class S6AdaptiveTests
     public void ANodesOwnMediumThreshold_PicksTheSameArm_InTheElementTree_OnPhoton_AndInTheWebsGates(float width,
         byte arm)
     {
-        AdaptiveNode Node() => new(Marker(0x10), Marker(0x20), Marker(0x30)) { MediumFrom = 720, ExpandedFrom = 1100 };
+        AdaptiveNode Node() => new(Marker(0x10), Marker(0x20), Marker(0x30),
+            mediumFrom: 720,
+            expandedFrom: 1100);
 
         var node = Node();
         var root = new ComponentBoundary().StructuralOwner().Build(node, new ComponentContext(PhotonTheme.Instance), width,

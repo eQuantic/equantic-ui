@@ -415,7 +415,7 @@ describe('resolveWidth', () => {
   const expanded = new Box();
 
   it('picks the arm at the node own thresholds', () => {
-    const node = new AdaptiveNode(compact, medium, expanded, { mediumFrom: 720, expandedFrom: 1100 });
+    const node = new AdaptiveNode(compact, medium, expanded, 720, 1100);
     expect(node.resolveWidth(650)).toBe(compact);
     expect(node.resolveWidth(720)).toBe(medium);
     expect(node.resolveWidth(1099)).toBe(medium);
@@ -423,7 +423,7 @@ describe('resolveWidth', () => {
   });
 
   it('falls back toward compact where an arm is missing', () => {
-    const node = new AdaptiveNode(compact, null, expanded, { expandedFrom: 1024 });
+    const node = new AdaptiveNode(compact, null, expanded, 600, 1024);
     expect(node.resolveWidth(900)).toBe(compact);
     expect(node.resolveWidth(1024)).toBe(expanded);
   });

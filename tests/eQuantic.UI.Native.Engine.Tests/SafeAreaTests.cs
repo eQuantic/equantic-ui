@@ -75,7 +75,7 @@ public class SafeAreaTests
     public void ExtraPaddingAddsToTheInset_NotInsteadOfIt()
     {
         var tree = LayoutEngine.Layout(
-            new SafeArea(Content()) { Extra = EdgeInsets.All(8) }, 400, 800, Context(Phone));
+            new SafeArea(Content(), extra: EdgeInsets.All(8)), 400, 800, Context(Phone));
 
         tree.Children[0].Bounds.Y.Should().Be(54 + 8);
         tree.Bounds.Height.Should().Be(100 + 54 + 34 + 16);
@@ -85,7 +85,7 @@ public class SafeAreaTests
     public void AnEdgeLeftOutStillKeepsItsOwnPadding()
     {
         var tree = LayoutEngine.Layout(
-            new SafeArea(Content(), SafeEdges.Top) { Extra = EdgeInsets.All(8) }, 400, 800, Context(Phone));
+            new SafeArea(Content(), SafeEdges.Top, extra: EdgeInsets.All(8)), 400, 800, Context(Phone));
 
         tree.Bounds.Height.Should().Be(100 + 54 + 8 + 8,
             "the bottom keeps the caller's 8 without the host's 34");

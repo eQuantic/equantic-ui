@@ -677,7 +677,7 @@ public class CodeEditorCompletionTests
             Height = SizeValue.Fixed(200),
             Completions = [new ListCompletionProvider(new CodeCompletionItem("Column"), new CodeCompletionItem("ColorToken"))],
         };
-        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0, width: SizeValue.Fill);
         page.Add(editor);
         page.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, new Text("below", TypeRole.BodyM)));
         var host = Host(page);

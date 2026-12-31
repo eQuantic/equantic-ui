@@ -37,9 +37,13 @@ public sealed class CustomScrollView : StatefulComponent
     private float _correction;
     private float _delivered;
 
-    public CustomScrollView(IReadOnlyList<Sliver> slivers)
+    public CustomScrollView(IReadOnlyList<Sliver> slivers, SizeValue width = default, SizeValue height = default,
+        float cacheExtent = 250)
     {
         Slivers = slivers;
+        Width = width;
+        Height = height;
+        CacheExtent = cacheExtent;
         _sequence = new SliverSequence(slivers);
         _extents = new SliverExtents(OnMeasured);
     }
@@ -49,14 +53,14 @@ public sealed class CustomScrollView : StatefulComponent
     /// <summary>How far beyond each edge of the viewport the view keeps content built, in points: a scroll shows
     /// content instead of a blank margin while the next window builds. Flutter's <c>cacheExtent</c>, and its default.
     /// <para>
-    /// Backed by a field, so <see cref="AdoptConfig"/> can carry it, as are the width and the height: this instance is
-    /// kept across the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.
+    /// This instance is kept across the parent's rebuilds, so <see cref="AdoptConfig"/> writes it again, as it does the
+    /// slivers, the width and the height.
     /// </para>
     /// </summary>
-    public float CacheExtent { get => _cacheExtent; init => _cacheExtent = value; }
+    public float CacheExtent { get; private set; }
 
-    public SizeValue Width { get => _width; init => _width = value; }
-    public SizeValue Height { get => _height; init => _height = value; }
+    public SizeValue Width { get; private set; }
+    public SizeValue Height { get; private set; }
 
     /// <summary>The viewport the first frame builds against when the view states no fixed height, before the realized
     /// frame reports it: a spare screenful. <see cref="ListView"/> states its own, a dozen of its rows.</summary>
@@ -67,9 +71,6 @@ public sealed class CustomScrollView : StatefulComponent
     /// window of a sliver that lays content across the view, and the client corrects it on its first frame.</summary>
     internal float CrossAxisGuess { get => _crossAxisGuess; init => _crossAxisGuess = value; }
 
-    private float _cacheExtent = 250;
-    private SizeValue _width;
-    private SizeValue _height;
     private float _viewportGuess = 800;
     private float _crossAxisGuess = 800;
 
@@ -78,9 +79,9 @@ public sealed class CustomScrollView : StatefulComponent
         if (next is not CustomScrollView fresh) return;
         Slivers = fresh.Slivers;
         _sequence = new SliverSequence(fresh.Slivers);
-        _cacheExtent = fresh.CacheExtent;
-        _width = fresh.Width;
-        _height = fresh.Height;
+        CacheExtent = fresh.CacheExtent;
+        Width = fresh.Width;
+        Height = fresh.Height;
         _viewportGuess = fresh.ViewportGuess;
         _crossAxisGuess = fresh.CrossAxisGuess;
     }
@@ -216,13 +217,11 @@ public sealed class CustomScrollView : StatefulComponent
         _extents.EndBuild();
         _delivered = _correction;
 
-        return new ScrollView(content)
-        {
-            Width = Width,
-            Height = Height,
-            OffsetCorrection = _correction,
-            OnScrolled = OnScrolled,
-            OnViewportChanged = OnViewportChanged,
-        };
+        return new ScrollView(content,
+            width: Width,
+            height: Height,
+            offsetCorrection: _correction,
+            onScrolled: OnScrolled,
+            onViewportChanged: OnViewportChanged);
     }
 }

@@ -226,7 +226,7 @@ public class GradientShimmerTests
     [InlineData(ThemeMode.Dark, "skeleton-shimmer-dark")]
     public void SkeletonShimmer_GoldenAtHalfPeriod(ThemeMode mode, string golden)
     {
-        var column = new Column(gap: Space.S2) { Padding = EdgeInsets.All(Space.S2) };
+        var column = new Column(gap: Space.S2, padding: EdgeInsets.All(Space.S2));
         column.Add(new Skeleton(SkeletonShape.Line, 208));
         var row = new Row(gap: Space.S2);
         row.Add(new Skeleton(SkeletonShape.Circle, 32));

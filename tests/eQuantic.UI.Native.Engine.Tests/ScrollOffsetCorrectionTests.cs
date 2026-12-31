@@ -38,15 +38,13 @@ public class ScrollOffsetCorrectionTests
         public void Turn(float total) => SetState(() => (_axis, _total) = (ScrollAxis.Horizontal, total));
 
         public override VisualNode Build(ComponentContext context) =>
-            new ScrollView(new Box(new BoxStyle { Width = _content, Height = _content }), _axis)
-            {
-                Width = SizeValue.Fill,
-                Height = SizeValue.Fill,
-                Offset = 1000,
-                OffsetCorrection = _total,
-                Request = _request,
-                OnScrolled = offset => Reported = offset,
-            };
+            new ScrollView(new Box(new BoxStyle { Width = _content, Height = _content }), _axis,
+                width: SizeValue.Fill,
+                height: SizeValue.Fill,
+                offset: 1000,
+                offsetCorrection: _total,
+                request: _request,
+                onScrolled: offset => Reported = offset);
     }
 
     private static PhotonHost Open(Corrected view)
@@ -124,11 +122,11 @@ public class ScrollOffsetCorrectionTests
     {
         var reported = -1f;
         VisualNode Build(BoxConstraints room) =>
-            new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 3000 }))
-            {
-                Height = SizeValue.Fill, Offset = 300, OffsetCorrection = room.MaxWidth >= 600 ? 700 : 0,
-                OnScrolled = offset => reported = offset,
-            };
+            new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 3000 }),
+                height: SizeValue.Fill,
+                offset: 300,
+                offsetCorrection: room.MaxWidth >= 600 ? 700 : 0,
+                onScrolled: offset => reported = offset);
         var host = new PhotonHost(
             new Row { new Box(new BoxStyle { MinWidth = 500, Height = Height }, new LayoutBuilder(Build)) },
             PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };

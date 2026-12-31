@@ -29,7 +29,7 @@ public sealed class BoardScreen : StatefulComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var columns = new Row(gap: Space.S4) { Cross = CrossAlign.Start, Width = SizeValue.Fill };
+        var columns = new Row(gap: Space.S4, cross: CrossAlign.Start, width: SizeValue.Fill);
         foreach (var column in Columns) columns.Add(new Flexible(ColumnOf(context, column)));
 
         return Box(new BoxStyle
@@ -52,7 +52,7 @@ public sealed class BoardScreen : StatefulComponent
     {
         var theme = context.Theme;
         var cards = _cards.Where(card => card.Column == column).ToList();
-        var list = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var list = new Column(gap: Space.S2, width: SizeValue.Fill);
         // Where the card would land, drawn by the board from the column's report. The report counts the
         // column without the carried card, which this column still draws, so a place at or after it is one
         // further down here.

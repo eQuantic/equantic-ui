@@ -161,16 +161,17 @@ public sealed class InspectTests : IDisposable
         properties.Should().NotContain(p => p.Name == "Width", "covered by the parameter, so not listed twice");
     }
 
-    /// <summary>Inherited members count: a Row's CornerRadius lives on FlexNode and its Bookmark on VisualNode, and
-    /// asking only the type itself listed neither. Each is one no parameter of the factory covers, so it is here for being
-    /// inherited and for nothing else: a covered one, as Width and Key are, is listed as the argument.</summary>
+    /// <summary>Inherited members count: a Row's Bookmark lives on VisualNode, and asking only the type itself did not list
+    /// it. No parameter of the factory covers it, so it is here for being inherited and for nothing else: a covered one, as
+    /// FlexNode's CornerRadius is since #2146, is listed as the argument and once.</summary>
     [Fact]
     public void InheritedMembers_AreListedToo()
     {
         var names = Inspect("Row(gap:").Properties.Select(p => p.Name).ToList();
 
-        names.Should().Contain("CornerRadius").And.Contain("Background", "FlexNode declares them");
         names.Should().Contain("Bookmark").And.Contain("GlobalKey").And.Contain("AlignSelf", "VisualNode declares them");
+        names.Should().Contain("cornerRadius").And.Contain("background", "the factory takes them")
+            .And.NotContain("CornerRadius").And.NotContain("Background");
     }
 
     /// <summary>

@@ -82,13 +82,15 @@ public class AnchoredPanelGesturesTests
 
     private static VisualNode Scroller(Probe probe)
     {
-        var rows = new Column(gap: 0) { Width = SizeValue.Fill };
+        var rows = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = 0; i < 20; i++) rows.Add(Filled(400, 60));
         return new Box(new BoxStyle { Width = 400, Height = 300 },
-            new ScrollView(rows) { Height = SizeValue.Fill, OnScrolled = offset =>
+            new ScrollView(rows,
+                height: SizeValue.Fill,
+                onScrolled: offset =>
             {
                 if (offset != 0) probe.Heard.Add($"scrolled to {offset}");
-            } });
+            }));
     }
 
     /// <summary>A table of a hundred rows, which a finger pans: it tells nothing as it goes, so its offset is asked
@@ -107,7 +109,7 @@ public class AnchoredPanelGesturesTests
 
     private static VisualNode SortableList(Probe probe)
     {
-        var items = new Column(gap: 0) { Width = SizeValue.Fill };
+        var items = new Column(gap: 0, width: SizeValue.Fill);
         foreach (var id in new[] { "a", "b", "c", "d", "e" }) items.Add(new SortableItem(Filled(400, 60), id));
         return new Sortable(items, "list", drop => probe.Heard.Add($"dropped {drop.Item}"));
     }
@@ -117,7 +119,7 @@ public class AnchoredPanelGesturesTests
     /// press and the pointer over its whole box either way, as the web's element does.</summary>
     private static PhotonHost Open(Kind kind, Probe probe, bool clear = false)
     {
-        var root = new Column(gap: 0) { Width = SizeValue.Fill };
+        var root = new Column(gap: 0, width: SizeValue.Fill);
         var panel = new Box(new BoxStyle
             {
                 Width = 260,
@@ -245,7 +247,7 @@ public class AnchoredPanelGesturesTests
     public void AListenerAroundTheAnchor_HearsThePage_AndNothingOnThePanel()
     {
         var probe = new Probe();
-        var root = new Column(gap: 0) { Width = SizeValue.Fill };
+        var root = new Column(gap: 0, width: SizeValue.Fill);
         var panel = new Box(new BoxStyle { Width = 260, Padding = EdgeInsets.All(16) },
             new Text("only text", TypeRole.Label));
         root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }), panel, open: true));

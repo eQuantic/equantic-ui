@@ -33,10 +33,9 @@ public class AFillingChildSpansItsAnchorsTests
         "animated" => new AnimatedBuilder(1, _ => Filling()),
         "adaptive" => new AdaptiveNode(Filling()),
         "a menu's anchor" => new Anchored(Filling(), new Primitives.Text("panel", TypeRole.BodyM)),
-        "scroller" => new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 2000 }))
-        {
-            Width = SizeValue.Fill, Height = SizeValue.Fill,
-        },
+        "scroller" => new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 2000 }),
+            width: SizeValue.Fill,
+            height: SizeValue.Fill),
         "canvas" => new Canvas(_ => { }, SizeValue.Fill, SizeValue.Fill),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no such child"),
     };
@@ -53,7 +52,7 @@ public class AFillingChildSpansItsAnchorsTests
     [InlineData("canvas")]
     public void AnchoredOnEverySide_ItTakesTheRoomBetweenTheAnchors(string kind)
     {
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(new Positioned(Child(kind), top: 12, start: 12, end: 30, bottom: 72));
 
         Layout(stack).Children[0].Bounds.Should().Be(new Rect(12, 12, 358, 637));
@@ -67,7 +66,7 @@ public class AFillingChildSpansItsAnchorsTests
     [InlineData("scroller")]
     public void AnchoredAtTheStartTheTopAndTheBottom_ItsHeightStopsAtTheBottomAnchor(string kind)
     {
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(new Positioned(Child(kind), top: 12, start: 12, bottom: 72));
 
         var laid = Layout(stack).Children[0].Bounds;
@@ -80,7 +79,7 @@ public class AFillingChildSpansItsAnchorsTests
     [Fact]
     public void AHuggingScroller_IsCappedAtTheRoomBetweenTheAnchors()
     {
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(new Positioned(new ScrollView(new Primitives.Box(new BoxStyle { Width = 40, Height = 2000 })),
             top: 12, start: 12, bottom: 72));
 
@@ -127,7 +126,7 @@ public class AFillingChildSpansItsAnchorsTests
     {
         foreach (var (top, bottom) in new[] { (4f, 6f), (40f, 40f) })
         {
-            var stack = new Stack { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(100) };
+            var stack = new Stack(width: SizeValue.Fixed(400), height: SizeValue.Fixed(100));
             stack.Add(new Positioned(component ? new Card() : Hugging(new Column()), top: top, start: 10, bottom: bottom));
 
             var column = LayoutNodeOf<Column>(Layout(stack).Children[0]);
@@ -161,8 +160,8 @@ public class AFillingChildSpansItsAnchorsTests
     [InlineData(true)]
     public void UnderAShift_AHuggingRowIsItsContentsWidth(bool aWidthOfItsOwn)
     {
-        var stack = new Stack { Width = aWidthOfItsOwn ? SizeValue.Fixed(300) : default };
-        stack.Add(new Positioned(Hugging(new Row()), top: 0, start: 10, end: 20) { ShiftY = -0.5f });
+        var stack = new Stack(width: aWidthOfItsOwn ? SizeValue.Fixed(300) : default);
+        stack.Add(new Positioned(Hugging(new Row()), top: 0, start: 10, end: 20, shiftY: -0.5f));
         stack.Add(new Primitives.Box(new BoxStyle { Width = 300, Height = 78 }));
         var around = new Row();
         around.Add(stack);
@@ -188,12 +187,12 @@ public class AFillingChildSpansItsAnchorsTests
     /// or in a column that hugs, whose height is its content's.</summary>
     private static Rect InAStackOf78(Positioned anchored, bool unbounded)
     {
-        var stack = new Stack { Width = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill);
         stack.Add(anchored);
         stack.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 78 }));
         if (unbounded) return Layout(stack, 400, float.PositiveInfinity).Children[0].Bounds;
 
-        var column = new Column { Width = SizeValue.Fill };
+        var column = new Column(width: SizeValue.Fill);
         column.Add(stack);
         return Layout(column).Children[0].Children[0].Bounds;
     }
@@ -232,7 +231,7 @@ public class AFillingChildSpansItsAnchorsTests
             _ => throw new ArgumentOutOfRangeException(nameof(inside), inside, "no such place"),
         };
         VisualNode anchored = new Positioned(child, top: 10, start: 0, bottom: 10);
-        var stack = new Stack { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(600) };
+        var stack = new Stack(width: SizeValue.Fixed(400), height: SizeValue.Fixed(600));
         stack.Add(aComponentBuildsTheAnchors ? new Building(anchored) : anchored);
 
         var host = new PhotonHost(stack, PhotonTheme.Instance, TestSettings.Light, 400, 721);
@@ -250,7 +249,7 @@ public class AFillingChildSpansItsAnchorsTests
     public void WhateverBuildsTheAnchors_TheChildStandsBetweenThem(string by)
     {
         VisualNode anchored = new Positioned(Filling(), top: 12, start: 12, end: 30, bottom: 72);
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(by switch
         {
             "a component" => new Building(anchored),
@@ -278,7 +277,7 @@ public class AFillingChildSpansItsAnchorsTests
             for (var level = 0; level < levels; level++)
             {
                 VisualNode anchored = new Positioned(new Building(node), top: 2, start: 2, bottom: 2);
-                var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+                var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
                 stack.Add(aComponentBuildsTheAnchors ? new Building(anchored) : anchored);
                 node = stack;
             }
@@ -311,8 +310,8 @@ public class AFillingChildSpansItsAnchorsTests
     [Fact]
     public void UnderAShift_TheRoomIsTheSame()
     {
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
-        stack.Add(new Positioned(Filling(), top: 100, start: 10, end: 20, bottom: 121) { ShiftY = -0.1f });
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
+        stack.Add(new Positioned(Filling(), top: 100, start: 10, end: 20, bottom: 121, shiftY: -0.1f));
 
         Layout(stack).Children[0].Bounds.Should().Be(new Rect(10, 50, 370, 500));
     }
@@ -322,7 +321,7 @@ public class AFillingChildSpansItsAnchorsTests
     [Fact]
     public void WhatDoesNotFill_KeepsItsOwnHeight()
     {
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var stack = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
         stack.Add(new Positioned(new Badge(3), top: 12, start: 12, bottom: 72));
         stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 20, Height = 900 }), top: 12, start: 12, bottom: 72));
 
@@ -337,7 +336,7 @@ public class AFillingChildSpansItsAnchorsTests
     [Fact]
     public void AValueForASubtree_TakesTheSizeItsChildDeclares()
     {
-        var row = new Row { Cross = CrossAlign.Stretch, Width = SizeValue.Fill, Height = 100 };
+        var row = new Row(cross: CrossAlign.Stretch, width: SizeValue.Fill, height: 100);
         row.Add(new Theme(PhotonTheme.Instance, new Primitives.Box(new BoxStyle { Width = 30, Height = 20 })));
         row.Add(new Directionality(TextDirection.LeftToRight, new Primitives.Box(new BoxStyle { Width = 30, Height = 20 })));
 

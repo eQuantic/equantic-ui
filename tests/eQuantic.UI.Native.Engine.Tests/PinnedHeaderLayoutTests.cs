@@ -22,11 +22,9 @@ public class PinnedHeaderLayoutTests
     /// <summary>A column of <paramref name="children"/> that fills the width, with the height and the padding it is given.</summary>
     private static Column Content(float? height, EdgeInsets? padding, params VisualNode[] children)
     {
-        var column = new Column(gap: 0, padding: padding)
-        {
-            Width = SizeValue.Fill,
-            Height = height is { } fixedHeight ? SizeValue.Fixed(fixedHeight) : default,
-        };
+        var column = new Column(gap: 0, padding: padding,
+            width: SizeValue.Fill,
+            height: height is { } fixedHeight ? SizeValue.Fixed(fixedHeight) : default);
         foreach (var child in children) column.Add(child);
         return column;
     }
@@ -35,7 +33,7 @@ public class PinnedHeaderLayoutTests
     private static List<float> TopsAt(VisualNode content, float offset)
     {
         var host = new PhotonHost(
-            new ScrollView(content) { Width = SizeValue.Fill, Height = Viewport, Offset = offset },
+            new ScrollView(content, width: SizeValue.Fill, height: Viewport, offset: offset),
             PhotonTheme.Instance, TestSettings.Light, 300, Viewport)
         {
             SmoothScroll = false,
@@ -159,7 +157,7 @@ public class PinnedHeaderLayoutTests
     public void ACollapsingHeader_PinsAtItsOffsetLessItsCollapseExtent(float offset, float top)
     {
         // 200 tall, 144 of it collapsing: it goes up with the content for 144 points, then sticks with its last 56.
-        var content = Content(null, null, new Pinned(Block(200)) { CollapseExtent = 144 }, Block(1800));
+        var content = Content(null, null, new Pinned(Block(200), collapseExtent: 144), Block(1800));
 
         TopsAt(content, offset).Should().Equal(top);
     }
@@ -172,7 +170,8 @@ public class PinnedHeaderLayoutTests
         // In a box of exactly its extent the release leaves it no room, so it scrolls with the content: the way a
         // header that does not pin is built.
         var content = Content(null, null,
-            new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, new Pinned(Block(200)) { CollapseExtent = 144 }),
+            new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, new Pinned(Block(200),
+                collapseExtent: 144)),
             Block(1800));
 
         TopsAt(content, offset).Should().Equal(top);
@@ -189,6 +188,6 @@ public class PinnedHeaderLayoutTests
         // block, so it has no room to move and scrolls away, whatever its Offset and its collapse extent. Photon holds to it:
         // pinning it would draw a lone header where the browser does not (the content is 1000 tall in a view of 600, which
         // scrolls by 400).
-        TopsAt(new Pinned(Block(1000)) { CollapseExtent = collapse }, offset).Should().Equal(top);
+        TopsAt(new Pinned(Block(1000), collapseExtent: collapse), offset).Should().Equal(top);
     }
 }

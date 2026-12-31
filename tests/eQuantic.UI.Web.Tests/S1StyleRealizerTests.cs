@@ -50,7 +50,7 @@ public class S1StyleRealizerTests
     [Fact]
     public void AlignSelf_OverridesTheContainerCross_OnTheChildOnly()
     {
-        var row = new Row(gap: Space.S2) { Cross = CrossAlign.End };
+        var row = new Row(gap: Space.S2, cross: CrossAlign.End);
         row.Add(new Primitives.Box(new BoxStyle { Width = 10, Height = 10 }));
         row.Add(new Primitives.Box(new BoxStyle { Width = 10, Height = 10 }) { AlignSelf = CrossAlign.Start });
 
@@ -135,7 +135,8 @@ public class S1StyleRealizerTests
         // playground's 1440px page laid out at 3134px instead of scrolling.
         var node = WebRealizer.Lower(
             new ScrollView(new Text("a very long single line", TypeRole.BodyM) { Mono = true },
-                ScrollAxis.Horizontal) { Width = SizeValue.Fill },
+                ScrollAxis.Horizontal,
+                width: SizeValue.Fill),
             PhotonTheme.Instance).Render();
 
         var style = node.Attributes["style"]!;
@@ -151,7 +152,7 @@ public class S1StyleRealizerTests
         // parent to fit one long line — the playground's panes laid out at 3134px inside a
         // 1440px page. Fill only means what it says with the minimum pinned to zero.
         var row = WebRealizer.Lower(
-            new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill }, PhotonTheme.Instance).Render();
+            new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill), PhotonTheme.Instance).Render();
 
         row.Attributes["style"].Should().Contain("min-width: 0").And.Contain("min-height: 0");
 

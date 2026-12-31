@@ -326,10 +326,10 @@ public class TransformedSurfaceTests
     /// </summary>
     private static float ScrolledToTheSixthControl(Transform2D transform)
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = 0; i < 10; i++)
             column.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), () => { }));
-        var host = Mount(new ScrollView(column) { Width = SizeValue.Fill, Height = SizeValue.Fixed(100) }, transform);
+        var host = Mount(new ScrollView(column, width: SizeValue.Fill, height: SizeValue.Fixed(100)), transform);
 
         for (var i = 0; i < 6; i++)
         {
@@ -590,9 +590,9 @@ public class TransformedSurfaceTests
     /// <summary>A list the finger pans, as tall as its transform lets it be.</summary>
     private static PhotonHost MountPannableList(Transform2D transform)
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         for (var i = 0; i < 12; i++) column.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }));
-        return Mount(new ScrollView(column) { Width = SizeValue.Fill, Height = SizeValue.Fixed(100) }, transform);
+        return Mount(new ScrollView(column, width: SizeValue.Fill, height: SizeValue.Fixed(100)), transform);
     }
 
     private static float OffsetOfTheList(PhotonHost host) =>

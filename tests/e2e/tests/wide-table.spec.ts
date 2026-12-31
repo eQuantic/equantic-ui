@@ -136,20 +136,18 @@ async function mount(page: Page, asked: Mounted): Promise<void> {
             empty: new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(80) }), new Text('No payments yet')),
           });
         const under = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(20) }), new Text('under the table'));
-        const column = new Column(0, 'start', 'start', false, null, null, {
-          width: SizeValue.fill, ...(asked.height ? { height: SizeValue.fixed(asked.height) } : {}),
-        });
+        const column = new Column(0, 'start', 'start', false, null, null, SizeValue.fill, asked.height ? SizeValue.fixed(asked.height) : undefined);
         column.add(table);
         column.add(under);
         if (asked.beside) {
-          const row = new Row(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+          const row = new Row(0, 'start', 'stretch', false, null, null, SizeValue.fill);
           row.add(table);
           row.add(new Box(new BoxStyle({ width: SizeValue.fixed(10), height: SizeValue.fixed(asked.beside) })));
           return row;
         }
         if (!asked.scrolls) return column;
         column.add(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(900) })));
-        return new ScrollView(column, 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(300) });
+        return new ScrollView(column, 'vertical', SizeValue.fill, SizeValue.fixed(300));
       }
     }
     const host = document.createElement('div');
@@ -227,7 +225,7 @@ test('a box that fills a sideways view is as wide as the view, or as the least w
           content.add(new Text(Array(60).fill('words').join(' ')));
           content.add(new Box(new BoxStyle({ width: item, height: 20 })));
           const words = new Box(new BoxStyle({ width: SizeValue.fill, minWidth: 300 }), content);
-          return new ScrollView(words, 'horizontal', { width: SizeValue.fill, fillViewport: true });
+          return new ScrollView(words, 'horizontal', SizeValue.fill, undefined, null, 0, null, null, null, true);
         }
       }
       const host = document.createElement('div');

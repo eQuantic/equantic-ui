@@ -38,10 +38,10 @@ public class DropZoneHostTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var row = new Row(gap: 0) { Cross = CrossAlign.Start };
+            var row = new Row(gap: 0, cross: CrossAlign.Start);
             foreach (var (day, group) in new[] { ("mon", "week"), ("tue", "week"), ("wed", "week"), ("other", "else") })
             {
-                var grid = new Stack { Width = DayWidth, Height = DayHeight };
+                var grid = new Stack(width: DayWidth, height: DayHeight);
                 if (_landing is { } landing && landing.To == day)
                     grid.Add(new Positioned(new Box(new BoxStyle { Width = DayWidth, Height = 48, Border = new Border(2, default) }),
                         top: landing.Position.Y, start: 0));

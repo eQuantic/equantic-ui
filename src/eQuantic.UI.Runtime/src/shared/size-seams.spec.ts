@@ -157,39 +157,44 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
     expect(new PartStyle({}).height).toBeNull();
   });
 
-  // Row and Column are the flex nodes eqc builds; both declare their sizes on FlexNode.
-  it('FlexNode.Width', () => {
-    holdsFixed(new Row(4, 'start', 'center', false, null, null, { width: 96 }).width, 96);
-    holdsFixed(new Column(4, 'start', 'stretch', false, null, null, { width: 96 }).width, 96);
+  it('Row(width)', () => {
+    holdsFixed(new Row(4, 'start', 'center', false, null, null, 96).width, 96);
   });
 
-  it('FlexNode.Height', () => {
-    holdsFixed(new Row(4, 'start', 'center', false, null, null, { height: 48 }).height, 48);
-    holdsFixed(new Column(4, 'start', 'stretch', false, null, null, { height: 48 }).height, 48);
+  it('Row(height)', () => {
+    holdsFixed(new Row(4, 'start', 'center', false, null, null, undefined, 48).height, 48);
   });
 
-  it('Grid.Width', () => {
-    holdsFixed(new Grid([GridTrack.fixed(40)], 0, null, { width: 96 }).width, 96);
+  it('Column(width)', () => {
+    holdsFixed(new Column(4, 'start', 'stretch', false, null, null, 96).width, 96);
   });
 
-  it('Grid.Height', () => {
-    holdsFixed(new Grid([GridTrack.fixed(40)], 0, null, { height: 48 }).height, 48);
+  it('Column(height)', () => {
+    holdsFixed(new Column(4, 'start', 'stretch', false, null, null, undefined, 48).height, 48);
   });
 
-  it('ScrollView.Width', () => {
-    holdsFixed(new ScrollView(new Stack(), 'horizontal', { width: 96 }).width, 96);
+  it('Grid(width)', () => {
+    holdsFixed(new Grid([GridTrack.fixed(40)], 0, null, 96).width, 96);
   });
 
-  it('ScrollView.Height', () => {
-    holdsFixed(new ScrollView(new Stack(), 'vertical', { height: 48 }).height, 48);
+  it('Grid(height)', () => {
+    holdsFixed(new Grid([GridTrack.fixed(40)], 0, null, undefined, 48).height, 48);
   });
 
-  it('Stack.Width', () => {
-    holdsFixed(new Stack('topStart', { width: 96 }).width, 96);
+  it('ScrollView(width)', () => {
+    holdsFixed(new ScrollView(new Stack(), 'horizontal', 96).width, 96);
   });
 
-  it('Stack.Height', () => {
-    holdsFixed(new Stack('topStart', { height: 48 }).height, 48);
+  it('ScrollView(height)', () => {
+    holdsFixed(new ScrollView(new Stack(), 'vertical', undefined, 48).height, 48);
+  });
+
+  it('Stack(width)', () => {
+    holdsFixed(new Stack('topStart', 96).width, 96);
+  });
+
+  it('Stack(height)', () => {
+    holdsFixed(new Stack('topStart', undefined, 48).height, 48);
   });
 
   it('TableViewport(width)', () => {

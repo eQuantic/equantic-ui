@@ -8,8 +8,8 @@ namespace eQuantic.UI.Compiler.Tests;
 /// undefined so the twin's own default runs, and the initializer is applied to what the constructor
 /// built (#582, #583). It was a trailing config object, whose slot the skipped defaults had to be
 /// counted up to: found by the Spreadsheet's resize grips, where
-/// <c>new Positioned(grip, bottom: 0, start: 0) { Layer = 1 }</c> emitted two extra nulls and the layer
-/// fell off the signature on the web. The vocabulary's twins still take that config object.
+/// <c>new Positioned(grip, bottom: 0, start: 0) { Layer = 1 }</c>, as it was written then, emitted two extra nulls
+/// and the layer fell off the signature on the web. The vocabulary's twins still take that config object.
 /// </summary>
 public class NamedArgumentEmissionTests
 {

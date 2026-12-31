@@ -331,8 +331,8 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             initializer = context.Converter.ConvertIr(creation.Initializer);
             // The config object lands in the constructor's TRAILING config slot — when the call
             // site supplied fewer positional arguments than the resolved constructor's arity, the
-            // skipped parameters fill from their C# defaults first (`new Stack { Width = … }` must
-            // emit `new Stack('topStart', {…})`, never the config in the align slot).
+            // skipped parameters fill from their C# defaults first (`new Stack { GridSpan = … }` must
+            // emit `new Stack('topStart', undefined, undefined, {…})`, never the config in the align slot).
             if (context.SemanticHelper.GetSymbol(creation) is IMethodSymbol ctor)
             {
                 FillToArity(arguments, ctor, context);

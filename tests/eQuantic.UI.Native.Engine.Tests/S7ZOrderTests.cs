@@ -13,9 +13,9 @@ public class S7ZOrderTests
     public void Layer_ReordersPaint_HigherOnTop()
     {
         var stack = new Stack();
-        stack.Add(new Positioned(Marker(0x30), top: 0) { Layer = 2 });   // declared first, paints LAST
+        stack.Add(new Positioned(Marker(0x30), top: 0, layer: 2));   // declared first, paints LAST
         stack.Add(new Positioned(Marker(0x10), top: 0));                  // z 0 → paints first
-        stack.Add(new Positioned(Marker(0x20), top: 0) { Layer = 1 });
+        stack.Add(new Positioned(Marker(0x20), top: 0, layer: 1));
 
         var host = new PhotonHost(stack, PhotonTheme.Instance, TestSettings.Light, 100, 100);
         var builder = new DisplayListBuilder();

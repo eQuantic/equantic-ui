@@ -12,7 +12,7 @@ import { Box, BoxStyle, Pinned } from './vocabulary';
  */
 describe('a header that collapses pins above its offset', () => {
   const header = (offset: number, collapseExtent: number, float = false): HtmlNode =>
-    new Pinned(new Box(new BoxStyle({ height: 200 })), offset, { collapseExtent, float }).render();
+    new Pinned(new Box(new BoxStyle({ height: 200 })), offset, collapseExtent, float).render();
 
   it('by what it collapses', () => {
     const style = effectiveStyle(header(56, 144));

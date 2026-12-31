@@ -303,7 +303,7 @@ public class CodeEditorPerfTests
         {
             var kept = new Flexible(file);
             var preview = new Text("a preview", TypeRole.BodyM);
-            var sides = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill, Cross = CrossAlign.Stretch };
+            var sides = new Row(gap: 0, width: SizeValue.Fill, height: SizeValue.Fill, cross: CrossAlign.Stretch);
             sides.Add(_swapped ? kept : preview);
             sides.Add(_swapped ? preview : kept);
             return sides;

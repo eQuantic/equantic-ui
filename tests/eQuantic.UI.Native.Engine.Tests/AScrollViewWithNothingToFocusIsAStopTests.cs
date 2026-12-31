@@ -20,22 +20,18 @@ public class AScrollViewWithNothingToFocusIsAStopTests
 
     /// <summary>500dp of content in a 200dp viewport: 300dp to scroll.</summary>
     private static ScrollView Reading() =>
-        new(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 500 }, new Text("A page of words")))
-        {
-            Width = SizeValue.Fill,
-            Height = 200,
-        };
+        new(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 500 }, new Text("A page of words")),
+            width: SizeValue.Fill,
+            height: 200);
 
     private static ScrollView WithAControl() =>
-        new(Stacked(new Text("A form"), new Button(new Text("Send"), onPressed: () => { })))
-        {
-            Width = SizeValue.Fill,
-            Height = 200,
-        };
+        new(Stacked(new Text("A form"), new Button(new Text("Send"), onPressed: () => { })),
+            width: SizeValue.Fill,
+            height: 200);
 
     private static Column Stacked(params VisualNode[] children)
     {
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0, width: SizeValue.Fill);
         foreach (var child in children) column.Add(child);
         return column;
     }
@@ -86,11 +82,9 @@ public class AScrollViewWithNothingToFocusIsAStopTests
     public void AScrollViewHoldingOnlyADisabledControl_IsOneStop_OnEitherTarget()
     {
         static ScrollView Disabled() =>
-            new(Stacked(new Text("A form"), new Button(new Text("Send"), onPressed: () => { }, disabled: true)))
-            {
-                Width = SizeValue.Fill,
-                Height = 200,
-            };
+            new(Stacked(new Text("A form"), new Button(new Text("Send"), onPressed: () => { }, disabled: true)),
+                width: SizeValue.Fill,
+                height: 200);
 
         WebStops(Disabled()).Should().Be(1, "a disabled <button> is no stop, so the scroller is the one");
         Host(Disabled()).LastFrame!.FocusStops.Should().ContainSingle()
@@ -105,8 +99,8 @@ public class AScrollViewWithNothingToFocusIsAStopTests
     [Fact]
     public void AScrollViewThatDoesNotOverflow_IsStillAStop_OnBothTargetsAlike()
     {
-        static ScrollView Short() => new(new Text("Fits")) { Width = SizeValue.Fill, Height = 200 };
-        static ScrollView Empty() => new(new Column(gap: 0)) { Width = SizeValue.Fill, Height = 200 };
+        static ScrollView Short() => new(new Text("Fits"), width: SizeValue.Fill, height: 200);
+        static ScrollView Empty() => new(new Column(gap: 0), width: SizeValue.Fill, height: 200);
 
         foreach (var view in new Func<ScrollView>[] { Short, Empty })
         {

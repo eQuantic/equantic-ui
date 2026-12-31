@@ -188,12 +188,12 @@ public sealed class DataTable : StatefulComponent
         var order = DrawnOrder();
         var tracks = Tracks(slot, order);
 
-        var rows = new Column(gap: 0) { Width = SizeValue.Fill };
+        var rows = new Column(gap: 0, width: SizeValue.Fill);
         rows.Add(Header(theme, tracks, order));
         for (var i = 0; i < _config.Rows.Count; i++) rows.Add(Body(theme, tracks, order, _config.Rows[i], i));
         for (var i = 0; i < _config.PendingRows; i++) rows.Add(Pending(theme, tracks, order, i));
 
-        var table = new Column(gap: 0) { Width = SizeValue.Fill };
+        var table = new Column(gap: 0, width: SizeValue.Fill);
         table.Add(Scrolled(rows, LeastWidth(slot, order)));
         // Under the view and not in it: it belongs to no column, and centred in a table wider than its room a part
         // of it would be out of sight.
@@ -208,11 +208,9 @@ public sealed class DataTable : StatefulComponent
     /// </summary>
     private static VisualNode Scrolled(VisualNode rows, float least) => new Box(
         new BoxStyle { Width = SizeValue.Fill },
-        new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = least }, rows), ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fill,
-            FillViewport = true,
-        });
+        new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = least }, rows), ScrollAxis.Horizontal,
+            width: SizeValue.Fill,
+            fillViewport: true));
 
     /// <summary>The narrowest the table is drawn: its border on both sides, the selection column, each column of known
     /// width, and the least width of each other one.</summary>
@@ -274,7 +272,7 @@ public sealed class DataTable : StatefulComponent
     private VisualNode Header(IAppTheme theme, GridTrack[] tracks, List<int> order)
     {
         var slot = Slot(theme);
-        var grid = new Grid(tracks, gap: 0) { Width = SizeValue.Fill };
+        var grid = new Grid(tracks, gap: 0, width: SizeValue.Fill);
 
         if (Selectable)
         {
@@ -303,7 +301,7 @@ public sealed class DataTable : StatefulComponent
 
             // The handle and the line lie OVER the heading, beside its sortable item rather than in it, so a
             // press on the handle never picks the column up.
-            var cell = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var cell = new Stack(width: SizeValue.Fill, height: SizeValue.Fill);
             cell.Add(heading);
             if (lineAtStart) cell.Add(new Positioned(DropLine(theme, slot), top: 0, bottom: 0, start: 0));
             if (lineAtEnd) cell.Add(new Positioned(DropLine(theme, slot), top: 0, bottom: 0, end: 0));
@@ -335,12 +333,10 @@ public sealed class DataTable : StatefulComponent
         var column = _config.Columns[index];
         var sorted = index == _config.SortColumn && _config.SortDirection != SortDirection.None;
 
-        var label = new Row(gap: slot?.HeaderIconGap ?? Space.S1)
-        {
-            Width = SizeValue.Fill,
-            Cross = CrossAlign.Center,
-            Main = column.Align == TextAlignment.Start ? MainAlign.Start : MainAlign.End,
-        };
+        var label = new Row(gap: slot?.HeaderIconGap ?? Space.S1,
+            width: SizeValue.Fill,
+            cross: CrossAlign.Center,
+            main: column.Align == TextAlignment.Start ? MainAlign.Start : MainAlign.End);
         var sortedColor = slot?.SortedHeaderColor ?? theme.TextPrimary;
         var headerColor = sorted ? sortedColor : slot?.DataHeaderColor ?? theme.TextMuted;
         // A builder's heading is drawn in the heading's look, which the box states for whatever it holds; the
@@ -507,7 +503,7 @@ public sealed class DataTable : StatefulComponent
         var selected = _config.Selection?.Contains(row.Key) == true;
         var slot = Slot(theme);
         var height = CellHeight(slot);
-        var grid = new Grid(tracks, gap: 0) { Width = SizeValue.Fill };
+        var grid = new Grid(tracks, gap: 0, width: SizeValue.Fill);
 
         if (Selectable)
         {
@@ -556,7 +552,7 @@ public sealed class DataTable : StatefulComponent
     {
         var slot = Slot(theme);
         var height = CellHeight(slot);
-        var grid = new Grid(tracks, gap: 0) { Width = SizeValue.Fill };
+        var grid = new Grid(tracks, gap: 0, width: SizeValue.Fill);
         if (Selectable)
             grid.Add(Cell(new Box(new BoxStyle(), new Skeleton(SkeletonShape.Block, 16, 16)),
                 TextAlignment.Center, slot, cut: false, height: height));
@@ -599,19 +595,17 @@ public sealed class DataTable : StatefulComponent
     /// </summary>
     private static VisualNode Cell(VisualNode child, TextAlignment align, TableTheme? slot, bool cut = true, float height = 0)
     {
-        var row = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Padding = EdgeInsets.Symmetric(slot?.CellPaddingX ?? Space.S3, slot?.CellPaddingY ?? Space.S2),
-            Cross = CrossAlign.Center,
-            Main = align switch
+        var row = new Row(gap: 0,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            padding: EdgeInsets.Symmetric(slot?.CellPaddingX ?? Space.S3, slot?.CellPaddingY ?? Space.S2),
+            cross: CrossAlign.Center,
+            main: align switch
             {
                 TextAlignment.Center => MainAlign.Center,
                 TextAlignment.End => MainAlign.End,
                 _ => MainAlign.Start,
-            },
-        };
+            });
         row.Add(child);
 
         return new Box(new BoxStyle { Width = SizeValue.Fill, MinHeight = height, Clip = cut }, row);

@@ -22,7 +22,7 @@ async function mount(page: Page, scene: Scene): Promise<void> {
     const say = (what: string) => () => void heard.push(what);
     const box = (style: object, child?: unknown) => new v.Box(new v.BoxStyle({ background: v.getPhotonTheme().surface, ...style }), child);
     const dot = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
-    const pictured = (words: string) => new v.Row(8, {}).with(new v.Image(dot, 60, 40)).with(new v.Text(words));
+    const pictured = (words: string) => new v.Row(8).with(new v.Image(dot, 60, 40)).with(new v.Text(words));
     const solid = (r: number, g: number, b: number) => v.VectorPaint.solid({ r, g, b, a: 255 });
     const region = (path: string, name: string) =>
       Object.assign(new v.VectorShape(path, solid(200, 210, 220)), { label: name, onPressed: say(name) });
@@ -30,19 +30,19 @@ async function mount(page: Page, scene: Scene): Promise<void> {
       'a swiped row': () => box({ width: 400 }, new v.SwipeableRow(pictured('Swipe'), new v.Text('Delete'),
         new v.Icon(v.IconGlyph.fromIcons('trash')), say('deleted'), null, { onOpenChanged: (open: boolean) => void heard.push(open ? 'opened' : 'closed') })),
       'a sorted card': () => {
-        const cards = new v.Column(8, 'start', 'start', false, null, null, {});
+        const cards = new v.Column(8, 'start', 'start');
         for (const name of ['a', 'b', 'c']) cards.add(new v.SortableItem(box({ padding: v.EdgeInsets.all(8) }, pictured(name)), name));
         return new v.Sortable(cards, 'cards', (drop: { index: number }) => void heard.push(`dropped at ${drop.index}`));
       },
       'a dismissed card': () => new v.DragDismiss(box({}, pictured('Drag')), say('dismissed')),
       'a listener': () => new v.Listener(pictured('Hear'),
         say('down'), null, say('up'), say('cancelled'), null, null, null, null, null, 'opaque'),
-      'a map under a river': () => new v.Column(0, 'start', 'start', false, null, null, {}).with(new v.Drawing(new v.VectorDrawing(0, 0, 300, 200, [
+      'a map under a river': () => new v.Column(0, 'start', 'start').with(new v.Drawing(new v.VectorDrawing(0, 0, 300, 200, [
         region('M0 0 H150 V200 H0 Z', 'west'), region('M150 0 H300 V200 H150 Z', 'east'),
         new v.VectorShape('M0 60 L300 60', v.VectorPaint.none, solid(0, 90, 220), 10),
       ]), 300)),
-      'a hint about two parts': () => new v.Stack('topStart', { width: 400, height: 200 }).with(box({ width: 400, height: 200 }))
-        .with(new v.Positioned(new v.Tooltip(new v.Row(24, {}).with(new v.Icon(v.IconGlyph.fromIcons('check'), 24)).with(new v.Text('Saved')), new v.Text('A minute ago')), 80, null, null, 0)),
+      'a hint about two parts': () => new v.Stack('topStart', 400, 200).with(box({ width: 400, height: 200 }))
+        .with(new v.Positioned(new v.Tooltip(new v.Row(24).with(new v.Icon(v.IconGlyph.fromIcons('check'), 24)).with(new v.Text('Saved')), new v.Text('A minute ago')), 80, null, null, 0)),
     };
     class Shown extends v.StatefulComponent {
       build() {

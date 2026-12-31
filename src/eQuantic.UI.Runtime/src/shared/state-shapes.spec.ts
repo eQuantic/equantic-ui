@@ -102,7 +102,7 @@ describe('a state changes a box\'s shape and size', () => {
   });
 
   it('refuses a size in a header\'s scrolled style, which styles no box', () => {
-    expect(() => new Pinned(new Box(), 0, { scrolledStyle: new StyleDiff({ height: 20 }) }).render()).toThrow(
+    expect(() => new Pinned(new Box(), 0, 0, false, new StyleDiff({ height: 20 })).render()).toThrow(
       'A state sets Height',
     );
   });
@@ -189,7 +189,7 @@ describe('a state changes a box\'s shape and size', () => {
     const header = new Pinned(
       new Box(new BoxStyle({ height: 40, cornerRadius: new CornerRadii(999), collapsed: new StyleDiff({ cornerRadius: new CornerRadii(8) }) })),
       0,
-      { collapseExtent: 144 },
+      144,
     ).render();
     expect(stateStyle(header.children[0] as HtmlNode, HEADER_COLLAPSED)).toBe(
       'border-radius: calc(20px + -12px * var(--eq-collapse, 0))',

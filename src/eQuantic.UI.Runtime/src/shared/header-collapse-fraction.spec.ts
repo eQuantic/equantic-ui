@@ -129,7 +129,7 @@ describe('a collapsing header publishes how far it has collapsed', () => {
   // collapses must install it too, or its boxes never move.
   it('is tracked once a header that collapses is lowered', async () => {
     resetScrolledController();
-    const lowered = new Pinned(new Box(new BoxStyle({ height: 200 })), 0, { collapseExtent: 144 }).render();
+    const lowered = new Pinned(new Box(new BoxStyle({ height: 200 })), 0, 144).render();
     const bar = document.createElement('div');
     for (const [name, value] of Object.entries(lowered.attributes)) if (typeof value === 'string') bar.setAttribute(name, value);
     bar.style.top = '-144px';
@@ -142,7 +142,7 @@ describe('a collapsing header publishes how far it has collapsed', () => {
 
   it('keeps the value through a render of the page, which never wrote it', async () => {
     const tree = (label: string) =>
-      new Pinned(new Box(new BoxStyle({ height: 200 }), new Text(label)), 0, { collapseExtent: 144 }).render();
+      new Pinned(new Box(new BoxStyle({ height: 200 }), new Text(label)), 0, 144).render();
     const page = document.createElement('div');
     document.body.append(page);
     const reconciler = new Reconciler();
@@ -167,7 +167,7 @@ describe('a collapsing header publishes how far it has collapsed', () => {
   // collapse, it would hand its boxes a fraction nothing publishes any more, where Photon hands them the one around it.
   it('drops the value once a render takes the collapse away, so its boxes take the one around it', async () => {
     const tree = (collapseExtent: number) =>
-      new Pinned(new Box(new BoxStyle({ height: 200 }), new Text('bar')), 0, { collapseExtent }).render();
+      new Pinned(new Box(new BoxStyle({ height: 200 }), new Text('bar')), 0, collapseExtent).render();
     const page = document.createElement('div');
     document.body.append(page);
     const reconciler = new Reconciler();

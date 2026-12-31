@@ -22,7 +22,7 @@ public class AnchoredNativeTests
         var panel = new Pressable(new Box(new BoxStyle { Width = 120, Height = 48 }), () => itemPressed = true);
         // 24dp in from the viewport's edges, so the panel stands where its placement puts it: one at the edge itself
         // keeps the viewport's inset (#1933, AnAnchoredPanelStaysInTheViewportTests).
-        var root = new Column(gap: 0) { Width = SizeValue.Fill, Padding = EdgeInsets.All(24) };
+        var root = new Column(gap: 0, width: SizeValue.Fill, padding: EdgeInsets.All(24));
         root.Add(new Anchored(anchor, panel, open: true, onDismiss: () => { }));
 
         var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
@@ -46,7 +46,7 @@ public class AnchoredNativeTests
         var itemPressed = false;
         var anchor = new Box(new BoxStyle { Width = 100, Height = 40 });
         var panel = new Pressable(new Box(new BoxStyle { Width = 120, Height = 48 }), () => itemPressed = true);
-        var root = new Column(gap: 0) { Width = SizeValue.Fill };
+        var root = new Column(gap: 0, width: SizeValue.Fill);
         root.Add(new Anchored(anchor, panel, open: true, onDismiss: () => dismissed = true));
 
         var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
@@ -70,7 +70,7 @@ public class AnchoredNativeTests
     {
         var anchor = new Box(new BoxStyle { Width = 200, Height = 40 });
         var panel = new Pressable(new Box(new BoxStyle { Height = 48, Width = SizeValue.Fill }), () => { });
-        var root = new Column(gap: 0) { Width = SizeValue.Fill };
+        var root = new Column(gap: 0, width: SizeValue.Fill);
         root.Add(new Anchored(anchor, panel, open: true, matchAnchorWidth: true));
 
         var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
@@ -86,7 +86,7 @@ public class AnchoredNativeTests
         var menu = new Menu(new Text("Open menu", TypeRole.Label),
             new[] { new MenuItem("Rename"), new MenuItem("Delete") { Destructive = true } },
             onSelect: i => selected = i);
-        var root = new Column(gap: 0) { Padding = EdgeInsets.All(Space.S3) };
+        var root = new Column(gap: 0, padding: EdgeInsets.All(Space.S3));
         root.Add(menu);
 
         var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
@@ -114,7 +114,7 @@ public class AnchoredNativeTests
         var changed = -1;
         var select = new Select(new[] { "Small", "Medium", "Large" }, selectedIndex: 0,
             onChanged: i => changed = i);
-        var root = new Column(gap: 0) { Width = SizeValue.Fill, Padding = EdgeInsets.All(Space.S4) };
+        var root = new Column(gap: 0, width: SizeValue.Fill, padding: EdgeInsets.All(Space.S4));
         root.Add(select);
 
         var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);

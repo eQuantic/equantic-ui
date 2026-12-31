@@ -12,7 +12,7 @@ public class PressedStateTests
 {
     private static PhotonHost Host(out DisplayListBuilder builder)
     {
-        var row = new Row(gap: Space.S3) { Padding = EdgeInsets.All(Space.S4) };
+        var row = new Row(gap: Space.S3, padding: EdgeInsets.All(Space.S4));
         row.Add(new Button("Save", onPressed: () => { }));
         row.Add(new Button("Ghost", Variant.Ghost));
         var host = new PhotonHost(row, PhotonTheme.Instance, TestSettings.Light, 240, 80);

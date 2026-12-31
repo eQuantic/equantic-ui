@@ -23,7 +23,7 @@ public sealed class ChartsScreen : StatelessComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var page = new Column(gap: Space.S4, padding: EdgeInsets.All(Space.S4)) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S4, padding: EdgeInsets.All(Space.S4), width: SizeValue.Fill);
 
         page.Add(new Text("Revenue by quarter", TypeRole.Title, theme.TextPrimary, maxLines: 1));
         page.Add(new Text("One component, three arrangements. Hover a bar, press a legend entry, or switch to the table.",

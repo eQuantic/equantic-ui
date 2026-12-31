@@ -92,7 +92,7 @@ public class TextAlignmentPhotonTests
     [Fact]
     public void InAStretchingColumn_AParagraphTakesTheColumnsWidth()
     {
-        var column = new Column(gap: 0) { Width = 380, Cross = CrossAlign.Stretch };
+        var column = new Column(gap: 0, width: 380, cross: CrossAlign.Stretch);
         column.Add(new Text(TwoLines, TypeRole.BodyM, align: TextAlignment.Center));
         var bars = Bars(column);
 

@@ -16,7 +16,7 @@ public sealed class SearchScreen : StatefulComponent
             Height = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S4),
         },
-        new Column(gap: Space.S4) { Height = SizeValue.Fill }
+        new Column(gap: Space.S4, height: SizeValue.Fill)
             .With(SearchField(_query, value => SetState(() => _query = value), "Search"))
             .With(Flexible(EmptyState(Icon(Icons.Search),
                 _query.Length == 0 ? "Start typing" : $"Nothing matches \"{_query}\"",

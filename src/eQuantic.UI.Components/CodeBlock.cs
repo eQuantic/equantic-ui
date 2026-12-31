@@ -339,7 +339,7 @@ public sealed class CodeBlock : StatelessComponent
         var fillerHighlighter = FillerDocument is null ? null : FillerHighlighter ?? new CodeHighlighter(Language);
         // A line is as wide as its text, whatever the code was taken for: a stretched one is as wide as the code, and on a
         // server, where nothing is measured, that is no width at all and the line would be cut to its ellipsis.
-        var lines = new Column(gap: 0, cross: CrossAlign.Start) { Width = SizeValue.Fill };
+        var lines = new Column(gap: 0, cross: CrossAlign.Start, width: SizeValue.Fill);
         if (first > 0) lines.Add(Spacer.Fixed(first * lineHeight));
         for (var row = first; row <= last; row++)
             lines.Add(RowView(row, highlighter, fillerHighlighter, metrics, ink, theme));
@@ -363,7 +363,7 @@ public sealed class CodeBlock : StatelessComponent
         // then the matches, then the selection, then the outlines and the lines under the text. The
         // text is painted after all of it and reads over it; only the caret, which must blink, is
         // left to the realizer, which paints it on top.
-        var marks = new Stack { Width = SizeValue.Fill };
+        var marks = new Stack(width: SizeValue.Fill);
         // A changed line's wash is under everything else, so the words that changed, the caret's
         // line and the selection all read over it.
         AddMarks(marks, LinePass, metrics, theme, first, last, firstLine, lastLine, width);
@@ -404,7 +404,7 @@ public sealed class CodeBlock : StatelessComponent
         if (!Standalone || ActiveLines.Count > 0 || SelectionBands.Count > 0 || Decorations.Count > 0
             || FillerDecorations.Count > 0)
         {
-            var layered = new Stack { Width = SizeValue.Fill };
+            var layered = new Stack(width: SizeValue.Fill);
             layered.Add(marks);
             layered.Add(content);
             content = layered;
@@ -426,7 +426,7 @@ public sealed class CodeBlock : StatelessComponent
 
         // Long lines scroll sideways rather than wrapping: a wrapped line of code has lost the one
         // thing its indentation was telling you.
-        body = new ScrollView(body, ScrollAxis.Horizontal) { Width = SizeValue.Fill };
+        body = new ScrollView(body, ScrollAxis.Horizontal, width: SizeValue.Fill);
 
         // THE GUTTER IS A SIBLING of that scroll, never a passenger in it. Inside, the numbers slid
         // away with the code and a reader lost the number of the line they were reading; overlaid on
@@ -434,7 +434,7 @@ public sealed class CodeBlock : StatelessComponent
         // neither has to compensate for the other.
         if (ShowLineNumbers)
         {
-            var withGutter = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
+            var withGutter = new Row(gap: 0, width: SizeValue.Fill, cross: CrossAlign.Start);
             withGutter.Add(Gutter(context));
             withGutter.Add(new Flexible(body));
             body = withGutter;
@@ -442,14 +442,12 @@ public sealed class CodeBlock : StatelessComponent
         if (MaxHeight > 0)
         {
             body = new Box(new BoxStyle { Width = SizeValue.Fill, MaxHeight = MaxHeight },
-                new ScrollView(body)
-                {
-                    Width = SizeValue.Fill,
-                    OnScrolled = OnScrolled,
-                    OnViewportChanged = OnViewportChanged is { } visibleHeight
+                new ScrollView(body,
+                    width: SizeValue.Fill,
+                    onScrolled: OnScrolled,
+                    onViewportChanged: OnViewportChanged is { } visibleHeight
                         ? viewport => visibleHeight(viewport.Height)
-                        : null,
-                });
+                        : null));
         }
 
         var slab = new Box(new BoxStyle
@@ -463,7 +461,7 @@ public sealed class CodeBlock : StatelessComponent
         if (Corner(Caption, OnCopy, Inverse, theme) is not { } corner)
             return new Directionality(TextDirection.LeftToRight, slab);
 
-        var layers = new Stack { Width = SizeValue.Fill };
+        var layers = new Stack(width: SizeValue.Fill);
         layers.Add(slab);
         layers.Add(corner);
         return new Directionality(TextDirection.LeftToRight, layers);
@@ -484,7 +482,7 @@ public sealed class CodeBlock : StatelessComponent
     {
         if (caption is null && onCopy is null) return null;
 
-        var corner = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
+        var corner = new Row(gap: Space.S2, cross: CrossAlign.Center);
         if (caption is { } text)
         {
             corner.Add(new Text(text, TypeRole.LabelSmall,
@@ -531,7 +529,8 @@ public sealed class CodeBlock : StatelessComponent
 
         // Where no text is measured the gutter is as wide as its widest number is laid out, which is in it for that, with no
         // height and nothing to see: the page a server writes had no numbers, and the code moved as they came (#3159).
-        var column = new Column(gap: 0) { Width = metrics.Measured ? SizeValue.Fixed(metrics.GutterWidth) : SizeValue.Hug };
+        var column = new Column(gap: 0,
+            width: metrics.Measured ? SizeValue.Fixed(metrics.GutterWidth) : SizeValue.Hug);
         if (!metrics.Measured)
         {
             column.Add(new ExcludeSemantics(new Box(new BoxStyle
@@ -592,13 +591,11 @@ public sealed class CodeBlock : StatelessComponent
             // Leaving it to the code's own left padding worked only until you scrolled: that padding
             // is inside the thing that scrolls, so it slid away and the digits ended up touching the
             // first character of every line.
-            padding: beside ? null : new EdgeInsets(0, 0, slots ? Space.S3 + FoldSlot : Space.S3, 0))
-        {
-            Width = !metrics.Measured ? SizeValue.Fill
+            padding: beside ? null : new EdgeInsets(0, 0, slots ? Space.S3 + FoldSlot : Space.S3, 0),
+            width: !metrics.Measured ? SizeValue.Fill
                 : SizeValue.Fixed(beside ? metrics.GutterWidth - FoldSlot - Space.S3 : metrics.GutterWidth),
-            Height = SizeValue.Fixed(metrics.LineHeight),
-            Background = beside ? null : wash,
-        };
+            height: SizeValue.Fixed(metrics.LineHeight),
+            background: beside ? null : wash);
         if (marker is { } mark)
         {
             numbers.Add(new Box(new BoxStyle
@@ -616,12 +613,10 @@ public sealed class CodeBlock : StatelessComponent
         if (!beside) return numbered;
 
         var cell = new Row(gap: 0, cross: CrossAlign.Center,
-            padding: new EdgeInsets(0, 0, fold is null ? Space.S3 + FoldSlot : Space.S3, 0))
-        {
-            Width = metrics.Measured ? SizeValue.Fixed(metrics.GutterWidth) : SizeValue.Fill,
-            Height = SizeValue.Fixed(metrics.LineHeight),
-            Background = wash,
-        };
+            padding: new EdgeInsets(0, 0, fold is null ? Space.S3 + FoldSlot : Space.S3, 0),
+            width: metrics.Measured ? SizeValue.Fixed(metrics.GutterWidth) : SizeValue.Fill,
+            height: SizeValue.Fixed(metrics.LineHeight),
+            background: wash);
         cell.Add(metrics.Measured ? numbered : new Flexible(numbered));
         if (fold is { } region) cell.Add(FoldChevron(region, metrics, theme));
         return cell;
@@ -665,13 +660,11 @@ public sealed class CodeBlock : StatelessComponent
     /// </summary>
     private VisualNode FoldChevron(CodeFold fold, CodeMetrics metrics, IAppTheme theme)
     {
-        var slot = new Row(gap: 0)
-        {
-            Width = SizeValue.Fixed(FoldSlot),
-            Height = SizeValue.Fill,
-            Main = MainAlign.End,
-            Cross = CrossAlign.Center,
-        };
+        var slot = new Row(gap: 0,
+            width: SizeValue.Fixed(FoldSlot),
+            height: SizeValue.Fill,
+            main: MainAlign.End,
+            cross: CrossAlign.Center);
         var folded = IsFolded(fold.StartLine);
         var from = FirstLineNumber + fold.StartLine;
         var to = FirstLineNumber + fold.EndLine;
@@ -715,7 +708,7 @@ public sealed class CodeBlock : StatelessComponent
     /// its own, since nothing is marked under it, and crosses the code, where a line is as wide as its text.</summary>
     private VisualNode FillerRow(CodeRow shown, CodeMetrics metrics, IAppTheme theme, string key)
     {
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = metrics.LineHeight, Cross = CrossAlign.Center };
+        var row = new Row(gap: 0, width: SizeValue.Fill, height: metrics.LineHeight, cross: CrossAlign.Center);
         if (shown.Label is { } label)
             row.Add(new Box(new BoxStyle { Padding = EdgeInsets.Symmetric(Space.S3, 0) }, Muted(label, metrics, theme)));
         return new Box(new BoxStyle
@@ -732,7 +725,7 @@ public sealed class CodeBlock : StatelessComponent
         // What it hides, in words, when the view that folded it said nothing: the row is a control,
         // and it was named with a mark that assistive tech cannot announce (a bare "⋯").
         var label = shown.Label ?? SdkStrings.HiddenLines(shown.Count);
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = metrics.LineHeight, Cross = CrossAlign.Center };
+        var row = new Row(gap: 0, width: SizeValue.Fill, height: metrics.LineHeight, cross: CrossAlign.Center);
         row.Add(new Box(new BoxStyle { Padding = EdgeInsets.Symmetric(Space.S3, 0) },
             Muted(label, metrics, theme)));
         VisualNode box = new Box(new BoxStyle
@@ -757,7 +750,7 @@ public sealed class CodeBlock : StatelessComponent
     private VisualNode FoldMarker(CodeFold fold, CodeMetrics metrics, IAppTheme theme)
     {
         // The room before it is a box of its own: a box has no margin, and its padding would be inside the wash.
-        var spaced = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
+        var spaced = new Row(gap: 0, height: SizeValue.Fill, cross: CrossAlign.Center);
         spaced.Add(Spacer.Fixed(Space.S1));
         spaced.Add(new Box(new BoxStyle
         {
@@ -824,11 +817,9 @@ public sealed class CodeBlock : StatelessComponent
         // No numbers here: the gutter is a sibling of this whole column now (see Gutter), so a row
         // is CODE, and column zero is where the row begins. One box and one text in it: what each stretch of the line is
         // drawn in is a run of that text, which says its colour and nothing else (#3157).
-        var row = new Row(gap: 0, padding: EdgeInsets.Symmetric(metrics.ContentLeft, 0))
-        {
-            Height = lineHeight,
-            Cross = CrossAlign.Center,
-        };
+        var row = new Row(gap: 0, padding: EdgeInsets.Symmetric(metrics.ContentLeft, 0),
+            height: lineHeight,
+            cross: CrossAlign.Center);
         var code = new CodeLineText(row, ink, metrics.Style);
         // The columns this row draws: the line's, or those of a long one in view, which stand where they would with the
         // rest before them.
@@ -1467,7 +1458,7 @@ public sealed class CodeBlock : StatelessComponent
     {
         var quiet = Inverse ? CodeInkMuted : theme.TextSecondary;
         var style = metrics.Style with { Size = metrics.Style.Size * CodeInlayHint.TextScale };
-        var label = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center, Main = MainAlign.Center };
+        var label = new Row(gap: 0, height: SizeValue.Fill, cross: CrossAlign.Center, main: MainAlign.Center);
         label.Add(CodeLineText.TextOf(hint.Label, ink ?? quiet, style));
         return new Box(new BoxStyle
         {

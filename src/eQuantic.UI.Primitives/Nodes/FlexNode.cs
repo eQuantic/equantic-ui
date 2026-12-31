@@ -45,12 +45,25 @@ public abstract class FlexNode : VisualNode, IEnumerable<VisualNode>
     /// <summary>A public abstract intermediate INHERITS an accessible constructor, so closing
     /// <see cref="VisualNode"/> alone left this door open — a second `FlexNode` could be declared
     /// anywhere. Found in review of the closure, not by reading the base class.</summary>
-    private protected FlexNode() { }
+    private protected FlexNode(Space gap, MainAlign main, CrossAlign cross, bool wrap, Space? runGap, EdgeInsets? padding,
+        SizeValue width, SizeValue height, Brush? background, CornerRadii cornerRadius)
+    {
+        Gap = gap;
+        Main = main;
+        Cross = cross;
+        Wrap = wrap;
+        RunGap = runGap;
+        Padding = padding ?? default;
+        Width = width;
+        Height = height;
+        Background = Brush.Sized(background);
+        CornerRadius = cornerRadius;
+    }
 
     private readonly List<VisualNode> _children = new();
 
     /// <summary>The distance between two children, a step of the theme's scale or a literal.</summary>
-    public Space Gap { get; init; }
+    public Space Gap { get; }
 
     /// <summary>
     /// Spec S3 flow wrapping (the CSS <c>flex-wrap: wrap</c> twin): children that overflow the main
@@ -65,26 +78,23 @@ public abstract class FlexNode : VisualNode, IEnumerable<VisualNode>
     /// child's min-content, where a browser lets the item shrink past it and the child overflow it.
     /// </para>
     /// </summary>
-    public bool Wrap { get; init; }
+    public bool Wrap { get; }
 
     /// <summary>Spacing BETWEEN WRAPPED LINES (spec S3). <c>null</c> = same as <see cref="Gap"/>.</summary>
-    public Space? RunGap { get; init; }
+    public Space? RunGap { get; }
 
-    public MainAlign Main { get; init; } = MainAlign.Start;
-    public abstract CrossAlign Cross { get; init; }
-    public EdgeInsets Padding { get; init; }
-    public SizeValue Width { get; init; }
-    public SizeValue Height { get; init; }
+    public MainAlign Main { get; }
+
+    /// <summary>How the children stand across the axis. A <see cref="Column"/> stretches them when nothing is said, and a
+    /// <see cref="Row"/> centres them.</summary>
+    public CrossAlign Cross { get; }
+    public EdgeInsets Padding { get; }
+    public SizeValue Width { get; }
+    public SizeValue Height { get; }
     /// <summary>Optional container background (sugar for wrapping in a Box).</summary>
     /// <exception cref="ArgumentOutOfRangeException">A tile with neither a width, a height nor a fit.</exception>
-    public Brush? Background
-    {
-        get => _background;
-        init => _background = Brush.Sized(value);
-    }
-
-    private readonly Brush? _background;
-    public CornerRadii CornerRadius { get; init; }
+    public Brush? Background { get; }
+    public CornerRadii CornerRadius { get; }
 
     public IReadOnlyList<VisualNode> Children => _children;
 

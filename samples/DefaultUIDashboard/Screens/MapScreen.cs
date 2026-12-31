@@ -41,7 +41,7 @@ public sealed class MapScreen : StatefulComponent
             });
         }
 
-        var column = new Column(gap: Space.S4) { Padding = EdgeInsets.All(Space.S6) };
+        var column = new Column(gap: Space.S4, padding: EdgeInsets.All(Space.S6));
         column.Add(new Text("Pick a concelho", TypeRole.Heading, theme.TextPrimary));
         column.Add(new Drawing(new VectorDrawing(0, 0, 300, 200, shapes), 480, label: "Porto district"));
         column.Add(new Text(_chosen is { } chosen ? $"Chosen: {chosen}" : "Nothing chosen yet",

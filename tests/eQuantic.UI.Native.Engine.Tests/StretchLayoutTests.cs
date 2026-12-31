@@ -44,8 +44,8 @@ public class StretchLayoutTests
     [Fact]
     public void ACentredChildOfAStretchedRowIsActuallyCentred()
     {
-        var column = new Column(gap: 0) { Width = 400 };
-        var row = new Row(gap: 0) { Main = MainAlign.Center };
+        var column = new Column(gap: 0, width: 400);
+        var row = new Row(gap: 0, main: MainAlign.Center);
         row.Add(new Text("hi", TypeRole.BodyM));
         column.Add(row);
 
@@ -57,8 +57,8 @@ public class StretchLayoutTests
     [Fact]
     public void AndOneAlignedToTheEndSitsAtTheEnd()
     {
-        var column = new Column(gap: 0) { Width = 400 };
-        var row = new Row(gap: 0) { Main = MainAlign.End };
+        var column = new Column(gap: 0, width: 400);
+        var row = new Row(gap: 0, main: MainAlign.End);
         row.Add(new Text("ok", TypeRole.BodyM));
         column.Add(row);
 
@@ -72,9 +72,9 @@ public class StretchLayoutTests
     {
         // A Flexible is layout-transparent. Before, it took the cell's width and handed its child
         // the child's own — which is what put every tab label against the left edge of its tab.
-        var outer = new Row(gap: 0) { Width = 600 };
+        var outer = new Row(gap: 0, width: 600);
         var cell = new Column(gap: 0);
-        var row = new Row(gap: 0) { Main = MainAlign.Center };
+        var row = new Row(gap: 0, main: MainAlign.Center);
         row.Add(new Text("tab", TypeRole.BodyM));
         cell.Add(row);
         outer.Add(new Flexible(cell));
@@ -104,10 +104,10 @@ public class StretchLayoutTests
         // the size of the thing that was supposed to measure it. (The hugger sits INSIDE a
         // Start-aligned page: the page root itself is the body and stretches to the window.)
         var outer = new Row(gap: 0);              // hugs
-        var inner = new Row(gap: 0) { Main = MainAlign.Center };
+        var inner = new Row(gap: 0, main: MainAlign.Center);
         inner.Add(new Text("tight", TypeRole.BodyM));
         outer.Add(inner);
-        var page = new Column(gap: 0) { Cross = CrossAlign.Start };
+        var page = new Column(gap: 0, cross: CrossAlign.Start);
         page.Add(outer);
 
         var root = Layout(page);

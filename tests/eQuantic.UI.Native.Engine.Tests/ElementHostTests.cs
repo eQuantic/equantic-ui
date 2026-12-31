@@ -345,15 +345,13 @@ public class ElementHostTests
         public override VisualNode Build(ComponentContext context)
         {
             Builds++;
-            return new ScrollView(new Text($"viewport {_viewport}", TypeRole.BodyM))
-            {
-                Height = SizeValue.Fixed(120),
-                OnViewportChanged = viewport =>
+            return new ScrollView(new Text($"viewport {_viewport}", TypeRole.BodyM),
+                height: SizeValue.Fixed(120),
+                onViewportChanged: viewport =>
                 {
                     if (MathF.Abs(viewport.Height - _viewport) < 0.5f) return;
                     SetState(() => _viewport = viewport.Height);
-                },
-            };
+                });
         }
     }
 

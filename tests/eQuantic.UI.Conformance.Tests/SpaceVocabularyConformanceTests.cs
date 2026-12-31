@@ -160,20 +160,19 @@ public class SpaceVocabularyConformanceTests
     [InlineData("return new Column().RunGap is null;")]                                                                              // true
     [InlineData("return new Column(runGap: 6).RunGap == 6;")]                                                                        // true
     [InlineData("return new Row(padding: EdgeInsets.All(8)).Padding.Start == 8;")]                                                   // true
-    [InlineData("return new Row(gap: 8) { Gap = 10 }.Gap == 10;")]                                                                   // true
     [InlineData("return Spacer.Fixed(24).FixedLength == 24;")]                                                                       // true
     [InlineData("return new Spacer().FixedLength == 0;")]                                                                            // true
-    [InlineData("return new Spacer { FixedLength = 6 }.FixedLength.Value;")]                                                         // 6
+    [InlineData("return Spacer.Fixed(6).FixedLength.Value;")]                                                                        // 6
     [InlineData("return new Grid([GridTrack.Flex(1)], gap: 8, rowGap: 4).RowGap == 4;")]                                             // true
     [InlineData("return new Grid([GridTrack.Flex(1)], gap: 8).RowGap is null;")]                                                     // true
     [InlineData("return new Positioned(new Column(), top: 4).Top == 4;")]                                                            // true
     [InlineData("return new Positioned(new Column(), top: 4).Start is null;")]                                                       // true
-    [InlineData("return new Positioned(new Column()) { End = 5 }.End == 5;")]                                                        // true
+    [InlineData("return new Positioned(new Column(), end: 5).End == 5;")]                                                            // true
     [InlineData("return new Pinned(new Column(), 40).Offset == 40;")]                                                                // true
     [InlineData("return new Pinned(new Column()).Offset.IsLiteral;")]                                                                // true
     [InlineData("return new Anchored(new Column(), new Column()).Gap == Space.S1;")]                                                 // true
     [InlineData("return new Anchored(new Column(), new Column(), gap: 9).Gap == 9;")]                                                // true
-    [InlineData("return new SafeArea(new Column()) { Extra = EdgeInsets.All(6) }.Extra.Top == 6;")]                                  // true
+    [InlineData("return new SafeArea(new Column(), extra: EdgeInsets.All(6)).Extra.Top == 6;")]                                      // true
     public void ADistanceOfANode_IsASpace_WhateverItWasBuiltFrom(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");

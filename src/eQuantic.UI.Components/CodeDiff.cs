@@ -350,18 +350,16 @@ public sealed class CodeDiff : StatefulComponent
             CaretColor = ink,
             OnChanged = () => SetState(() => Notify()),
         };
-        var modifiedScroll = new ScrollView(modifiedSurface, ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fill,
-            OnViewportChanged = viewport =>
+        var modifiedScroll = new ScrollView(modifiedSurface, ScrollAxis.Horizontal,
+            width: SizeValue.Fill,
+            onViewportChanged: viewport =>
             {
                 if (MathF.Abs(viewport.Width - _modifiedWidth) < 1) return;
                 SetState(() => _modifiedWidth = viewport.Width);
             },
-            OnScrolled = offset => SlideTo(false, offset, modifiedBlock.WidestLine ?? 0, metrics.ColumnWidth),
-        };
+            onScrolled: offset => SlideTo(false, offset, modifiedBlock.WidestLine ?? 0, metrics.ColumnWidth));
 
-        var body = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
+        var body = new Row(gap: 0, width: SizeValue.Fill, cross: CrossAlign.Stretch);
         if (inline)
         {
             // Two columns of numbers: the original's, beside the lines it had and the ones it lost,
@@ -403,21 +401,19 @@ public sealed class CodeDiff : StatefulComponent
                 // A read-only side still moves its caret and its selection, which have to be drawn.
                 OnChanged = () => SetState(() => { }),
             };
-            var originalScroll = new ScrollView(originalSurface, ScrollAxis.Horizontal)
-            {
-                Width = SizeValue.Fill,
-                OnViewportChanged = viewport =>
+            var originalScroll = new ScrollView(originalSurface, ScrollAxis.Horizontal,
+                width: SizeValue.Fill,
+                onViewportChanged: viewport =>
                 {
                     if (MathF.Abs(viewport.Width - _originalWidth) < 1) return;
                     SetState(() => _originalWidth = viewport.Width);
                 },
-                OnScrolled = offset => SlideTo(true, offset, original.WidestLine, metrics.ColumnWidth),
-            };
-            var originalSide = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
+                onScrolled: offset => SlideTo(true, offset, original.WidestLine, metrics.ColumnWidth));
+            var originalSide = new Row(gap: 0, width: SizeValue.Fill, cross: CrossAlign.Start);
             originalSide.Add(originalBlock.Gutter(context,
                 row => row.Kind == CodeRowKind.Line ? source.OriginalNumber(row.Line).ToString() : null));
             originalSide.Add(new Flexible(originalScroll));
-            var modifiedSide = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
+            var modifiedSide = new Row(gap: 0, width: SizeValue.Fill, cross: CrossAlign.Start);
             modifiedSide.Add(modifiedBlock.Gutter(context,
                 row => row.Kind == CodeRowKind.Line ? source.ModifiedNumber(row.Line).ToString() : null));
             modifiedSide.Add(new Flexible(modifiedScroll));
@@ -436,21 +432,19 @@ public sealed class CodeDiff : StatefulComponent
                 Width = SizeValue.Fill,
                 Height = bounded ? SizeValue.Fill : SizeValue.Hug,
                 MaxHeight = !bounded && MaxHeight > 0 ? SizeValue.Fixed(MaxHeight) : SizeValue.Hug,
-            }, new ScrollView(body)
-            {
-                Width = SizeValue.Fill,
-                Height = bounded ? SizeValue.Fill : SizeValue.Hug,
-                OnScrolled = offset =>
+            }, new ScrollView(body,
+                width: SizeValue.Fill,
+                height: bounded ? SizeValue.Fill : SizeValue.Hug,
+                onScrolled: offset =>
                 {
                     if (MathF.Abs(offset - _offset) < 1) return;
                     SetState(() => _offset = offset);
                 },
-                OnViewportChanged = viewport =>
+                onViewportChanged: viewport =>
                 {
                     if (MathF.Abs(viewport.Height - _viewport) < 1) return;
                     SetState(() => _viewport = viewport.Height);
-                },
-            });
+                }));
         }
 
         VisualNode frame = new Box(new BoxStyle
@@ -462,7 +456,9 @@ public sealed class CodeDiff : StatefulComponent
             Clip = true,
         }, viewport);
 
-        var whole = new Column(gap: Space.S2) { Width = SizeValue.Fill, Height = bounded ? SizeValue.Fill : SizeValue.Hug };
+        var whole = new Column(gap: Space.S2,
+            width: SizeValue.Fill,
+            height: bounded ? SizeValue.Fill : SizeValue.Hug);
         if (ShowToolbar) whole.Add(Toolbar(theme, source, inline));
         whole.Add(bounded ? new Flexible(frame) : frame);
 
@@ -503,7 +499,7 @@ public sealed class CodeDiff : StatefulComponent
             addedLines += change.ModifiedCount;
             removedLines += change.OriginalCount;
         }
-        var bar = new Row(gap: Space.S2) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var bar = new Row(gap: Space.S2, width: SizeValue.Fill, cross: CrossAlign.Center);
         var title = ModifiedCaption ?? OriginalCaption;
         bar.Add(new Flexible(new Text(title ?? "", TypeRole.Label, theme.TextSecondary, maxLines: 1) { Mono = true }));
         bar.Add(new Text($"+{addedLines}", TypeRole.LabelSmall, theme.Colors(Variant.Success).Base, maxLines: 1) { Tabular = true });

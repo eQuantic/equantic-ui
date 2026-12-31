@@ -88,7 +88,7 @@ public sealed class Checkbox : StatelessComponent
             Border = new Border(filled ? 0f : slot?.BorderWidth ?? 2f, borderColor),
         }, boxContent);
 
-        var row = new Row(gap: slot?.LabelGap ?? Space.S3) { Cross = CrossAlign.Center };
+        var row = new Row(gap: slot?.LabelGap ?? Space.S3, cross: CrossAlign.Center);
         row.Add(box);
         VisualNode content = row;
         if (Title is { } title)

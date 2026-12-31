@@ -1,4 +1,4 @@
-import { $eq, $NavigableMoveValue, Border, Box, BoxStyle, Brush, BuildContext, CalendarNames, CalendarTheme, Column, CornerRadii, CultureCalendar, DateOnly, Flexible, Icon, IconGlyph, Navigable, Pressable, Row, SizeValue, Space, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $NavigableMoveValue, Border, Box, BoxStyle, Brush, BuildContext, CalendarNames, CalendarTheme, Column, CornerRadii, CultureCalendar, DateOnly, Flexible, Icon, IconGlyph, Navigable, Pressable, Row, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNodeExtensions } from "../runtime-exports";
 import { IconButton } from "./IconButton";
 import { SdkStrings } from "./SdkStrings";
 
@@ -40,24 +40,24 @@ export class Calendar extends StatefulComponent {
         let monthTitle = `${$eq.collections.item(CalendarNames.monthNames, CultureCalendar.monthOf(this._month) - 1 | 0)} ${$eq.text.plain(CultureCalendar.yearOf(this._month), 'int32')}`;
         let slot = CalendarTheme.merge(theme.calendar, this.style);
         let cellSize = slot?.cellSize ?? Calendar.cellSize;
-        let header = new Row(slot?.headerGap ?? Space.fromFloat(4), 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill });
+        let header = new Row(slot?.headerGap ?? 4, 'start', 'center', false, null, null, SizeValue.fill);
         header.add(new Text(this.label ?? monthTitle, slot?.titleRole ?? 'titleSmall', slot?.titleColor ?? theme.textPrimary, 1));
         header.add(new Flexible(new Spacer()));
         header.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronLeft')), SdkStrings.previousMonth, 'standard', 'small', () => this.page(-1)));
         header.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronRight')), SdkStrings.nextMonth, 'standard', 'small', () => this.page(1)));
         let names = CalendarNames.dayNamesShort;
-        let dayRow = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill });
+        let dayRow = new Row(0, 'start', 'center', false, null, null, SizeValue.fill);
         for (let column = 0; column < 7; column = column + 1 | 0) {
             dayRow.add(new Box(new BoxStyle({ width: SizeValue.fixed(cellSize), height: SizeValue.fixed(slot?.weekdayHeight ?? Calendar.headerHeight) }), VisualNodeExtensions.centered(new Text($eq.collections.item(names, (first + column | 0) % 7), slot?.weekdayRole ?? 'caption', slot?.weekdayColor ?? theme.textMuted, 1))));
         }
         let rows = [dayRow];
         let start = Calendar.gridStart(Calendar.firstOfMonth(this._month), first);
         for (let week = 0; week < 6; week = week + 1 | 0) {
-            let weekRow = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill });
+            let weekRow = new Row(0, 'start', 'center', false, null, null, SizeValue.fill);
             for (let column = 0; column < 7; column = column + 1 | 0) weekRow.add(this.cell((start + Math.imul(week, 7) | 0) + column | 0, context, slot));
             $eq.collections.listAdd(rows, weekRow);
         }
-        let month = new Column(slot?.gap ?? Space.fromFloat(8));
+        let month = new Column(slot?.gap ?? 8);
         month.add(header);
         month.add(new Navigable($eq.delegates.bound(this, this.move), rows, this.label ?? monthTitle, 'grid', true, this.cursorCell(start)));
         return month;

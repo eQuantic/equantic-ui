@@ -11,7 +11,7 @@ export function CodeGoToView$entry(theme: any, metrics: CodeBlock$CodeMetrics, e
     let ink = entry.deprecated ? theme.textMuted : selected ? theme.colors('primary').onSubtle : theme.textPrimary;
     let accent = theme.colors('primary').base;
     let name = CodeCompletionView$fit(entry.name, columns);
-    let row = new Row(4, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
+    let row = new Row(4, 'start', 'center', false, null, null, SizeValue.fill, SizeValue.fill);
     let kind: any; 
     if ((kind = entry.kind) != null) row.add(CodeCompletionView$glyph(theme, metrics, CodeGoToView$kindOf(kind)));
     row.add(new Text(name, 'labelSmall', ink, 1, null, false, false, null, 0, false, false, CodeCompletionView$marked(name, entry.matches, ink, accent), null, null, { mono: true, styleOverride: metrics.style }));
