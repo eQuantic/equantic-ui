@@ -22,6 +22,7 @@ import { Listener } from './listener-node';
 import { Measured } from './measured-node';
 import { NODE_KINDS, type NodeKind } from './node-kinds.generated';
 import type { VisualNodeValue } from './nodes';
+import { componentLowerings } from './lowered-records';
 import { Overlay } from './overlay-nodes';
 import { getPhotonTheme } from './photon-context';
 import { RawGestureDetector } from './raw-gesture-detector-node';
@@ -191,7 +192,7 @@ const AROUND: Partial<Record<NodeKind, Record<string, Around>>> = {
   scrollView: {
     'down the page': (child) => new V.ScrollView(child),
     'across it': (child) => new V.ScrollView(child, 'horizontal'),
-    'filling its viewport': (child) => new V.ScrollView(child, 'vertical', { fillsViewport: true } as never),
+    'filling its viewport': (child) => new V.ScrollView(child, 'vertical', { fillViewport: true }),
   },
   semantics: { child: (child) => new V.Semantics(child as never, { label: 'Named' }) },
   sheetSurface: { child: (child) => new SheetSurface(child, new SheetController(2, 2)) },
@@ -203,6 +204,48 @@ const AROUND: Partial<Record<NodeKind, Record<string, Around>>> = {
   tableViewCell: { child: (child) => table(new TableViewCell(0, 0, box(child))) },
   tableViewport: { cell: (child) => table(new TableViewCell(0, 0, child)) },
 };
+
+/**
+ * What lowers with every component in it, however deep: a layer and what draws frames of its own, lowered apart from the page,
+ * and what walks the whole of what it holds and writes in it.
+ */
+const LOWERS_ALL_IT_HOLDS: readonly string[] = [
+  'anchored, the anchor of a listbox',
+  'anchored, the anchor of a menu',
+  'anchored, the anchor of a tooltip',
+  'anchored, a listbox',
+  'anchored, a tooltip',
+  'animatedBuilder, child',
+  'layoutBuilder, child',
+  'mergeSemantics, child',
+  'mergeSemantics, a heading',
+  'mergeSemantics, a heading of several',
+  'navigable, a row',
+  'overlay, child',
+  'pressable, around a node that draws no box',
+];
+
+/** What decides by the element right inside it, and so lowers with the component that draws that one. */
+const READS_THE_ELEMENT_IN_IT: readonly string[] = [
+  ...LOWERS_ALL_IT_HOLDS,
+  'box, a least height',
+  'box, a greatest height',
+  'draggable, child',
+  'focus, child',
+  'focus, asking for the keyboard',
+  'focusScope, child',
+  'focusScope, asking for the keyboard',
+  'hero, child',
+  'loopMotion, child',
+  'opacityMask, child',
+  'pressable, child',
+  'pressable, named',
+  'pressable, selected',
+  'safeArea, child',
+  'scrollView, filling its viewport',
+  'shortcut, child',
+  'stack, layer',
+];
 
 /** The nodes no component stands in. */
 const HOLDS_NONE: readonly NodeKind[] = [
@@ -217,6 +260,7 @@ function table(cell: TableViewCell): V.VisualChild {
 
 /** The component whose state picks what it draws: the one the page made first is the one it keeps. */
 let inner: Draws | null = null;
+const keepTheFirst = (made: Draws): void => void (inner ??= made);
 
 class Draws extends StatefulComponent {
   at = 0;
@@ -224,7 +268,7 @@ class Draws extends StatefulComponent {
   /** `through`: what it draws is drawn by a component it builds, so the two share one element. */
   constructor(private readonly through = false) {
     super();
-    inner ??= this;
+    keepTheFirst(this);
   }
 
   next(): void {
@@ -244,6 +288,13 @@ class Through extends StatelessComponent {
 
   build(): VisualNodeValue {
     return node(this.drawn);
+  }
+}
+
+/** What stands beside the node in every page: a field stands in no render, so one that lowers the page whole lowers it. */
+class Beside extends StatefulComponent {
+  build(): VisualNodeValue {
+    return node(field());
   }
 }
 
@@ -290,23 +341,35 @@ beforeEach(() => {
   inner = null;
 });
 
-/** The changes after which the page a patch left, or one the component then stood in, is not the one a whole render draws. */
-async function wronglyPatched(around: Around, through = false): Promise<string[]> {
+/**
+ * Every change of the component inside `around`: the ones after which the page a patch left, or one the component then stood
+ * in, is not the page a whole render draws (`wrong`), how many pages it drew in all, and whether any change lowered it alone.
+ */
+async function patches(around: Around, through = false): Promise<{ wrong: string[]; pages: number; alone: boolean }> {
   const host = document.createElement('div');
   document.body.appendChild(host);
   const held = new Draws(through) as unknown as V.VisualChild;
-  const page = new Page(() => node(around(held)));
+  const beside = new Beside();
+  const page = new Page(() => node(column(around(held), beside)));
   page.mount(host);
+  let lowered = 0;
   const after = async (change: () => void): Promise<string> => {
+    const before = componentLowerings();
     change();
     await drawn();
-    return host.innerHTML;
+    lowered = componentLowerings() - before;
+    return document.body.innerHTML;
   };
   const wrong: string[] = [];
+  const pages = new Set<string>();
+  let alone = 0;
   for (let at = 1; at <= DRAWS.length; at++) {
     const patched = await after(() => inner!.next());
+    const byThePatch = lowered;
     const stood = await after(() => page.again());
     const whole = await after(() => page.rebuild());
+    pages.add(whole);
+    if (byThePatch < lowered) alone++;
     const change = `${DRAWS[at - 1][0]} → ${DRAWS[at % DRAWS.length][0]}`;
     if (patched !== whole) wrong.push(change);
     if (stood !== whole) wrong.push(`${change}, and the page around it built again`);
@@ -314,7 +377,7 @@ async function wronglyPatched(around: Around, through = false): Promise<string[]
     if (at % 2 === 0) await after(() => page.again());
   }
   page.unmount();
-  return wrong;
+  return { wrong, pages: pages.size, alone: alone > 0 };
 }
 
 describe('a page patched where a component changed is the page a whole render draws (#3383)', () => {
@@ -322,10 +385,18 @@ describe('a page patched where a component changed is the page a whole render dr
     expect([...Object.keys(AROUND), ...HOLDS_NONE].sort()).toEqual([...NODE_KINDS].sort());
   });
 
+  // Each case draws all there is to draw, and says whether the component is ever lowered alone: a patch that is always the
+  // whole page would be right everywhere, and would be no patch.
+  const drawnInAll = new Set(DRAWS.map(([, draw]) => JSON.stringify(draw()))).size;
+
   for (const [kind, ways] of Object.entries(AROUND))
     for (const [way, around] of Object.entries(ways!)) {
-      it(`${kind}, ${way}`, async () => expect(await wronglyPatched(around)).toEqual([]));
-      it(`${kind}, ${way}, around a box`, async () => expect(await wronglyPatched((child) => around(box(child)))).toEqual([]));
-      it(`${kind}, ${way}, of a component another drew`, async () => expect(await wronglyPatched(around, true)).toEqual([]));
+      const name = `${kind}, ${way}`;
+      const right = (never: readonly string[]) => ({ wrong: [], pages: drawnInAll, alone: !never.includes(name) });
+      it(name, async () => expect(await patches(around)).toEqual(right(READS_THE_ELEMENT_IN_IT)));
+      it(`${name}, around a box`, async () =>
+        expect(await patches((child) => around(box(child)))).toEqual(right(LOWERS_ALL_IT_HOLDS)));
+      it(`${name}, of a component another drew`, async () =>
+        expect(await patches(around, true)).toEqual(right(READS_THE_ELEMENT_IN_IT)));
     }
 });

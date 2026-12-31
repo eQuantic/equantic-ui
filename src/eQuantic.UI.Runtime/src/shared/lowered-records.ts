@@ -19,7 +19,8 @@
  *
  * A parent that decides by ONE THING ABOUT ALL ITS CHILD HOLDS, however deep (whether anything in it is a Tab stop), asks
  * it as a question (`ask`), and each component the answer was read through keeps the question and its own answer. It is
- * still lowered alone while it answers the same, and the page lowers whole when it does not (#3383).
+ * still lowered alone while it answers the same, and the page lowers whole when it does not (#3383). What the parent
+ * writes into, once it has its answer, is another matter: that component is lowered with it from then on (`writesBelow`).
  *
  * Between the two stands what a parent writes BY A RULE THAT READS THE CHILD'S ROOT: a section's direction or a
  * dragged item's Tab stop, written only where the child says none itself, or a style it takes the place of,

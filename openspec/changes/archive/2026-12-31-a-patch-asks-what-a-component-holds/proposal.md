@@ -18,15 +18,15 @@ of the text it draws. None of them was asked again when a component inside chang
 The server's page and a whole render were right, so the page changed under a gesture and mended itself at the next one.
 
 Every kind of node was then drawn around a component that changes what it draws, and the page each change leaves compared with
-the one a whole render draws: 26 of 265 cases differed, all in those readers, and the code surface was found by that suite.
+the one a whole render draws: 24 of 265 cases differed, all in those readers, and the code surface was found by that suite.
 
 ## Prior art
 
 - **Flutter** has a parent say what it reads: `child.layout(constraints, parentUsesSize: true)` makes the child's change mark
   the parent for layout, and without it the child is a relayout boundary and is laid out alone. A semantics update climbs to the
   nearest semantics boundary the same way.
-- **Blazor** renders a component alone too, and a parent reads nothing its child wrote: what a parent decides by comes as a
-  parameter or a cascading value, so the case cannot be written.
+- **Blazor** renders a component alone too, and a parent's markup does not depend on what its child rendered: what a parent
+  decides by comes as a parameter, a cascading value or a callback, so the framework has no such reader of its own.
 - **.NET MAUI** invalidates the measure up the tree (`InvalidateMeasure`), and its accessibility tree is the platform's.
 
 We keep what #1455 gave, one component lowered for one component's change, and take Flutter's rule for the rest: a reader

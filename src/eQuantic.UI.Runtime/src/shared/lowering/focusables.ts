@@ -61,7 +61,7 @@ const TYPED: ReadonlySet<unknown> = new Set(['text', 'tel', 'password']);
  * Writes `autofocus` on the first Tab stop inside `node`, or on `node` itself, when it is a field a person types into
  * (#1900). Any other first stop is left alone, and so is what follows it: the focus is the first stop's, and the focus
  * manager's driver gives it there. What stands before the field is asked (`firstStop`), so a stop that comes there is
- * seen, and what holds it is written into.
+ * seen, and what holds it is written into. The field itself is no component's own element: a `TextEntry` draws it in a box.
  */
 export function autofocusText(node: HtmlNode): void {
   if (ask(firstStop, node) !== 'field') return;

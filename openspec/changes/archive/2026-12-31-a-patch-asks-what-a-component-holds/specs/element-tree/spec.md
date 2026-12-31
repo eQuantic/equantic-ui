@@ -12,8 +12,8 @@ parent writes on the component's root by a rule that reads that root alone (only
 in the place of what it says) SHALL be decided again on the new root, in its place among what the other parents did,
 and SHALL NOT take the component out of what is lowered alone. What a node decides from one thing about all it holds,
 however deep (whether a Tab stop is in it, whether a control nobody can use is, whether it holds one control and nothing else),
-SHALL be asked of the component again once it is lowered alone: while it answers as it did it SHALL stay lowered alone, and
-when it answers another way the page SHALL lower whole. The shortcuts the components lowered declared SHALL replace the ones they declared before,
+SHALL be asked of the component again once it is lowered alone: while it answers as it did, and the node writes nothing into
+it, it SHALL stay lowered alone, and when it answers another way the page SHALL lower whole. The shortcuts the components lowered declared SHALL replace the ones they declared before,
 and every other binding SHALL stay.
 
 #### Scenario: One component changes its state
