@@ -336,6 +336,8 @@ async function navigate(page: Page, route: string): Promise<void> {
   await page.locator(`nav a[href="${route}"], a[href="${route}"]`).first().click();
   await page.waitForFunction((path) => location.pathname === path, route);
   await page.waitForLoadState('load');
+  // A link to the page it is on loads the document again, and that one has to hydrate before a link in it is the client's.
+  await settled(page);
   if (route in PASSED_THROUGH) await expect(page.locator(PASSED_THROUGH[route])).toHaveCount(1);
   if (leaving !== undefined) {
     // As long as a page has to load (support/pages.ts): the module of the screen that opens is loaded after the address changes.

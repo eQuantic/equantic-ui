@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * The dashboard runs under the strict Content-Security-Policy the SDK writes (#1270), in a real
@@ -51,6 +52,7 @@ async function culturesThroughTheSwitcher(
 ): Promise<string[]> {
   const switcher = () => page.locator('[aria-haspopup="menu"]').filter({ hasText: /\S/ });
   await page.goto('/i18n');
+  await hydration(page);
   // The other menus of the page open on an icon; the switcher's trigger names the language it is in.
   await expect(switcher(), 'the localization screen draws one culture switcher').toHaveCount(1);
   await switcher().click();
@@ -61,6 +63,7 @@ async function culturesThroughTheSwitcher(
   const cultures: string[] = [];
   for (let index = 0; index < options; index++) {
     await page.goto('/i18n');
+    await hydration(page);
     await violationsOf(page); // the load of /i18n is the first test's
     const before = (await page.context().cookies()).find((cookie) => cookie.name === '.AspNetCore.Culture')?.value;
     await switcher().click();
@@ -87,6 +90,7 @@ async function culturesThroughTheSwitcher(
 /** The dashboard's own routes, read from the navigation the home page draws. */
 async function routesOf(page: Page): Promise<string[]> {
   await page.goto('/');
+  await hydration(page);
   const hrefs = await page.locator('a[href^="/"]').evaluateAll((anchors) =>
     anchors.map((anchor) => (anchor as HTMLAnchorElement).getAttribute('href') ?? ''));
   return [...new Set(['/', ...hrefs.map((href) => href.split('#')[0].split('?')[0])])].filter(Boolean);
@@ -104,8 +108,8 @@ test.describe('The dashboard under the strict Content-Security-Policy', () => {
       const response = await page.goto(route);
       const policy = response?.headers()['content-security-policy'] ?? '';
       expect(policy, `${route} is served with the enforced policy`).toContain("'strict-dynamic'");
-      // `load`, never `networkidle`: the live screen holds a server-events stream open for good.
-      await page.waitForLoadState('load');
+      // What the runtime writes as it adopts the page is the page's too.
+      await hydration(page);
       for (const violation of await violationsOf(page)) offences.push(`${route}: ${violation}`);
     }
 
@@ -128,6 +132,7 @@ test.describe('The dashboard under the strict Content-Security-Policy', () => {
       const link = page.locator(`a[href="${route}"], a[href^="${route}?"], a[href^="${route}#"]`).first();
       if (await link.count() === 0) {
         await page.goto('/');
+        await hydration(page);
         for (const violation of await violationsOf(page)) offences.push(`/: ${violation}`);
       }
       await expect(link, `${route} is linked from the page the navigation starts on`).toHaveCount(1);
@@ -152,7 +157,7 @@ test.describe('The dashboard under the strict Content-Security-Policy', () => {
 
     const load = async (url: string, carrier: string, culture?: string) => {
       const response = await page.goto(url);
-      await page.waitForLoadState('load');
+      await hydration(page);
       const served = await page.evaluate(() => document.documentElement.lang);
       if (culture) expect(served, `${url} by ${carrier} is served in ${culture}`).toBe(culture);
       const policy = response?.headers()['content-security-policy'] ?? '';
