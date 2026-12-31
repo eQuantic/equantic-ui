@@ -1053,8 +1053,7 @@
         "$eq$starts$take",
         "$eq$readNode",
         "$eq$lockGate",
-        "$eq$newObject",
-        "$eq$json"
+        "$eq$newObject"
       ]
     },
     {
@@ -1164,6 +1163,13 @@
         "$eq$time$dateTimeOffset",
         "$eq$time$timeOnly",
         "$eq$time$timeSpan"
+      ]
+    },
+    {
+      "module": "shared/culture-calendar",
+      "entry": "culture-calendar",
+      "exports": [
+        "CultureCalendar"
       ]
     },
     {

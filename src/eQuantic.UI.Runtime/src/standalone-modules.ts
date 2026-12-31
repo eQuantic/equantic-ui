@@ -11,6 +11,9 @@
 export const STANDALONE_MODULES = [
   'utils/regex',
   'shared/upload',
+  // What a culture's calendar counts for a day, which only a drawn calendar asks. It hands over days, so in the core it brought
+  // every date type, their formatter and their readers to every page (#3047).
+  'shared/culture-calendar',
   // The .NET semantics by domain (#3046): each re-exports what a page's module names of it, so a page downloads the
   // domains its own code uses. The names the core already runs on are `semantics/core`, which the public entry exports.
   'semantics/async',

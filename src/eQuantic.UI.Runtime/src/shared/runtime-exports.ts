@@ -256,7 +256,6 @@ export { VisualNodeComponent } from './visual-node-component';
 // A culture's `NumberFormatInfo` is its data under .NET's names, which a transpiled method names as a type (#1765).
 export type { NumberFormatData as NumberFormatInfo } from '../utils/culture';
 export { CalendarNames } from './calendar-names';
-export { CultureCalendar } from './culture-calendar';
 // The vocabulary's interface defaults (#414): a twin that relies on one delegates to it by the
 // interface's name, and an embedded twin imports from this aggregator, not from index (found in review,
 // #418). export-parity.spec.ts holds every one of them here.

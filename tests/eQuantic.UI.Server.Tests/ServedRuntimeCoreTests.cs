@@ -160,7 +160,6 @@ public class ServedRuntimeCoreTests
         string[] still =
         [
             "utils/convert-encoding",   // reads the bytes a page's state holds (`shared/primitive-values`)
-            "utils/datetime",           // the calendar of a culture (`shared/culture-calendar`), whose twins leave with #3047
             "utils/format-culture",     // the symbols a value's own text is written with (`utils/plain-text`)
             "utils/rectangular-array",  // reads one back from a page's state (`utils/hydrate`)
         ];
