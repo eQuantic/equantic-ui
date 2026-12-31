@@ -7,6 +7,9 @@ namespace eQuantic.UI.Tests;
 /// </summary>
 public sealed record PictureCase(string Name, string MediaType, string Encoded, int Width, int Height, int Tolerance, byte[] Expected)
 {
+    /// <summary>How near another colour a pixel is not read, in a lossy picture of more than two.</summary>
+    public int Blend { get; init; }
+
     /// <summary>The picture as a source an <c>Image</c> takes.</summary>
     public string Source => $"data:{MediaType};base64,{Encoded}";
 
@@ -21,6 +24,7 @@ public sealed record PictureCase(string Name, string MediaType, string Encoded, 
         {
             var halves = Expected.Length != rgba.Length;
             if (halves && Tolerance > 0 && (pixel % Width) - (Width / 2) is -1 or 0) continue;
+            if (Blend > 0 && Blends(pixel % Width, pixel / Width)) continue;
             var expected = Expected.AsSpan(!halves ? pixel * 4 : pixel % Width < Width / 2 ? 0 : 4, 4);
             var read = rgba.AsSpan(pixel * 4, 4);
             // A pixel with no alpha paints nothing, and a platform that premultiplies no longer knows its colour.
@@ -31,5 +35,12 @@ public sealed record PictureCase(string Name, string MediaType, string Encoded, 
                 return $"pixel {pixel} is {string.Join(",", read.ToArray())} where {string.Join(",", expected.ToArray())} was drawn";
         }
         return null;
+    }
+
+    private bool Blends(int x, int y)
+    {
+        ReadOnlySpan<byte> At(int column, int row) =>
+            Expected.AsSpan((Math.Clamp(row, 0, Height - 1) * Width + Math.Clamp(column, 0, Width - 1)) * 4, 4);
+        return !At(x - Blend, y).SequenceEqual(At(x + Blend, y)) || !At(x, y - Blend).SequenceEqual(At(x, y + Blend));
     }
 }

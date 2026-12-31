@@ -20,7 +20,7 @@ public partial class APictureIsTheSameOnEveryPlatformTests
     public static TheoryData<string> OnEveryPlatform => [.. PictureCases.Everywhere.Select(picture => picture.Name)];
 
     public static TheoryData<string> OnApple =>
-        [.. ((PictureCase[])[.. PictureCases.Everywhere, .. PictureCases.WebP, PictureCases.WideGamut]).Select(picture => picture.Name)];
+        [.. ((PictureCase[])[.. PictureCases.Everywhere, .. PictureCases.WebP, PictureCases.WideGamut, PictureCases.Heif]).Select(picture => picture.Name)];
 
     [MacTheory]
     [MemberData(nameof(OnApple))]
@@ -70,7 +70,7 @@ public partial class APictureIsTheSameOnEveryPlatformTests
 
     private static void Holds(IImageLoader loader, string name)
     {
-        var picture = ((PictureCase[])[.. PictureCases.Everywhere, .. PictureCases.WebP, PictureCases.WideGamut])
+        var picture = ((PictureCase[])[.. PictureCases.Everywhere, .. PictureCases.WebP, PictureCases.WideGamut, PictureCases.Heif])
             .Single(each => each.Name == name);
         var image = loader.Load(picture.Source);
         image.Should().NotBeNull("the platform decodes {0}", picture.MediaType);

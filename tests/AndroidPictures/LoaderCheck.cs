@@ -24,6 +24,11 @@ internal static class LoaderCheck
                 ? picture.Difference(image.Width, image.Height, image.Rgba)
                 : "no picture"));
 
+        // Android decodes a HEIF from version 9 on, and before that it is no picture.
+        Say(PictureCases.Heif.Name, Read(() => loader.Load(PictureCases.Heif.Source) is { } image
+            ? PictureCases.Heif.Difference(image.Width, image.Height, image.Rgba)
+            : OperatingSystem.IsAndroidVersionAtLeast(28) ? "no picture" : null));
+
         var file = PictureCases.WebP[0];
         File.WriteAllBytes(WrittenFile, file.Bytes);
         Say("a-file", Read(() => loader.Load(WrittenFile) is { } image

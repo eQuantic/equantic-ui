@@ -300,7 +300,8 @@ public sealed unsafe partial class CoreTextService : ITextMeasurer, ITextRasteri
     private static readonly IntPtr KeyCallbacks = LoadGlobalAddress(CoreFoundation, "kCFTypeDictionaryKeyCallBacks");
     private static readonly IntPtr ValueCallbacks = LoadGlobalAddress(CoreFoundation, "kCFTypeDictionaryValueCallBacks");
 
-    private static IntPtr LoadGlobal(string library, string symbol)
+    /// <summary>What a framework's exported constant points at, a CFString as a rule.</summary>
+    internal static IntPtr LoadGlobal(string library, string symbol)
     {
         var address = LoadGlobalAddress(library, symbol);
         return address == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(address);

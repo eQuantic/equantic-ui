@@ -28,6 +28,16 @@ public sealed partial class CoreGraphicsImageLoader : IImageLoader
     [LibraryImport(ImageIO)]
     private static partial IntPtr CGImageSourceCreateImageAtIndex(IntPtr source, long index, IntPtr options);
 
+    [LibraryImport(ImageIO)]
+    private static partial IntPtr CGImageSourceCopyPropertiesAtIndex(IntPtr source, long index, IntPtr options);
+
+    [LibraryImport(CoreFoundation)]
+    private static partial IntPtr CFDictionaryGetValue(IntPtr dictionary, IntPtr key);
+
+    [LibraryImport(CoreFoundation)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    private static partial bool CFNumberGetValue(IntPtr number, long type, out int value);
+
     [LibraryImport(CoreGraphics)]
     private static partial nuint CGImageGetWidth(IntPtr image);
 
@@ -56,21 +66,32 @@ public sealed partial class CoreGraphicsImageLoader : IImageLoader
     [LibraryImport(CoreGraphics)]
     private static partial void CGContextRelease(IntPtr context);
 
-    private static byte[]? ReadFile(string path)
+    private static readonly IntPtr OrientationProperty = CoreTextService.LoadGlobal(ImageIO, "kCGImagePropertyOrientation");
+
+    /// <summary>
+    /// What ImageIO says of a format the header's reader does not know: a HEIF, which is how an iPhone stores a photograph,
+    /// and an AVIF, whose turn is in their container. ImageIO decodes both as they are stored, as it does the others.
+    /// </summary>
+    private static ImageOrientation OrientationOf(IntPtr imageSource)
     {
+        var properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, IntPtr.Zero);
+        if (properties == IntPtr.Zero) return ImageOrientation.Upright;
         try
         {
-            return File.Exists(path) ? File.ReadAllBytes(path) : null;
+            var stated = CFDictionaryGetValue(properties, OrientationProperty);
+            return stated != IntPtr.Zero && CFNumberGetValue(stated, 9 /* kCFNumberIntType */, out var exif)
+                ? new ImageOrientation(exif)
+                : ImageOrientation.Upright;
         }
-        catch
+        finally
         {
-            return null;
+            CFRelease(properties);
         }
     }
 
     public RgbaImage? Load(string source)
     {
-        var file = DataUri.TryDecode(source, out var inline) ? inline : ReadFile(source);
+        var file = DataUri.BytesOf(source);
         if (file is null) return null;
 
         IntPtr cfData = IntPtr.Zero, imageSource = IntPtr.Zero, image = IntPtr.Zero;
@@ -113,7 +134,7 @@ public sealed partial class CoreGraphicsImageLoader : IImageLoader
                 rgba[i + 1] = (byte)Math.Min(255, rgba[i + 1] * 255 / a);
                 rgba[i + 2] = (byte)Math.Min(255, rgba[i + 2] * 255 / a);
             }
-            return new RgbaImage(width, height, rgba);
+            return new RgbaImage(width, height, rgba).Turned(ImageHeader.OrientationOf(file) ?? OrientationOf(imageSource));
         }
         finally
         {

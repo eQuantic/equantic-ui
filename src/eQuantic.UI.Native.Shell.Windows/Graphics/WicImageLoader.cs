@@ -21,21 +21,9 @@ public sealed unsafe class WicImageLoader : IImageLoader, IDisposable
         _factory = Wic.CreateFactory();
     }
 
-    private static byte[]? ReadFile(string path)
-    {
-        try
-        {
-            return File.Exists(path) ? File.ReadAllBytes(path) : null;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
     public RgbaImage? Load(string source)
     {
-        var file = DataUri.TryDecode(source, out var inline) ? inline : ReadFile(source);
+        var file = DataUri.BytesOf(source);
         if (file is null || file.Length == 0) return null;
         return Decode(file);
     }
@@ -74,7 +62,9 @@ public sealed unsafe class WicImageLoader : IImageLoader, IDisposable
             {
                 if (Wic.CopyPixels(converter, null, stride, (uint)rgba.Length, pixels) < 0) return null;
             }
-            return new RgbaImage((int)width, (int)height, rgba);
+            // WIC decodes the pixels as they are stored. A format the header's reader does not know is left as WIC answers
+            // it: HEIF and AVIF need an extension from the store, and what that does with a turn has not been measured.
+            return new RgbaImage((int)width, (int)height, rgba).Turned(ImageHeader.OrientationOf(encoded) ?? ImageOrientation.Upright);
         }
         finally
         {

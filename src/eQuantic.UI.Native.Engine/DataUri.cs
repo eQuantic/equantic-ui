@@ -32,4 +32,21 @@ public static class DataUri
             return false;                // truncated or mangled — the caller sees "no image"
         }
     }
+
+    /// <summary>
+    /// The encoded bytes behind an <c>Image.Source</c> on a platform that decodes them itself: the ones it carries, or its
+    /// file's. Null for a source with neither, or a file that cannot be read.
+    /// </summary>
+    public static byte[]? BytesOf(string source)
+    {
+        if (TryDecode(source, out var inline)) return inline;
+        try
+        {
+            return File.Exists(source) ? File.ReadAllBytes(source) : null;
+        }
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 }

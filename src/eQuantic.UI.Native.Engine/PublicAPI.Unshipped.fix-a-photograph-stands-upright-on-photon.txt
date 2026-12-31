@@ -1,0 +1,15 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Engine.ImageOrientation
+[EQX0001]eQuantic.UI.Native.Engine.ImageOrientation.Equals(eQuantic.UI.Native.Engine.ImageOrientation other) -> bool
+[EQX0001]eQuantic.UI.Native.Engine.ImageOrientation.Exif.get -> int
+[EQX0001]eQuantic.UI.Native.Engine.ImageOrientation.ImageOrientation() -> void
+[EQX0001]eQuantic.UI.Native.Engine.ImageOrientation.ImageOrientation(int exif) -> void
+[EQX0001]eQuantic.UI.Native.Engine.ImageOrientation.Shown(int width, int height) -> (int Width, int Height)
+~[EQX0001]override eQuantic.UI.Native.Engine.ImageOrientation.Equals(object obj) -> bool
+[EQX0001]override eQuantic.UI.Native.Engine.ImageOrientation.GetHashCode() -> int
+~[EQX0001]override eQuantic.UI.Native.Engine.ImageOrientation.ToString() -> string
+[EQX0001]static eQuantic.UI.Native.Engine.DataUri.BytesOf(string! source) -> byte[]?
+[EQX0001]static eQuantic.UI.Native.Engine.ImageHeader.OrientationOf(System.ReadOnlySpan<byte> bytes) -> eQuantic.UI.Native.Engine.ImageOrientation?
+[EQX0001]static eQuantic.UI.Native.Engine.ImageOrientation.Upright.get -> eQuantic.UI.Native.Engine.ImageOrientation
+[EQX0001]static eQuantic.UI.Native.Engine.ImageOrientation.operator !=(eQuantic.UI.Native.Engine.ImageOrientation left, eQuantic.UI.Native.Engine.ImageOrientation right) -> bool
+[EQX0001]static eQuantic.UI.Native.Engine.ImageOrientation.operator ==(eQuantic.UI.Native.Engine.ImageOrientation left, eQuantic.UI.Native.Engine.ImageOrientation right) -> bool
