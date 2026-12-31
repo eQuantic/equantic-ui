@@ -5,8 +5,8 @@ namespace eQuantic.UI.Native.Shell.Android;
 
 /// <summary>
 /// Android's <c>ClipboardManager</c>, through the two methods a text field needs. The host's fields
-/// copy, cut and paste through it when a keyboard attached to the phone presses Ctrl+C, X or V, and
-/// a page's own Copy button asks for the same one as a service.
+/// copy, cut and paste through it, from the menu of what a finger selected and when a keyboard attached to the
+/// phone presses Ctrl+C, X or V, and a page's own Copy button asks for the same one as a service.
 /// <para>
 /// A paste takes the first item, coerced to text: a link or a URI copied elsewhere pastes as what it
 /// reads as, which is what a native field does. Since Android 10 only the app in front may read the
@@ -21,6 +21,10 @@ internal sealed class AndroidClipboard : ITextClipboard
 {
     private static ClipboardManager? Manager =>
         PhotonActivity.Current?.GetSystemService(Context.ClipboardService) as ClipboardManager;
+
+    /// <summary>Whether there is something to paste. Android tells the person when an app reads what another one copied, and says
+    /// nothing of one that asks what it is.</summary>
+    internal static bool HoldsText => Manager is { HasPrimaryClip: true };
 
     public Task<string?> ReadAsync() => Task.FromResult(Read());
 

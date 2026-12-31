@@ -99,6 +99,18 @@ internal sealed class PhotonKeyboard : IDisposable
         _session.Finish(finished);
     }
 
+    /// <summary>The menu of the text asks the proxy too, the first responder, what it can do (#3432).</summary>
+    internal PhotonTextMenu? Menu
+    {
+        set => _proxy.TextMenu = value;
+    }
+
+    /// <summary>Puts into the proxy what the menu did to the field, so UIKit's next edit starts from it.</summary>
+    internal void Refresh()
+    {
+        if (_session.Target == TextInputTarget.Text && _host.EditingValue is { } value) Show(value);
+    }
+
     /// <summary>Does what the session says after a frame: open, start over, close, or take the
     /// field's new state into the proxy. Then the proxy follows the caret.</summary>
     internal void Sync()
@@ -363,7 +375,7 @@ internal sealed class PhotonKeyboard : IDisposable
             return _session.Target == TextInputTarget.Keys && _proxy.MarkedTextRange is null
                 && _host.KeyBeforeText(IosKeys.Typed(key, modifiers), modifiers, unmodified);
         if (name is not { Length: > 0 } || !_host.KeyDown(name, modifiers, unmodified)) return false;
-        if (_session.Target == TextInputTarget.Text && _host.EditingValue is { } value) Show(value);
+        Refresh();
         return true;
     }
 

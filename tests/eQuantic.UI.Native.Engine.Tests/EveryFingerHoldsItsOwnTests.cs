@@ -380,14 +380,20 @@ public class EveryFingerHoldsItsOwnTests
         var host = Open(new Column { new Box(new BoxStyle { Width = 300, Height = 40 }, first), new Box(new BoxStyle { Width = 300, Height = 40 }, second) });
         var fields = host.LastFrame!.TextRegions.Select(f => f.Bounds).ToArray();
 
+        // A finger selects from the word it held (#3432).
         Down(host, 11, fields[0].X + 2, fields[0].Y + 5);
-        Down(host, 12, fields[1].X + 2, fields[1].Y + 5);
         Draw(host, 32);
+        Draw(host, 600);
+        host.Selection.Should().Be((0, 5));
+        Down(host, 12, fields[1].X + 2, fields[1].Y + 5);
+        Draw(host, 632);
+        Draw(host, 1200);
+        host.Selection.Should().Be((0, 7), "the second finger holds the first word of its own field");
         Move(host, 11, fields[0].X + 200, fields[0].Y + 5);
 
-        (host.Selection.Start == host.Selection.End).Should().BeTrue("the caret is in the second field, where nothing was drawn over");
+        host.Selection.Should().Be((0, 7), "what the first finger was selecting is over");
         Move(host, 12, fields[1].X + 200, fields[1].Y + 5);
-        host.Selection.End.Should().BeGreaterThan(host.Selection.Start, "the second finger selects in its own");
+        host.Selection.Should().Be((0, 11), "the second finger goes on in its own");
     }
 
     /// <summary>A finger that rested while another scrolled the list, and moves once that one lifted: the list goes on from

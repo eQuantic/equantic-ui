@@ -92,8 +92,10 @@ public sealed partial class PhotonHost
         var fields = _lastFrame!.TextRegions;
         var field = fields[i];
         var within = ToLocal(fields, i, field.Bounds, point);
+        // One that quickly follows a touch beside this field is the first on it.
+        if (!ReferenceEquals(_tapped?.Field, field.Element)) clickCount = 1;
         _press.Taps = (field.Element, clickCount, InWindow(point), within);
-        if (clickCount < 2) _tapped = (field.Element, InWindow(point), within, CornerOf(i));
+        if (clickCount == 1) TouchedFirst(i, point);
         var caret = CaretUnder(i, point);
         _press.Text = new TextTouch(field.Element, caret is null ? TextPart.Words : TextPart.Caret, InWindow(point))
         {
@@ -101,6 +103,13 @@ public sealed partial class PhotonHost
         };
         // The hold counts from the next frame.
         NeedsRender = true;
+    }
+
+    /// <summary>The first of what may be two quick touches is on the <paramref name="i"/>th field.</summary>
+    private void TouchedFirst(int i, Point point)
+    {
+        var fields = _lastFrame!.TextRegions;
+        _tapped = (fields[i].Element, InWindow(point), ToLocal(fields, i, fields[i].Bounds, point), CornerOf(i));
     }
 
     /// <summary>The caret of the <paramref name="i"/>th field, on screen, when nothing is selected and a finger at
@@ -133,7 +142,7 @@ public sealed partial class PhotonHost
             _byFinger = null;
             return false;
         }
-        if (clickCount > 1) return TouchAgain(point, clickCount);
+        if (clickCount > 1 && _tapped is not null) return TouchAgain(point, clickCount);
         _tapped = null;
         return GripText(point);
     }
@@ -158,6 +167,8 @@ public sealed partial class PhotonHost
         if (nearest is not { } held) return false;
         if (!held.Drawn.Inflate(4).Contains(point)
             && TargetAt(point) is { Swallowed: true } or { Pressable: >= 0 } or { Taker.Link: not null }) return false;
+        // The drop under a caret may be over the word that is touched twice.
+        if (FieldAt(_textAt) is >= 0 and var i) TouchedFirst(i, point);
         // Another finger that was moving an end lets go of it.
         TakeCaret();
         _press.Text = new TextTouch(_textAt!, held.Part, InWindow(point)) { Taken = true, Reach = held.Line.Center - point };

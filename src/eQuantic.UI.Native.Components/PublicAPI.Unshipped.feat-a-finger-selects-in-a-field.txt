@@ -1,0 +1,26 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.TextMenu.get -> eQuantic.UI.Native.Components.TextMenu?
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.ClipboardHoldsText.get -> System.Func<bool>?
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.ClipboardHoldsText.set -> void
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.CloseTextMenu() -> void
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.RunTextCommand(eQuantic.UI.Native.Components.TextCommands command) -> bool
+[EQX0001]eQuantic.UI.Native.Components.TextCommands.Cut = 1 -> eQuantic.UI.Native.Components.TextCommands
+[EQX0001]eQuantic.UI.Native.Components.TextCommands.Copy = 2 -> eQuantic.UI.Native.Components.TextCommands
+[EQX0001]eQuantic.UI.Native.Components.TextCommands.Paste = 4 -> eQuantic.UI.Native.Components.TextCommands
+[EQX0001]eQuantic.UI.Native.Components.TextCommands.SelectAll = 8 -> eQuantic.UI.Native.Components.TextCommands
+[EQX0001]eQuantic.UI.Native.Components.TextCommands
+[EQX0001]eQuantic.UI.Native.Components.TextCommands.None = 0 -> eQuantic.UI.Native.Components.TextCommands
+[EQX0001]eQuantic.UI.Native.Components.TextMenu
+[EQX0001]eQuantic.UI.Native.Components.TextMenu.Deconstruct(out eQuantic.UI.Primitives.Rect Over, out eQuantic.UI.Native.Components.TextCommands Commands) -> void
+[EQX0001]eQuantic.UI.Native.Components.TextMenu.Equals(eQuantic.UI.Native.Components.TextMenu other) -> bool
+[EQX0001]eQuantic.UI.Native.Components.TextMenu.TextMenu() -> void
+[EQX0001]eQuantic.UI.Native.Components.TextMenu.TextMenu(eQuantic.UI.Primitives.Rect Over, eQuantic.UI.Native.Components.TextCommands Commands) -> void
+[EQX0001]override eQuantic.UI.Native.Components.TextMenu.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Components.TextMenu.operator !=(eQuantic.UI.Native.Components.TextMenu left, eQuantic.UI.Native.Components.TextMenu right) -> bool
+[EQX0001]static eQuantic.UI.Native.Components.TextMenu.operator ==(eQuantic.UI.Native.Components.TextMenu left, eQuantic.UI.Native.Components.TextMenu right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.TextMenu.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.TextMenu.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Components.TextMenu.Over.get -> eQuantic.UI.Primitives.Rect
+[EQX0001]eQuantic.UI.Native.Components.TextMenu.Over.init -> void
+[EQX0001]eQuantic.UI.Native.Components.TextMenu.Commands.get -> eQuantic.UI.Native.Components.TextCommands
+[EQX0001]eQuantic.UI.Native.Components.TextMenu.Commands.init -> void

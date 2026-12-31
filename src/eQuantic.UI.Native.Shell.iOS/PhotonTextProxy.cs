@@ -1,4 +1,6 @@
+using eQuantic.UI.Native.Components;
 using Foundation;
+using ObjCRuntime;
 using UIKit;
 
 namespace eQuantic.UI.Native.Shell.iOS;
@@ -44,6 +46,20 @@ internal sealed class PhotonTextProxy : UITextView
     /// <summary>A key from a keyboard attached to the device, offered to the host before UIKit;
     /// true when the host took it.</summary>
     internal Func<UIKey, bool>? KeyTaken { get; set; }
+
+    /// <summary>The menu of the text (#3432), which asks the responders what they can do and tells them what was chosen.</summary>
+    internal PhotonTextMenu? TextMenu { get; set; }
+
+    public override bool CanPerform(Selector action, NSObject? withSender) =>
+        TextMenu?.Performs(action) ?? base.CanPerform(action, withSender);
+
+    public override void Cut(NSObject? sender) => TextMenu?.Perform(TextCommands.Cut);
+
+    public override void Copy(NSObject? sender) => TextMenu?.Perform(TextCommands.Copy);
+
+    public override void Paste(NSObject? sender) => TextMenu?.Perform(TextCommands.Paste);
+
+    public override void SelectAll(NSObject? sender) => TextMenu?.Perform(TextCommands.SelectAll);
 
     public override void DeleteBackward()
     {

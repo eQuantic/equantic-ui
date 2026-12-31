@@ -50,6 +50,7 @@ public sealed class PhotonViewController : UIViewController
     private CADisplayLink? _clock;
     private CoreTextService? _text;
     private PhotonKeyboard? _keyboard;
+    private PhotonTextMenu? _textMenu;
     private double _startedAt;
     private nfloat _lastWidth;
     private nfloat _lastHeight;
@@ -130,6 +131,7 @@ public sealed class PhotonViewController : UIViewController
             SmoothScroll = SmoothScroll,
             // What ⌘C, X and V on a keyboard attached to the device copy, cut and paste through.
             Clipboard = new IosClipboard(),
+            ClipboardHoldsText = () => IosClipboard.HoldsText,
         };
 
         // The semantics bridge: VoiceOver reads the SAME target-neutral tree the macOS bridge
@@ -141,6 +143,9 @@ public sealed class PhotonViewController : UIViewController
             (id, direction) => _host?.Adjust(id, direction) ?? false);
 
         _keyboard = new PhotonKeyboard(view, _host);
+        _textMenu = new PhotonTextMenu(view, _host) { Touched = () => _touches.Count > 0, Edited = _keyboard.Refresh };
+        view.TextMenu = _textMenu;
+        _keyboard.Menu = _textMenu;
 
         // Each fresh read of the system goes through the follower, which keeps what the app chose: a mode it
         // fixed or switched to is never replaced by the system's.
@@ -295,7 +300,7 @@ public sealed class PhotonViewController : UIViewController
             var pointer = kind == PointerKind.Mouse ? 1 : NextPointer();
             _touches[touch.Handle] = new Followed(pointer, kind, secondary);
             if (secondary) _host.ContextRequest((float)point.X, (float)point.Y, kind, pointer: pointer);
-            else _host.PressDown((float)point.X, (float)point.Y, kind: kind, pointer: pointer);
+            else _host.PressDown((float)point.X, (float)point.Y, (int)touch.TapCount, kind: kind, pointer: pointer);
         }
     }
 
@@ -390,6 +395,8 @@ public sealed class PhotonViewController : UIViewController
         PhotonAnnouncements.Post(_host.TakeAnnouncements());
         // And whether the keyboard has to open, start over, close or take a new value.
         _keyboard?.Sync();
+        // And what menu stands over the text a finger selected (#3432).
+        _textMenu?.Sync();
 
         if (forced && FramesPresented >= MaxFrames)
         {

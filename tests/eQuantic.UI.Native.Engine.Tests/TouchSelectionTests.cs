@@ -263,6 +263,39 @@ public class TouchSelectionTests
     }
 
     /// <summary>Each word the finger goes on to joins the one the hold took, whichever way it goes.</summary>
+    /// <summary>A platform counts the touches by where and when they land, and knows nothing of the fields.</summary>
+    [Fact]
+    public void AQuickTouchOnAnotherField_IsTheFirstThere()
+    {
+        var phone = new Phone("send it today", page => page.Around = entry => new Column(gap: 0)
+        {
+            entry, new TextEntry("the one below", _ => { }, label: "Below"),
+        });
+        var below = phone.Host.LastFrame!.TextRegions[1].Bounds;
+
+        phone.Tap(phone.InWindow(phone.On(6)));
+        phone.Tap(new Point(below.X + Across("the o"), below.Y + 5), clicks: 2);
+
+        phone.Host.TextTarget!.Label.Should().Be("Below");
+        phone.Host.HasSelection.Should().BeFalse();
+    }
+
+    /// <summary>The drop under the caret has a finger's room around it, and the word it is under is touched twice through
+    /// that.</summary>
+    [Fact]
+    public void AWordUnderTheDropOfTheCaret_IsTakenByTwoQuickTouches()
+    {
+        var phone = new Phone("send it today", convention: KeyboardConvention.Standard);
+        var at = phone.InWindow(phone.On(6) with { Y = LineHeight - 6 });
+        phone.Tap(at);
+        phone.Handles().Should().ContainSingle();
+
+        phone.Tap(at);
+        phone.Tap(at, clicks: 2);
+
+        phone.Selected.Should().Be("it");
+    }
+
     [Fact]
     public void AFingerThatHeldAWord_AndMovesOn_TakesTheWordsItPasses()
     {
