@@ -113,7 +113,7 @@
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-8lug9q{transition:background-color calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), background-image calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), border-color calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), color calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), fill calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), stroke calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)}
 .eq-96qelu{height:20px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-shape,a[href],input,textarea,select,[contenteditable="true"],[contenteditable=""],[data-eq-code],[data-eq-sheet],.eq-anchor-panel,.eq-overlay):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -130,7 +130,7 @@
 .eq-mc2xdp{justify-content:flex-start}
 .eq-n3z6sz{border-radius:3px}
 .eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-shape,a[href],input,textarea,select,[contenteditable="true"],[contenteditable=""],[data-eq-code],[data-eq-sheet],.eq-anchor-panel,.eq-overlay):active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-rwnvja{height:24px}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }

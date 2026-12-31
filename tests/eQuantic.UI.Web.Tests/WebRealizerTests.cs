@@ -96,7 +96,7 @@ public class WebRealizerTests
         var css = ThemeStylesheet.Generate(Theme);
         var box = css.IndexOf("\n.eq-box {", StringComparison.Ordinal);
         var ink = css.IndexOf("\n[class*=eq-type-], .eq-ink { pointer-events: auto; }", StringComparison.Ordinal);
-        var gives = css.IndexOf("\n:is([class*=eq-type-], .eq-ink):where(.eq-pressable :is([disabled], "
+        var gives = css.IndexOf("\n:is([class*=eq-type-], .eq-ink):where(:is(.eq-pressable, .eq-link) :is([disabled], "
             + "[aria-disabled=\"true\"]) *, .eq-overlay-passthrough :not(.eq-press *)) { pointer-events: inherit; }",
             StringComparison.Ordinal);
         box.Should().BePositive();
