@@ -1,4 +1,4 @@
-import { $CodeDecorationKindValue, $CodeGutterKindValue, $CodeOccurrenceKindValue, $CodeTokenKindValue, $eq, $SizeVariantValue, Border, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Drawing, EdgeInsets, Flexible, Icon, IconGlyph, Positioned, Pressable, Rect, Row, ScrollView, SizeValue, Spacer, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VectorDrawing, VectorPaint, VectorShape, VisualNode } from "../runtime-exports";
+import { $CodeDecorationKindValue, $CodeGutterKindValue, $CodeOccurrenceKindValue, $CodeTokenKindValue, $eq, $SizeVariantValue, Border, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Drawing, EdgeInsets, Flexible, Icon, IconGlyph, Positioned, Pressable, Rect, Row, ScrollView, SizeValue, Space, Spacer, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VectorDrawing, VectorPaint, VectorShape, VisualNode } from "../runtime-exports";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeDecoration } from "./CodeDecoration";
 import { CodeDocument } from "./CodeDocument";
@@ -94,7 +94,7 @@ export class CodeBlock extends StatelessComponent {
                 $slots.codeInk = undefined;
                 $slots.codeInkMuted = undefined;
                 $slots.codeSlabActive = undefined;
-                $slots.hintDots = new VectorDrawing(0, 0, 8, 2, [new VectorShape('M0.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0' + 'M3.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0' + 'M6.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0', VectorPaint.inherit)]);
+                $slots.hintDots = new VectorDrawing(0, 0, 8, 2, $eq.held([new VectorShape('M0.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0' + 'M3.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0' + 'M6.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0', VectorPaint.inherit)], '<>z__ReadOnlySingleElementList`1[eQuantic.UI.Primitives.VectorShape]'));
                 $slots.codeSlab = new ColorToken({ r: 0x10, g: 0x14, b: 0x18, a: 0xFF });
                 $slots.codeInk = new ColorToken({ r: 0xC9, g: 0xD4, b: 0xDE, a: 0xFF });
                 $slots.codeInkMuted = new ColorToken({ r: 0x7C, g: 0x8A, b: 0x99, a: 0xFF });
@@ -205,10 +205,10 @@ export class CodeBlock extends StatelessComponent {
         }
         let fillerHighlighter = this.fillerDocument == null ? null : this.fillerHighlighter ?? new CodeHighlighter(this.language);
         let lines = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        if (first > 0) lines.add(Spacer.fixed(Math.fround(Math.fround(first) * lineHeight)));
+        if (first > 0) lines.add(Spacer.fixed(Space.fromFloat(Math.fround(Math.fround(first) * lineHeight))));
         for (let row = first; row <= last; row = row + 1 | 0) lines.add(this.rowView(row, highlighter, fillerHighlighter, metrics, ink, theme));
-        if (last < (this.rowCount - 1 | 0)) lines.add(Spacer.fixed(Math.fround(Math.fround((this.rowCount - 1 | 0) - last | 0) * lineHeight)));
-        let content: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.symmetric(0, 12) }), lines);
+        if (last < (this.rowCount - 1 | 0)) lines.add(Spacer.fixed(Space.fromFloat(Math.fround(Math.fround((this.rowCount - 1 | 0) - last | 0) * lineHeight))));
+        let content: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.symmetric(Space.fromFloat(0), Space.fromFloat(12)) }), lines);
         let width = Math.max(codeWidth, this.viewportWidth);
         let marks = new Stack('topStart', { width: SizeValue.fill });
         this.addMarks(marks, CodeBlock.linePass, metrics, theme, first, last, firstLine, lastLine, width);
@@ -269,7 +269,7 @@ export class CodeBlock extends StatelessComponent {
     static metricsFor(context: BuildContext, size: $SizeVariantValue, showLineNumbers: boolean, lastLineNumber: number) {
         let labelSize = ControlMetrics$labelType(context, ControlMetrics$container(context, size), size).size;
         let style = $eq.withPatch(TypeStyle.ofSize(labelSize, 'regular', 0, TypeScaling.linear(1, Math.fround(1.3))), { mono: true });
-        let gutter = showLineNumbers ? Math.fround(Math.ceil(context.measureText($eq.text.format(lastLineNumber, null, undefined, undefined, 'int32') + '0', style)) + 12) : 0;
+        let gutter = showLineNumbers ? Math.fround(Math.ceil(context.measureText($eq.text.plain(lastLineNumber, 'int32') + '0', style)) + 12) : 0;
         return new CodeBlock$CodeMetrics(style, $eq.math.roundSingle(Math.fround(style.scaledLineHeight(context.typeScale) * Math.fround(1.15))), context.monoAdvance(style), gutter);
     }
 
@@ -284,7 +284,7 @@ export class CodeBlock extends StatelessComponent {
         if ((copy = onCopy) != null) {
             corner.add(new IconButton(new Icon(IconGlyph.fromIcons('copy')), SdkStrings.copyCode, 'standard', null, null, null, null, false, false, { size: 'small', onPressed: copy }));
         }
-        return new Positioned(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(12, 8) }), corner), 0, 0);
+        return new Positioned(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(Space.fromFloat(12), Space.fromFloat(8)) }), corner), 0, 0);
     }
 
     gutter(context: BuildContext, numberOf: ((value: CodeRow) => string | null) | null = null) {
@@ -293,10 +293,10 @@ export class CodeBlock extends StatelessComponent {
         let lineHeight = metrics.lineHeight;
         let [first, last] = this.window(lineHeight);
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fixed(metrics.gutterWidth) });
-        column.add(Spacer.fixed(12));
-        if (first > 0) column.add(Spacer.fixed(Math.fround(Math.fround(first) * lineHeight)));
+        column.add(Spacer.fixed(Space.fromFloat(12)));
+        if (first > 0) column.add(Spacer.fixed(Space.fromFloat(Math.fround(Math.fround(first) * lineHeight))));
         for (let row = first; row <= last; row = row + 1 | 0) column.add(this.gutterCell(row, numberOf, metrics, theme));
-        if (last < (this.rowCount - 1 | 0)) column.add(Spacer.fixed(Math.fround(Math.fround((this.rowCount - 1 | 0) - last | 0) * lineHeight)));
+        if (last < (this.rowCount - 1 | 0)) column.add(Spacer.fixed(Space.fromFloat(Math.fround(Math.fround((this.rowCount - 1 | 0) - last | 0) * lineHeight))));
         return column;
     }
 
@@ -304,13 +304,13 @@ export class CodeBlock extends StatelessComponent {
         let shown = this.rowAt(row);
         let isLine = shown.kind === 'line';
         let number: any; 
-        let label = (number = numberOf) != null ? number(shown) : isLine ? $eq.text.format((this.firstLineNumber + shown.line | 0), null, undefined, undefined, 'int32') : null;
+        let label = (number = numberOf) != null ? number(shown) : isLine ? $eq.text.plain((this.firstLineNumber + shown.line | 0), 'int32') : null;
         let mark = isLine ? this.markerFor(shown.line) : null;
         let active = isLine && this.activeLines.includes(shown.line);
         let slots = $eq.collections.count(this.folds) > 0 || !(this.onFoldPressed == null);
         let fold = isLine ? this.foldAt(shown.line) : null;
         let folded = !(fold == null) && this.isFolded(shown.line);
-        return new Memo([...[shown, label, mark, [active, slots], [fold, folded, fold == null ? null : this.onFoldPressed], isLine ? this.onGutterPressed : null, [metrics, this.inverse, this.firstLineNumber, this.fillerColor]]], () => this.gutterCellAt(shown, label, mark, active, slots, fold, metrics, theme), { key: CodeBlock.keyOf(row) });
+        return new Memo($eq.held([shown, label, mark, [active, slots], [fold, folded, fold == null ? null : this.onFoldPressed], isLine ? this.onGutterPressed : null, [metrics, this.inverse, this.firstLineNumber, this.fillerColor]], ($v: any) => $eq.text.tuple($v, [null, null, null, ($v: any) => $eq.text.tuple($v), ($v: any) => $eq.text.tuple($v, [null, null, ($v: any) => $v == null ? '' : 'System.Action`1[System.Int32]']), ($v: any) => $v == null ? '' : 'System.Action`1[System.Int32]', ($v: any) => $eq.text.tuple($v, [null, null, 'int32'])])), () => this.gutterCellAt(shown, label, mark, active, slots, fold, metrics, theme), { key: CodeBlock.keyOf(row) });
     }
 
     gutterCellAt(shown: CodeRow, label: any, marker: any, active: boolean, slots: boolean, fold: any, metrics: CodeBlock$CodeMetrics, theme: any) {
@@ -366,7 +366,7 @@ export class CodeBlock extends StatelessComponent {
     }
 
     static keyOf(row: number) {
-        return $eq.text.format(row, null, undefined, undefined, 'int32');
+        return $eq.text.plain(row, 'int32');
     }
 
     rowView(row: number, highlighter: CodeHighlighter, fillerHighlighter: any, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any) {
@@ -382,14 +382,14 @@ export class CodeBlock extends StatelessComponent {
     fillerRow(shown: CodeRow, metrics: CodeBlock$CodeMetrics, theme: any, key: string) {
         let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: metrics.lineHeight, cross: 'center' });
         let label: any; 
-        if ((label = shown.label) != null) row.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(12, 0) }), this.muted(label, metrics, theme)));
+        if ((label = shown.label) != null) row.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(Space.fromFloat(12), Space.fromFloat(0)) }), this.muted(label, metrics, theme)));
         return new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, background: this.fillerColor }), row, { key: key });
     }
 
     placeholderRow(shown: CodeRow, metrics: CodeBlock$CodeMetrics, theme: any, key: string) {
         let label = shown.label ?? SdkStrings.hiddenLines(shown.count);
         let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: metrics.lineHeight, cross: 'center' });
-        row.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(12, 0) }), this.muted(label, metrics, theme)));
+        row.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(Space.fromFloat(12), Space.fromFloat(0)) }), this.muted(label, metrics, theme)));
         let box: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, background: this.fillerColor }), row, { key: key });
         let pressed: any; 
         return (pressed = this.onPlaceholderPressed) != null ? new Pressable(box, () => pressed(shown.line), label, null, false, null, 'button', true, false, null, { key: key }) : box;
@@ -401,8 +401,8 @@ export class CodeBlock extends StatelessComponent {
 
     foldMarker(fold: CodeFold, metrics: CodeBlock$CodeMetrics, theme: any) {
         let spaced = new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
-        spaced.add(Spacer.fixed(4));
-        spaced.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(4, 0), background: theme.colors('primary').subtle, cornerRadius: new CornerRadii(theme.shape('small')) }), this.muted(CodeBlock.markerOf(fold), metrics, theme)));
+        spaced.add(Spacer.fixed(Space.fromFloat(4)));
+        spaced.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(Space.fromFloat(4), Space.fromFloat(0)), background: theme.colors('primary').subtle, cornerRadius: new CornerRadii(theme.shape('small')) }), this.muted(CodeBlock.markerOf(fold), metrics, theme)));
         let marker: VisualNode = spaced;
         let pressed: any; 
         return (pressed = this.onFoldPressed) != null ? new Pressable(marker, () => pressed(fold.startLine), SdkStrings.unfoldLines(this.firstLineNumber + fold.startLine | 0, this.firstLineNumber + fold.endLine | 0), null, false, false, 'button', false) : marker;
@@ -424,7 +424,7 @@ export class CodeBlock extends StatelessComponent {
         let kept: any; let said: any; 
         let hints = selectable && (kept = this.lineCells) != null && (($0) => (($0 != null && $eq.collections.count($0) > 0) && (said = $0, true)))(kept(index).hints) ? said : null;
         let past = hints == null ? null : this.inkPast(index, text.length, theme);
-        return new Memo([...[text, tokens, [inkAt, inkAt == null ? null : inks], [fold, fold == null ? null : this.onFoldPressed, this.firstLineNumber], [hints, past], [metrics, ink, this.inverse, this.tabSize]]], () => this.lineRowAt(text, tokens, selectable ? this.cellsOf(index) : this.fillerCellsOf(index), metrics, ink, theme, inkAt, inks, past, fold), { key: key });
+        return new Memo($eq.held([text, tokens, [inkAt, inkAt == null ? null : inks], [fold, fold == null ? null : this.onFoldPressed, this.firstLineNumber], [hints, past], [metrics, ink, this.inverse, this.tabSize]], ($v: any) => $eq.text.tuple($v, [null, $eq.text.collection, ($v: any) => $eq.text.tuple($v, [($v: any) => $v == null ? '' : 'System.Int32[]', ($v: any) => $v == null ? '' : 'System.Collections.Generic.List`1[eQuantic.UI.Primitives.ColorToken]']), ($v: any) => $eq.text.tuple($v, [null, ($v: any) => $v == null ? '' : 'System.Action`1[System.Int32]', 'int32']), ($v: any) => $eq.text.tuple($v, [$eq.text.collection]), ($v: any) => $eq.text.tuple($v, [null, null, null, 'int32'])])), () => this.lineRowAt(text, tokens, selectable ? this.cellsOf(index) : this.fillerCellsOf(index), metrics, ink, theme, inkAt, inks, past, fold), { key: key });
     }
 
     lineRowAt(text: string, tokens: CodeToken[], cells: CodeLineCells, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any, inkAt: any, inks: ColorToken[], past: any, fold: any) {
@@ -445,7 +445,7 @@ export class CodeBlock extends StatelessComponent {
         if (text.length === 0) code.add(CodeBlock.run(' ', ink, style));
         let hidden: any; 
         if ((hidden = fold) != null) code.add(this.foldMarker(hidden, metrics, theme));
-        row.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(metrics.contentLeft, 0) }), code));
+        row.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(Space.fromFloat(metrics.contentLeft), Space.fromFloat(0)) }), code));
         return row;
     }
 
@@ -577,8 +577,8 @@ export class CodeBlock extends StatelessComponent {
 
     static wave(width: number, color: ColorToken) {
         let path = $eq.text.stringBuilder('M0 2');
-        for (let x = 0; Math.fround(x) < width; x = x + CodeBlock.wavePeriod | 0) path.append(' L').append($eq.text.format(x + Math.trunc(CodeBlock.wavePeriod / 2) | 0, null, undefined, undefined, 'int32')).append(' 0 L').append($eq.text.format(x + CodeBlock.wavePeriod | 0, null, undefined, undefined, 'int32')).append(' 2');
-        let wave = new VectorDrawing(0, -1, width, CodeBlock.waveHeight, [new VectorShape(path.toString(), VectorPaint.none, VectorPaint.inherit, 1)]);
+        for (let x = 0; Math.fround(x) < width; x = x + CodeBlock.wavePeriod | 0) path.append(' L').append($eq.text.plain(x + Math.trunc(CodeBlock.wavePeriod / 2) | 0, 'int32')).append(' 0 L').append($eq.text.plain(x + CodeBlock.wavePeriod | 0, 'int32')).append(' 2');
+        let wave = new VectorDrawing(0, -1, width, CodeBlock.waveHeight, $eq.held([new VectorShape(path.toString(), VectorPaint.none, VectorPaint.inherit, 1)], '<>z__ReadOnlySingleElementList`1[eQuantic.UI.Primitives.VectorShape]'));
         return new Drawing(wave, width, CodeBlock.waveHeight, color);
     }
 

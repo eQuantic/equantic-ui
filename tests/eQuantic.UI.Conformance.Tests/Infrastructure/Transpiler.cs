@@ -225,7 +225,7 @@ public static class Transpiler
         var source = $"{Usings}\n\n{prelude}\n";
         var tree = CSharpSyntaxTree.ParseText(source, eQuantic.UI.Compiler.Services.ParseDefaults.Options, path: path);
         var compilation = CSharpCompilation.Create("ConformancePrelude", [tree], References,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         lock (BuildGate)
         {
             Build.SetProjectCompilation(compilation);
@@ -261,7 +261,7 @@ public class __Conformance
             "ConformanceAsm",
             new[] { tree },
             References,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
         // The conformance snippet is compiled with real references above, so the model is
         // AUTHORITATIVE: an unbindable call in a conformance case is a broken case, never a guess.

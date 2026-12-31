@@ -96,9 +96,9 @@ internal static class DefaultText
     private static bool IsInTheText(SyntaxNode access) =>
         access.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault() is { Identifier.ValueText: nameof(ToString), ParameterList.Parameters.Count: 0 };
 
-    /// <summary>The member a record's twin answers what it prints by, for a <c>base.ToString()</c> that reaches the text C#
-    /// writes for a record: that text is the base's name over the members of what the record is, since the
-    /// <c>PrintMembers</c> it calls is virtual.</summary>
+    /// <summary>The member a record's twin answers its text by under the name it is handed, for a <c>base.ToString()</c> that
+    /// reaches the text C# writes for a record: that text is the base's name over what the record prints, by a
+    /// <c>PrintMembers</c> of the app's where it has one (<see cref="OwnPrintMembers"/>), since the one it calls is virtual.</summary>
     internal const string PrintedMember = "$printed";
 
     /// <summary>Whether something asks <paramref name="type"/> for <see cref="PrintedMember"/>: it, or a record it derives

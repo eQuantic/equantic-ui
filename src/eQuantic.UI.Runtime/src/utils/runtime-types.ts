@@ -7,6 +7,7 @@
  */
 import { closureOf, sameMark } from './closures';
 import { receiver, typesOf } from './exceptions';
+import { typeOf } from './protocols';
 
 /** A class twin's prototype closed over the type arguments a value of it was marked with. */
 class Closed {
@@ -72,4 +73,13 @@ export function implementsInterface(value: unknown, name: string): boolean {
   if (value === null || value === undefined) return false;
   const declared = (value as { constructor?: { $interfaces?: readonly string[] } }).constructor?.$interfaces;
   return declared !== undefined && declared.includes(name);
+}
+
+/**
+ * Whether `value` says it is the .NET type of this full name (`TYPE`), as a type test of a class of .NET's asks it (#3163):
+ * a dictionary, a set, a `StringBuilder`. The value answers for itself, so the module that asks imports no class, and the
+ * type arguments are erased, as a list's are.
+ */
+export function saysItIs(value: unknown, name: string): boolean {
+  return typeOf(value) === name;
 }

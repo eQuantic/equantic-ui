@@ -24,11 +24,8 @@ import { hydrate, nestedSpec } from './utils/hydrate';
 import { readNode } from './utils/json-node';
 import { twinJson } from './utils/twin-json';
 import { long } from './utils/long';
+import { round, roundSingle, roundWithMode, roundSingleWithMode } from './utils/rounding';
 import {
-  round,
-  roundSingle,
-  roundWithMode,
-  roundSingleWithMode,
   sinPi,
   cosPi,
   tanPi,
@@ -152,20 +149,20 @@ import {
   replace,
   startsWith,
 } from './utils/string-search';
+import { asNumber, format, stringFormat, stringFormatArray, stringFormatInvariant } from './utils/format';
 import {
-  asNumber,
-  format,
+  aligned,
+  pairText,
+  pairTextGroup,
+  plain,
   recordText,
   recordTextGroup,
-  stringFormat,
-  stringFormatInvariant,
-  stringFormatArray,
+  membersText,
+  collectionText,
   textGroup,
   tupleText,
   tupleTextGroup,
-  pairText,
-  pairTextGroup,
-} from './utils/format';
+} from './utils/plain-text';
 import { dateTimeFormatInfo, numberFormatInfo, textInfo } from './utils/format-culture';
 import { nextTextElementLength, textElementStarts } from './utils/text-elements';
 import { unicodeCategory } from './utils/unicode-category';
@@ -295,7 +292,7 @@ import {
   throwIfNullOrWhiteSpace,
   throwIfZero,
 } from './utils/guards';
-import { implementsInterface, named as namedType, of as typeOfValue, same as sameType } from './utils/runtime-types';
+import { implementsInterface, named as namedType, of as typeOfValue, same as sameType, saysItIs } from './utils/runtime-types';
 import {
   box,
   compareTo as enumCompareTo,
@@ -308,7 +305,7 @@ import {
   unboxTo,
   values as enumValues,
 } from './utils/box';
-import { anonymousObject, asReference } from './utils/marks';
+import { anonymousObject, asReference, held } from './utils/marks';
 import { lockGate, newObject } from './utils/net-object';
 import { provideService, resolveService } from './utils/services';
 import { StyleBuilder } from './utils/style-builder';
@@ -395,6 +392,7 @@ export const $eq = {
   isBox: isBoxOf,
   /** A list or an array converted to `object` or an interface, compared and hashed by its identity from then on (#954). */
   reference: asReference,
+  held,
   /** An anonymous object, never equal to a value held as data of the same members (#742). */
   anonymous: anonymousObject,
   /** A rewritten resx accessor (Track L D2): resolves against the installed culture catalog at
@@ -560,9 +558,14 @@ export const $eq = {
   text: {
     /** A range of chars, refused where it leaves its source, as .NET refuses it. */
     chars,
+    /** A value's own text, which C# gives no format, and a text in a field of `{x,5}`'s width (#3045). */
+    plain,
+    aligned,
     format,
     record: recordText,
     recordGroup: recordTextGroup,
+    members: membersText,
+    collection: collectionText,
     /** A value tuple's text, `(1, a)`, and its `ToString` method group. */
     tuple: tupleText,
     tupleGroup: tupleTextGroup,
@@ -835,7 +838,7 @@ export const $eq = {
     throwIfLessThanOrEqual,
   },
   /** `a.GetType() == b.GetType()` and against `typeof(X)`, where the browser knows the runtime type. */
-  types: { of: typeOfValue, named: namedType, same: sameType, implements: implementsInterface },
+  types: { of: typeOfValue, named: namedType, same: sameType, implements: implementsInterface, is: saysItIs },
   /** CSS class composition (the styling subsystem). */
   css: { styleBuilder: StyleBuilder, classBuilder: ClassBuilder, joinClasses, whenClass },
 } as const;

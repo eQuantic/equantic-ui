@@ -145,7 +145,7 @@ public class MaterialPackageConformanceTests
                 {
                     var box = look.ApplyTo(new BoxStyle(), theme, variant, disabled);
                     return name + " " + Fill(box.Background) + " | " + N(box.Foreground) + " | " + (!box.Border.IsNone ? T(box.Border.Start.Color) : "-")
-                        + " | " + box.Border.Start.Width + " | " + box.Elevation + " | " + box.Padding.Start + " | " + Diff(box.Hover) + " | " + Diff(box.Focus) + " | " + Diff(box.Pressed);
+                        + " | " + box.Border.Start.Width + " | " + box.Elevation + " | " + box.Padding.Start.Value + " | " + Diff(box.Hover) + " | " + Diff(box.Focus) + " | " + Diff(box.Pressed);
                 }
 
                 public static string Buttons(MaterialTheme theme)

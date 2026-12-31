@@ -38,7 +38,9 @@ public readonly record struct SheetGrid(ITableScrollModel? Scroll, float HeaderW
     /// <summary>The height of a line of the cells' type.</summary>
     public float LineHeight { get; init; }
 
-    /// <summary>What a cell keeps between its gridlines and its text, on each side.</summary>
+    /// <summary>What a cell keeps between its gridlines and its text, on each side, in literals: the engine has no
+    /// theme, so the component that hands it the grid resolves a step on its own theme's scale first, and a step
+    /// left here is read on the default scale.</summary>
     public EdgeInsets CellPadding { get; init; }
 
     /// <summary>How wide the resize grip on a header's trailing edge is: a press there is the grip's, which

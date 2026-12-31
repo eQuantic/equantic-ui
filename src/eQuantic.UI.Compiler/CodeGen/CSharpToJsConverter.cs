@@ -228,9 +228,14 @@ public class CSharpToJsConverter
     internal string RecordText(string value, string name, IEnumerable<(string Name, ITypeSymbol? Type)> members) =>
         JsExprWriter.Write(StringConversion.RecordText(Eq.RecordText, JsExpr.Identifier(value), name, members, _context));
 
-    /// <summary>What a record prints of each member, as <c>StringConversion.RecordMembers</c> writes it, for the same writer.</summary>
-    internal string RecordMembers(IEnumerable<(string Name, ITypeSymbol? Type)> members) =>
-        JsExprWriter.Write(StringConversion.RecordMembers(members, _context));
+    /// <summary>The members alone of a record's text, for the <c>PrintMembers</c> C# writes a record.</summary>
+    internal string MembersText(string value, IEnumerable<(string Name, ITypeSymbol? Type)> members) =>
+        JsExprWriter.Write(StringConversion.MembersText(JsExpr.Identifier(value), members, _context));
+
+    /// <summary>A record's text under the name <paramref name="name"/> holds, a variable of the twin's: what a
+    /// <c>base.ToString()</c> asks of what the object is (<see cref="DefaultText.PrintedMember"/>).</summary>
+    internal string RecordTextUnder(string name, string value, IEnumerable<(string Name, ITypeSymbol? Type)> members) =>
+        JsExprWriter.Write(StringConversion.RecordText(Eq.RecordText, JsExpr.Identifier(value), JsExpr.Identifier(name), members, _context));
 
     /// <summary>What a dictionary is told of its key's text, as <c>StringConversion.PairParts</c> says it, for a
     /// writer outside the expression tree: the spec a value hydrates by.</summary>
@@ -375,6 +380,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<NullableStrategy>();
         _strategyRegistry.Register<StructuralEqualsStrategy>();
         _strategyRegistry.Register<GetHashCodeStrategy>();
+        _strategyRegistry.Register<PrintMembersStrategy>(); // the base's one C# writes, called by a record's own (#3176)
         _strategyRegistry.Register<KeyValuePairStrategy>();
         _strategyRegistry.Register<ReferenceEqualsStrategy>();
         _strategyRegistry.Register<EventSubscriptionStrategy>();
@@ -706,6 +712,8 @@ public class CSharpToJsConverter
                 result = ValueFlow.Settle(expression, result, _context);
                 // A write of a mutable struct or tuple copies the value first, as C# copies it (#560).
                 result = ValueCopies.Settle(expression, result, write, _context);
+                // What the expression runs with no name in its text, a strategy's own fence having been asked first (#3278).
+                UnnamedCalls.Fence(expression, _context);
             }
             finally
             {

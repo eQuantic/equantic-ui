@@ -90,6 +90,9 @@ public class ComponentParityFixtureTests
             new Pressable(new Text("one", TypeRole.BodyM, Theme.TextPrimary), () => { }, "Press"),
             new Box(new BoxStyle { Clip = true, MaxHeight = 300 }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        ("capped-arms-within-steps", new Box(new BoxStyle { MaxHeight = 120, Padding = new EdgeInsets(0, S4, 0, TwiceS2), Border = new Border(1, Theme.Border) },
+            new AdaptiveNode(new Box(new BoxStyle { Clip = true, MaxHeight = 300 }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+                Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
         ("capped-arms-of-the-window", new Box(new BoxStyle { MaxHeight = SizeValue.WindowMinus(88) }, new AdaptiveNode(
             new Box(new BoxStyle { Height = SizeValue.WindowMinus(0) }), new Overlay(new Text("Saved", TypeRole.BodyM, Theme.TextPrimary)),
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
@@ -403,6 +406,36 @@ public class ComponentParityFixtureTests
             new Text("after", TypeRole.BodyM, Theme.TextPrimary),
             new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), new Text("again", TypeRole.BodyM, Theme.TextPrimary)))),
             NoPresses),
+        // A STEP in every member of the layout vocabulary that takes a distance (#2468), one and two of a rung, each in
+        // a section on a grid of six: both producers write the variable, or a calc of it, the same.
+        ("space-flex", OnSix(new Column(gap: S4, padding: new EdgeInsets(S4, TwiceS2, 8, new Space(SpaceStep.S3, 1.5f)))
+        {
+            Leaf(), Spacer.Fixed(S4),
+            new Row(gap: TwiceS2, wrap: true, runGap: S4, padding: EdgeInsets.Symmetric(S4, 0)) { Leaf(), Spacer.Fixed(TwiceS2) },
+            new Column(gap: 4, wrap: true, runGap: S4) { Leaf() },
+        }), NoPresses),
+        ("space-box", OnSix(new Box(new BoxStyle { Padding = EdgeInsets.All(S4) },
+            new Box(new BoxStyle { Padding = new EdgeInsets(S4, 8, S4, TwiceS2) }, Leaf()))), NoPresses),
+        ("space-grid", OnSix(Cells(new Grid([GridTrack.Flex(1), GridTrack.Flex(1)], gap: S4, rowGap: TwiceS2)
+            { Padding = EdgeInsets.Symmetric(0, S4) }, Leaf(), Cells(new Grid([GridTrack.Flex(1)], gap: TwiceS2), Leaf()))), NoPresses),
+        ("space-positioned", OnSix(new Primitives.Stack
+        {
+            Children =
+            {
+                new Positioned(Leaf(), top: S4, start: -S4),
+                new Positioned(Leaf(), end: TwiceS2, bottom: -S4) { EndFraction = 0.3f, BottomFraction = 0.5f },
+                new Positioned(Leaf(), top: new Space(SpaceStep.S4, 0)) { TopFraction = 0.5f },
+            },
+        }), NoPresses),
+        ("space-pinned", OnSix(Stack(0, new Pinned(Leaf(), S4), new Pinned(Leaf(), TwiceS2) { CollapseExtent = 40 })), NoPresses),
+        ("space-anchored", OnSix(Stack(0, new Anchored(Leaf(), Leaf(), gap: S4, open: true),
+            new Anchored(Leaf(), Leaf(), AnchorPlacement.TopStart, gap: TwiceS2, openOnHover: true),
+            new Anchored(Leaf(), Leaf(), at: new Point(3, 5), gap: S4, open: true))), NoPresses),
+        ("space-safe-area", OnSix(new SafeArea(Leaf(), SafeEdges.Top) { Extra = new EdgeInsets(S4, TwiceS2, 0, 8) }), NoPresses),
+        ("space-divider", OnSix(new Divider(DividerInset.Leading) { LeadingInset = S4 }), NoPresses),
+        // An indent is divided by, so it is the number the scale in effect gives it: 24 on the grid of six, 32 in a
+        // section on eight inside it.
+        ("space-sortable", OnSix(Stack(0, Outline("six"), new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(8)), Outline("eight")))), NoPresses),
         // A section of other colours (#2310, #2311): the marker, one class with every colour of its theme, and its ink where no
         // foreground is in effect. A literal in it is read back through ITS colours, a box's foreground above it wins, a
         // foreground only a hover says reaches it through the cascade, and of two sections on one element the nearest is
@@ -1258,6 +1291,22 @@ public class ComponentParityFixtureTests
         using (RenderChannels.BridgeWith(new RenderChannels(document ?? Theme)))
             return new VisualNodeComponent(node, theme).Render();
     }
+
+    private static readonly Space S4 = new(SpaceStep.S4, 1);
+    private static readonly Space TwiceS2 = 2 * new Space(SpaceStep.S2, 1);
+
+    private static VisualNode OnSix(VisualNode section) => new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), section);
+
+    private static VisualNode Leaf() => new Box(new BoxStyle { Width = 40, Height = 40 });
+
+    private static Grid Cells(Grid grid, params VisualNode[] children)
+    {
+        foreach (var child in children) grid.Add(child);
+        return grid;
+    }
+
+    private static VisualNode Outline(string id) =>
+        new Sortable(Stack(0, new SortableItem(Leaf(), "a") { Depth = 1 }), id, _ => { }) { Indent = S4 };
 
     /// <summary>The section the colour cases place: Photon's theme with an ink that is the page's background and a background of
     /// its own (TS twin: <c>brandColours</c>).</summary>

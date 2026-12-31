@@ -65,6 +65,9 @@ public class BorderLoweringTests
             Populated = new StyleDiff { Border = new Border(2, Strong) },
             Hover = new StyleDiff { Border = new Border(2, Strong) { Align = BorderAlign.Outside } },
         }),
+        ("centred-on-a-step", new() { Padding = EdgeInsets.All(Step(SpaceStep.S4)), Border = new Border(2, Strong) { Align = BorderAlign.Center } }),
+        ("state-takes-a-step", new() { Padding = EdgeInsets.Symmetric(Step(SpaceStep.S4), 4), Border = new Border(1, Edge), Hover = new StyleDiff { Border = new Border(3, Strong) } }),
+        ("state-past-a-step", PastAStep),
         ("outline-glides", new() { Border = new Border(1, Edge) { Overlay = true }, Transition = new TransitionSpec(StyleChannels.Colors, 200) }),
     ];
 
@@ -72,11 +75,24 @@ public class BorderLoweringTests
     /// style (#506).</summary>
     private const string PinnedHeader = "pinned-scrolled";
 
-    private static VisualNode Node(string name) => name == PinnedHeader
+    /// <summary>A state's border a step of the scale is too narrow for on the 4dp grid, and wide enough for on a 6dp one.</summary>
+    private static BoxStyle PastAStep => new()
+    {
+        Padding = EdgeInsets.All(Step(SpaceStep.S1)), Hover = new StyleDiff { Border = new Border(5, Strong) },
+    };
+
+    /// <summary>The same box in a section on a 6dp grid.</summary>
+    private const string OnItsSectionsScale = "state-fits-a-step-of-its-section";
+
+    private static Space Step(SpaceStep step) => new(step, 1);
+
+    private static VisualNode Node(string name) => name == OnItsSectionsScale
+        ? new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), new Primitives.Box(PastAStep))
+        : name == PinnedHeader
         ? new Pinned(new Primitives.Box(new BoxStyle { Height = 40 })) { ScrolledStyle = new StyleDiff { Border = Border.Only(BorderSides.Bottom, 1, Edge) } }
         : new Primitives.Box(Cases.Single(c => c.Name == name).Style);
 
-    private static IEnumerable<string> Names => Cases.Select(c => c.Name).Append(PinnedHeader);
+    private static IEnumerable<string> Names => Cases.Select(c => c.Name).Append(PinnedHeader).Append(OnItsSectionsScale);
 
     /// <summary>The node's element and, per family of state, every declaration its classes write.</summary>
     private static (string Classes, List<string> Written) Lowered(string name)
@@ -138,6 +154,28 @@ public class BorderLoweringTests
     public void AStatesWiderBorder_TakesTheDifferenceFromThePadding() =>
         Writes("state-takes-padding", $"border:1px solid {E}", "padding:4px 4px 4px 4px",
             $"hover border:3px solid {S}", "hover padding:2px 2px 2px 2px");
+
+    /// <summary>A step keeps its variable, whose dp only the cascade knows, and the border's room is a term beside it; a side
+    /// that is a number of dp is summed.</summary>
+    [Fact]
+    public void ThePaddingOfABorder_KeepsTheStepItIsMadeOf()
+    {
+        var more = "calc(var(--eq-space-s4) + 1px)";
+        Writes("centred-on-a-step", $"padding:{more} {more} {more} {more}");
+        var less = "calc(var(--eq-space-s4) - 2px)";
+        Writes("state-takes-a-step", "padding:4px var(--eq-space-s4) 4px var(--eq-space-s4)", $"hover padding:2px {less} 2px {less}");
+    }
+
+    /// <summary>Whether a state's side fits in a step is read on the scale of the section the box is drawn in.</summary>
+    [Fact]
+    public void AStep_HoldsTheBorderItsSectionsScaleHasRoomFor()
+    {
+        Writes("state-past-a-step", $"hover --eq-border-inset:inset 0 0 0 5px {S}");
+        WritesNo("state-past-a-step", "hover padding");
+        var rest = "calc(var(--eq-space-s1) - 5px)";
+        Writes(OnItsSectionsScale, $"hover border:5px solid {S}", $"hover padding:{rest} {rest} {rest} {rest}");
+        WritesNo(OnItsSectionsScale, "hover --eq-border-inset");
+    }
 
     [Fact]
     public void WhatThePaddingCannotHold_IsDrawnInTheSlot_BlankAtRest()

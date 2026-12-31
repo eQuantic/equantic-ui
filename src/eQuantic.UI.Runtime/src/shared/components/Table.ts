@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Grid, GridTrack, Row, SizeValue, StatelessComponent, StyleDiff, TableTheme, Text, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Grid, GridTrack, Row, SizeValue, Space, StatelessComponent, StyleDiff, TableTheme, Text, VisualNode } from "../runtime-exports";
 import { Divider } from "./Divider";
 import { Memo } from "./Memo";
 
@@ -58,16 +58,16 @@ export class Table extends StatelessComponent {
         let headerColor = slot?.tableHeaderColor ?? theme.textSecondary;
         for (let c = 0; c < $eq.collections.count(this.columns); c = c + 1 | 0) {
             let heading: any; 
-            header.add((heading = this.headerBuilder) != null ? new Box(new BoxStyle({ foreground: headerColor, content: new ContentStyle({ role: 'label', maxLines: 1 }) }), heading(c)) : new Text($eq.collections.item(this.columns, c), 'label', headerColor, 1));
+            header.add((heading = this.headerBuilder) != null ? Table.item(heading(c)) : new Text($eq.collections.item(this.columns, c), 'label', headerColor, 1));
         }
         let table = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        table.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: Table.cellPadding(slot) }), header));
+        table.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: Table.cellPadding(slot), foreground: headerColor, content: new ContentStyle({ role: 'label', maxLines: 1 }) }), header));
         table.add(Table.hairline);
         for (let r = 0; r < $eq.collections.count(this.rows); r = r + 1 | 0) {
             let at = r;
             let key = (this.rowKey?.(at) ?? null);
             let value: any; 
-            table.add((value = this.rowValue) != null ? new Memo([...[value(at), $eq.collections.count(this.columns), this.style]], () => this.rowAt(at, null, theme, slot), { key: key }) : this.rowAt(at, key, theme, slot));
+            table.add((value = this.rowValue) != null ? new Memo($eq.held([value(at), $eq.collections.count(this.columns), this.style], ($v: any) => $eq.text.tuple($v, [null, 'int32'])), () => this.rowAt(at, null, theme, slot), { key: key }) : this.rowAt(at, key, theme, slot));
             if (r < ($eq.collections.count(this.rows) - 1 | 0)) table.add(Table.hairline);
         }
         return table;
@@ -78,13 +78,17 @@ export class Table extends StatelessComponent {
         let cells = $eq.collections.item(this.rows, r);
         for (let c = 0; c < $eq.collections.count(this.columns); c = c + 1 | 0) {
             let cell: any; 
-            row.add((cell = this.cellBuilder) != null ? new Box(new BoxStyle({ content: new ContentStyle({ role: 'bodyM', maxLines: 1 }) }), cell(r, c)) : new Text(c < $eq.collections.count(cells) ? $eq.collections.item(cells, c) : '', 'bodyM', null, 1));
+            row.add((cell = this.cellBuilder) != null ? Table.item(cell(r, c)) : new Text(c < $eq.collections.count(cells) ? $eq.collections.item(cells, c) : '', 'bodyM', null, 1));
         }
-        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.rowMinHeight ?? 44, padding: Table.cellPadding(slot), hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }) }), Table.middle(row), { key: key });
+        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.rowMinHeight ?? 44, padding: Table.cellPadding(slot), hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }), content: new ContentStyle({ role: 'bodyM', maxLines: 1 }) }), Table.middle(row), { key: key });
     }
 
     static cellPadding(slot: any) {
-        return EdgeInsets.symmetric(slot?.cellPaddingX ?? 12, slot?.cellPaddingY ?? 8);
+        return EdgeInsets.symmetric(Space.fromFloat(slot?.cellPaddingX ?? 12), Space.fromFloat(slot?.cellPaddingY ?? 8));
+    }
+
+    static item(content: VisualNode) {
+        return (content instanceof Text && content.gradient == null && !((content.maxLines != null && content.maxLines > 1))) ? content : new Box(new BoxStyle(), content);
     }
 
     static middle(cells: Grid) {

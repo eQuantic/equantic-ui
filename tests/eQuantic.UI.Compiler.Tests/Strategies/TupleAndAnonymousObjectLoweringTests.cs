@@ -59,7 +59,7 @@ public class TupleAndAnonymousObjectLoweringTests
         var js = TestHelper.ConvertExpression("{ var t = (1, \"a\"); var s = \"x\" + t + $\"{t}|{t,8}|{t:N2}\" + string.Format(\"{0,5}\", t); }");
         js.Should().Contain("'x' + $eq.text.tuple(t, ['int32'])");
         js.Should().Contain("${$eq.text.tuple(t, ['int32'])}|");
-        js.Should().Contain("${$eq.text.format($eq.text.tuple(t, ['int32']), null, 8)}");
+        js.Should().Contain("${$eq.text.aligned($eq.text.tuple(t, ['int32']), 8)}");
         js.Should().NotContain("[...$eq.text");
         js.Should().NotContain("'N2'");
     }

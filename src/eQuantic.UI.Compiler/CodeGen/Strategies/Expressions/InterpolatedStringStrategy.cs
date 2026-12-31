@@ -112,38 +112,40 @@ public class InterpolatedStringStrategy : IConversionStrategy
             expr = general && holeType is INamedTypeSymbol { TypeKind: TypeKind.Enum }
                 ? Invocation.ToStringStrategy.EnumNameLookup(enumType, interpolation.Expression, expr, context)
                 : Types.EnumShape.Text(enumType, expr, context, general ? null : JsStringLiteral.Quote(format!));
-            format = null;
-            if (alignment == null || !padded)
-                return expr;
+            return alignment != null && padded ? Aligned(expr, alignment, context) : expr;
         }
 
         // A TUPLE and an ANONYMOUS object are not IFormattable: .NET writes their ToString, ignoring a
         // format, and pads that text. The text is written from the static type (StringConversion), and
-        // only the alignment is left for the formatter (#762).
+        // only the alignment is left to do (#762).
         if ((format != null || alignment != null) && StringConversion.ReachesTheFormatterAsText(holeType))
         {
             expr = JsExprWriter.Write(StringConversion.Of(holeType!, JsExpr.Opaque(expr), context));
-            format = null;
-            if (alignment == null || !padded)
-                return expr;
+            return alignment != null && padded ? Aligned(expr, alignment, context) : expr;
         }
 
-        if (format == null && alignment == null)
-            return captured is null ? expr : JsExprWriter.Write(context.WritesInvariant(interpolation.Parent)
+        // Without a format the text is the value's own, and an alignment only pads it: neither brings the formatter to the page.
+        var invariant = context.WritesInvariant(interpolation.Parent);
+        if (format == null && alignment != null)
+        {
+            var own = StringConversion.Plain(expr, holeType, invariant, context);
+            return padded ? Aligned(own, alignment, context) : own;
+        }
+
+        if (format == null)
+            return captured is null ? expr : JsExprWriter.Write(invariant
                 ? StringConversion.InvariantText(interpolation.Expression, JsExpr.Identifier(captured), context)
                 : StringConversion.ToDotNetString(interpolation.Expression, JsExpr.Identifier(captured), context));
 
         context.UsedHelpers.Add(Eq.Import);
         // The format is a string like any other: `dd 'de' MMMM` closed the quotes it
         // was written between, and Bun refused the module (#520).
-        var fmtArg = format != null ? JsStringLiteral.Quote(format) : "null";
+        var fmtArg = JsStringLiteral.Quote(format);
         // A number says what it is where a specifier is written: a double takes no
         // `D` (#455), a float writes its own digits (#378), an integer rounds a half
-        // away from zero (#393). With none, only a float's text is its own; every
-        // other number's is its digits, in the culture in force (#454).
-        var kind = format == null ? FormatKind.OfText(holeType) : FormatKind.Of(holeType);
+        // away from zero (#393).
+        var kind = FormatKind.Of(holeType);
         // The culture in force is the invariant one where a call named it for this interpolation (#839).
-        var invariant = context.WritesInvariant(interpolation.Parent);
         var alignArg = alignment != null && padded ? $", {alignment}" : kind != null || invariant ? ", undefined" : "";
         var kindArg = (kind, invariant) switch
         {
@@ -153,6 +155,13 @@ public class InterpolatedStringStrategy : IConversionStrategy
             _ => "",
         };
         return $"{Eq.Format}({expr}, {fmtArg}{alignArg}{kindArg})";
+    }
+
+    /// <summary>A hole's text in the width its alignment names.</summary>
+    private static string Aligned(string text, string alignment, ConversionContext context)
+    {
+        context.UsedHelpers.Add(Eq.Import);
+        return $"{Eq.Aligned}({text}, {alignment})";
     }
 
     /// <summary>

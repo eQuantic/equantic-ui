@@ -14,11 +14,11 @@ export class ArenaMember {
     _heard!: string[];
 
     acceptGesture(pointer: number) {
-        return $eq.collections.listAdd(this._heard, `${this._name}.accept ${$eq.text.format(pointer, null, undefined, undefined, 'int32')}`);
+        return $eq.collections.listAdd(this._heard, `${this._name}.accept ${$eq.text.plain(pointer, 'int32')}`);
     }
 
     rejectGesture(pointer: number) {
-        return $eq.collections.listAdd(this._heard, `${this._name}.reject ${$eq.text.format(pointer, null, undefined, undefined, 'int32')}`);
+        return $eq.collections.listAdd(this._heard, `${this._name}.reject ${$eq.text.plain(pointer, 'int32')}`);
     }
 
     toJSON() {

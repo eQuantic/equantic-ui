@@ -21,6 +21,7 @@ import {
   FontFile,
   ShadowSpec,
   SizeValue,
+  Space,
   SpaceScale,
   ThemeValues,
   TypeScaling,
@@ -46,6 +47,7 @@ import type {
   DensityValue,
   FontWeightValue,
   ShapeScaleValue,
+  SpaceStepValue,
   SizeVariantValue,
   TypeRoleValue,
   VariantValue,
@@ -1685,8 +1687,10 @@ export type TokenTuple =
   | readonly [RgbaTuple, RgbaTuple]
   | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple]
   | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple];
+/** A distance on the wire: a literal's number of dp, or a step's rung and how many times over. */
+type SpaceWire = number | readonly [SpaceStepValue, number];
 /** Insets on the wire: `[start, top, end, bottom]`. */
-export type InsetsTuple = readonly [number, number, number, number];
+export type InsetsTuple = readonly [SpaceWire, SpaceWire, SpaceWire, SpaceWire];
 /** A face file on the wire: `[assembly, resource, minWeight, maxWeight, italic]`. */
 type FontFileData = readonly [string, string, number, number, boolean];
 /** A family on the wire: its name where it ships no file, else its name and each of its files. */
@@ -1773,10 +1777,13 @@ export function wireToken(t: TokenTuple): ColorToken {
 
 export const slotToken = (t: unknown): ColorToken | null => (t ? wireToken(t as TokenTuple) : null);
 
+/** A distance as the bridge wrote it (C# `ThemeBridge.Distance`). */
+const slotSpace = (wire: SpaceWire): Space => (typeof wire === 'number' ? Space.from(wire) : new Space(wire[0], wire[1]));
+
 export const slotInsets = (t: unknown): EdgeInsets | null => {
   if (!t) return null;
   const [start, top, end, bottom] = t as InsetsTuple;
-  return new EdgeInsets(start, top, end, bottom);
+  return new EdgeInsets(slotSpace(start), slotSpace(top), slotSpace(end), slotSpace(bottom));
 };
 
 /** A slot's type style, read as a role of the scale is, its face, slant, mono flag and fluid size included. */

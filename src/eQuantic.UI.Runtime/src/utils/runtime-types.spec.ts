@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { closing } from './closures';
 import { exception, is } from './exceptions';
-import { named, of, same } from './runtime-types';
+import { CancellationToken, CancellationTokenSource } from './cancellation';
+import { LinkedList, LinkedListNode, Queue, Stack } from './collections';
+import { dictionary } from './dictionary';
+import { hashSet } from './hash-set';
+import { named, of, same, saysItIs } from './runtime-types';
+import { sortedDictionary, sortedList, sortedSet } from './sorted';
+import { stringBuilder } from './string-builder';
 
 class Node {}
 class A extends Node {}
@@ -42,5 +48,32 @@ describe('a runtime type compares as .NET compares it', () => {
       thrown = error;
     }
     expect(is(thrown, 'System.NullReferenceException')).toBe(true);
+  });
+});
+
+describe('a value says which of .NET\'s types it is', () => {
+  const said: [string, unknown][] = [
+    ['System.Collections.Generic.Dictionary`2', dictionary()],
+    ['System.Collections.Generic.SortedDictionary`2', sortedDictionary()],
+    ['System.Collections.Generic.SortedList`2', sortedList()],
+    ['System.Collections.Generic.HashSet`1', hashSet(false)],
+    ['System.Collections.Generic.SortedSet`1', sortedSet()],
+    ['System.Collections.Generic.Queue`1', new Queue()],
+    ['System.Collections.Generic.Stack`1', new Stack()],
+    ['System.Collections.Generic.LinkedList`1', new LinkedList()],
+    ['System.Collections.Generic.LinkedListNode`1', new LinkedListNode(1)],
+    ['System.Text.StringBuilder', stringBuilder()],
+    ['System.Threading.CancellationTokenSource', new CancellationTokenSource()],
+    ['System.Threading.CancellationToken', CancellationToken.none],
+    ['System.Threading.CancellationTokenRegistration', CancellationToken.none.register(() => {})],
+  ];
+
+  it.each(said)('%s is asked for by its name, and no other value is one', (name, value) => {
+    expect(said.filter(([, other]) => saysItIs(other, name)).map(([, other]) => other)).toEqual([value]);
+  });
+
+  it('is asked of anything at all', () => {
+    for (const value of [null, undefined, 'x', 1, 1n, true, [], new Set(), new Map(), {}, () => 1, new A()])
+      expect(said.some(([name]) => saysItIs(value, name))).toBe(false);
   });
 });
