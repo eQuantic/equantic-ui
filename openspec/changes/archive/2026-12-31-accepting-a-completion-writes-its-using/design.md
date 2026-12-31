@@ -134,6 +134,9 @@ place is internal, so the copy is placed with .NET's `UnsafeAccessor`, and a Ros
 
 ## Risks
 
-- A longer list costs more on a key. What it costs is measured in the session and over the wire, and held by a test that counts.
+- A longer list costs more on a key. Measured on a loaded laptop, a key that narrows 3,582 entries takes 1.3 ms at the median and 3.6 at the 95th
+  percentile, and 0.1 and 0.3 over 281. On a page the server cuts a list to its 200 best, as it did, so a list weighs up to 32 kB and 3 kB on the
+  wire, where the word `Console` had 12 and 1.5. A list that was cut is asked for again at the next letter: five answers for that word, where
+  there was one, 20 to 28 ms each on a runner.
 - A word nothing in the file matched closed the list, and now a type somewhere may match it, so Enter takes it. Roslyn answers
   nothing where a name is declared, and one undo gives the word back.
