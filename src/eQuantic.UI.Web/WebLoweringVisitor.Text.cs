@@ -263,18 +263,23 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>A caret the model answers, as an absolutely placed rectangle in the surface's coordinates —
-    /// the one mark a surface paints of its own (TS twin: <c>mark</c>).</summary>
-    private static RealizedElement CaretMark(Rect caret, string ink) =>
-        new("div")
+    /// the one mark a surface paints of its own (TS twin: <c>mark</c>). The browser keeps <paramref name="room"/> around it
+    /// when it scrolls it into view (<see cref="CodeSurface.ScrollPadding"/>).</summary>
+    private static RealizedElement CaretMark(Rect caret, string ink, EdgeInsets room = default)
+    {
+        var around = $"{TokenCss.Space(room.Top)} {TokenCss.Space(room.End)} {TokenCss.Space(room.Bottom)} {TokenCss.Space(room.Start)}";
+        return new RealizedElement("div")
         {
             ClassName = "eq-code-caret",
             RawAttributes = new Dictionary<string, string>
             {
                 ["style"] = $"position:absolute;left:{TokenCss.Px(caret.X)};top:{TokenCss.Px(caret.Y)};"
                     + $"width:{TokenCss.Px(caret.Width)};height:{TokenCss.Px(caret.Height)};"
-                    + $"background-color:{ink};pointer-events:none;",
+                    + $"background-color:{ink};pointer-events:none;"
+                    + (around == "0 0 0 0" ? "" : $"scroll-margin:{around};"),
             },
         };
+    }
 
     /// <summary>
     /// An editable code surface, as the client builds it (lowering/code-surface.ts, <c>lowerCodeSurface</c>):
@@ -347,7 +352,7 @@ internal sealed partial class WebLoweringVisitor
         var ink = TokenCss.Value(surface.CaretColor ?? _section.TextPrimary);
         var carets = surface.Model.Carets;
         foreach (var caret in carets)
-            element.Children.Add(CaretMark(caret, ink));
+            element.Children.Add(CaretMark(caret, ink, surface.ScrollPadding));
 
         // THE INPUT, at the primary caret, so an input method's window opens where the text lands.
         var input = new Dictionary<string, string>

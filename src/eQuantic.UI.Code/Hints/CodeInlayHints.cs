@@ -27,7 +27,6 @@ public sealed class CodeInlayHints
     // The lines the providers were last asked about, and none before they are.
     private int _first;
     private int _last = -1;
-    private bool _enabled;
     // Whether an edit's pause is what is waited for.
     private bool _typed;
 
@@ -48,13 +47,8 @@ public sealed class CodeInlayHints
     /// </summary>
     public bool Enabled
     {
-        get => _enabled;
-        set
-        {
-            if (value == _enabled) return;
-            _enabled = value;
-            Check();
-        }
+        get => _question.Enabled;
+        set => _question.Enabled = value;
     }
 
     /// <summary>How long after the last edit the providers are asked.</summary>
@@ -81,7 +75,7 @@ public sealed class CodeInlayHints
         _question.Drop();
         _typed = false;
         _last = -1;
-        if (_enabled && Providers.Count > 0) _question.Start(ViewDelay, Ask);
+        if (Enabled && Providers.Count > 0) _question.Start(ViewDelay, Ask);
         else Show([]);
     }
 
@@ -125,7 +119,7 @@ public sealed class CodeInlayHints
     /// asked sooner, as a key brings its caret back into view, would move the line under who types.</summary>
     internal void Viewed()
     {
-        if (!_enabled || _typed || Providers.Count == 0) return;
+        if (!Enabled || _typed || Providers.Count == 0) return;
         var (first, last) = InView();
         if (first < _first || last > _last) _question.Start(ViewDelay, Ask);
     }
@@ -177,10 +171,9 @@ public sealed class CodeInlayHints
             Check();
             return;
         }
-        // Either way an answer still to come is about the text before.
-        _typed = _enabled && Providers.Count > 0;
-        if (_typed) _question.Start(Delay, Ask);
-        else _question.Drop();
+        // Before the question starts: with no pause it is asked there and then, and says so.
+        _typed = Enabled && Providers.Count > 0;
+        _question.Typed(_typed, Delay, Ask);
     }
 
     /// <summary>The first and the last line in view, every line when no view is known.</summary>
