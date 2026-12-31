@@ -97,7 +97,7 @@ internal static class ProvedText
     /// <summary>Whether every value a method answers is a text: .NET's own word, or the body of one of the app's.</summary>
     private static bool Answers(IMethodSymbol method, HashSet<ISymbol> asked, ConversionContext context) =>
         IsOfDotNet(method, method.OriginalDefinition.ReturnType)
-        || method is { IsAsync: false, IsIterator: false, MethodKind: not MethodKind.LocalFunction } && IsFixed(method) && SaysOnlyTexts(method.OriginalDefinition, asked, context);
+        || method.MethodKind != MethodKind.LocalFunction && IsFixed(method) && SaysOnlyTexts(method.OriginalDefinition, asked, context);
 
     private static bool Holds(IPropertySymbol property, HashSet<ISymbol> asked, ConversionContext context) =>
         IsOfDotNet(property, property.OriginalDefinition.Type)

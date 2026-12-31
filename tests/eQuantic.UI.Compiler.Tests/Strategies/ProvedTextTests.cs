@@ -27,6 +27,10 @@ public class ProvedTextTests
     [InlineData("string Name(string given) => given;", "Name(\"x\")", false)]
     [InlineData("string Name<T>(T given) => given is string s ? s : \"x\";", "Name(1)", true)]
     [InlineData("string Name = null!;", "Name[1..]", true)]
+    [InlineData("public class Base { public virtual string Name => \"x\"; } public class Heir : Base { public override string Name => \"x\"; } Heir Held = new();", "Held.Name", false)]
+    [InlineData("public class Base { public virtual string Name => \"x\"; } public sealed class Heir : Base { public override string Name => \"x\"; } Heir Held = new();", "Held.Name", true)]
+    [InlineData("public struct Token { public static implicit operator string(Token t) => \"x\"; } Token? Held = null;", "(string?)Held", false)]
+    [InlineData("public struct Token { public static implicit operator string(Token t) => \"x\"; } Token Held = default;", "(string)Held", true)]
     [InlineData("public sealed class Cut { public int Length => 2; public string Slice(int start, int length) => null!; } Cut Name = new();", "Name[..1]", false)]
     public void AMemberOfTheApps_IsAskedWhatItAnswers(string member, string read, bool isProved) =>
         TestHelper.ConvertClass($"#nullable enable\n{member}\nstring Of() => \"-\" + {read};").Contains("?? ''").Should().Be(!isProved);
@@ -39,6 +43,13 @@ public class ProvedTextTests
         TestHelper.ConvertClass($"#nullable enable\npublic abstract class Shape {{ public abstract override {answered} ToString(); }}\n"
                 + "string Of(Shape shape) => shape + \"-\";")
             .Contains("$eq.text.plain(shape)").Should().Be(isGuarded);
+
+    /// <summary>.NET's own is believed where it says it answers a text, and a <c>Lazy</c> says what its value does.</summary>
+    [Theory]
+    [InlineData("System.Lazy<string>", true)]
+    [InlineData("System.Version", false)]
+    public void AToStringOfDotNets_IsWhatItsTypeSays(string type, bool isGuarded) =>
+        TestHelper.ConvertClass($"#nullable enable\nstring Of({type} held) => held + \"-\";").Contains("$eq.text.plain(held)").Should().Be(isGuarded);
 
     /// <summary>An object is asked as a text is: one the code makes, tests or stands in is there, and one it is handed is not said to be.</summary>
     [Theory]
@@ -116,8 +127,26 @@ public class ProvedTextTests
     [InlineData("foreach (var x in new[] { \"a\", One() }) if (x is not null)", "x", true)]
     [InlineData("foreach (var x in new string[] { \"a\", \"b\" })", "x", true)]
     [InlineData("foreach (var x in new string[] { \"a\", Two() })", "x", false)]
+    [InlineData("foreach (var x in \"a b\".Split(' '))", "x", true)]
+    [InlineData("var x = 1 switch { 1 => \"a\", _ => \"b\" };", "x", true)]
+    [InlineData("var x = 1 switch { 1 => \"a\", _ => Two() };", "x", false)]
+    [InlineData("string y;", "(y = \"a\")", true)]
+    [InlineData("string y;", "(y = Two())", false)]
+    [InlineData("var x = System.Convert.ToString((object?)One());", "x", false)]
+    [InlineData("if (!(\"a\".Trim() is var x)) return;", "x", true)]
+    [InlineData("if (!(Two() is var x)) return;", "x", false)]
+    [InlineData("if (!(\"a\".Trim() is { Length: > 0 } and var x)) return;", "x", true)]
+    [InlineData("", "(\"a\".Trim() switch { var x => \"b\" + x })", true)]
+    [InlineData("var (x, n) = new Apart();", "x", false)]
+    [InlineData("string? x = new Apart(); if (x is null) return;", "x", true)]
+    [InlineData("Apart? a = Whole(); string x = a;", "x", false)]
+    [InlineData("string? x = One(); var g = new Apart(); g += x;", "x", false)]
+    [InlineData("string? x = One(); var g = new Apart(); g -= x;", "x", false)]
     public void AVariable_IsAskedForEachOfItsValues(string statements, string read, bool isProved) =>
         TestHelper.ConvertClass($"#nullable enable\nvoid Of() {{ {statements} Take(\"-\" + {read}); }}\n"
-                + "void Take(string text) { } void Fill(ref string text) { } string? One() => null; string Two() => null!;")
+                + "void Take(string text) { } void Fill(ref string text) { } string? One() => null; string Two() => null!; Apart? Whole() => null;\n}\n"
+                + "public class Apart { public void Deconstruct(out string text, out int number) { text = null!; number = 1; }\n"
+                + "public static implicit operator string?(Apart? a) => null; public static Apart operator +(Apart a, [System.Diagnostics.CodeAnalysis.NotNull] string? text) => a;\n"
+                + "public void operator -=([System.Diagnostics.CodeAnalysis.NotNull] string? text) { }")
             .Contains("?? ''").Should().Be(!isProved);
 }
