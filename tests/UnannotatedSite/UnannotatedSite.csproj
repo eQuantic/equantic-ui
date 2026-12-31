@@ -1,0 +1,21 @@
+<Project>
+    <!--
+        A site that turns nullable types on, over a class library that does not (#3321), which eQuantic.UI.Testing.Tests
+        hydrates. It is one of its own because one project with them off has every text of the build asked whether it is there:
+        in HydrationSite it changed what every page is written as. Built from the source tree, as the samples are.
+    -->
+    <Import Project="../../src/eQuantic.UI.Sdk/Sdk/Sdk.props" />
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../UnannotatedSite.Library/UnannotatedSite.Library.csproj" />
+    </ItemGroup>
+
+    <Import Project="../../src/eQuantic.UI.Sdk/Sdk/Sdk.targets" />
+</Project>
