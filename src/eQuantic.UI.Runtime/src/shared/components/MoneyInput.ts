@@ -1,12 +1,15 @@
-import { $eq$text$plain, $eq$text$replace, $eq$text$trim } from "../../semantics/core";
-import { $eq$num$dec, $eq$num$decTryParse } from "../../semantics/decimal";
-import { $eq$text$format, $eq$text$numberFormat } from "../../semantics/format";
-import { $eq$delegates$bound } from "../../semantics/language";
-import { $SizeVariantValue, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 import { Currency } from "./Currency";
 import { NumberEntry } from "./NumberEntry";
 import { SdkStrings } from "./SdkStrings";
 import { TextInput } from "./TextInput";
+import { dec as $eq$num$dec, decTryParse as $eq$num$decTryParse } from "../../utils/decimal";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { format as $eq$text$format } from "../../utils/format";
+import { numberFormatInfo as $eq$text$numberFormat } from "../../utils/format-culture";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { replace as $eq$text$replace } from "../../utils/string-search";
+import { trim as $eq$text$trim } from "../../utils/white-space";
 
 export class MoneyInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.MoneyInput';
@@ -30,13 +33,12 @@ export class MoneyInput extends StatefulComponent {
     declare placeholder: any;
     declare helper: any;
     declare error: any;
-    declare size: $SizeVariantValue;
+    declare size: any;
     declare style: any;
     declare disabled: boolean;
 
-    constructor(amount?: any, onChanged?: any, title?: any, currency?: any, min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, semanticLabel: any = null, disabled: any = false, focusNode: any = null, autofocus: any = false, props?: any) {
+    constructor(amount?: any, onChanged?: any, title?: any, currency?: any, min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, focusNode: any = null, autofocus: any = false, props?: any) {
         super();
-        if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
         this.amount = amount;
         this.onChanged = onChanged;
@@ -49,7 +51,7 @@ export class MoneyInput extends StatefulComponent {
         this.placeholder = placeholder;
         this.helper = helper;
         this.error = error;
-        this.size = TextInput.sizeOf(size);
+        this.size = TextInput.fieldSize(size);
         this.style = style;
         this._entry = new NumberEntry($eq$delegates$bound(this, this.read), $eq$delegates$bound(this, this.write), $eq$delegates$bound(this, this.expected), $eq$delegates$bound(this, this.name), focusNode, autofocus);
         if (props && typeof props === 'object') Object.assign(this, props);
@@ -101,13 +103,13 @@ export class MoneyInput extends StatefulComponent {
 
     read(typed: string) {
         let text = $eq$text$trim(typed);
-        let Plain = 1 | 2 | 4 | 32;
+        let Plain$ = 1 | 2 | 4 | 32;
         let value: any; let read: any; 
-        if (((value = $eq$num$decTryParse(text, Plain)) !== undefined || ((value = $eq$num$dec(0)), false)) && (read = this.currency.toMinor(value)) != null) return read;
+        if (((value = $eq$num$decTryParse(text, Plain$)) !== undefined || ((value = $eq$num$dec(0)), false)) && (read = this.currency.toMinor(value)) != null) return read;
         let point = $eq$text$numberFormat(false).numberDecimalSeparator;
         let other = point === ',' ? '.' : point === '.' ? ',' : null;
         let swapped: any; let readSwapped: any; 
-        if (!(other == null) && ((swapped = $eq$num$decTryParse($eq$text$replace(text, other, point, 'ordinal'), Plain)) !== undefined || ((swapped = $eq$num$dec(0)), false)) && (readSwapped = this.currency.toMinor(swapped)) != null) return readSwapped;
+        if (!(other == null) && ((swapped = $eq$num$decTryParse($eq$text$replace(text, other, point, 'ordinal'), Plain$)) !== undefined || ((swapped = $eq$num$dec(0)), false)) && (readSwapped = this.currency.toMinor(swapped)) != null) return readSwapped;
         let grouped: any; 
         return ((grouped = $eq$num$decTryParse(text, 111)) !== undefined || ((grouped = $eq$num$dec(0)), false)) ? this.currency.toMinor(grouped) : null;
     }

@@ -22,7 +22,7 @@ public sealed class CrossingTallyPage : StatefulComponent, IServerPrefetch
 
     public override VisualNode Build(ComponentContext context)
     {
-        // The server builds the page once before its data is there.
+        // A page with no data of its own starts empty.
         if (_lines.Count > 0) _tally ??= TallyOf(_lines);
         var page = new Column();
         page.Add(new Text($"tally {_tally?.Said() ?? "none"}", TypeRole.BodyM));

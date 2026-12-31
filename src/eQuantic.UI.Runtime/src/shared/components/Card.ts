@@ -1,4 +1,4 @@
-import { Box, BoxStyle, BuildContext, CardTheme, Color, ColorToken, CornerRadii, EdgeInsets, SizeValue, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Border, Box, BoxStyle, BuildContext, CardTheme, Color, ColorToken, CornerRadii, EdgeInsets, SizeValue, Space, StatelessComponent, VisualNode } from "../runtime-exports";
 
 export class Card extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Card';
@@ -11,7 +11,7 @@ export class Card extends StatelessComponent {
     constructor(child?: any, kind: any = 'elevated', style: any = null, props?: any) {
         super();
         if (this.kind === undefined) this.kind = 'elevated';
-        if (this.padding === undefined) this.padding = EdgeInsets.all(16);
+        if (this.padding === undefined) this.padding = EdgeInsets.all(Space.fromFloat(16));
         this.child = child;
         this.kind = kind;
         this.style = style;
@@ -24,7 +24,7 @@ export class Card extends StatelessComponent {
         let background = this.kind === 'filled' ? slot?.filledColor ?? theme.surfaceSubtle : theme.surface;
         let borderWidth = (($0) => ($0 === 'outlined' || $0 === 'elevated'))(this.kind) ? slot?.borderWidth ?? 1 : 0;
         let borderColor = this.kind === 'elevated' ? slot?.elevatedBorderColor ?? new ColorToken(Color.transparent, theme.border.dark) : theme.border;
-        return new Box(new BoxStyle({ width: this.width, padding: this.padding, background: background, cornerRadius: new CornerRadii(theme.shape(slot?.shape ?? 'large')), borderWidth: borderWidth, borderColor: borderColor, elevation: this.kind === 'elevated' ? slot?.elevation ?? 1 : 0 }), this.child);
+        return new Box(new BoxStyle({ width: this.width, padding: this.padding, background: background, cornerRadius: new CornerRadii(theme.shape(slot?.shape ?? 'large')), border: new Border(borderWidth, borderColor), elevation: this.kind === 'elevated' ? slot?.elevation ?? 1 : 0 }), this.child);
     }
 }
 

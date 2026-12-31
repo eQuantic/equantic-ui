@@ -35,7 +35,7 @@ public class AnchoredNativeTests
 
         var item = frame.HitRegions[^1];
         item.Bounds.X.Should().Be(24, "BottomStart aligns the panel to the anchor's start edge");
-        item.Bounds.Y.Should().Be(24 + 40 + Anchored.DefaultGap, "the panel sits below the anchor plus the gap");
+        item.Bounds.Y.Should().Be(24 + 40 + 4, "the panel sits below the anchor plus the gap");
         itemPressed.Should().BeFalse();
     }
 

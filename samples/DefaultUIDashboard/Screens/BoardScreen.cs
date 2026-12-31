@@ -92,8 +92,7 @@ public sealed class BoardScreen : StatefulComponent
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S3),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
         }, Text(card.Title, TypeRole.BodyM, theme.TextPrimary)), () => SetState(() => _opened = card.Title));
     }

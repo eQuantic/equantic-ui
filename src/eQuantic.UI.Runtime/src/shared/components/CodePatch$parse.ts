@@ -5,6 +5,7 @@ import { CodePatch$readHunk } from "./CodePatch$readHunk";
 import { CodePatchFile } from "./CodePatchFile";
 import { CodePatchHunk } from "./CodePatchHunk";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { held as $eq$held } from "../../utils/marks";
 import { replace as $eq$text$replace, startsWith as $eq$text$startsWith } from "../../utils/string-search";
 import { split as $eq$text$split } from "../../utils/string-split";
 
@@ -12,7 +13,7 @@ export function CodePatch$parse(text: string) {
     const close = () => {
         if (open && (hunks.length > 0 || binary || !(originalPath == null) || !(modifiedPath == null))) {
             let $n0: CodePatchFile; 
-            $eq$collections$listAdd(files, ($n0 = new CodePatchFile(originalPath, modifiedPath, hunks), $n0.binary = binary, $n0));
+            $eq$collections$listAdd(files, ($n0 = new CodePatchFile(originalPath, modifiedPath, $eq$held(hunks, 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodePatchHunk]')), $n0.binary = binary, $n0));
         }
         originalPath = null;
         modifiedPath = null;

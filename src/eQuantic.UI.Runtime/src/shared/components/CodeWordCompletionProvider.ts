@@ -7,6 +7,7 @@ import { CancellationToken } from "../../utils/cancellation";
 import { setAdd as $eq$collections$setAdd } from "../../utils/collections";
 import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { held as $eq$held } from "../../utils/marks";
 import { substring as $eq$text$substring } from "../../utils/overflow";
 
 export class CodeWordCompletionProvider {
@@ -27,7 +28,7 @@ export class CodeWordCompletionProvider {
             if (above >= 0) left = CodeWordCompletionProvider.read(document.line(above), above === position.line ? position.column : -1, left, seen, items);
             if (distance > 0 && below < document.lineCount && left > 0) left = CodeWordCompletionProvider.read(document.line(below), -1, left, seen, items);
         }
-        return Promise.resolve(new CodeCompletionList(items));
+        return Promise.resolve(new CodeCompletionList($eq$held(items, 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeCompletionItem]')));
     }
 
     static read(text: string, caret: number, left: number, seen: Set<string>, items: CodeCompletionItem[]) {

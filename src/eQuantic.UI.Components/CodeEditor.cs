@@ -37,6 +37,7 @@ public sealed class CodeEditor : StatefulComponent
     // How far the code has scrolled sideways: where the completion list's and the card's right edges
     // have to stop.
     private float _scrollX;
+
     // What the editor offers and explains at its caret, with the list's state across builds.
     private readonly CodeOffers _offers = new CodeOffers();
 
@@ -221,6 +222,18 @@ public sealed class CodeEditor : StatefulComponent
     public IReadOnlyList<ICodeSemanticTokenProvider> SemanticTokenProviders { get; set; } = [];
 
     /// <summary>
+    /// The language services that say what nobody wrote inside the lines (<see cref="ICodeInlayHintProvider"/>, #1124): the
+    /// name of the parameter an argument is given to, the type a name was inferred to have. A hint is drawn in the line and
+    /// is no text of it: the caret steps over it, and nothing copies or finds it. None, the default, says nothing. Put in
+    /// and taken out as <see cref="DiagnosticProviders"/> are, and the hints asked again when they change.
+    /// </summary>
+    public IReadOnlyList<ICodeInlayHintProvider> InlayHintProviders { get; set; } = [];
+
+    /// <summary>Whether what <see cref="InlayHintProviders"/> say is drawn: true. Without it they are not asked, and a key or
+    /// a menu of the app's own can turn it.</summary>
+    public bool ShowInlayHints { get; set; } = true;
+
+    /// <summary>
     /// The edits a rename (#1121) or an action (#1122) makes in OTHER documents, all in one call, after this one's are written. The editor
     /// holds one document, so the app writes them where it keeps the others
     /// (<see cref="CodeEditorController.EditRequested"/>).
@@ -298,6 +311,8 @@ public sealed class CodeEditor : StatefulComponent
         editor.Formatting.Changed += () => SetState(() => Notify(editor));
         // And the colours a language service gives the names, which arrive after the text rests (#1123).
         editor.SemanticTokens.Changed += () => SetState(() => { });
+        // And what is said inside the lines, which arrives after the text or the view rests (#1124).
+        editor.InlayHints.Changed += () => SetState(() => { });
         // And a paste, whose text the web's clipboard hands over after the key that asked: drawn, and heard by the
         // app as any edit is (#1028).
         editor.Pasted += () => SetState(() => Notify(editor));
@@ -335,6 +350,20 @@ public sealed class CodeEditor : StatefulComponent
     private List<ICodeActionProvider> _advisers = [];
     private List<ICodeFormattingProvider> _formatters = [];
     private List<ICodeSemanticTokenProvider> _namers = [];
+    private List<ICodeInlayHintProvider> _annotators = [];
+
+    /// <summary>Whether the editor is in the tree, which on a server it never is.</summary>
+    private bool _inTree;
+
+    /// <summary>
+    /// What is said inside the lines is asked for from here on: the question waits for the view to say how much of the code
+    /// shows, and a server, which mounts nothing, would hear the answer in the middle of the page it was writing.
+    /// </summary>
+    protected override void OnMount()
+    {
+        _inTree = true;
+        Editor.InlayHints.Enabled = ShowInlayHints;
+    }
 
     /// <summary>
     /// Reports <see cref="Diagnostics"/> when they are other problems than the last ones, and hands the
@@ -436,6 +465,15 @@ public sealed class CodeEditor : StatefulComponent
             foreach (var provider in _namers) editor.SemanticTokens.Providers.Add(provider);
             // The colours came from the providers before.
             editor.SemanticTokens.Check();
+        }
+        editor.InlayHints.Enabled = ShowInlayHints && _inTree;
+        if (!SameProviders(InlayHintProviders, _annotators))
+        {
+            TakeOut(editor.InlayHints.Providers, _annotators, at => editor.InlayHints.Providers.RemoveAt(at));
+            _annotators = [.. InlayHintProviders];
+            foreach (var provider in _annotators) editor.InlayHints.Providers.Add(provider);
+            // The hints came from the providers before.
+            editor.InlayHints.Check();
         }
     }
 
@@ -606,6 +644,10 @@ public sealed class CodeEditor : StatefulComponent
         }
         TellSelection(editor);
     }
+
+    /// <summary>What a chevron of the gutter runs: one handler for the editor's life, since a line's row is drawn again when
+    /// what it answers with changes.</summary>
+    private void ToggleFold(int line) => Editor.Folding.Toggle(line);
 
     /// <summary>The header line of each of <paramref name="folds"/>.</summary>
     private static List<int> HeadersOf(IReadOnlyList<CodeFold> folds)
@@ -787,6 +829,8 @@ public sealed class CodeEditor : StatefulComponent
         ActionProviders = fresh.ActionProviders;
         FormattingProviders = fresh.FormattingProviders;
         SemanticTokenProviders = fresh.SemanticTokenProviders;
+        InlayHintProviders = fresh.InlayHintProviders;
+        ShowInlayHints = fresh.ShowInlayHints;
         OnEditRequested = fresh.OnEditRequested;
         OnOpenRequested = fresh.OnOpenRequested;
         KeyBindings = fresh.KeyBindings;
@@ -832,6 +876,12 @@ public sealed class CodeEditor : StatefulComponent
         }
         return low;
     }
+
+    /// <summary>Whether <paramref name="editor"/> has something open that stands at a place in the code, drawn or not:
+    /// a list, a card, a message or a panel, which move as the room around the code does.</summary>
+    private static bool Offers(CodeEditorController editor) =>
+        editor.Completion.IsOpen || editor.Actions.IsOpen || editor.Hover.IsOpen || editor.SignatureHelp.IsOpen
+        || editor.GoTo.NotFound is not null || editor.Rename.Refusal is not null || editor.Actions.NothingAt is not null;
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -911,7 +961,7 @@ public sealed class CodeEditor : StatefulComponent
             Folds = [.. editor.Folding.RegionsIn(first, last), .. editor.Folding.FoldedRegions],
             FoldedLines = HeadersOf(editor.Folding.FoldedRegions),
             // Folding.Changed asks for the build.
-            OnFoldPressed = line => editor.Folding.Toggle(line),
+            OnFoldPressed = ToggleFold,
             Highlighter = highlighter,
             // THE grid — the same numbers the surface places the caret and the band on.
             Metrics = metrics,
@@ -927,23 +977,24 @@ public sealed class CodeEditor : StatefulComponent
             SelectionBands = editor.SelectionBandsIn(first, last),
             Selections = editor.SelectionsIn(first, last),
             WidestLine = editor.WidestLine,
+            LineCells = line => editor.CellsOf(line),
         };
 
-        // The room over the code, in the surface's coordinates: the viewport, inside the surface, since the
-        // scrollers around the surface clip whatever leaves it.
+        // The editor's own view, in the surface's coordinates: what of the code its scrollers show.
         var codeHeight = 2 * metrics.ContentTop + rowCount * metrics.LineHeight;
         var surfaceHeight = bounded ? MathF.Max(codeHeight, _viewport) : codeHeight;
         var viewTop = windowed ? _offset : 0;
         var viewBottom = windowed && _viewport > 0 ? MathF.Min(_offset + _viewport, surfaceHeight) : surfaceHeight;
         ReportView(editor, windowed);
         // The list and the notes, drawn by the surface over the code, in its own coordinates, so they move with the
-        // code (docs/CODE-EDITOR-PLAN.md, §7): a note over the line it explains, under it when the view has no room above.
+        // code (docs/CODE-EDITOR-PLAN.md, §7): a note over the line it explains, under it when the window has no room above.
         // The light bulb's place, while the line has something to offer (#1122), which the list opened from it stands under.
-        var bulb = editor.Actions.IsOffering
-            ? CodeActionView.BulbAt(editor, metrics, new Rect(_scrollX, viewTop, _viewportWidth, viewBottom - viewTop))
-            : null;
+        var view = new Rect(_scrollX, viewTop, _viewportWidth, viewBottom - viewTop);
+        var bulb = editor.Actions.IsOffering ? CodeActionView.BulbAt(editor, metrics, view) : null;
         if (!editor.Actions.IsOpen) _fromBulb = false;
-        var offers = _offers.Build(context, editor, metrics, viewTop, viewBottom, _scrollX, _viewportWidth,
+        // They stand in the window, past the editor's own edges, once the surface has said how much of it there is (#1024):
+        // until then, in a page a server wrote and in the first build, in the editor's view.
+        var offers = _offers.Build(context, editor, metrics, _offers.Room ?? new SurfaceRoom(view, view),
             notesAbove: true, notesUnderList: false, around: null, explained: null, index => Pick(editor, index),
             _fromBulb ? bulb : null);
 
@@ -959,6 +1010,7 @@ public sealed class CodeEditor : StatefulComponent
             OptionsOrigin = offers.OptionsOrigin,
             HighlightedOption = offers.HighlightedOption,
             Notes = offers.Notes,
+            OnRoomChanged = room => _offers.Keep(room, Offers(editor), change => SetState(change)),
         };
 
         // The viewport lives OUT HERE, around the surface, rather than inside the block. One
@@ -993,8 +1045,7 @@ public sealed class CodeEditor : StatefulComponent
             OnScrolled = offset =>
             {
                 if (MathF.Abs(offset - _scrollX) < 1) return;
-                if (editor.Completion.IsOpen || editor.Hover.IsOpen || editor.SignatureHelp.IsOpen || editor.Rename.IsOpen
-                    || editor.Actions.IsOffering || editor.Actions.IsOpen)
+                if (Offers(editor) || editor.Rename.IsOpen || editor.Actions.IsOffering)
                     SetState(() => _scrollX = offset);
                 else _scrollX = offset;
                 ReportView(editor, windowed);

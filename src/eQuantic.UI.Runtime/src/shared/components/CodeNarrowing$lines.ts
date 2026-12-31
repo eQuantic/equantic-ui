@@ -1,4 +1,3 @@
-import { $eq$collections$sequenceWalk } from "../../semantics/core";
 import { CodeDiffer$regions } from "./CodeDiffer$regions";
 import { CodeDocument } from "./CodeDocument";
 import { CodeNarrowing$at } from "./CodeNarrowing$at";
@@ -7,6 +6,7 @@ import { CodeNarrowing$eachSaid } from "./CodeNarrowing$eachSaid";
 import { CodeNarrowing$rewrite } from "./CodeNarrowing$rewrite";
 import { CodePosition } from "./CodePosition";
 import { CodeTextEdit } from "./CodeTextEdit";
+import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export function CodeNarrowing$lines(origin: CodePosition, from: CodeDocument, to: CodeDocument, edits: CodeTextEdit[]) {
     let line = 0;

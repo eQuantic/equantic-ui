@@ -75,6 +75,12 @@ benchmarks/harness/BenchBoard.Harness.Tests`) drive the parity check over pages 
 installs, and include the report writer's: a sample result must fill every placeholder
 and leave none behind, and the committed `REPORT.md` and `REPORT.json` must be the writer's own output.
 
+## The arithmetic of a game
+
+[`arithmetic/`](arithmetic/README.md) measures something else, with a script of its own: what a vehicle's physics and an
+engine's sound cost in C# compiled to JavaScript, beside .NET and the same code written by hand. It compares no
+framework, and it is no part of the runs or of the report above.
+
 ## How a run is published
 
 The [Benchmarks workflow](../.github/workflows/benchmarks.yml) runs by hand and on each release tag. When a full run ends with
@@ -136,6 +142,7 @@ benchmarks/
     shared-data/          the deterministic data generator and its seed
   harness/                the measurement, its scenarios and network profiles, and the report writer
   infra/                  the HTTP/2 reverse proxy shared by the three apps
+  arithmetic/             a game's arithmetic in .NET, transpiled and by hand, with a script of its own
   results/                one folder per published run: raw JSON and its report
   REPORT.md               the latest run, and the history
   REPORT.json             the latest run's figures, for a program to read
@@ -144,6 +151,6 @@ benchmarks/
   benchmarks.sln          the benchmark's own solution
 ```
 
-This folder has its own solution and its own workflow. It is not part of the repository's main build, so a pull request's CI does not pay for the measurement, which runs by hand and on each release tag. The harness's tests are the exception: CI's `benchmark-harness` job runs them whenever a change touches `benchmarks/`, the root `README.md`, `global.json`, the benchmark's workflow or the CI workflow, so a hand edit to `REPORT.md`, `REPORT.json` or the README's section fails the pull request.
+This folder has its own solution and its own workflow. It is not part of the repository's main build, so a pull request's CI does not pay for the measurement, which runs by hand and on each release tag. The harness's tests are an exception: CI's `benchmark-harness` job runs them whenever a change touches `benchmarks/`, the root `README.md`, `global.json`, the benchmark's workflow or the CI workflow, so a hand edit to `REPORT.md`, `REPORT.json` or the README's section fails the pull request. So is the eQuantic.UI app's build: CI compiles it on every change of the code, so a change of the framework that the app does not compile with is met before a release tag.
 
 MIT licensed, as eQuantic.UI is.

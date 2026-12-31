@@ -58,15 +58,13 @@ public class ValueShapeCollisionTests
     private static readonly Dictionary<string, (string[] Types, string Reason)> Known = new()
     {
         ["Single,Single,Single,Single"] = (
-            ["CornerRadii", "Curve", "EdgeInsets", "PremultipliedColor", "Rect", "ResolvedInsets"],
-            "four floats, six unrelated meanings: four corners, a cubic-bezier's two control "
-            + "points, four insets, premultiplied encoded RGBA, a box's origin and extent, and the dp "
-            + "four insets resolve to once a theme says what their steps mean. ResolvedInsets JOINED this "
-            + "group asked its own reason rather than let in on theirs: it is what EdgeInsets becomes "
-            + "once a measure resolves it (Flutter's EdgeInsetsGeometry.resolve gives an EdgeInsets) — "
-            + "EdgeInsets takes a Space in the slice after the one that added it, and nothing resolves "
-            + "to a ResolvedInsets before then — the one with no steps in it, so a layout reads one or "
-            + "the other and never mixes them. "
+            ["CornerRadii", "Curve", "PremultipliedColor", "Rect", "ResolvedInsets"],
+            "four floats, five unrelated meanings: four corners, a cubic-bezier's two control "
+            + "points, premultiplied encoded RGBA, a box's origin and extent, and the dp four insets "
+            + "resolve to once a theme says what their steps mean. ResolvedInsets JOINED this group asked "
+            + "its own reason rather than let in on theirs: it is what an EdgeInsets, four of Space, "
+            + "becomes once a measure resolves it (Flutter's EdgeInsetsGeometry.resolve gives an "
+            + "EdgeInsets), the one with no steps in it. "
             + "Nothing here composes with anything else here."),
         ["Single,Single"] = (
             ["OpacityStop", "Point", "Size"],
@@ -100,11 +98,6 @@ public class ValueShapeCollisionTests
             + "CodeStringStart JOINED this group asked its own reason rather than let in on theirs (#3087): "
             + "one of its numbers is a column and the other is no place at all, it is the state a language reads "
             + "the text of the string in. It is answered and read inside one pass over one line."),
-        ["Single,Boolean"] = (
-            ["MeasuredLine", "TileLength"],
-            "a laid-out line's width and whether it was cut short, and one side of a tile (#1937): a number and "
-            + "whether it is a fraction of the area rather than dp. One is a measurement the text engine answers, "
-            + "the other a request a pattern makes; neither is ever read as the other."),
         ["Single,Single,Single"] = (
             ["FluidSize", "MotionVector", "RangeValue", "SpringSpec", "TypeStop"],
             "a device's three axes of acceleration, a spring's stiffness, damping and mass, and "

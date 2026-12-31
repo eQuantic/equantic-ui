@@ -2,11 +2,13 @@ import { CodeDocument } from "./CodeDocument";
 import { CodeEdit } from "./CodeEdit";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { CodeShift } from "./CodeShift";
 import { CodeStep } from "./CodeStep";
 import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { equals as $eq$equals } from "../../utils/equals";
 import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { held as $eq$held } from "../../utils/marks";
 import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeHistory {
@@ -50,10 +52,12 @@ export class CodeHistory {
     }
 
     static ends(step: CodeStep) {
+        let shifts: CodeShift[] = [];
+        for (const edit of $eq$collections$sequenceWalk(step.edits)) $eq$collections$listAdd(shifts, new CodeShift(edit));
         let ends: CodePosition[] = [];
-        for (let k = 0; k < $eq$collections$count(step.edits); k = k + 1 | 0) {
-            let end = new CodeRange($eq$collections$item(step.edits, k).insertedRange.end);
-            for (let later = k + 1 | 0; later < $eq$collections$count(step.edits); later = later + 1 | 0) end = $eq$collections$item(step.edits, later).carry(end);
+        for (let k = 0; k < shifts.length; k = k + 1 | 0) {
+            let end = new CodeRange(shifts[k].end);
+            for (let later = k + 1 | 0; later < shifts.length; later = later + 1 | 0) end = shifts[later].carry(end);
             if (k > 0 && CodePosition.opGreaterOrEqual(end.end, ends[k - 1 | 0])) return null;
             $eq$collections$listAdd(ends, end.end);
         }
@@ -76,7 +80,7 @@ export class CodeHistory {
             let edit = $eq$collections$item(step.edits, k);
             $eq$collections$listAdd(edits, $eq$withPatch(before, { insertedText: before.insertedText + edit.insertedText, selectionAfter: edit.selectionAfter }));
         }
-        return new CodeStep(edits, previous.before, step.after);
+        return new CodeStep($eq$held(edits, 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeEdit]'), previous.before, step.after);
     }
 
     break() {

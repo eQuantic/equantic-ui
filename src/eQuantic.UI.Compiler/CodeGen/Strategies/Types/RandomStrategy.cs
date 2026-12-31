@@ -15,10 +15,6 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 /// it (EQ2004), as it refuses any other member of <c>Random</c>. A method group of a draw is the delegate its call is
 /// (<see cref="Expressions.MethodGroupStrategy"/>), which holds no receiver for this one.
 /// </para>
-/// <para>
-/// A draw inside the key of an ordering, of a <c>MinBy</c> or of a <c>MaxBy</c> is refused by them
-/// (<see cref="SharedRandomExtensions.RefuseADraw"/>), until #2767.
-/// </para>
 /// </summary>
 public class RandomStrategy : IExpressionIrStrategy
 {

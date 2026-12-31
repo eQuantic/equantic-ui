@@ -27,6 +27,15 @@ public class RetiredNamesAreRefusedTests
 
     public static TheoryData<string> Sdks => ["eQuantic.UI.Sdk", "eQuantic.UI.Sdk.Native"];
 
+    /// <summary>The names of the surface that were never spelled another way, so the table owes them no row: eqc's own
+    /// path, and each name an app has written only since the rename, with why it writes it.</summary>
+    private static readonly string[] NeverSpelledOtherwise =
+    [
+        "EqcCliPath",
+        // Where the picture catalog is declared, for an app whose own `Images` it would collide with (#682).
+        "EqImagesNamespace",
+    ];
+
     /// <summary>The table of <paramref name="sdk"/>: each retired name and what replaces it.</summary>
     private static List<(string Old, string Now)> Table(string sdk) =>
         XDocument.Load(Path.Combine(SdkProbe.RepoRoot(), "src", sdk, "Sdk", "EqRetiredNames.targets"))
@@ -130,9 +139,9 @@ public class RetiredNamesAreRefusedTests
         }
         // And the other way round: every name of the surface that the old spelling had is in the table.
         baseline.Where(line => line.StartsWith($"msbuild {sdk} Eq", StringComparison.Ordinal))
-            .Select(line => line.Split(' ')[2]).Where(name => name != "EqcCliPath")
+            .Select(line => line.Split(' ')[2]).Where(name => !NeverSpelledOtherwise.Contains(name))
             .Should().OnlyContain(name => table.Any(row => row.Now == name),
-                "a name an app may write that the table does not know as a replacement was never renamed from anything");
+                "a name an app may write is a replacement the table knows, or one of NeverSpelledOtherwise, with its reason");
     }
 
     /// <summary>A password is a retired name's value too: the table holds whether a name is set, never what it is set to,

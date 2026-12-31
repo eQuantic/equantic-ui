@@ -1,5 +1,5 @@
-import { $eq$collections$hashSetOf } from "../../semantics/core";
-import { $eq$json } from "../../semantics/language";
+import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class CSharpLanguage extends CurlyBraceLanguage {

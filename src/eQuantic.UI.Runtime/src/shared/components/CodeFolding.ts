@@ -1,7 +1,3 @@
-import { TimeSpan } from "../../semantics/time";
-import { $eq$collections$item, $eq$collections$listAdd, $eq$collections$listCopy, $eq$collections$listGetRange, $eq$collections$listRemoveAt, $eq$collections$listSet, $eq$collections$listSortBy, $eq$collections$listWalk, $eq$collections$sequenceWalk, $eq$equals, $eq$text$trimEnd, $eq$text$trimStart, $eq$withPatch } from "../../semantics/core";
-import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
-import { $eq$time$timeSpan } from "../../semantics/time";
 import { CodeChange } from "./CodeChange";
 import { CodeCollapse } from "./CodeCollapse";
 import { CodeDocument } from "./CodeDocument";
@@ -16,6 +12,14 @@ import { CodeShifts } from "./CodeShifts";
 import { CodeTextEdit } from "./CodeTextEdit";
 import { IndentationFoldProvider } from "./IndentationFoldProvider";
 import { ProviderQuestion } from "./ProviderQuestion";
+import { item as $eq$collections$item } from "../../utils/collections";
+import { timeSpan as $eq$time$timeSpan, TimeSpan } from "../../utils/datetime";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { equals as $eq$equals } from "../../utils/equals";
+import { listCopy as $eq$collections$listCopy, getRange as $eq$collections$listGetRange, removeAt as $eq$collections$listRemoveAt, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { trimEnd as $eq$text$trimEnd, trimStart as $eq$text$trimStart } from "../../utils/white-space";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeFolding {
     constructor(editor: CodeEditorController) {

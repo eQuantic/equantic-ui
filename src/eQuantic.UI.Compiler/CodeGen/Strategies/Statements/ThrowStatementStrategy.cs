@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
@@ -25,14 +26,19 @@ public class ThrowStatementStrategy : IStatementStrategy
         var exception = context.Converter.ConvertIr(throwStmt.Expression);
         // An exception that may be null is thrown as the NullReferenceException the CLR throws in its
         // place, so a typed catch sees one: a creation never is null, and neither is what the
-        // nullable flow analysis proved not null.
+        // nullable flow analysis proved not null. A `!` proves nothing: it is what the developer says of the
+        // value, and the analysis answers it of the value under it too.
         if (throwStmt.Expression is not BaseObjectCreationExpressionSyntax
-            && !context.SemanticHelper.ProvedNotNull(throwStmt.Expression))
+            && (Forgiven(throwStmt.Expression) || !context.SemanticHelper.ProvedNotNull(throwStmt.Expression)))
         {
             exception = JsExpr.Call(JsExpr.Identifier(Eq.Thrown), exception);
         }
         return JsStatement.Hoisted(declared, JsStatement.Throw(exception));
     }
+
+    private static bool Forgiven(ExpressionSyntax thrown) => thrown is ParenthesizedExpressionSyntax grouped
+        ? Forgiven(grouped.Expression)
+        : thrown.IsKind(SyntaxKind.SuppressNullableWarningExpression);
 
     public int Priority => 0;
 }

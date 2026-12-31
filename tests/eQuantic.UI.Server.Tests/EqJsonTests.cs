@@ -81,6 +81,51 @@ public class EqJsonTests
         back.UBig.Should().Be(7);
     }
 
+    private sealed class Laid
+    {
+        public Space Gap { get; set; }
+        public Space? Run { get; set; }
+        public EdgeInsets Padding { get; set; }
+    }
+
+    /// <summary>A literal distance is the bare number its member was before it could be a step (#2468), and a step its rung
+    /// and how many times over. Read back from either, and from the object the browser's twin is.</summary>
+    [Fact]
+    public void ADistance_IsANumberWhereItIsALiteral_AndItsStepWhereItIsOne()
+    {
+        var laid = new Laid
+        {
+            Gap = 12.5f,
+            Padding = new EdgeInsets(new Space(SpaceStep.S4, 1), 8, 0, 2 * new Space(SpaceStep.S2, 1)),
+        };
+
+        var json = JsonSerializer.Serialize(laid, EqJson.Options);
+
+        json.Should().Contain("\"gap\":12.5").And.Contain("\"start\":{\"step\":\"s4\",\"value\":1}").And.Contain("\"top\":8,\"end\":0")
+            .And.Contain("\"bottom\":{\"step\":\"s2\",\"value\":2}");
+        var back = JsonSerializer.Deserialize<Laid>(json, EqJson.Options)!;
+        back.Gap.Should().Be(laid.Gap);
+        back.Run.Should().BeNull();
+        back.Padding.Should().Be(laid.Padding);
+        JsonSerializer.Deserialize<Laid>("{\"gap\":{\"step\":\"none\",\"value\":12}}", EqJson.Options)!.Gap.Should().Be((Space)12);
+        var refused = () => JsonSerializer.Deserialize<Laid>("{\"gap\":\"12px\"}", EqJson.Options);
+        refused.Should().Throw<JsonException>();
+    }
+
+    /// <summary>What a browser sent wrong is refused as JSON that cannot be read, which a server action answers with a 400,
+    /// never as a fault of the server.</summary>
+    [Theory]
+    [InlineData("{\"gap\":{\"step\":\"s4\",\"value\":\"2\"}}")]
+    [InlineData("{\"gap\":{\"step\":\"s4\",\"value\":null}}")]
+    [InlineData("{\"gap\":{\"step\":\"s7\",\"value\":2}}")]
+    [InlineData("{\"gap\":[4]}")]
+    public void ADistanceWrittenWrong_IsRefusedAsJson(string sent)
+    {
+        var read = () => JsonSerializer.Deserialize<Laid>(sent, EqJson.Options);
+
+        read.Should().Throw<JsonException>();
+    }
+
     [Fact]
     public void Options_UseCamelCase()
     {
@@ -324,6 +369,21 @@ public class EqJsonTests
     {
         using var argument = JsonDocument.Parse(json);
         var read = () => ServerActionsEndpoint.ReadArgument(argument.RootElement, typeof(Brush));
+
+        read.Should().Throw<JsonException>("the endpoint answers 400 for one, and 500 for anything else");
+    }
+
+    /// <summary>A number its type does not hold is what the caller sent, alone or in a collection: its parser throws an
+    /// <c>OverflowException</c>, which was answered as the action's failure.</summary>
+    [Theory]
+    [InlineData("\"99999999999999999999\"", typeof(long))]
+    [InlineData("\"-1\"", typeof(ulong))]
+    [InlineData("\"79228162514264337593543950336\"", typeof(decimal))]
+    [InlineData("[\"99999999999999999999\"]", typeof(Queue<long>))]
+    public void ANumberOutOfRange_IsAMalformedArgument(string json, Type type)
+    {
+        using var argument = JsonDocument.Parse(json);
+        var read = () => ServerActionsEndpoint.ReadArgument(argument.RootElement, type);
 
         read.Should().Throw<JsonException>("the endpoint answers 400 for one, and 500 for anything else");
     }

@@ -88,7 +88,7 @@ describe('WebFilePicker', () => {
   it('offers what the filters name', async () => {
     const inputs = whenThePersonPicks([stl('a.stl', [1])]);
 
-    await new WebFilePicker().pickFilesAsync([new FileFilter('3D models', 'stl', 'OBJ', '.3mf')]);
+    await new WebFilePicker().pickFilesAsync([new FileFilter('3D models', ['stl', 'OBJ', '.3mf'])]);
 
     expect(inputs[0].accept).toBe('.stl,.obj,.3mf');
   });
@@ -127,12 +127,12 @@ describe('WebFilePicker', () => {
 
 describe('acceptOf', () => {
   it('is every extension of every filter, dotted once and lower-cased', () => {
-    expect(acceptOf([new FileFilter('Images', 'png', 'JPG'), new FileFilter('Models', '.stl')])).toBe('.png,.jpg,.stl');
+    expect(acceptOf([new FileFilter('Images', ['png', 'JPG']), new FileFilter('Models', ['.stl'])])).toBe('.png,.jpg,.stl');
   });
 
   it('is anything for no filter, and for a filter that names no extension', () => {
     expect(acceptOf(null)).toBeUndefined();
     expect(acceptOf([])).toBeUndefined();
-    expect(acceptOf([new FileFilter('Images', 'png'), new FileFilter('Anything')])).toBeUndefined();
+    expect(acceptOf([new FileFilter('Images', ['png']), new FileFilter('Anything', [])])).toBeUndefined();
   });
 });

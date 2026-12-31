@@ -144,6 +144,26 @@ public class SortableHostTests
         board.Columns[1].Should().Equal("b1", "a1", "b2");
     }
 
+    /// <summary>One card is carried at a time (#3223): a pen that presses another while the mouse carries one presses it,
+    /// and the mouse's goes on to where it is dropped.</summary>
+    [Fact]
+    public void ASecondPointer_CarriesNothingWhileAnotherCarriesACard()
+    {
+        var (host, board) = Open();
+        var (a1, a3, b2) = (CardAt(host, "a1"), CardAt(host, "a3"), CardAt(host, "b2"));
+
+        host.PressDown(a1.X, a1.Y);
+        host.PointerMove(a1.X + 10, a1.Y);
+        host.PressDown(a3.X, a3.Y, kind: PointerKind.Stylus, pointer: 12);
+        host.PointerMove(a3.X + 10, a3.Y, PointerKind.Stylus, pointer: 12);
+        host.PressUp(a3.X + 10, a3.Y, PointerKind.Stylus, pointer: 12);
+        host.PointerMove(b2.X, b2.Y - CardHeight / 2 - 2);
+        host.PressUp(b2.X, b2.Y - CardHeight / 2 - 2);
+
+        board.Dropped.Should().Equal(new SortDrop("a1", "todo", "doing", 1));
+        board.Pressed.Should().Equal("a3");
+    }
+
     [Fact]
     public void AnInListMove_CountsTheListWithoutTheItem()
     {
@@ -331,7 +351,7 @@ public class SortableHostTests
         var copy = LayerAt(commands, 0.5f);
         copy.Should().BeGreaterThan(0, "the copy is drawn at the list's own opacity");
         var shadow = commands[(copy + 1)..].First(c => c.Kind == DrawCommandKind.ShadowRRect);
-        var level = theme.Elevation(5);
+        var level = theme.Elevation(5).Single();
         shadow.StrokeWidth.Should().Be(level.Blur, "the copy's shadow is the theme's for level 5");
         var lean = commands[(copy + 1)..].First(c => c.Kind == DrawCommandKind.FillRRect).Transform.M12;
         lean.Should().BeLessThan(0, "moving right still leans the copy back");
@@ -349,10 +369,10 @@ public class SortableHostTests
         var copy = LayerAt(commands, (float)SortPlacement.CopyOpacity);
         copy.Should().BeGreaterThan(0);
         var shadow = commands[(copy + 1)..].First(c => c.Kind == DrawCommandKind.ShadowRRect);
-        var level = PhotonTheme.Instance.Elevation(SortPlacement.CopyElevation);
+        var level = PhotonTheme.Instance.Elevation(SortPlacement.CopyElevation).Single();
         shadow.StrokeWidth.Should().Be(level.Blur);
         var card = commands[(copy + 1)..].First(c => c.Kind == DrawCommandKind.FillRRect).Shape.Rect;
-        shadow.Shape.Rect.Width.Should().BeApproximately(card.Width + 2 * level.Spread, 0.01f,
+        shadow.Shadow!.Value.Shape.Rect.Width.Should().BeApproximately(card.Width + 2 * level.Spread, 0.01f,
             "the level's spread draws in, as the theme's shadow does");
     }
 
@@ -578,6 +598,8 @@ public class SortableHostTests
         public List<SortDrop> Dropped { get; } = [];
         public Func<SortDrop, bool>? Guard { get; init; }
 
+        public Space Indent { get; init; } = 16;
+
         /// <summary>The id the fourth row goes by, which a test changes while an item is carried over it.</summary>
         private string _docs = "docs";
 
@@ -600,7 +622,7 @@ public class SortableHostTests
             {
                 Group = "outline",
                 Nests = true,
-                Indent = 16,
+                Indent = Indent,
                 Label = "Files",
                 OnHovered = Hovered.Add,
                 Accepts = Guard,
@@ -660,6 +682,37 @@ public class SortableHostTests
         host.PressUp(x + 16, y);
 
         outline.Dropped.Should().ContainSingle().Which.Should().Be(new SortDrop("README.md", "files", "files", 3) { Depth = 1 });
+    }
+
+    /// <summary>
+    /// An indent written as a step (#2468) is the dp the scale where the list stands gives it: on a grid of six a depth is
+    /// 24 across, so 16 keeps the item's own depth and 24 takes the next, and the keyboard's list has depths too.
+    /// </summary>
+    [Fact]
+    public void AnIndentThatIsAStep_IsTravelledOnTheScaleWhereTheListStands()
+    {
+        var outline = new Outline { Indent = new Space(SpaceStep.S4, 1) };
+        var six = PhotonTheme.Instance.With(spacing: SpaceScale.OnGrid(6));
+        var host = new PhotonHost(new Theme(six, outline), PhotonTheme.Instance, TestSettings.Light, 400, 600);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+
+        HoldBeforeDocs(host, outline, 0)!.Depth.Should().Be(0);
+        var y = ItemBox(host, "docs").Y + ItemBox(host, "docs").Height / 8;
+        var x = CardAt(host, "README.md").X;
+        host.PointerMove(x + 11, y);
+        outline.Hovered[^1]!.Depth.Should().Be(0, "less than half of 24, where half of 16 would have been passed");
+        host.PointerMove(x + 24, y);
+        outline.Hovered[^1]!.Depth.Should().Be(1);
+        host.PointerMove(x + 48, y);
+        outline.Hovered[^1]!.Depth.Should().Be(2);
+        host.PointerCancel();
+
+        for (var i = 0; i < 5; i++) host.KeyDown("Tab");
+        host.RenderFrame(new DisplayListBuilder(), 64);
+        host.KeyDown(" ");
+        outline.Hovered[^1]!.Depth.Should().Be(0, "the keyboard's carry names the depth, as a list with depths does");
+        host.KeyDown("Escape");
     }
 
     [Fact]

@@ -16,6 +16,10 @@ namespace eQuantic.UI.Components;
 [ToldByWhatItHolds]
 public abstract class Sliver
 {
+    /// <summary>What tells this sliver from its siblings where the view keeps a box's measurement, which
+    /// <see cref="SliverContext.At"/> reads: null for a sliver placed by its index, as every one but a box is.</summary>
+    internal virtual string? PlaceKey => null;
+
     /// <summary>The extent this sliver occupies, the part of it in view, and the children it builds, for
     /// <paramref name="constraints"/> in the view <paramref name="context"/> describes. Called before <see cref="Build"/>,
     /// and on a scroll to learn whether its built range moved.</summary>

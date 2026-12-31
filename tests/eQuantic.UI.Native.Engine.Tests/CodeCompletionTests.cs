@@ -110,19 +110,6 @@ public class CodeCompletionTests : IDisposable
         }
     }
 
-    /// <summary>A UI thread that is never the caller's: everything is posted, and runs when drained.</summary>
-    private sealed class QueueDispatcher : IUiDispatcher
-    {
-        private readonly Queue<Action> _queue = new();
-        public bool IsOnUiThread => false;
-        public void Post(Action work) => _queue.Enqueue(work);
-
-        public void Drain()
-        {
-            while (_queue.TryDequeue(out var work)) work();
-        }
-    }
-
     private static Provider Offering(params string[] labels)
     {
         var provider = new Provider();

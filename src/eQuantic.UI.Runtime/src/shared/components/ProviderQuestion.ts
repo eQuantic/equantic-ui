@@ -1,12 +1,14 @@
-import { CancellationToken } from "../../semantics/async";
-import { CancellationTokenSource } from "../../semantics/async";
-import { TimeSpan } from "../../semantics/time";
-import { $eq$cancellation$source, $eq$task$delay } from "../../semantics/async";
-import { $eq$collections$count, $eq$collections$item, $eq$collections$listAdd, $eq$collections$listSet, $eq$collections$sequenceWalk, $eq$exceptions$is } from "../../semantics/core";
-import { $eq$time$timeSpan } from "../../semantics/time";
+import { CodeChange } from "./CodeChange";
+import { CodeEditorController } from "./CodeEditorController";
 import { ProviderRequest$answer } from "./ProviderRequest$answer";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
+import { cancellationSource as $eq$cancellation$source, delay as $eq$task$delay, CancellationToken, CancellationTokenSource } from "../../utils/cancellation";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { timeSpan as $eq$time$timeSpan, TimeSpan } from "../../utils/datetime";
+import { combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { is as $eq$exceptions$is } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export class ProviderQuestion {
     constructor(failed: (exception: Error) => void) {
@@ -24,6 +26,12 @@ export class ProviderQuestion {
 
     get isOut(): boolean {
         return !(this._request == null);
+    }
+
+    static aboutText(editor: CodeEditorController, edited: (codeChange: CodeChange) => void, check: () => void, failed: (exception: Error) => void) {
+        editor.changed = $eq$delegates$combine(editor.changed, edited);
+        editor.highlighter.languageChanged = $eq$delegates$combine(editor.highlighter.languageChanged, check);
+        return new ProviderQuestion(failed);
     }
 
     drop() {

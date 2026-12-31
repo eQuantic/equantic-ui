@@ -195,7 +195,12 @@ public class PerfHarnessTests
     /// buffer quietly rewrote retained trees under 155 tests). The ratchet tightens as that
     /// lands; it never loosens casually. LOWERED to 100 KB on 2026-10-17 (#950): a frame the loop
     /// asks for builds nothing now, and the scene measured 90.9 KB, from 114.8 KB on main the same
-    /// day, where every frame rebuilt its 24 buttons.</summary>
+    /// day, where every frame rebuilt its 24 buttons.
+    /// <para>
+    /// NOT raised on 2026-12-29 (#2468): a layout node keeps the padding and the distance the measure resolved from
+    /// the scale, and the scene measured 104.7 KB against 98.8 on main. Most nodes have no distance, no collapse and
+    /// nothing drawn apart, so what only a few of a frame carry moved behind one reference, and it measures 94.9.
+    /// </para></summary>
     private const long AllocationCeilingBytesPerFrame = 100 * 1024;
 
     /// <summary>Draw commands the dense scene emits — the batching ruler (M1 spoke of a static
@@ -488,6 +493,66 @@ public class PerfHarnessTests
             host.RenderFrame(builder, 96f + frame * 8f);
         }
         return (GC.GetAllocatedBytesForCurrentThread() - before) / measured;
+    }
+
+    /// <summary>
+    /// Eight labels, each in a control with an entry, set small while the entry holds text and gliding there over
+    /// 300 ms: a label is shaped again at every frame of the glide (#3010). The entry is typed into and emptied in
+    /// turn, a glide each time, at 60 frames a second.
+    /// </summary>
+    private static VisualNode GlidingForm(IAppTheme theme)
+    {
+        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        for (var i = 0; i < 8; i++)
+            page.Add(new Primitives.Control(new Box(new BoxStyle
+            {
+                Width = SizeValue.Fill,
+                Content = new ContentStyle { Role = TypeRole.BodyL },
+                Populated = new StyleDiff { Type = theme.Type(TypeRole.Caption) },
+                Transition = new TransitionSpec(StyleChannels.Size, 300),
+            }, new Column(gap: 0) { new Text($"Email address {i}"), new TextEntry("", _ => { }) })));
+        return page;
+    }
+
+    /// <summary>
+    /// Measured 2026-12-26 (#3010): 20,665 bytes a frame while its first label glides, and 0.11 ms with the headless
+    /// measurer (a platform's shaping is not in it). The ceiling is 23 KiB, an eighth over.
+    /// </summary>
+    private const long PooledTypeGlideCeilingBytesPerFrame = 23 * 1024;
+
+    [Fact]
+    public void AFrameOfATypeGlide_StaysUnderItsCeiling()
+    {
+        var host = Open(GlidingForm(PhotonTheme.Instance), recycleFrames: true);
+        var builder = new DisplayListBuilder();
+        var at = 0d;
+        var frames = 0;
+        var typed = false;
+        var field = host.LastFrame!.TextRegions[0].Bounds.Center;
+        host.PressDown(field.X, field.Y);
+        host.PressUp(field.X, field.Y);
+        void Frame()
+        {
+            // A glide every 20 frames, 320 ms of them: the next starts as the last one lands.
+            if (frames++ % 20 == 0)
+            {
+                if (typed) host.KeyDown("Backspace");
+                else host.TextInput("a");
+                typed = !typed;
+            }
+            builder.Reset();
+            host.RenderFrame(builder, at += 1000d / 60);
+        }
+
+        var perFrame = SteadyBytesPerFrame(Frame);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 600; i++) Frame();
+        clock.Stop();
+
+        _output.WriteLine($"pooled type-glide frame: {perFrame} bytes, {clock.Elapsed.TotalMilliseconds / 600:0.000} ms "
+                          + $"(ceiling {PooledTypeGlideCeilingBytesPerFrame} bytes)");
+        perFrame.Should().BeLessThan(PooledTypeGlideCeilingBytesPerFrame,
+            "a type gliding shapes its own text again, and nothing else");
     }
 
     /// <summary>

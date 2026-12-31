@@ -1,4 +1,5 @@
-import { $VariantValue, GlobalKey, VisualNode } from "../runtime-exports";
+import { $VariantValue, VisualNode } from "../runtime-exports";
+import { GlobalKey } from "./GlobalKey";
 import { sameItem as $eq$collections$sameItem } from "../../utils/collections";
 import { text as $eq$enums$text } from "../../utils/enums";
 import { equals as $eq$equals } from "../../utils/equals";

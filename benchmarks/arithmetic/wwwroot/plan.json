@@ -1,0 +1,15 @@
+{
+  "warmMs": 600,
+  "rounds": 7,
+  "repeats": 3,
+  "kernels": [
+    { "name": "vectors", "runs": "vectors", "cars": 20, "count": 2400, "rate": 240 },
+    { "name": "vectors-float", "runs": "vectors-float", "cars": 20, "count": 2400, "rate": 240 },
+    { "name": "vectors-one", "runs": "vectors", "cars": 1, "count": 48000, "rate": 480 },
+    { "name": "flat", "runs": "flat", "cars": 20, "count": 2400, "rate": 240 },
+    { "name": "flat-float", "runs": "flat-float", "cars": 20, "count": 2400, "rate": 240 },
+    { "name": "flat-one", "runs": "flat", "cars": 1, "count": 48000, "rate": 480 },
+    { "name": "voice", "runs": "voice", "cars": 0, "count": 1500, "rate": 48000 },
+    { "name": "voice-float", "runs": "voice-float", "cars": 0, "count": 1500, "rate": 48000 }
+  ]
+}

@@ -1,7 +1,8 @@
-import { $eq$nullable$value, $eq$text$trim } from "../../semantics/core";
 import { VisualNode } from "../runtime-exports";
 import { FocusNode } from "./FocusNode";
 import { SdkStrings } from "./SdkStrings";
+import { unwrap as $eq$nullable$value } from "../../utils/nullable";
+import { trim as $eq$text$trim } from "../../utils/white-space";
 import { Focus } from "../focus-nodes";
 
 export class NumberEntry {

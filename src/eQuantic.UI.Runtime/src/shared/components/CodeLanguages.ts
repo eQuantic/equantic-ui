@@ -1,4 +1,3 @@
-import { $eq$collections$dictionary, $eq$exceptions$typeInitialization, $eq$mapSet, $eq$text$hasNonWhiteSpace, $eq$text$toLower, $eq$text$trimStart } from "../../semantics/core";
 import { CLanguage } from "./CLanguage";
 import { CppLanguage } from "./CppLanguage";
 import { CSharpLanguage } from "./CSharpLanguage";
@@ -13,6 +12,11 @@ import { RustLanguage } from "./RustLanguage";
 import { SwiftLanguage } from "./SwiftLanguage";
 import { TypeScriptLanguage } from "./TypeScriptLanguage";
 import { XmlLanguage } from "./XmlLanguage";
+import { toLower as $eq$text$toLower } from "../../utils/casing";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { mapSet as $eq$mapSet } from "../../utils/overflow";
+import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace, trimStart as $eq$text$trimStart } from "../../utils/white-space";
 
 export class CodeLanguages {
     static $slots: any = null;

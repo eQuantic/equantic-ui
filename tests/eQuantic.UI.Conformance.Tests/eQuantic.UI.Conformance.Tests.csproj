@@ -62,6 +62,7 @@
     <!-- One metadata reference per assembly for the whole test process, shared by every compilation
          a test creates: a new one per compilation held tens of gigabytes (#481). -->
     <Compile Include="..\Shared\TestReferences.cs" Link="Shared\TestReferences.cs" />
+    <Compile Include="..\Shared\ReferencePack.cs" Link="Shared\ReferencePack.cs" />
     <!-- How a test starts a program: one deadline over the exit and both streams (#971). -->
     <Compile Include="..\Shared\ChildProcess.cs" Link="Shared\ChildProcess.cs" />
     <Compile Include="..\Shared\EmbeddedBun.cs" Link="Shared\EmbeddedBun.cs" />
@@ -73,6 +74,8 @@
     <Compile Include="..\eQuantic.UI.Compiler.Tests\ReferencedProjects\Built.cs" Link="ReferencedProjects\Built.cs" />
     <Compile Include="..\eQuantic.UI.Compiler.Tests\GeneratedProject.cs" Link="ReferencedProjects\GeneratedProject.cs" />
     <Compile Include="..\eQuantic.UI.Compiler.Tests\ReferencedProjects\SharedLibrary.cs" Link="ReferencedProjects\SharedLibrary.cs" />
+    <!-- What C# calls without naming it: the compiler's tests refuse each with the mark on, and this suite runs it without. -->
+    <Compile Include="..\eQuantic.UI.Compiler.Tests\MembersNobodyNames.cs" Link="MembersNobodyNames.cs" />
     <!-- The formula fixture's reader, one for the .NET tests that pin the engine against Excel and for the twin's conformance
          (FormulaTwinConformanceTests): the cases are read by one parser. -->
     <Compile Include="..\eQuantic.UI.Native.Engine.Tests\FormulaFixture\FormulaFixtureTable.cs" Link="FormulaFixture\FormulaFixtureTable.cs" />

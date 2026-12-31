@@ -24,6 +24,7 @@ namespace eQuantic.UI.Server.Json;
 /// elements (<see cref="RectangularArrayConverter"/>), and a value tuple or a pair as the array of its items
 /// (<see cref="PositionalConverter"/>). What a value of the SDK's works out from its own members is not
 /// written (<see cref="DerivedMembers"/>), and a member left out by its value is (<see cref="ConditionalMembers"/>).
+/// A stack is read back with the top it was written from (<see cref="StackOrder"/>).
 /// A member is called what its twin calls it (<see cref="MemberNames"/>), in <see cref="Options"/>, the wire's own.
 /// Reads stay lenient (string <i>or</i> number). This keeps Server Action payloads and SSR state precise.
 /// </summary>
@@ -66,12 +67,14 @@ public static partial class EqJson
         options.Converters.Add(new RectangularArrayConverter());
         options.Converters.Add(new PositionalConverter());
         options.Converters.Add(new ColorTokenConverter());
+        options.Converters.Add(new SpaceConverter());
         options.Converters.Add(new SolidBrushConverter());
         options.TypeInfoResolver = (options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
             .WithAddedModifier(WriteTheKindHeld)
             .WithAddedModifier(LeaveTheDerivedOut)
             .WithAddedModifier(DerivedMembers.LeaveOut)
             .WithAddedModifier(ConditionalMembers.Write)
+            .WithAddedModifier(StackOrder.Keep)
             .WithAddedModifier(ExtensionData.Write);
     }
 
@@ -166,6 +169,49 @@ public static partial class EqJson
         foreach (var property in element.EnumerateObject())
             if (string.Equals(property.Name, member, StringComparison.OrdinalIgnoreCase)) return property.Value;
         return null;
+    }
+
+    /// <summary>
+    /// A <see cref="eQuantic.UI.Primitives.Space"/> crosses as the browser's twin takes it (#2448): a literal as the bare
+    /// number of dp it is, so an <see cref="eQuantic.UI.Primitives.EdgeInsets"/> of literals in a page's state keeps the
+    /// shape it had when its sides were numbers, and a step as its rung and how many times over,
+    /// <c>{ "step": "s4", "value": 2 }</c>. Read back from either: the browser sends its twin, a literal's included, as the
+    /// object it holds.
+    /// </summary>
+    private sealed class SpaceConverter : JsonConverter<eQuantic.UI.Primitives.Space>
+    {
+        public override void Write(Utf8JsonWriter writer, eQuantic.UI.Primitives.Space value, JsonSerializerOptions options)
+        {
+            if (value.IsLiteral)
+            {
+                writer.WriteNumberValue(value.Value);
+                return;
+            }
+            writer.WriteStartObject();
+            writer.WritePropertyName(options.PropertyNamingPolicy?.ConvertName(nameof(value.Step)) ?? nameof(value.Step));
+            JsonSerializer.Serialize(writer, value.Step, options);
+            writer.WriteNumber(options.PropertyNamingPolicy?.ConvertName(nameof(value.Value)) ?? nameof(value.Value), value.Value);
+            writer.WriteEndObject();
+        }
+
+        public override eQuantic.UI.Primitives.Space Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.Number) return reader.GetSingle();
+            if (reader.TokenType != JsonTokenType.StartObject)
+                throw new JsonException($"A distance is read from a number of dp or from its step and value, not from {reader.TokenType}.");
+            var space = default(eQuantic.UI.Primitives.Space);
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+            {
+                var name = reader.GetString();
+                reader.Read();
+                if (string.Equals(name, nameof(space.Step), StringComparison.OrdinalIgnoreCase))
+                    space = space with { Step = JsonSerializer.Deserialize<eQuantic.UI.Primitives.SpaceStep>(ref reader, options) };
+                else if (string.Equals(name, nameof(space.Value), StringComparison.OrdinalIgnoreCase))
+                    space = space with { Value = reader.GetSingle() };
+                else reader.Skip();
+            }
+            return space;
+        }
     }
 
     /// <summary>
@@ -329,7 +375,15 @@ public static partial class EqJson
                 if (!reader.Read() || reader.TokenType != JsonTokenType.EndArray) throw NotAPair();
                 dictionary[key] = value;
             }
-            return Build(dictionary);
+            try
+            {
+                return Build(dictionary);
+            }
+            catch (InvalidOperationException unordered)
+            {
+                // A sorted one of keys that have no order, which no page can build.
+                throw new JsonException($"The keys of a {typeof(TDictionary).Name} have no order.", unordered);
+            }
         }
 
         private static void WriteKey(Utf8JsonWriter writer, TKey key, JsonSerializerOptions options)

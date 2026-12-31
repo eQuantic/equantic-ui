@@ -1,11 +1,12 @@
-import { $eq$num$intTryParse } from "../../semantics/convert";
-import { $eq$num$long, $eq$text$trim } from "../../semantics/core";
-import { $eq$text$format } from "../../semantics/format";
-import { $eq$delegates$bound } from "../../semantics/language";
-import { $SizeVariantValue, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 import { NumberEntry } from "./NumberEntry";
 import { SdkStrings } from "./SdkStrings";
 import { TextInput } from "./TextInput";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { format as $eq$text$format } from "../../utils/format";
+import { long as $eq$num$long } from "../../utils/long";
+import { intTryParse as $eq$num$intTryParse } from "../../utils/number-parse";
+import { trim as $eq$text$trim } from "../../utils/white-space";
 
 export class NumberInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.NumberInput';
@@ -29,13 +30,12 @@ export class NumberInput extends StatefulComponent {
     declare placeholder: any;
     declare helper: any;
     declare error: any;
-    declare size: $SizeVariantValue;
+    declare size: any;
     declare style: any;
     declare disabled: boolean;
 
-    constructor(value?: any, onChanged?: any, title?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, semanticLabel: any = null, disabled: any = false, focusNode: any = null, autofocus: any = false, props?: any) {
+    constructor(value?: any, onChanged?: any, title?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, focusNode: any = null, autofocus: any = false, props?: any) {
         super();
-        if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
         this.value = value;
         this.onChanged = onChanged;
@@ -48,7 +48,7 @@ export class NumberInput extends StatefulComponent {
         this.placeholder = placeholder;
         this.helper = helper;
         this.error = error;
-        this.size = TextInput.sizeOf(size);
+        this.size = TextInput.fieldSize(size);
         this.style = style;
         this._entry = new NumberEntry(NumberInput.read, NumberInput.write, NumberInput.expected, $eq$delegates$bound(this, this.withUnit), focusNode, autofocus);
         if (props && typeof props === 'object') Object.assign(this, props);

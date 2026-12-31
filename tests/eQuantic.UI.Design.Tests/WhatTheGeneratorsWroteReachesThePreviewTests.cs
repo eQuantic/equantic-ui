@@ -118,6 +118,7 @@ public sealed class WhatTheGeneratorsWroteReachesThePreviewTests : IDisposable
     {
         Generated("eQuantic.UI.Native.Generators/AppUI.g.cs", Surface);
         var written = Draw();
+        written.Success.Should().BeTrue(written.Reason);
         Generated("Microsoft.Extensions.Configuration.Binder.SourceGeneration/BindingExtensions.g.cs", Interceptors);
 
         var frame = Draw();

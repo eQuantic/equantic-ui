@@ -20,6 +20,7 @@ import { Dictionary } from './dictionary';
 import { exception } from './exceptions';
 import { HashSet } from './hash-set';
 import { isAList, listEach, listWalk } from './list-version';
+import { comparisonOf, introSort, type SortOrder } from './sort';
 import { SortedMap, SortedSet } from './sorted';
 import { isFixedSize } from './view';
 
@@ -48,6 +49,9 @@ export class Query<T> implements Iterable<T> {
      *  `TryGetElementAt`, `TryGetFirst` and `TryGetLast`: a projection of a list runs its selector on that
      *  element alone. Undefined where the query has no such access. */
     readonly at?: (index: number) => { value: T } | undefined,
+    /** The last element where it is read without walking to it, as an ordering reads its own (`TryGetLast`):
+     *  undefined for an empty one. Undefined where the query has no such access. */
+    readonly end?: () => { value: T } | undefined,
   ) {}
 
   [Symbol.iterator](): Iterator<T> {
@@ -62,6 +66,16 @@ export class Query<T> implements Iterable<T> {
       return true;
     });
     return items;
+  }
+
+  /** `Count()`: how many elements it hands over, every callback run, as .NET runs a projection's to count it. */
+  size(): number {
+    let elements = 0;
+    this.each(() => {
+      elements++;
+      return true;
+    });
+    return elements;
   }
 
   /** The array of its elements, as System.Text.Json writes an `IEnumerable<T>`. */
@@ -110,6 +124,7 @@ export function eachOf<T>(source: Iterable<T> | string | null | undefined, sink:
 
 /** The elements of a source in a new array, pushed. */
 function arrayOf<T>(source: Iterable<T> | string, parameter = 'source'): T[] {
+  if (source instanceof Query) return source.toArray();
   const items: T[] = [];
   eachOf(
     source,
@@ -223,6 +238,12 @@ export function select<T, R>(
       : (index) => {
           const found = read(index);
           return found === undefined ? undefined : { value: project(found.value, index) };
+        },
+    indexed || !(from instanceof Query) || from.end === undefined
+      ? undefined
+      : () => {
+          const found = (from as Query<T>).end!();
+          return found === undefined ? undefined : { value: project(found.value, 0) };
         },
   );
 }
@@ -383,6 +404,8 @@ export function any<T>(source: Iterable<T> | string, predicate?: (item: T) => bo
   if (predicate === undefined) {
     const count = nonEnumeratedCount(from);
     if (count !== undefined) return count !== 0;
+    const read = randomAccess<T>(from);
+    if (read !== undefined) return read(0) !== undefined;
   }
   let found = false;
   eachOf(from, (item) => !(found = predicate === undefined || predicate(item)));
@@ -398,9 +421,28 @@ export function all<T>(source: Iterable<T> | string, predicate: (item: T) => boo
   return holds;
 }
 
+/**
+ * `Count()` over a query: its elements handed over and counted, or, for an ordering, its source's, so no key is
+ * read; and anything else held as a bare sequence by the count it knows.
+ */
+export function count<T>(source: Iterable<T> | string): number {
+  const from = checked(source);
+  if (from instanceof Query) return from.size();
+  const known = nonEnumeratedCount(from);
+  if (known !== undefined) return known;
+  let elements = 0;
+  eachOf(from, () => {
+    elements++;
+    return true;
+  });
+  return elements;
+}
+
 /** `Skip(count)`: a negative count skips nothing, as .NET's does, where a slice counted it from the end. */
 export function skip<T>(source: Iterable<T> | string, count: number): Query<T> {
   const from = checked(source);
+  // An ordering of which nothing is skipped is the ordering itself, in .NET too.
+  if (from instanceof OrderedQuery || from instanceof OrderedPart) return count > 0 ? (from as Sliced<T>).part(count, Infinity) : (from as Query<T>);
   return new Query(
     function* () {
       let left = count;
@@ -432,6 +474,7 @@ export function skip<T>(source: Iterable<T> | string, count: number): Query<T> {
 /** `Take(count)`: the walk stops once it has the count, and a negative count takes nothing. */
 export function take<T>(source: Iterable<T> | string, count: number): Query<T> {
   const from = checked(source);
+  if (from instanceof OrderedQuery || from instanceof OrderedPart) return (from as Sliced<T>).part(0, Math.max(0, count));
   return new Query(
     function* () {
       if (count <= 0) return;
@@ -475,11 +518,6 @@ export function defer<S, R>(build: (source: S[]) => Iterable<R>, source: Iterabl
 export function first<T>(source: Iterable<T> | string, predicate?: (item: T) => boolean): T {
   const from = checked(source);
   if (predicate === null) throw nullArgument('predicate');
-  if (predicate === undefined) {
-    const found = randomAccess<T>(from)?.(0);
-    if (found !== undefined) return found.value;
-    if (cheapCount(from) === 0) throw exception('System.InvalidOperationException', 'Sequence contains no elements');
-  }
   const found = firstOf(from, predicate);
   if (found !== undefined) return found.value;
   throw exception(
@@ -492,17 +530,18 @@ export function first<T>(source: Iterable<T> | string, predicate?: (item: T) => 
 export function firstOrDefault<T>(source: Iterable<T> | string, predicate: ((item: T) => boolean) | undefined, fallback: T): T {
   const from = checked(source);
   if (predicate === null) throw nullArgument('predicate');
-  if (predicate === undefined) {
-    const found = randomAccess<T>(from)?.(0);
-    if (found !== undefined) return found.value;
-    if (cheapCount(from) === 0) return fallback;
-  }
   const found = firstOf(from, predicate);
   return found === undefined ? fallback : found.value;
 }
 
-/** The first element that answers, the walk stopped there; undefined for none. */
+/** The first element that answers, read alone where the source can and the walk stopped there where it cannot;
+ *  undefined for none. */
 function firstOf<T>(source: Iterable<T> | string, predicate: ((item: T) => boolean) | undefined): { value: T } | undefined {
+  if (predicate === undefined) {
+    const read = randomAccess<T>(source);
+    if (read !== undefined) return read(0);
+    if (cheapCount(source) === 0) return undefined;
+  }
   let found: { value: T } | undefined;
   eachOf(source, (item) => {
     if (predicate !== undefined && !predicate(item)) return true;
@@ -544,25 +583,242 @@ export function elementAt<T>(source: Iterable<T> | string, index: number, fallba
 export function last<T>(source: Iterable<T> | string, predicate?: (item: T) => boolean, fallback?: { value: T }): T {
   const from = checked(source);
   if (predicate === null) throw nullArgument('predicate');
-  if (predicate === undefined) {
-    const count = cheapCount(from);
-    const read = randomAccess<T>(from);
-    if (count !== undefined && read !== undefined) {
-      const found = count > 0 ? read(count - 1) : undefined;
-      if (found !== undefined) return found.value;
-      if (fallback !== undefined) return fallback.value;
-      throw exception('System.InvalidOperationException', 'Sequence contains no elements');
-    }
-  }
-  let found: { value: T } | undefined;
-  eachOf(from, (item) => {
-    if (predicate === undefined || predicate(item)) found = { value: item };
-    return true;
-  });
+  const found = lastOf(from, predicate);
   if (found !== undefined) return found.value;
   if (fallback !== undefined) return fallback.value;
   throw exception(
     'System.InvalidOperationException',
     predicate === undefined ? 'Sequence contains no elements' : 'Sequence contains no matching element',
   );
+}
+
+/** The last element that answers, read alone where the source can: a list's, a projection's of one, and an
+ *  ordering's, which keeps the greatest it meets; the walk run whole where it cannot. Undefined for none. */
+function lastOf<T>(source: Iterable<T> | string, predicate: ((item: T) => boolean) | undefined): { value: T } | undefined {
+  if (source instanceof OrderedQuery) return (source as OrderedQuery<T>).greatest(predicate);
+  if (predicate === undefined) {
+    if (source instanceof Query && source.end !== undefined) return (source as Query<T>).end!();
+    const count = cheapCount(source);
+    const read = randomAccess<T>(source);
+    if (count !== undefined && read !== undefined) return count > 0 ? read(count - 1) : undefined;
+  }
+  let found: { value: T } | undefined;
+  eachOf(source, (item) => {
+    if (predicate === undefined || predicate(item)) found = { value: item };
+    return true;
+  });
+  return found;
+}
+
+// ---- orderings -----------------------------------------------------------------------------------
+
+/** One key of an ordering: what it reads of an element, how two of them compare, and which way they go. */
+interface Level<T> {
+  readonly key: (item: T) => unknown;
+  readonly compare: (a: unknown, b: unknown) => number;
+  readonly descending: boolean;
+}
+
+function level<T, K>(key: ((item: T) => K) | null | undefined, order: SortOrder<K>, descending: boolean): Level<T> {
+  return {
+    key: required(key, 'keySelector'),
+    compare: comparisonOf(order) as (a: unknown, b: unknown) => number,
+    descending,
+  };
+}
+
+/**
+ * `elements` in the order of `levels`, as .NET's `EnumerableSorter` puts them: every element's first key read,
+ * then every element's second, each once, and a map of their places sorted by the keys already read, with the
+ * place itself as the last tiebreak, so the order is stable. The keys were read again at every comparison, so a
+ * key that draws (`Random.Shared.Next()`, `Guid.NewGuid()`) gave some orders more often than others (#2767).
+ * .NET sorts the whole through `Span.Sort`, which words what a comparison throws, and finds a `part` of it by a
+ * walk of its own, which lets it through as it is.
+ */
+function ordered<T>(elements: readonly T[], levels: readonly Level<T>[], part = false): T[] {
+  const keys = levels.map((each) => elements.map((item) => each.key(item)));
+  const places = elements.map((_, place) => place);
+  const compare = (a: number, b: number): number => {
+    for (let at = 0; at < levels.length; at++) {
+      const order = levels[at].compare(keys[at][a], keys[at][b]);
+      if (order !== 0) return levels[at].descending !== order > 0 ? 1 : -1;
+    }
+    return a - b;
+  };
+  if (part) places.sort(compare);
+  else introSort(places, 0, places.length, { compare, kind: 'comparer', name: 'System.Comparison`1[System.Int32]' });
+  return places.map((place) => elements[place]);
+}
+
+/**
+ * The first element of an ordering, or its `last`, found in one walk of the source as .NET's `CachingComparer`
+ * finds it: the best element so far keeps its keys, and another's second key is read only where its first ties.
+ */
+function edge<T>(
+  source: Iterable<T> | string,
+  levels: readonly Level<T>[],
+  last: boolean,
+  predicate?: (item: T) => boolean,
+  // Under one key alone .NET hands its comparer the later one first whichever way they go, and reads the answer turned round.
+  direct = levels.length === 1 && predicate === undefined,
+): { value: T } | undefined {
+  let best: { value: T } | undefined;
+  let keys: unknown[] = [];
+  eachOf(source, (item) => {
+    if (predicate !== undefined && !predicate(item)) return true;
+    if (best === undefined) {
+      best = { value: item };
+      keys = levels.map((each) => each.key(item));
+      return true;
+    }
+    for (let at = 0; at < levels.length; at++) {
+      const { compare, descending } = levels[at];
+      const key = levels[at].key(item);
+      const order = !descending ? compare(key, keys[at]) : direct ? -compare(key, keys[at]) : compare(keys[at], key);
+      if (order === 0) {
+        // The one met later is the last so far, and the next is compared with its key.
+        if (last && at === levels.length - 1) keys[at] = key;
+        continue;
+      }
+      if (order > 0 === last) {
+        best = { value: item };
+        keys[at] = key;
+        for (let under = at + 1; under < levels.length; under++) keys[under] = levels[under].key(item);
+      }
+      return true;
+    }
+    // Equal by every key: the one met later is after it.
+    if (last) best = { value: item };
+    return true;
+  });
+  return best;
+}
+
+/**
+ * What `OrderBy`, `ThenBy` and `Order` answer, .NET's `IOrderedEnumerable<T>`: the source and the keys it is
+ * ordered by, so a `ThenBy` of an ordering held in a local, a field or a parameter refines it, where it sorted
+ * the elements again by its own key alone (#2991).
+ */
+export class OrderedQuery<T> extends Query<T> implements Sliced<T> {
+  constructor(
+    readonly source: Iterable<T> | string,
+    readonly levels: readonly Level<T>[],
+  ) {
+    super(
+      function* () {
+        yield* ordered(arrayOf(source), levels);
+      },
+      (sink) => eachOf(ordered(arrayOf(source), levels), sink),
+      () => nonEnumeratedCount(source),
+      (index) => {
+        if (index === 0) return edge(source, levels, false);
+        const elements = index > 0 ? arrayOf(source) : [];
+        return index < elements.length && index > 0 ? { value: ordered(elements, levels, true)[index] } : undefined;
+      },
+      () => edge(source, levels, true),
+    );
+  }
+
+  /** Its elements in a new array. A single element is in order, and .NET reads no key of it. */
+  override toArray(): T[] {
+    const elements = arrayOf(this.source);
+    return elements.length < 2 ? elements : ordered(elements, this.levels);
+  }
+
+  /** `Count()`: what its source counts, no key read. */
+  override size(): number {
+    return count(this.source);
+  }
+
+  /** `Last(predicate)`: the greatest of the elements that answer. */
+  greatest(predicate?: (item: T) => boolean): { value: T } | undefined {
+    return edge(this.source, this.levels, true, predicate);
+  }
+
+  part(skipped: number, taken: number): Query<T> {
+    return new OrderedPart(this, skipped, taken);
+  }
+}
+
+/** What `Skip` and `Take` cut a part from: `skipped` elements left out, and `taken` of what follows. */
+interface Sliced<T> {
+  part(skipped: number, taken: number): Query<T>;
+}
+
+/**
+ * What `Skip` and `Take` leave of an ordering, .NET's `SkipTakeOrderedIterator`: its elements from one place up to
+ * another. It counts its source and reads no key to say how many it has, and one of its elements is the ordering's
+ * own, so its first is found in one walk.
+ */
+class OrderedPart<T> extends Query<T> implements Sliced<T> {
+  constructor(
+    private readonly whole: OrderedQuery<T>,
+    private readonly from: number,
+    private readonly taken: number,
+  ) {
+    const { source, levels } = whole;
+    const to = from + taken;
+    const elements = (): T[] => {
+      if (taken <= 0) return [];
+      const all = arrayOf(source);
+      return all.length <= from ? [] : ordered(all, levels, true).slice(from, to);
+    };
+    super(
+      function* () {
+        yield* elements();
+      },
+      (sink) => eachOf(elements(), sink),
+      () => {
+        const total = taken <= 0 ? 0 : nonEnumeratedCount(source);
+        return total === undefined ? undefined : Math.max(0, Math.min(total, to) - from);
+      },
+      (index) => (index >= 0 && index < taken ? whole.at!(from + index) : undefined),
+      () => {
+        const all = taken <= 0 ? [] : arrayOf(source);
+        if (all.length <= from) return undefined;
+        return to < all.length ? { value: ordered(all, levels, true)[to - 1] } : edge(all, levels, true, undefined, false);
+      },
+    );
+  }
+
+  /** `Count()`: what is left of its source's count, no key read. */
+  override size(): number {
+    return this.taken <= 0 ? 0 : Math.max(0, Math.min(count(this.whole.source), this.from + this.taken) - this.from);
+  }
+
+  part(skipped: number, count: number): Query<T> {
+    return new OrderedPart(this.whole, this.from + skipped, Math.min(this.taken - skipped, count));
+  }
+}
+
+/** `OrderBy(keySelector)` and `OrderByDescending`, a comparer handed to them in `order`. */
+export function orderBy<T, K>(
+  source: Iterable<T> | string,
+  key: (item: T) => K,
+  order: SortOrder<K>,
+  descending = false,
+): OrderedQuery<T> {
+  return new OrderedQuery(checked(source), [level(key, order, descending)]);
+}
+
+/** `ThenBy(keySelector)` and `ThenByDescending`: the ordering under it refined by one more key. */
+export function thenBy<T, K>(
+  source: Iterable<T> | string,
+  key: (item: T) => K,
+  order: SortOrder<K>,
+  descending = false,
+): OrderedQuery<T> {
+  const from = checked(source);
+  if (!(from instanceof OrderedQuery)) {
+    throw exception(
+      'System.InvalidOperationException',
+      'The ordering came as data: it holds its elements and not the keys they were ordered by. Order it again with OrderBy.',
+    );
+  }
+  return new OrderedQuery((from as OrderedQuery<T>).source, [...(from as OrderedQuery<T>).levels, level(key, order, descending)]);
+}
+
+/** `Order()` and `OrderDescending()`: the elements by themselves. */
+export function order<T>(source: Iterable<T> | string, how: SortOrder<T>, descending = false): OrderedQuery<T> {
+  return orderBy(source, (item: T) => item, how, descending);
 }

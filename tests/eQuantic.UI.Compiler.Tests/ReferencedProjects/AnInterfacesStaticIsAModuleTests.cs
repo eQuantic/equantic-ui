@@ -162,6 +162,7 @@ public sealed class AnInterfacesStaticIsAModuleTests
     [InlineData("Any.Go(new Money(1)).N", "", "public static T Go<T>(T a) where T : INum<T> => a + a;")]
     [InlineData("Any.Go(new Money(1)).N", "", "public static T Go<T>(T a) where T : INum<T> { System.Func<int, T> of = T.Of; return of(1); }")]
     [InlineData("Any.Go(1)", "", "public static T Go<T>(T a) where T : System.Numerics.INumber<T> => T.Zero;")]
+    [InlineData("Any.Go(1)", "", "public static T Go<T>(T a) where T : System.Numerics.INumber<T> => a + a;")]
     public void AStaticEachTypeHasOfItsOwn_IsRefusedThroughATypeParameter(string read, string own, string any)
     {
         using var solution = Page($$"""
@@ -193,16 +194,16 @@ public sealed class AnInterfacesStaticIsAModuleTests
         built.Errors.Should().Contain("EQ2018").And.Contain("a static member reached through a type parameter");
     }
 
-    /// <summary>What a type declares for itself is reached on the type, and an operator JavaScript applies itself is one a
-    /// type parameter reaches.</summary>
+    /// <summary>What a type declares for itself is reached on the type, and generic code is handed the operation it computes with,
+    /// since a number's operator through a type parameter is whichever type's the argument is (#3257).</summary>
     [Fact]
     public void WhatTheBrowserCanTell_IsNotRefused()
     {
         using var solution = Page("""
             public interface INum<T> where T : INum<T> { static abstract T Zero { get; } static int Two => 2; }
             public sealed record Money(int N) : INum<Money> { public static Money Zero => new(0); }
-            public static class Any { public static T Go<T>(T a) where T : System.Numerics.INumber<T> => a + a; }
-            """, "\"\" + Money.Zero.N + INum<Money>.Two + Any.Go(2)");
+            public static class Any { public static T Go<T>(T a, System.Func<T, T, T> add) where T : System.Numerics.INumber<T> => add(a, a); }
+            """, "\"\" + Money.Zero.N + INum<Money>.Two + Any.Go(2, (a, b) => a + b)");
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);

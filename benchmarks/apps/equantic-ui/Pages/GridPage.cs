@@ -31,14 +31,11 @@ public sealed class GridPage : StatefulComponent, IServerPrefetch
 
     private GridRow[] Sorted()
     {
-        if (_sortColumn == "name") return Order(row => row.Name);
-        if (_sortColumn == "qty") return Order(row => row.Qty);
-        if (_sortColumn == "total") return Order(row => row.Total);
+        if (_sortColumn == "name") return (_descending ? _rows.OrderByDescending(row => row.Name) : _rows.OrderBy(row => row.Name)).ToArray();
+        if (_sortColumn == "qty") return (_descending ? _rows.OrderByDescending(row => row.Qty) : _rows.OrderBy(row => row.Qty)).ToArray();
+        if (_sortColumn == "total") return (_descending ? _rows.OrderByDescending(row => row.Total) : _rows.OrderBy(row => row.Total)).ToArray();
         return _rows;
     }
-
-    private GridRow[] Order<TKey>(Func<GridRow, TKey> key) =>
-        _descending ? _rows.OrderByDescending(key).ToArray() : _rows.OrderBy(key).ToArray();
 
     private void SortBy(string column) =>
         SetState(() =>
@@ -118,7 +115,9 @@ public sealed class GridPage : StatefulComponent, IServerPrefetch
                 new Text($"{_selected.Length} selected", TypeRole.BodyL, theme.TextSecondary) { Bookmark = "selected-count" },
             ]),
             new Table(Columns, sorted.Select(row => (IReadOnlyList<string>)[]).ToArray(),
-                headerBuilder: Heading, cellBuilder: Cell),
+                headerBuilder: Heading, cellBuilder: Cell, rowKey: index => $"{sorted[index].Id}",
+                rowValue: index => (sorted[index], _selected.Contains(sorted[index].Id),
+                    _editing == sorted[index].Id ? _draft : null)),
         ]));
     }
 }

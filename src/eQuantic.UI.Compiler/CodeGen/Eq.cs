@@ -182,6 +182,10 @@ public static class Eq
     public const string LinqMax = "$eq$linq$max";
     /// <summary>LINQ <c>Min</c>, by the ordering of the type it answers: a NaN wins.</summary>
     public const string LinqMin = "$eq$linq$min";
+    /// <summary><c>MaxBy</c>: the element of the greatest key, each key read once (<c>utils/linq.ts</c>).</summary>
+    public const string LinqMaxBy = "$eq$linq$maxBy";
+    /// <summary><c>MinBy</c>: the element of the least key, each key read once (<c>utils/linq.ts</c>).</summary>
+    public const string LinqMinBy = "$eq$linq$minBy";
     /// <summary>LINQ <c>ToDictionary</c> into the runtime's dictionary class, refusing a null key and a
     /// key twice.</summary>
     public const string LinqToDictionary = "$eq$linq$toDictionary";
@@ -230,6 +234,11 @@ public static class Eq
     /// <summary>The record text .NET writes (<c>Color { R = 1, G = 2, B = 3, A = 4 }</c>) for a value the
     /// browser holds as plain data, and the empty string for a null one.</summary>
     public const string RecordText = "$eq$text$record";
+    /// <summary>The members alone of a record's text (<c>R = 1, G = 2</c>), which a <c>PrintMembers</c> of the app's own
+    /// is written beside.</summary>
+    public const string MembersText = "$eq$text$members";
+    /// <summary>The text of a value held as an interface of a collection's: what it was told, or one text of its own.</summary>
+    public const string CollectionText = "$eq$text$collection";
     /// <summary>The method group <c>value.ToString</c> of a value the browser holds as plain data: a
     /// delegate writing <see cref="RecordText"/> of the value it was made with.</summary>
     public const string RecordTextGroup = "$eq$text$recordGroup";
@@ -297,6 +306,9 @@ public static class Eq
     /// <summary><c>string.Format(CultureInfo.InvariantCulture, …)</c>: every placeholder in the
     /// invariant culture.</summary>
     public const string StringFormatInvariant = "$eq$text$stringFormatInvariant";
+    /// <summary><c>string.Format</c> over an array handed whole, refused by its name when it is null, with
+    /// <c>true</c> third for the invariant culture.</summary>
+    public const string StringFormatArray = "$eq$text$stringFormatArray";
     /// <summary>A number on its way into <c>string.Format</c>, boxed with its .NET type
     /// (<see cref="Strategies.FormatKind"/>): a float writes its own digits, not those of the double
     /// underneath (#378), an integer rounds a formatted half away from zero (#393) and writes a
@@ -322,6 +334,13 @@ public static class Eq
     /// <summary>The delegate of a method over a target (<c>utils/delegates.ts</c>): one function for a target
     /// and a method, so two delegates made over the same ones are equal, as .NET compares them.</summary>
     public const string DelegateBound = "$eq$delegates$bound";
+
+    /// <summary>The delegate of a method no function of a twin stands for over a target (<c>utils/delegates.ts</c>), by the
+    /// method's .NET signature: one for both, as <see cref="DelegateBound"/>'s is (#3329).</summary>
+    public const string DelegateOf = "$eq$delegates$of";
+
+    /// <summary>The delegate of such a static method (<c>utils/delegates.ts</c>), one for its .NET signature.</summary>
+    public const string DelegateOfStatic = "$eq$delegates$ofStatic";
 
     /// <summary>A delegate built from another (<c>utils/delegates.ts</c>): one function for a source, a new
     /// one beside it, which the source is not equal to.</summary>
@@ -446,6 +465,9 @@ public static class Eq
     /// property's store (<c>$name</c>) written under the property's name and read through it (#591).
     /// What a twin that keeps a store answers <c>toJSON</c> with.</summary>
     public const string Json = "$eq$json";
+    /// <summary><c>(int)node</c>: a value read out of a <c>JsonNode</c>, which throws as .NET does for one of another kind and for a
+    /// number the type does not hold. Three args: the node, .NET's name of the type, and whether a null is one of its values.</summary>
+    public const string ReadNode = "$eq$readNode";
 
     /// <summary>Structural (value) equality for records/structs/tuples — backs ==, Contains, Distinct.
     /// <c>new</c> because this table names JS HELPERS, and one of them is called what
@@ -618,6 +640,9 @@ public static class Eq
     /// <summary>A list or an array converted to <c>object</c> or an interface, compared and hashed by its
     /// identity from then on (#954).</summary>
     public const string Reference = "$eq$reference";
+
+    /// <summary>A value on its way into <c>object</c> with the text .NET writes for it, which only its static type says.</summary>
+    public const string Held = "$eq$held";
 
     /// <summary>An anonymous object, never equal to a value held as data of the same members (#742).</summary>
     public const string Anonymous = "$eq$anonymous";
@@ -801,6 +826,10 @@ public static class Eq
     /// <summary>Whether a value implements an interface, by the <c>static $interfaces</c> its class's twin declares
     /// (<see cref="Strategies.InterfaceTests"/>, #1464).</summary>
     public const string TypesImplements = "$eq$types$implements";
+
+    /// <summary>Whether a value says it is the .NET type of this name, one the browser holds as an object of the runtime's
+    /// (<see cref="Strategies.TypesTheirValuesSay"/>, #3163).</summary>
+    public const string TypesIs = "$eq$types$is";
 
     /// <summary>A <c>throw</c> expression: throws its one argument, which is evaluated where C#
     /// evaluates the exception, in the caller's own function.</summary>

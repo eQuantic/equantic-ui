@@ -18,6 +18,7 @@ import type {
   VisualNodeValue,
 } from './nodes';
 import type { NodeKind } from './node-kinds.generated';
+import type { GlobalKey } from './components/GlobalKey';
 import type {
   AnimationRepeatValue,
   BoxAreaValue,
@@ -44,6 +45,7 @@ import {
   singleText,
   throwIfNull,
 } from '../utils/guards';
+import { requireStatedSize } from './stated-size';
 import type {
   BoxStyleValue,
   ColorTokenValue,
@@ -53,6 +55,7 @@ import type {
   EdgeInsetsValue,
   LiveRegionUrgencyValue,
   MainAlignValue,
+  SpaceLike,
   TypeStyleValue,
 } from './nodes';
 import type { PickedFile } from './picked-file';
@@ -60,18 +63,21 @@ import { floatText } from './css-values';
 import { initialize, type Settled } from '../utils/initializer';
 import { listAdd, listWalk } from '../utils/list-version';
 import { lowerVisualNode } from './lowering';
+import { requireCollapsedShape } from './lowering/borders';
 import { ambientLoweringContext, registerDirectionalityNode, registerThemeNode } from './photon-context';
 import {
   artworkAspect,
+  Border,
   ColorToken,
   Color,
   CornerRadii,
   EdgeInsets,
-  NO_COLOR,
+  ImageSource,
   Point,
   ScrollRequest,
   ShadowSpec,
   SizeValue,
+  Space,
   StyleChannels,
   TreePlace,
 } from './value-types';
@@ -85,7 +91,7 @@ import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import { singleRestorer } from '../utils/hydrate-scalars';
 import { twinJson } from '../utils/twin-json';
 
-export { ShadowSpec, StyleChannels } from './value-types';
+export { Border, BorderSide, ShadowSpec, StyleChannels } from './value-types';
 
 /** Base of every abstract node: the wire discriminator + self-lowering into the web pipeline. */
 /**
@@ -95,25 +101,6 @@ export { ShadowSpec, StyleChannels } from './value-types';
  * rendered it. Cross-pinned by vocabulary-config.spec.ts.
  */
 export type EqConfig = Record<string, unknown>;
-
-/**
- * Mirror of the C# `GlobalKey` (#797): an identity a node keeps wherever it is placed. A node that carries
- * one, moved under another parent in one build, takes its position along, and the stateful components below
- * it keep their instances. The identity is the instance: an app makes one and keeps it in a field of the
- * component that builds the tree. The label is for a reader, never compared.
- */
-export class GlobalKey {
-  readonly label: string | null;
-
-  constructor(label: string | null = null, config?: EqConfig) {
-    this.label = label;
-    if (config) Object.assign(this, config);
-  }
-
-  toString(): string {
-    return this.label ? `GlobalKey(${this.label})` : 'GlobalKey';
-  }
-}
 
 export abstract class VisualNode {
   abstract readonly nodeKind: NodeKind;
@@ -171,28 +158,49 @@ export class StyleDiff implements Settled {
   background?: Brush | null;
   /** The foreground while active (C# `StyleDiff.Foreground`, #614). */
   foreground?: StyleDiffValue['foreground'];
-  borderColor?: StyleDiffValue['borderColor'];
-  borderWidth?: StyleDiffValue['borderWidth'];
+  /** The border while active, replacing the box's (C# `StyleDiff.Border`, #712). */
+  border?: Border | null;
   elevation?: StyleDiffValue['elevation'];
   opacity?: StyleDiffValue['opacity'];
   backdropBlur?: StyleDiffValue['backdropBlur'];
   /** The transform while active, replacing the base's (C# `StyleDiff.Transform`). */
   transform?: StyleDiffValue['transform'];
-  /** The custom shadows while active, replacing the base's (C# `StyleDiff.Shadows`). */
+  /** The box's own shadows while active, replacing the base's (C# `StyleDiff.Shadows`). */
   shadows?: StyleDiffValue['shadows'];
+  /** The box's corners while active (C# `StyleDiff.CornerRadius`, #2569). */
+  cornerRadius?: StyleDiffValue['cornerRadius'];
+  /** The box's width while active, about its centre (C# `StyleDiff.Width`, #2569). */
+  width?: StyleDiffValue['width'];
+  /** The box's height while active (C# `StyleDiff.Height`, #2569). */
+  height?: StyleDiffValue['height'];
+  /** The type the box hands down while active (C# `StyleDiff.Type`, #3010). */
+  type?: StyleDiffValue['type'];
 
   constructor(config?: StyleDiffValue) {
     if (config) initialize(this, config);
   }
 
-  /** A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused. */
+  /** A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused, as
+   * a shadow no target could draw is. */
   $settle(): void {
     if (this.background !== undefined) this.background = sized(Brush.from(this.background));
+    drawable(this.shadows as ShadowSpec[] | null | undefined);
   }
 
   /** Whether the state changes nothing (C# `StyleDiff.IsEmpty`): every member is null. */
   get isEmpty(): boolean {
     return Object.values(this).every((member) => member == null);
+  }
+
+  /** C# `StyleDiff.ChangesType`: whether a state of `style` changes the type the box hands down (#3010). */
+  static changesType(style: BoxStyle): boolean {
+    return (style.hover?.type ?? style.focus?.type ?? style.pressed?.type ?? style.scrolled?.type ?? style.populated?.type)
+      != null;
+  }
+
+  /** C# `StyleDiff.RequireStatedSize` (`stated-size.ts`). */
+  static requireStatedSize(style: BoxStyle): boolean {
+    return requireStatedSize(style as unknown as BoxStyleValue);
   }
 }
 
@@ -249,7 +257,7 @@ export interface SingleChildNodeConfig extends VisualNodeConfig {
  * less what every node has (`VisualNodeConfig` holds those) and what the constructor or the config says in the class's
  * own types (`Taken`). A member is declared ONCE, so the shape and the class that builds it cannot disagree on it.
  */
-type ConfigOf<Wire extends VisualNodeValue, Taken extends keyof Wire = never> = Partial<
+export type ConfigOf<Wire extends VisualNodeValue, Taken extends keyof Wire = never> = Partial<
   Omit<Wire, keyof VisualNodeValue | Taken>
 >;
 
@@ -288,10 +296,8 @@ export class BoxStyle implements Settled {
   /** What the text and icons inside that name no role, line limit, alignment or size take (C# `BoxStyle.Content`, #1577). */
   content?: ContentStyle | null;
   cornerRadius: CornerRadii = new CornerRadii();
-  borderWidth = 0;
-  borderColor: ColorTokenValue = NO_COLOR;
-  /** Every edge (C# `BorderSides.All` = 15) — so nothing written before this changes. */
-  borderSides = 15;
+  /** The box's border (C# `BoxStyle.Border`, #712). */
+  border: Border = new Border();
   elevation = 0;
   clip = false;
   /** Spec S1 group opacity (null = opaque). */
@@ -302,10 +308,8 @@ export class BoxStyle implements Settled {
   aspectRatio = 0;
   /** Spec S3 frosted glass (0 = none). */
   backdropBlur = 0;
-  /** Custom shadow (glow/halo — full spec; null = none), composed list, and the glossy inner highlight. */
-  shadow?: ShadowSpec | null;
+  /** The box's own shadows, the first on top (C# `BoxStyle.Shadows`, #2482); null = none. */
   shadows: ShadowSpec[] | null = null;
-  insetHighlight?: ColorTokenValue | null;
   /** Element blur (this box's own pixels). */
   blur = 0;
   /** Spec S6: animates changes to the covered channels (null = snap). */
@@ -314,6 +318,8 @@ export class BoxStyle implements Settled {
   hover?: StyleDiff | null;
   focus?: StyleDiff | null;
   pressed?: StyleDiff | null;
+  /** While the control holds text (C# `BoxStyle.Populated`, #3010). */
+  populated?: StyleDiff | null;
   /** The nearest pinned header's scroll (C# `BoxStyle.Scrolled`, #1769). */
   scrolled?: StyleDiff | null;
   /** The nearest collapsing header's collapse (C# `BoxStyle.Collapsed`, #1558). */
@@ -325,7 +331,12 @@ export class BoxStyle implements Settled {
     if (config) initialize(this, config);
   }
 
-  $settle(): void {
+  /** C# `BoxStyle.RequireCollapsedBorder`: a collapsed border of another shape than the box's own is refused. */
+  requireCollapsedBorder(): void {
+    if (this.collapsed?.border != null) requireCollapsedShape(this.border, this.collapsed.border);
+  }
+
+  $settle(set?: object): void {
     // A number arrives raw: C#'s float to SizeValue conversion passes through, and the twin makes it the size C#
     // made (SizeSeamsTests holds every member a number reaches this way, #2418).
     this.width = SizeValue.from(this.width);
@@ -334,6 +345,7 @@ export class BoxStyle implements Settled {
     this.maxHeight = SizeValue.from(this.maxHeight);
     // A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused.
     if (this.background !== undefined) this.background = sized(Brush.from(this.background));
+    drawable(this.shadows);
     // The C# `Collapsed` init accessor's refusals: only one plain colour interpolates, and a border width moves layout.
     const collapsed = this.collapsed?.background;
     if (collapsed != null && !(collapsed.brushKind === 'solid' && collapsed.area === 'border' && collapsed.clipTo === 'border')) {
@@ -342,10 +354,19 @@ export class BoxStyle implements Settled {
         'Background',
       );
     }
-    if (this.collapsed?.borderWidth != null) {
+    // A collapsed border blends colours alone, so whichever of the two is written second is checked against the other.
+    if (!this.border.isNone || (set != null && 'border' in set && !('collapsed' in set))) this.requireCollapsedBorder();
+    if (this.collapsed?.type != null) {
       throw invalidArgument(
-        "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint.",
+        'A collapsed look cannot set Type: a text set again moves layout, and a collapse moves only paint.',
         'Collapsed',
+      );
+    }
+    if (this.collapsed?.width != null || this.collapsed?.height != null) {
+      throw exception(
+        'System.ArgumentException',
+        `A collapsed look cannot set ${this.collapsed.width != null ? 'Width' : 'Height'}: ` +
+          "a state's size lays the box's content out again, and a collapse moves only paint. (Parameter 'Collapsed')",
       );
     }
   }
@@ -369,6 +390,16 @@ export class Box extends VisualNode {
 }
 
 /**
+ * Each distance of `node` as the `Space` its C# member is, where the node states it. Called once the node's config is laid
+ * over it: an initializer hands the number a literal crosses as (`[ConversionPassesThrough]`), and a member read back has
+ * to answer the same on both sides.
+ */
+export function distances<T extends VisualNode>(node: T, names: readonly (keyof T)[]): void {
+  const held = node as Record<keyof T, SpaceLike | null | undefined>;
+  for (const name of names) if (held[name] != null) held[name] = Space.from(held[name]);
+}
+
+/**
  * What an object initializer sets on a node with a width and a height, each of which arrives as the number C#'s
  * conversion took and is held as the size it made.
  */
@@ -381,11 +412,11 @@ export function assignSized(node: { width: SizeValue; height: SizeValue }, confi
 
 interface FlexConfig extends VisualNodeConfig {
   /** Also a constructor parameter: an initializer that sets it reaches the config (#1823). */
-  gap?: number;
+  gap?: SpaceLike;
   main?: MainAlignValue;
   cross?: CrossAlignValue;
   wrap?: boolean;
-  runGap?: number | null;
+  runGap?: SpaceLike | null;
   padding?: EdgeInsetsValue;
   width?: SizeValue | number;
   height?: SizeValue | number;
@@ -420,10 +451,10 @@ abstract class ContainerNode extends VisualNode {
 }
 
 abstract class FlexNode extends ContainerNode {
-  gap: number;
+  gap: Space;
   /** Spec S3 flow wrapping (children keep natural size; lines stack with runGap). */
   wrap = false;
-  runGap?: number | null;
+  runGap?: Space | null;
   main: MainAlignValue = 'start';
   /** Per-subclass default (Row=center, Column=stretch — spec A2), set by the BASE ctor: a derived
    * field initializer would run AFTER super() and silently overwrite the config's explicit value
@@ -435,11 +466,12 @@ abstract class FlexNode extends ContainerNode {
   background?: Brush | null;
   cornerRadius: CornerRadii = new CornerRadii();
 
-  protected constructor(gap: number, defaultCross: CrossAlignValue, config?: FlexConfig) {
+  protected constructor(gap: SpaceLike, defaultCross: CrossAlignValue, config?: FlexConfig) {
     super();
-    this.gap = gap;
+    this.gap = Space.from(gap);
     this.cross = defaultCross;
     assignSized(this, config);
+    distances<FlexNode>(this, ['gap', 'runGap']);
     // A bare token passed through C#'s conversion is the solid C# made.
     if (this.background !== undefined) this.background = sized(Brush.from(this.background));
   }
@@ -454,7 +486,7 @@ export class Anchored extends VisualNode {
   placement: AnchorPlacementValue | string = 'bottomStart';
   /** A point of the anchor's box where the panel's corner stands instead of an edge (#1531). */
   at: Point | null = null;
-  gap = 4;
+  gap: Space;
   open = false;
   onDismiss?: (() => void) | null;
   matchAnchorWidth = false;
@@ -476,7 +508,8 @@ export class Anchored extends VisualNode {
     panel: VisualChild,
     placement: AnchorPlacementValue | string = 'bottomStart',
     at: Point | null = null,
-    gap = 4,
+    // Null is `Space.S1`, the number 4 while that is a constant, as the C# constructor reads it.
+    gap: SpaceLike | null = null,
     open = false,
     onDismiss: (() => void) | null = null,
     matchAnchorWidth = false,
@@ -497,7 +530,7 @@ export class Anchored extends VisualNode {
     this.panel = panel;
     this.placement = placement;
     this.at = at;
-    this.gap = gap;
+    this.gap = Space.from(gap ?? 4);
     this.open = open;
     this.onDismiss = onDismiss;
     this.matchAnchorWidth = matchAnchorWidth;
@@ -570,9 +603,6 @@ export class SafeArea extends VisualNode {
 export class Pinned extends VisualNode implements Settled {
   /** C# `Pinned.ScrolledThreshold`: how far, in dp, a header's surface scrolls before its scrolled style applies. */
   static readonly scrolledThreshold = 8;
-  /** C# `Pinned.ScrolledBase`: what the scrolled style is laid over, the hairline along the bottom edge
-   * (BorderSides.Bottom = 4). */
-  static readonly scrolledBase = new BoxStyle({ borderSides: 4 });
   readonly nodeKind = 'pinned';
   float = false;
   /** C# `Pinned.CollapseExtent`: how much of the header scrolls away before it pins (dp). */
@@ -581,12 +611,14 @@ export class Pinned extends VisualNode implements Settled {
   /** Spec S6: animates the swap into/out of `scrolledStyle` (null = snap). */
   transition: TransitionSpec | null = null;
 
+  readonly offset: Space;
+
   constructor(
     readonly child: VisualChild,
-    readonly offset = 0,
+    offset: SpaceLike = 0,
     config?: SingleChildNodeConfig & {
       // Also constructor parameters: an initializer that sets one reaches the config (#1823).
-      offset?: number;
+      offset?: SpaceLike;
       float?: boolean;
       collapseExtent?: number;
       scrolledStyle?: StyleDiff | null;
@@ -594,13 +626,23 @@ export class Pinned extends VisualNode implements Settled {
     },
   ) {
     super();
+    this.offset = Space.from(offset);
     initialize(this, config);
   }
 
   $settle(): void {
+    distances<Pinned>(this, ['offset']);
     // The C# `CollapseExtent` init accessor's refusal: NaN and infinity are no distance either.
     if (!Number.isFinite(this.collapseExtent) || this.collapseExtent < 0) {
       throw refusedSingle('CollapseExtent', this.collapseExtent, 'A header collapses by a distance of zero or more, and never by less than none.');
+    }
+    // And the C# `ScrolledStyle` init accessor's: a header hands no type down.
+    if (this.scrolledStyle?.type != null) {
+      throw invalidArgument(
+        "A header's scrolled style cannot set Type: a header hands no type down. " +
+          'A box inside it sets one in its own Scrolled look.',
+        'ScrolledStyle',
+      );
     }
   }
 }
@@ -698,8 +740,8 @@ export class GridTrack {
 
 interface GridConfig extends VisualNodeConfig {
   /** Also a constructor parameter: an initializer that sets it reaches the config (#1823). */
-  gap?: number;
-  rowGap?: number | null;
+  gap?: SpaceLike;
+  rowGap?: SpaceLike | null;
   padding?: EdgeInsetsValue;
   width?: SizeValue | number;
   height?: SizeValue | number;
@@ -709,13 +751,13 @@ interface GridConfig extends VisualNodeConfig {
 export class Grid extends ContainerNode {
   readonly nodeKind = 'grid';
   columns: GridTrack[];
-  gap: number;
-  rowGap?: number | null;
+  gap: Space;
+  rowGap?: Space | null;
   padding: EdgeInsetsValue = new EdgeInsets();
   width: SizeValue = SizeValue.hug;
   height: SizeValue = SizeValue.hug;
 
-  constructor(columns: GridTrack[], gap = 0, rowGap: number | null = null, config?: GridConfig) {
+  constructor(columns: GridTrack[], gap: SpaceLike = 0, rowGap: SpaceLike | null = null, config?: GridConfig) {
     super();
     // The C# constructor's refusal, word for word: an auto-fill track is the whole column list.
     if (receiver(columns).length > 1 && columns.some((c) => c.repeats))
@@ -724,9 +766,10 @@ export class Grid extends ContainerNode {
         'columns',
       );
     this.columns = columns;
-    this.gap = gap;
-    this.rowGap = rowGap;
+    this.gap = Space.from(gap);
+    this.rowGap = rowGap === null ? null : Space.from(rowGap);
     assignSized(this, config);
+    distances<Grid>(this, ['gap', 'rowGap']);
   }
 }
 
@@ -742,7 +785,7 @@ function flexArgs(
   mainOrConfig: string | FlexConfig | undefined,
   cross: string | undefined,
   wrap: boolean | undefined,
-  runGap: number | null | undefined,
+  runGap: SpaceLike | null | undefined,
   padding: EdgeInsetsValue | null | undefined,
   config: FlexConfig | undefined,
 ): FlexConfig | undefined {
@@ -765,11 +808,11 @@ export class Row extends FlexNode {
   readonly nodeKind = 'row';
 
   constructor(
-    gap = 0,
+    gap: SpaceLike = 0,
     main?: string | FlexConfig,
     cross?: string,
     wrap?: boolean,
-    runGap?: number | null,
+    runGap?: SpaceLike | null,
     padding?: EdgeInsetsValue | null,
     config?: FlexConfig,
   ) {
@@ -781,11 +824,11 @@ export class Column extends FlexNode {
   readonly nodeKind = 'column';
 
   constructor(
-    gap = 0,
+    gap: SpaceLike = 0,
     main?: string | FlexConfig,
     cross?: string,
     wrap?: boolean,
-    runGap?: number | null,
+    runGap?: SpaceLike | null,
     padding?: EdgeInsetsValue | null,
     config?: FlexConfig,
   ) {
@@ -1074,7 +1117,7 @@ export class InFlow extends VisualNode {
  * Tells you when its child is ON SCREEN (the C# `InView`). An IntersectionObserver, not a scroll
  * listener — see in-view.ts for why that matters on a page watching thirty headings.
  */
-export class InView extends VisualNode {
+export class InView extends VisualNode implements Settled {
   readonly nodeKind = 'inView';
   child: VisualChild;
   onChanged: (visible: boolean) => void;
@@ -1084,7 +1127,15 @@ export class InView extends VisualNode {
     super();
     this.child = child;
     this.onChanged = onChanged;
-    if (config) Object.assign(this, config);
+    initialize(this, config);
+  }
+
+  $settle(): void {
+    // The C# `Threshold` init accessor's refusal, NaN's included: a browser's observer throws at any other, in the commit that
+    // attaches every InView of the page.
+    if (!(this.threshold >= 0 && this.threshold <= 1)) {
+      throw refusedSingle('Threshold', this.threshold, 'A threshold is the part of the child that has to show, from 0, any sliver of it, to 1, all of it.');
+    }
   }
 }
 
@@ -1224,9 +1275,14 @@ export class TextEntry extends VisualNode {
   kind: TextEntryKindValue = 'text';
   /** The rule every edit passes through before it lands (#1966); null takes edits as made. */
   formatter: ITextInputFormatter | null = null;
-  role = 'bodyL';
+  /** The type role it names, else the box's (C# `TextEntry.Role`, #3010). */
+  role: string | null = null;
   selectOnFocus = false;
   lines = 1;
+  /** False where the field draws the placeholder itself (C# `TextEntry.DrawsPlaceholder`). */
+  drawsPlaceholder = true;
+  /** Read and not changed (C# `TextEntry.ReadOnly`). */
+  readOnly = false;
 
   /** Every knob is a parameter, as the C# constructor takes it (#2142); the config carries only a node's own. */
   constructor(
@@ -1241,9 +1297,11 @@ export class TextEntry extends VisualNode {
     onSubmit: (() => void) | null = null,
     kind: TextEntryKindValue = 'text',
     formatter: ITextInputFormatter | null = null,
-    role = 'bodyL',
+    role: string | null = null,
     selectOnFocus = false,
     lines = 1,
+    drawsPlaceholder = true,
+    readOnly = false,
     config?: VisualNodeConfig,
   ) {
     super();
@@ -1261,6 +1319,8 @@ export class TextEntry extends VisualNode {
     this.role = role;
     this.selectOnFocus = selectOnFocus;
     this.lines = lines;
+    this.drawsPlaceholder = drawsPlaceholder;
+    this.readOnly = readOnly;
     if (config) Object.assign(this, config);
   }
 }
@@ -1481,19 +1541,19 @@ export abstract class Brush {
   }
 
   /** C# `Brush.Linear`. */
-  static linear(line: GradientLine, ...stops: GradientStop[]): LinearGradient {
+  static linear(line: GradientLine, stops: readonly GradientStop[]): LinearGradient {
     return new LinearGradient(line, stops);
   }
 
   /** C# `Brush.Radial`, both of them: with a centre and an extent, or the middle out to the farthest corner. */
-  static radial(first?: Point | GradientStop, second?: RadialExtent | GradientStop, ...rest: GradientStop[]): RadialGradient {
-    if (first instanceof Point) return new RadialGradient(first, second as RadialExtent, rest);
-    const stops = [first, second as GradientStop | undefined, ...rest].filter((stop): stop is GradientStop => stop !== undefined);
-    return new RadialGradient(new Point(0.5, 0.5), RadialExtent.farthestCorner, stops);
+  static radial(first: Point | readonly GradientStop[], extent?: RadialExtent, stops?: readonly GradientStop[]): RadialGradient {
+    return first instanceof Point
+      ? new RadialGradient(first, extent!, stops!)
+      : new RadialGradient(new Point(0.5, 0.5), RadialExtent.farthestCorner, first);
   }
 
   /** C# `Brush.Layered`. */
-  static layered(...layers: Brush[]): LayeredBrush {
+  static layered(layers: readonly Brush[]): LayeredBrush {
     return new LayeredBrush(layers);
   }
 
@@ -1916,6 +1976,17 @@ function sized<T extends Brush | null | undefined>(brush: T): T {
   return brush;
 }
 
+/** A list of shadows about to be kept (C# `ShadowSpec.Drawable`): a blur below zero, or one that is not a number, is
+ * refused where the list enters a box or a state's diff. */
+function drawable<T extends readonly ShadowSpec[] | null | undefined>(shadows: T): T {
+  for (const shadow of shadows ?? []) {
+    if (!(shadow.blur >= 0)) {
+      throw refused('Shadows', "A shadow's blur is zero or more.");
+    }
+  }
+  return shadows;
+}
+
 /**
  * Mirror of the C# `ArtworkPattern` (#1937): what a drawing tile and an image tile share — the size,
  * the repetition per axis and the position. The C# init accessors' refusals run once the config is
@@ -2296,6 +2367,9 @@ export class ScrollView extends VisualNode {
   onViewportChanged: ((viewport: Size) => void) | null = null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport = false;
+  /** What the content before the offset has grown by, as a running total (C# `ScrollView.OffsetCorrection`), or null
+   * for a view that takes none. */
+  offsetCorrection: number | null = null;
 
   constructor(
     child: VisualChild,
@@ -2310,6 +2384,7 @@ export class ScrollView extends VisualNode {
       onScrolled?: ((offset: number) => void) | null;
       onViewportChanged?: ((viewport: Size) => void) | null;
       fillViewport?: boolean;
+      offsetCorrection?: number | null;
     },
   ) {
     super();
@@ -2321,29 +2396,32 @@ export class ScrollView extends VisualNode {
 
 export class Image extends VisualNode {
   readonly nodeKind = 'image';
-  source: string;
-  width: number;
-  height: number;
+  source: ImageSource;
+  width: SizeValue;
+  height: SizeValue;
   fit: string;
   label: string;
   cornerRadius: CornerRadii = new CornerRadii();
-  darkSource?: string | null;
+  darkSource: ImageSource | null;
   /** C# `Image.FocalPoint` (#1785): fractions of the picture, 0..1 on each axis; the centre by default. */
   focalPoint: Point = new Point(0.5, 0.5);
   /** C# `Image.Zoom` (#1785): 1, the fit, or closer. */
   zoom = 1;
+  /** C# `Image.AspectRatio` (#682): width over height, 0 when the source's own decides. */
+  aspectRatio: number;
 
   constructor(
-    source: string,
-    width: number,
-    height: number,
+    source: ImageSource | string,
+    width?: SizeValue | number | null,
+    height?: SizeValue | number | null,
     fit = 'cover',
     label = '',
     // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2147).
-    darkSource: string | null = null,
+    darkSource: ImageSource | string | null = null,
     cornerRadius?: CornerRadii | null,
     focalPoint: Point | null = null,
     zoom = 1,
+    aspectRatio = 0,
     config?: VisualNodeConfig & {
       // Also constructor parameters: an initializer that sets one reaches the config (#1823).
       fit?: string;
@@ -2351,25 +2429,94 @@ export class Image extends VisualNode {
     },
   ) {
     super();
-    this.source = source;
-    this.width = width;
-    this.height = height;
+    throwIfNull(source, 'source');
+    this.source = ImageSource.from(source)!;
+    this.width = sizedInDp(width, 'width');
+    this.height = sizedInDp(height, 'height');
     this.fit = fit;
     this.label = label;
-    this.darkSource = darkSource;
+    this.darkSource = ImageSource.from(darkSource);
     if (cornerRadius) this.cornerRadius = cornerRadius;
-    if (focalPoint) this.focalPoint = focalPoint;
-    this.zoom = zoom;
-    if (config) Object.assign(this, config);
-    // The C# constructor's rules, so a page refuses in the browser what it refuses on the server.
-    const { x, y } = this.focalPoint;
-    if (!(x >= 0 && x <= 1) || !(y >= 0 && y <= 1)) {
-      throw refusedPoint('focalPoint', this.focalPoint, 'A focal point is a fraction of the picture on each axis, from 0 to 1.');
+    // The C# constructor's rules, in its order, so a page refuses in the browser what it refuses on the server.
+    const ratio = Math.fround(aspectRatio);
+    if (!(ratio >= 0) || ratio === Infinity) {
+      throw refusedSingle('aspectRatio', ratio, 'An aspect ratio is a width over a height, zero or more and finite; 0 declares none.');
     }
-    if (!(this.zoom >= 1) || !Number.isFinite(this.zoom)) {
-      throw refusedSingle('zoom', this.zoom, 'A zoom draws the picture at its fit (1) or closer, never farther.');
+    this.aspectRatio = ratio;
+    const focal = focalPoint ?? this.focalPoint;
+    if (!(focal.x >= 0 && focal.x <= 1) || !(focal.y >= 0 && focal.y <= 1)) {
+      throw refusedPoint('focalPoint', focal, 'A focal point is a fraction of the picture on each axis, from 0 to 1.');
+    }
+    if (!(zoom >= 1) || !Number.isFinite(zoom)) {
+      throw refusedSingle('zoom', zoom, 'A zoom draws the picture at its fit (1) or closer, never farther.');
+    }
+    this.focalPoint = focal;
+    this.zoom = zoom;
+    this.requireABox();
+    this.requireOneShape();
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `Image.Aspect`: the ratio an axis derives with, declared or the source's own, else 0. */
+  get aspect(): number {
+    return this.aspectRatio > 0 ? this.aspectRatio : this.source.aspect;
+  }
+
+  /** C# `Image.HeightAt`: the given number, or the aspect's at that width, and 0 where no aspect is known. */
+  heightAt(width: number): number {
+    if (this.height.kind === 'fixed') return this.height.value;
+    return this.aspect > 0 ? Math.fround(width / this.aspect) : 0;
+  }
+
+  /** C# `Image.WidthAt`: the given number, or the aspect's at that height, and 0 where no aspect is known. */
+  widthAt(height: number): number {
+    return this.width.kind === 'fixed' ? this.width.value : Math.fround(height * this.aspect);
+  }
+
+  private requireABox(): void {
+    const widthLeftOut = this.width.kind === 'hug';
+    const heightLeftOut = this.height.kind === 'hug';
+    const location = this.source.location;
+    if (widthLeftOut && heightLeftOut && this.source.width <= 0) {
+      throw invalidArgument(
+        `The image "${location}" has neither a width nor a height, and its source states no size. ` +
+          'Give it a width or a height, or a source that states its size: a member of Images, or ' +
+          'new ImageSource(location, width, height).',
+        'width',
+      );
+    }
+    if ((widthLeftOut || heightLeftOut) && this.aspect <= 0) {
+      const axis = widthLeftOut ? 'width' : 'height';
+      throw invalidArgument(
+        `The image "${location}" leaves its ${axis} out, and nothing states its aspect. ` +
+          `Declare an aspectRatio, give the ${axis}, or hand it a source that states its size: a member of Images, ` +
+          'or new ImageSource(location, width, height).',
+        'aspectRatio',
+      );
     }
   }
+
+  private requireOneShape(): void {
+    const { source, darkSource: dark } = this;
+    if (this.aspectRatio > 0 || (this.width.kind !== 'hug' && this.height.kind !== 'hug')) return;
+    if (!dark || source.aspect <= 0 || dark.aspect <= 0) return;
+    if (Math.abs(Math.fround(dark.aspect - source.aspect)) <= Math.fround(source.aspect / 100)) return;
+    throw invalidArgument(
+      `The dark artwork of "${source.location}" is ${singleText(dark.width)} by ${singleText(dark.height)}, and the light one is ` +
+        `${singleText(source.width)} by ${singleText(source.height)}: one box cannot hold both without cropping one of them. ` +
+        'Export the two at one shape, or declare an aspectRatio.',
+      'darkSource',
+    );
+  }
+}
+
+/** A box's size on one axis, as C#'s constructor takes it: a number in dp is zero or more, and finite. */
+function sizedInDp(value: SizeValue | number | null | undefined, paramName: string): SizeValue {
+  const size = SizeValue.from(typeof value === 'number' ? Math.fround(value) : value);
+  if (size.kind === 'fixed' && (!(size.value >= 0) || size.value === Infinity)) {
+    throw refusedSingle(paramName, size.value, 'A size in dp is zero or more, and finite.');
+  }
+  return size;
 }
 
 /**
@@ -2468,6 +2615,26 @@ export class LiveRegion extends VisualNode {
   constructor(child: VisualNode, config?: SingleChildNodeConfig & { urgency?: LiveRegionUrgencyValue; label?: string }) {
     super();
     this.child = child;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/**
+ * Mirror of the C# `Control` node: one control of several nodes, whose boxes follow its states (#2602). It draws
+ * nothing and adds no geometry.
+ */
+export class Control extends VisualNode {
+  readonly nodeKind = 'control';
+  child: VisualNode;
+  disabled = false;
+  /** Whether it is populated, said; null asks its entries (C# `Control.Populated`, #3010). */
+  populated: boolean | null = null;
+
+  constructor(child: VisualNode, disabled: boolean = false, populated: boolean | null = null, config?: EqConfig) {
+    super();
+    this.child = child;
+    this.disabled = disabled;
+    this.populated = populated;
     if (config) Object.assign(this, config);
   }
 }
@@ -2906,12 +3073,19 @@ export class VectorShape implements Settled {
     // on both targets.
     const diff = this.hover;
     const hoverFill = Brush.from(diff?.background);
-    if (diff && (diff.elevation != null || (hoverFill != null && hoverFill.brushKind !== 'solid') || diff.backdropBlur != null
-      || diff.transform != null || diff.shadows != null))
+    const border = diff?.border;
+    if (border != null && !(border.isUniform && border.start.line === 'solid' && border.align === 'inside' && !border.overlay))
       throw invalidArgument(
-        "A shape's hover can change its fill (Background, one colour), its stroke (BorderColor, BorderWidth) "
+        "A shape's hover strokes its path with one solid line: its Border has four sides alike, solid, with no "
+          + 'alignment and no overlay.',
+        'Border');
+    // Every member but the three a path has, whatever a state learns to change next.
+    const { background: _fill, border: _stroke, opacity: _opacity, ...others } = diff ?? {};
+    if ((hoverFill != null && hoverFill.brushKind !== 'solid') || Object.values(others).some((member) => member != null))
+      throw invalidArgument(
+        "A shape's hover can change its fill (Background, one colour), its stroke (Border) "
           + 'and its opacity, and nothing else: a path has no elevation, gradient fill, backdrop, '
-          + 'transform or shadow list.',
+          + 'transform, shadow list, corners, size or text.',
         'Hover');
   }
 
@@ -3029,10 +3203,10 @@ export class Stack extends ContainerNode {
 export class Positioned extends VisualNode {
   readonly nodeKind = 'positioned';
   child: VisualChild;
-  top: number | null;
-  end: number | null;
-  bottom: number | null;
-  start: number | null;
+  top: Space | null = null;
+  end: Space | null = null;
+  bottom: Space | null = null;
+  start: Space | null = null;
   /** Edges as fractions of the stack (0.3 = 30%), each added to its point offset. */
   topFraction: number | null = null;
   endFraction: number | null = null;
@@ -3046,19 +3220,16 @@ export class Positioned extends VisualNode {
 
   constructor(
     child: VisualChild,
-    top: number | null = null,
-    end: number | null = null,
-    bottom: number | null = null,
-    start: number | null = null,
+    top: SpaceLike | null = null,
+    end: SpaceLike | null = null,
+    bottom: SpaceLike | null = null,
+    start: SpaceLike | null = null,
     config?: SingleChildNodeConfig & ConfigOf<PositionedNode, 'child'>,
   ) {
     super();
     this.child = child;
-    this.top = top;
-    this.end = end;
-    this.bottom = bottom;
-    this.start = start;
-    if (config) Object.assign(this, config);
+    Object.assign(this, { top, end, bottom, start }, config);
+    distances<Positioned>(this, ['top', 'end', 'bottom', 'start']);
   }
 
   // Whether each edge is given, as a point or as a fraction.
@@ -3149,21 +3320,21 @@ export class Spinner extends VisualNode {
 export class Spacer extends VisualNode implements Settled {
   readonly nodeKind = 'spacer';
   flex: number;
-  fixedLength: number;
+  fixedLength: Space = Space.from(0);
   /** Spec B14: weight changes animate over Motion.Base (pairs with an animated Flexible). */
   animateChanges = false;
 
   constructor(
     flex = 1,
-    config?: VisualNodeConfig & { flex?: number; fixedLength?: number; animateChanges?: boolean },
+    config?: VisualNodeConfig & { flex?: number; fixedLength?: SpaceLike; animateChanges?: boolean },
   ) {
     super();
     this.flex = flex;
-    this.fixedLength = 0;
     initialize(this, config);
   }
 
   $settle(): void {
+    distances<Spacer>(this, ['fixedLength']);
     // A weight below 1 used to be raised to 1 here without a word (#691).
     if (!Number.isInteger(this.flex) || this.flex < 1) {
       throw refusedInt32(
@@ -3174,12 +3345,12 @@ export class Spacer extends VisualNode implements Settled {
     }
   }
 
-  static fixed(length: number, key: string | null = null): Spacer {
+  static fixed(length: SpaceLike, key: string | null = null): Spacer {
     const spacer = new Spacer();
     // The rigid form's weight, the one zero a spacer holds, written past the constructor's check
     // as the C# writes it past the accessor's.
     spacer.flex = 0;
-    spacer.fixedLength = length;
+    spacer.fixedLength = Space.from(length);
     // The node's key, as `Spacer.Fixed(length, key)` gives it (#2500).
     spacer.key = key;
     return spacer;

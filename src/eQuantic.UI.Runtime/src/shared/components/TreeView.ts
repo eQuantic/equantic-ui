@@ -1,4 +1,4 @@
-import { $NavigableMoveValue, Anchored, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, Shortcut, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreePlace, UiComponent, VisualNode } from "../runtime-exports";
+import { $NavigableMoveValue, Anchored, Border, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, Shortcut, SizeValue, SortDrop, Space, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreePlace, UiComponent, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { FocusNode } from "./FocusNode";
 import { MenuItem } from "./MenuItem";
@@ -191,7 +191,7 @@ export class TreeView extends StatefulComponent {
         let tree: VisualNode = new Navigable($eq$delegates$bound(this, this.move), items, this.label, 'tree', false, active >= 0 ? [active, 0] : null, $eq$delegates$bound(this, this.search));
         let editing = !(this._editKey == null);
         if (!(this.onMoved == null)) {
-            tree = new Sortable(tree, 'tree', $eq$delegates$bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'vertical', nests: true, indent: this._indent, label: this.label, accepts: $eq$delegates$bound(this, this.accepts).bind(this), onHovered: $eq$delegates$bound(this, this.hovered).bind(this), enabled: !editing });
+            tree = new Sortable(tree, 'tree', $eq$delegates$bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'vertical', nests: true, indent: this._indent, label: this.label, accepts: $eq$delegates$bound(this, this.accepts), onHovered: $eq$delegates$bound(this, this.hovered), enabled: !editing });
         }
         tree = new Focus(tree, this._focus);
         let menuOpen = !(this._menuKey == null);
@@ -289,7 +289,7 @@ export class TreeView extends StatefulComponent {
         if (!(this.onMoved == null)) item = new SortableItem(item, node.key, { key: key, enabled: !busy && this._editKey == null, depth: row.level - 1 | 0 });
         if (!(this.menuBuilder == null)) item = new ContextTarget(item, (request) => this.requestMenu(node, request), { key: key, enabled: !busy && !renaming });
         if (this._menuKey === node.key) {
-            item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq$delegates$bound(this, this.chooseMenu), null, null), 'bottomStart', this._menuAt, 4, true, $eq$delegates$bound(this, this.closeMenu), false, false, 'menu', this._menuHighlight, false, null, null, { key: key });
+            item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq$delegates$bound(this, this.chooseMenu), null, null), 'bottomStart', this._menuAt, null, true, $eq$delegates$bound(this, this.closeMenu), false, false, 'menu', this._menuHighlight, false, null, null, { key: key });
         }
         return item;
     }
@@ -314,7 +314,7 @@ export class TreeView extends StatefulComponent {
         let theme = context.theme;
         let padding = slot?.treePaddingX ?? 8;
         let indent = slot?.treeIndent ?? 16;
-        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(this._rowHeight), padding: new EdgeInsets(Math.fround(padding + Math.fround(Math.fround(level - 1 | 0) * indent)), 0, padding, 0), cornerRadius: new CornerRadii(theme.shape(slot?.treeRowShape ?? 'small')), background: fill, borderWidth: 2, borderColor: marked ?? (ringed ? theme.focusRing : new ColorToken(Color.transparent)), opacity: busy ? theme.disabledOpacity : null, hover: quiet, pressed: quiet }), content);
+        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(this._rowHeight), padding: new EdgeInsets(Math.fround(padding + Math.fround(Math.fround(level - 1 | 0) * indent)), 0, padding, 0), cornerRadius: new CornerRadii(theme.shape(slot?.treeRowShape ?? 'small')), background: fill, border: new Border(2, marked ?? (ringed ? theme.focusRing : new ColorToken(Color.transparent))), opacity: busy ? theme.disabledOpacity : null, hover: quiet, pressed: quiet }), content);
     }
 
     field(context: BuildContext) {
@@ -323,7 +323,7 @@ export class TreeView extends StatefulComponent {
         let entry = new Focus(new TextEntry(this._editText, (text: string) => this._editText = text, SdkStrings.treeItemName, null, false, false, null, false, () => this.commit(serial, true), 'text', null, 'bodyM', true), null, true, (focused: boolean) => {
             if (!focused) this.commit(serial, false);
         });
-        let field: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, borderWidth: 1, borderColor: theme.colors('primary').base, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(4, 0) }), entry);
+        let field: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, foreground: theme.textPrimary, border: new Border(1, theme.colors('primary').base), cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(Space.fromFloat(4), Space.fromFloat(0)) }), entry);
         return new Shortcut(field, KeyChord.escape, () => this.closeEdit(serial), true);
     }
 
@@ -610,7 +610,8 @@ export class TreeView extends StatefulComponent {
         let line = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(2), background: TreeView.dropColor(context, slot) }));
         let stack = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fixed(this._rowHeight) });
         stack.add(surface);
-        stack.add(after ? new Positioned(line, null, 0, 0, start) : new Positioned(line, 0, 0, null, start));
+        let $n10: any; let $n11: any; let $n12: any; let $n13: any; let $n14: any; let $n15: any; let $n16: any; let $n17: any; 
+        stack.add(after ? new Positioned(($n10 = line, $n11 = 0, $n12 = start, $n13 = 0, $n10), null, $n13, $n11, $n12) : new Positioned(($n14 = line, $n15 = 0, $n16 = start, $n17 = 0, $n14), $n15, $n17, null, $n16));
         return stack;
     }
 

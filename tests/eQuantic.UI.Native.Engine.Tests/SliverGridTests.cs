@@ -160,22 +160,24 @@ public class SliverGridTests
         host.NeedsRender.Should().BeFalse("ten points move pixels, and no row crosses the cache's edge");
     }
 
-    [Fact]
-    public void BeforeTheWidthIsReported_TheGridBuildsItsFirstWindowAgainstTheGuess()
+    /// <summary>What a server renders: the view's build before any frame has reported its viewport. Across, both build against
+    /// the guess of 800 points: four columns of 192.5 and rows of 202.5. Along, a view of a fixed height builds against that
+    /// height (#2690), and any other against the guess, each with 250 points of cache.</summary>
+    [Theory]
+    [InlineData(true, 16)]     // 400 and 250 reach row 3, from 607.5
+    [InlineData(false, 24)]    // 800 and 250 reach row 5, from 1012.5
+    public void BeforeTheWidthIsReported_TheGridBuildsItsFirstWindowAgainstTheGuess(bool statesItsHeight, int tiles)
     {
         var view = new CustomScrollView(
         [
             new SliverGrid(200, new SliverGridDelegateWithMaxCrossAxisExtent(200, mainAxisSpacing: 10, crossAxisSpacing: 10),
                 i => Tile("Tile", i)),
-        ]) { Height = SizeValue.Fixed(Viewport) };
+        ]) { Height = statesItsHeight ? SizeValue.Fixed(Viewport) : SizeValue.Fill };
 
-        // What a server renders: the view's build before any frame has reported its viewport. Against the guess of 800
-        // points it lays four columns of 192.5 and rows of 202.5, so the 800 points of the viewport guess and 250 of
-        // cache reach row 5: tiles 0 to 23.
         var served = (ScrollView)view.Build(new ComponentContext(PhotonTheme.Instance));
         var grid = Grids(served).Should().ContainSingle().Subject;
         grid.Columns.Should().HaveCount(4);
-        grid.Children.Should().HaveCount(24, "the served page holds the grid's first window");
+        grid.Children.Should().HaveCount(tiles, "the served page holds the grid's first window");
 
         var host = new PhotonHost(view, PhotonTheme.Instance, TestSettings.Light, 630, Viewport) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
@@ -376,11 +378,11 @@ public class SliverGridTests
         // Rows 8 to 14: 1280 before them, seven rows of 150 with six spacings of 10 between them, 35 rows after, each a
         // stride of 160, the spacing after the seventh row included.
         built.Children.Should().HaveCount(3);
-        built.Children[0].Should().BeOfType<Spacer>().Which.FixedLength.Should().Be(1280);
+        built.Children[0].Should().BeOfType<Spacer>().Which.FixedLength.Should().Be((Space)1280);
         var tiles = built.Children[1].Should().BeOfType<Grid>().Subject;
-        built.Children[2].Should().BeOfType<Spacer>().Which.FixedLength.Should().Be(35 * 160);
+        built.Children[2].Should().BeOfType<Spacer>().Which.FixedLength.Should().Be((Space)(35 * 160));
         tiles.Columns.Should().Equal(GridTrack.Repeat(4, GridTrack.Flex()), "equal flexible tracks the target divides");
-        (tiles.Gap, tiles.RowGap).Should().Be((10f, (float?)10f));
+        (tiles.Gap, tiles.RowGap).Should().Be(((Space)10, (Space?)10));
         tiles.Children.Should().HaveCount(28);
         tiles.Children.Should().AllSatisfy(tile => tile.Should().BeOfType<Box>().Which.Style.Height.Should().Be(SizeValue.Fixed(150)));
         (1280 + 7 * 150 + 6 * 10 + 35 * 160).Should().Be((int)grid.Layout(Across(630, 1600), Context).ScrollExtent,

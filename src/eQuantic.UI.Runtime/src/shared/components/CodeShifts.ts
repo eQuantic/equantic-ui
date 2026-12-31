@@ -1,8 +1,10 @@
-import { $eq$collections$count, $eq$collections$item, $eq$collections$listAdd, $eq$collections$sequenceWalk, $eq$equals } from "../../semantics/core";
 import { CodeEdit } from "./CodeEdit";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeTextEdit } from "./CodeTextEdit";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { equals as $eq$equals } from "../../utils/equals";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export class CodeShifts {
     constructor(edits: CodeTextEdit[]) {

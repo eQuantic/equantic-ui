@@ -174,6 +174,7 @@ public class PrimitiveValueFixtureTests
                 state = Role(Motion.State),
                 enter = Role(Motion.Enter),
                 exit = Role(Motion.Exit),
+                flight = Role(Motion.Flight),
             },
             windowSizeClasses = new
             {
@@ -198,8 +199,8 @@ public class PrimitiveValueFixtureTests
                     .Enforce(new BoxConstraints(0, 500, 20, 60))),
                 loosen = Bounds(BoxConstraints.Tight(new Size(120, 40)).Loosen()),
                 deflateFractional = Bounds(new BoxConstraints(10, 300.3f, 5)
-                    .Deflate(new EdgeInsets(0.1f, 0.2f, 0.3f, 0.4f))),
-                deflatePastZero = Bounds(new BoxConstraints(4, 6, 0, 10).Deflate(EdgeInsets.All(5))),
+                    .Deflate(new EdgeInsets(0.1f, 0.2f, 0.3f, 0.4f).Resolve(SpaceScale.Default))),
+                deflatePastZero = Bounds(new BoxConstraints(4, 6, 0, 10).Deflate(EdgeInsets.All(5).Resolve(SpaceScale.Default))),
                 constrained = SizeOf(new BoxConstraints(10, 100, 10, 100).Constrain(new Size(5, 500))),
                 constrainedUnbounded = SizeOf(BoxConstraints.Unbounded.Constrain(new Size(1e6f, 3))),
                 biggest = SizeOf(BoxConstraints.Loose(new Size(320, 480)).Biggest),

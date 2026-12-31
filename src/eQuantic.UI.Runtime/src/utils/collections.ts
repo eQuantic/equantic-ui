@@ -15,7 +15,7 @@ import { exception } from './exceptions';
 import { refusedCapacity, refusedInt32, throwIfNegativeCount } from './guards';
 import { HashSet } from './hash-set';
 import { sameBy, sameItem, type KeyEquality } from './key-equality';
-import { ADD, answers } from './protocols';
+import { ADD, answers, TYPE } from './protocols';
 import { collectionCount } from './slots';
 import { changed } from './list-version';
 import { refuseAChangeOf, refuseAResize } from './view';
@@ -107,6 +107,10 @@ export class Queue<T> {
   constructor(initial?: Iterable<T>, capacity?: number) {
     this.items = initial ? Array.from(initial) : [];
     this._capacity = capacity ?? sequenceCapacity(initial, this.items.length);
+  }
+
+  get [TYPE](): string {
+    return 'System.Collections.Generic.Queue`1';
   }
 
   get count(): number {
@@ -229,6 +233,10 @@ export class Stack<T> {
   constructor(initial?: Iterable<T>, capacity?: number) {
     this.items = initial ? Array.from(initial) : [];
     this._capacity = capacity ?? sequenceCapacity(initial, this.items.length);
+  }
+
+  get [TYPE](): string {
+    return 'System.Collections.Generic.Stack`1';
   }
 
   get count(): number {
@@ -368,6 +376,10 @@ export class LinkedListNode<T> {
     this.value = value;
   }
 
+  get [TYPE](): string {
+    return 'System.Collections.Generic.LinkedListNode`1';
+  }
+
   get list(): LinkedList<T> | null {
     return this._list;
   }
@@ -407,6 +419,10 @@ export class LinkedList<T> implements Iterable<T> {
     if (initial) {
       for (const v of initial) this.addLast(v);
     }
+  }
+
+  get [TYPE](): string {
+    return 'System.Collections.Generic.LinkedList`1';
   }
 
   get count(): number {

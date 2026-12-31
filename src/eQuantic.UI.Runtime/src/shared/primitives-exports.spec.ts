@@ -27,7 +27,7 @@ import {
   SpringSpec,
   WindowSizeClasses,
 } from './primitive-values';
-import { BoxConstraints, EdgeInsets, Point, Rect, Size } from './value-types';
+import { BoxConstraints, EdgeInsets, Point, Rect, Size, SpaceScale } from './value-types';
 import { Curve, Motion } from './design-system.generated';
 import { TransitionSpec } from './vocabulary';
 
@@ -148,6 +148,7 @@ describe('Primitives value twins carry the C# values', () => {
       state: Motion.state,
       enter: Motion.enter,
       exit: Motion.exit,
+      flight: Motion.flight,
     };
     for (const role of Object.values(roles)) expect(role).toBeInstanceOf(MotionSpec);
     expect(
@@ -290,8 +291,8 @@ describe('BoxConstraints answers what .NET answers (#1555)', () => {
   });
 
   it('deflates in single precision, never below zero, keeping an unbounded maximum unbounded', () => {
-    expectBounds(new BoxConstraints(10, 300.3, 5).deflate(new EdgeInsets(0.1, 0.2, 0.3, 0.4)), pinned.deflateFractional);
-    expectBounds(new BoxConstraints(4, 6, 0, 10).deflate(EdgeInsets.all(5)), pinned.deflatePastZero);
+    expectBounds(new BoxConstraints(10, 300.3, 5).deflate(new EdgeInsets(0.1, 0.2, 0.3, 0.4).resolve(SpaceScale.default)), pinned.deflateFractional);
+    expectBounds(new BoxConstraints(4, 6, 0, 10).deflate(EdgeInsets.all(5).resolve(SpaceScale.default)), pinned.deflatePastZero);
   });
 
   it('constrains a size and answers its extremes', () => {

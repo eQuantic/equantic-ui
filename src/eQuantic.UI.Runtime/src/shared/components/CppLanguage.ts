@@ -1,8 +1,9 @@
-import { $eq$collections$hashSetOf, $eq$text$isWhiteSpace } from "../../semantics/core";
-import { $eq$json } from "../../semantics/language";
 import { CodeDelimiter$keyOf } from "./CodeDelimiter$keyOf";
 import { CodeStringStart } from "./CodeStringStart";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
+import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
+import { twinJson as $eq$json } from "../../utils/twin-json";
+import { isWhiteSpace as $eq$text$isWhiteSpace } from "../../utils/white-space";
 import { CLanguage } from "./CLanguage";
 
 export class CppLanguage extends CLanguage {

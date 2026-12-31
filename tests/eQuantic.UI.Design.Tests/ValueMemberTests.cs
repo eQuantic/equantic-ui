@@ -116,10 +116,10 @@ public sealed class ValueMemberTests : IDisposable
     [Fact]
     public void SettingAMember_WritesItIntoTheInitializer()
     {
-        var edit = _session.SetProperty(_probe, Source, TheBox, "style.BorderWidth", "2");
+        var edit = _session.SetProperty(_probe, Source, TheBox, "style.Elevation", "2");
 
         edit.Applied.Should().BeTrue(edit.Reason);
-        Apply(Source, edit).Should().Contain("BorderWidth = 2");
+        Apply(Source, edit).Should().Contain("Elevation = 2");
     }
 
     [Fact]
@@ -159,17 +159,17 @@ public sealed class ValueMemberTests : IDisposable
     }
 
     /// <summary>
-    /// Half the framework's tokens are not enums. `Space` is a static class of `const float`, so a
-    /// `float gap` reads as a number and a panel that looked only at the type would offer a number box
+    /// Half the framework's tokens are not enums. `Space` holds its steps as `const float`, and a gap is a
+    /// `Space` any number converts to, so a panel that looked only at the type would offer a number box
     /// for a value that must come off a 4dp scale. What is WRITTEN there says otherwise.
     /// </summary>
     [Fact]
-    public void AValueOffAScaleOffersTheWholeScale_EvenThoughItsTypeIsFloat()
+    public void AValueOffAScaleOffersTheWholeScale_ThoughItsTypeTakesAnyNumber()
     {
         var node = _session.Inspect(_probe, Source, OriginOf("new Row(gap: Space.S3"));
         var gap = node!.Properties.Single(property => property.Name == "gap");
 
-        gap.Type.Should().Be("float");
+        gap.Type.Should().Be("Space");
         gap.Options.Should().NotBeNull();
         gap.Options.Should().Contain("Space.S4").And.Contain("Space.S1");
     }
@@ -272,7 +272,7 @@ public sealed class ValueMemberTests : IDisposable
     [Fact]
     public void UnsettingSomethingThatIsNotSet_IsRefusedRatherThanWritingNothing()
     {
-        var edit = _session.UnsetProperty(_probe, Source, TheBox, "style.BorderWidth");
+        var edit = _session.UnsetProperty(_probe, Source, TheBox, "style.Elevation");
 
         edit.Applied.Should().BeFalse();
         edit.Reason.Should().Contain("not set");

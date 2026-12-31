@@ -100,6 +100,29 @@ internal sealed partial class WebLoweringVisitor
         return wrapper;
     }
     /// <summary>
+    /// A child whose size the runtime reports (#2067): a div that passes the child's fill and cap through, as a
+    /// Hoverable's does, and is no target of the pointer. It draws a box, unlike an InView's wrapper, because a child
+    /// may draw none or be inline, and the browser reports no size for either. The marker the runtime finds it by is
+    /// the client's alone: the server has no layout to report, so hydration is an attribute diff.
+    /// </summary>
+    private HtmlElement LowerMeasured(Measured measured)
+    {
+        var fills = Fills(measured.Child);
+        var element = new RealizedElement("div")
+        {
+            Style = new HtmlStyle
+            {
+                Width = fills.Width ? "100%" : null,
+                MaxWidth = Size(CapsAt(measured.Child)),
+                Height = fills.Height ? "100%" : null,
+            },
+        };
+        if (Lower(measured.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
+            element.Children.Add(child);
+        return element;
+    }
+
+    /// <summary>
     /// A value that moves (#1559): a wrapper that draws no box around the child built for the value the node appears
     /// at, which the runtime keeps in step with the value by lowering the builder's answer again on each frame and
     /// reconciling it under this element. The wrapper is always written, even around nothing, so a child that comes
@@ -108,8 +131,7 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerAnimated(AnimatedBuilder node, bool? horizontalAxis)
     {
-        var built = node.Builder(node.ArrivalValue);
-        var shown = _frame?.Show(node, built) ?? built;
+        var shown = _frame?.ShowBuilt(node) ?? node.Builder(node.ArrivalValue);
         var wrapper = new RealizedElement("div") { Style = new HtmlStyle { Display = Display.Contents } };
         if (Lower(shown, horizontalAxis, LoweringPath.Child) is { } child) wrapper.Children.Add(child);
         return wrapper;
@@ -571,8 +593,11 @@ internal sealed partial class WebLoweringVisitor
         Progress progress => CapsAt(progress.Child),
         LiveRegion live => CapsAt(live.Child),
         Group group => CapsAt(group.Child),
+        Control control => CapsAt(control.Child),
         MergeSemantics merge => CapsAt(merge.Child),
         ExcludeSemantics exclude => CapsAt(exclude.Child),
+        LabelPart part => CapsAt(part.Child),
+        DescriptionPart part => CapsAt(part.Child),
         Semantics part => CapsAt(part.Child),
         Flexible flexible => CapsAt(flexible.Child),
         LoopMotion motion => CapsAt(motion.Child),
@@ -583,7 +608,9 @@ internal sealed partial class WebLoweringVisitor
         Simulated simulated => CapsAt(simulated.Child),
         OpacityMask opacityMask => CapsAt(opacityMask.Child),
         InFlow inFlow => CapsAt(inFlow.Child),
+        Hero hero => CapsAt(hero.Child),
         InView inView => CapsAt(inView.Child),
+        Measured measured => CapsAt(measured.Child),
         // A value that moves draws no box of its own: the cap is its child's, as the TypeScript `capsAt` walks it.
         AnimatedBuilder animated => CapsAt(animated.Builder(animated.ArrivalValue)),
         // A value for a subtree draws nothing of its own, as the TypeScript `capsAt` walks it.
@@ -656,30 +683,60 @@ internal sealed partial class WebLoweringVisitor
         element is { Tag: "span", Role: { } role } && role != "treeitem"
         && (element.ClassName ?? "").Split(' ').Contains(PressableReset);
 
+    /// <summary>
+    /// Enters a control, a <see cref="Pressable"/> or a <see cref="Control"/>, and answers what to put back on
+    /// leaving it. A disabled control shows no state, pictured or real (#508, #2602): its boxes write none, up to
+    /// an enabled control nested in it. A control nested in another is masked under a picture of the outer one,
+    /// as a real press or focus of the outer stops at it (#616).
+    /// </summary>
+    private (SimulatedState, bool, bool, bool, bool, int) EnterControl(bool disabled, bool severalNodes)
+    {
+        var outer = (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode, _controlDepth);
+        if (disabled || _inControl) _simulated = SimulatedState.None;
+        _inDisabledControl = disabled;
+        _inControl = true;
+        _inEnabledControl = !disabled;
+        _inControlNode = severalNodes;
+        if (severalNodes) _controlDepth++;
+        return outer;
+    }
+
+    private void LeaveControl((SimulatedState, bool, bool, bool, bool, int) outer) =>
+        (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode, _controlDepth) = outer;
+
+    /// <summary>
+    /// One control of several nodes (#2602): a host that draws no box, carrying the class its boxes' rules select.
+    /// A disabled one writes the same host with no class, so its tree has the same shape. The TypeScript twin is
+    /// <c>lowerControl</c>.
+    /// </summary>
+    private HtmlElement LowerControl(Control control, bool? horizontalAxis)
+    {
+        var outer = EnterControl(control.Disabled, severalNodes: true);
+        var depth = _controlDepth;
+        HtmlElement? child;
+        try
+        {
+            child = Lower(control.Child, horizontalAxis, LoweringPath.Child);
+        }
+        finally
+        {
+            LeaveControl(outer);
+        }
+
+        var host = new RealizedElement("div")
+        {
+            ClassName = StyleSink.ControlClasses(control.Disabled, depth, control.Populated),
+            Style = new HtmlStyle { Display = Display.Contents },
+        };
+        if (child is not null) host.Children.Add(child);
+        return host;
+    }
+
     private HtmlElement LowerPressable(Pressable pressable)
     {
         var fills = Fills(pressable.Child);
         var cap = CapsAt(pressable.Child);
-        // A disabled control shows no press and no focus, pictured or real (#508): its subtree is
-        // lowered with the CONTROL's simulated states masked and its boxes writing no focus or press
-        // rule, so neither a picture nor an enabled control around it reaches them. A hover is the
-        // box's own state and stays. A control NESTED in another one under a picture is masked the
-        // same way: the picture is the outer control's, and a real press or focus of it stops at the
-        // inner control too (#616, the state selectors).
-        var outerSimulated = _simulated;
-        var outerDisabled = _inDisabledControl;
-        var outerInControl = _inControl;
-        var outerInEnabledControl = _inEnabledControl;
-        if (pressable.Disabled)
-        {
-            _simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused);
-            _inDisabledControl = true;
-        }
-        else if (_inControl)
-            // The hover too, since #614 made it the control's: a picture of the row is the row's.
-            _simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused | SimulatedState.Hovered);
-        _inControl = true;
-        _inEnabledControl = !pressable.Disabled;
+        var outer = EnterControl(pressable.Disabled, severalNodes: false);
         // What THIS control is pictured as: its ring below reads it, so a nested control under a
         // picture of the one around it draws no ring either.
         var pictured = _simulated;
@@ -690,10 +747,7 @@ internal sealed partial class WebLoweringVisitor
         }
         finally
         {
-            _simulated = outerSimulated;
-            _inDisabledControl = outerDisabled;
-            _inControl = outerInControl;
-            _inEnabledControl = outerInEnabledControl;
+            LeaveControl(outer);
         }
 
         // A Pressable AROUND a control — a Menu making its trigger open the panel — is ordinary
@@ -1187,6 +1241,10 @@ internal sealed partial class WebLoweringVisitor
         return element;
     }
 
+    /// <summary>What a browser says of two fingers that pinch a trackpad: a wheel with the Control key, and Safari's own
+    /// events.</summary>
+    private static readonly string[] PinchEvents = ["wheel", "gesturestart", "gesturechange"];
+
     /// <summary>
     /// What hears the raw pointer over a subtree (<see cref="Listener"/>, #1562): the same layout-transparent div
     /// as a context target, marked with its behaviour for the runtime's pointer controller
@@ -1216,6 +1274,13 @@ internal sealed partial class WebLoweringVisitor
         // A drag that went down on it holds the pointer (#1664): the runtime's pointer controller asks the browser's
         // lock on it.
         if (listener.HoldsPointer) element.RawAttributes["data-eq-holds-pointer"] = "true";
+        // It hears a trackpad's gesture (#1662): the runtime tells it a swipe as that and not as a scroll, and on these
+        // events of the browser's it keeps a pinch over the listener from zooming the page.
+        if (listener.HearsPanZoom)
+        {
+            element.RawAttributes["data-eq-pan-zoom"] = "true";
+            foreach (var pinched in PinchEvents) element.CustomEvents[pinched] = ClientDispatches;
+        }
         element.CustomEvents["eq-pointer"] = ClientDispatches;
         if (Lower(listener.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
@@ -1289,8 +1354,10 @@ internal sealed partial class WebLoweringVisitor
         }
         if (sortable.Nests) child.RawAttributes["data-eq-sort-nests"] = "1";
         // A list whose items have depths (#1594): how far across the axis one depth is indented, which the controller
-        // divides the pointer's travel across by. A list without depths writes none.
-        if (SortPlacement.HasDepths(sortable.Indent)) child.RawAttributes["data-eq-sort-indent"] = TokenCss.Number(sortable.Indent);
+        // divides the pointer's travel across by, so it is the number of dp the scale in effect here gives it. A list
+        // without depths writes none.
+        var indent = _section.Spacing.Resolve(sortable.Indent);
+        if (SortPlacement.HasDepths(indent)) child.RawAttributes["data-eq-sort-indent"] = TokenCss.Number(indent);
         if (!sortable.Enabled) child.RawAttributes["data-eq-sort-off"] = "1";
         // The words a reader hears while the keyboard sorts (#1564), which the controller reads from the list the
         // item was picked up from. A list with none says nothing.

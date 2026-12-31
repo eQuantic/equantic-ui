@@ -1,5 +1,9 @@
 // The type a page's module names in an annotation, beside what builds and reads its values.
-export { CancellationToken, CancellationTokenRegistration, CancellationTokenSource } from '../utils/cancellation';
+export {
+  CancellationToken,
+  CancellationTokenRegistration,
+  CancellationTokenSource,
+} from '../utils/cancellation';
 export {
   cancellationLinked as $eq$cancellation$linked,
   cancellationNone as $eq$cancellation$none,

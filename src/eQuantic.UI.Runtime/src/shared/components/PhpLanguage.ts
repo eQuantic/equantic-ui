@@ -1,9 +1,13 @@
-import { $eq$collections$hashSetOf, $eq$collections$listWalk, $eq$text$indexOf, $eq$text$instanceEquals, $eq$text$toLower, $eq$text$trimStart } from "../../semantics/core";
-import { $eq$json } from "../../semantics/language";
 import { CodeDelimiter$keyOf } from "./CodeDelimiter$keyOf";
 import { CodeLanguages } from "./CodeLanguages";
 import { CodeStringStart } from "./CodeStringStart";
 import { CodeToken } from "./CodeToken";
+import { toLower as $eq$text$toLower } from "../../utils/casing";
+import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
+import { listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { indexOf as $eq$text$indexOf, instanceEquals as $eq$text$instanceEquals } from "../../utils/string-search";
+import { twinJson as $eq$json } from "../../utils/twin-json";
+import { trimStart as $eq$text$trimStart } from "../../utils/white-space";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class PhpLanguage extends CurlyBraceLanguage {

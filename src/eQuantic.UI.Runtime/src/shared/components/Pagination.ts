@@ -1,9 +1,10 @@
-import { $eq$collections$arraySet } from "../../semantics/collections";
-import { $eq$collections$listAdd, $eq$text$plain } from "../../semantics/core";
-import { $eq$num$clamp } from "../../semantics/math";
 import { Box, BoxStyle, Brush, BuildContext, CornerRadii, Motion, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TransitionSpec, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { SdkStrings } from "./SdkStrings";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 
 export class Pagination extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Pagination';

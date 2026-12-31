@@ -1,12 +1,16 @@
-import { $eq$collections$arraySet } from "../../semantics/collections";
-import { $eq$collections$contains, $eq$collections$count, $eq$collections$item, $eq$collections$listAdd, $eq$collections$listInsert, $eq$collections$listWalk, $eq$collections$sequenceWalk, $eq$text$plain, $eq$text$toUpper } from "../../semantics/core";
-import { $eq$delegates$bound } from "../../semantics/language";
-import { $TextAlignmentValue, Adjustable, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, ScrollView, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
+import { $TextAlignmentValue, Adjustable, Border, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, ScrollView, SizeValue, SortDrop, Space, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
 import { Checkbox } from "./Checkbox";
 import { DataColumn } from "./DataColumn";
 import { DataRow } from "./DataRow";
 import { SdkStrings } from "./SdkStrings";
 import { Skeleton } from "./Skeleton";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { toUpper as $eq$text$toUpper } from "../../utils/casing";
+import { contains as $eq$collections$contains, count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { insert as $eq$collections$listInsert } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { Sortable } from "../sortable-nodes";
 import { SortableItem } from "../sortable-nodes";
 
@@ -148,12 +152,18 @@ export class DataTable extends StatefulComponent {
             let cell = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
             cell.add(heading);
             if (lineAtStart) cell.add(new Positioned(DataTable.dropLine(theme, slot), 0, null, 0, 0));
-            if (lineAtEnd) cell.add(new Positioned(DataTable.dropLine(theme, slot), 0, 0, 0));
-            if (resizes) cell.add(new Positioned(this.resizeHandle(theme, slot, index), 0, 0, 0));
+            if (lineAtEnd) {
+                let $n4: any; let $n5: any; let $n6: any; let $n7: any; 
+                cell.add(new Positioned(($n4 = DataTable.dropLine(theme, slot), $n5 = 0, $n6 = 0, $n7 = 0, $n4), $n5, $n7, $n6));
+            }
+            if (resizes) {
+                let $n8: any; let $n9: any; let $n10: any; let $n11: any; 
+                cell.add(new Positioned(($n8 = this.resizeHandle(theme, slot, index), $n9 = 0, $n10 = 0, $n11 = 0, $n8), $n9, $n11, $n10));
+            }
             grid.add(cell);
         }
-        let row = !this.reorders ? grid : new Sortable(grid, DataTable.headerListId, $eq$delegates$bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'horizontal', label: SdkStrings.tableColumns, onHovered: $eq$delegates$bound(this, this.hovered).bind(this) });
-        return new Box(new BoxStyle({ width: SizeValue.fill, background: slot?.headerFill ?? theme.surfaceSubtle, borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border }), row);
+        let row = !this.reorders ? grid : new Sortable(grid, DataTable.headerListId, $eq$delegates$bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'horizontal', label: SdkStrings.tableColumns, onHovered: $eq$delegates$bound(this, this.hovered) });
+        return new Box(new BoxStyle({ width: SizeValue.fill, background: slot?.headerFill ?? theme.surfaceSubtle, border: new Border(slot?.borderWidth ?? 1, slot?.borderColor ?? theme.border) }), row);
     }
 
     heading(theme: any, slot: any, index: number) {
@@ -183,7 +193,7 @@ export class DataTable extends StatefulComponent {
         let width = Math.min(max, Math.max(min, column.track.value));
         let color = slot?.resizeHandleColor ?? theme.focusRing;
         let resize = this._config.onColumnResized!;
-        let edge = new Box(new BoxStyle({ width: SizeValue.fixed(DataTable.handleWidth), height: SizeValue.fill, cursor: 'colResize', borderSides: 2, borderWidth: 0, borderColor: color, hover: new StyleDiff({ borderWidth: DataTable.edgeLineWidth }) }));
+        let edge = new Box(new BoxStyle({ width: SizeValue.fixed(DataTable.handleWidth), height: SizeValue.fill, cursor: 'colResize', hover: new StyleDiff({ border: Border.only(2, DataTable.edgeLineWidth, color) }) }));
         let surface = new Draggable(edge, null, 'horizontal', min, max, width, (next: number) => resize(index, next), false, false);
         return new Adjustable(surface, (direction: number) => {
             let next = Math.min(max, Math.max(min, Math.fround(width + Math.fround(Math.fround(direction) * DataTable.resizeStep))));
@@ -251,8 +261,8 @@ export class DataTable extends StatefulComponent {
     }
 
     body(theme: any, tracks: GridTrack[], order: number[], row: DataRow, rowIndex: number) {
-        let $n5: any; 
-        let selected = (($n5 = this._config.selection) == null ? null : $eq$collections$contains($n5, row.key)) === true;
+        let $n13: any; 
+        let selected = (($n13 = this._config.selection) == null ? null : $eq$collections$contains($n13, row.key)) === true;
         let slot = this.slot(theme);
         let height = DataTable.cellHeight(slot);
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
@@ -263,7 +273,7 @@ export class DataTable extends StatefulComponent {
         for (const index of $eq$collections$listWalk(order)) {
             grid.add(DataTable.cell(index < $eq$collections$count(row.cells) ? $eq$collections$item(row.cells, index) : new Box(new BoxStyle()), $eq$collections$item(this._config.columns, index).align, slot, true, height));
         }
-        let box = new Box(new BoxStyle({ width: SizeValue.fill, minHeight: DataTable.rowHeight(slot), background: selected ? Brush.fromColorToken(theme.colors('primary').subtle) : null, borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border, hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }), transition: TransitionSpec.of(1, Motion.press) }), grid, { key: row.key });
+        let box = new Box(new BoxStyle({ width: SizeValue.fill, minHeight: DataTable.rowHeight(slot), background: selected ? Brush.fromColorToken(theme.colors('primary').subtle) : null, border: new Border(slot?.borderWidth ?? 1, slot?.borderColor ?? theme.border), hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }), transition: TransitionSpec.of(1, Motion.press) }), grid, { key: row.key });
         let onRowPressed = this._config.onRowPressed;
         return onRowPressed == null ? box : new Pressable(box, () => onRowPressed(row));
     }
@@ -276,7 +286,7 @@ export class DataTable extends StatefulComponent {
         for (let i = 0; i < order.length; i = i + 1 | 0) {
             grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('line', i % 2 === 0 ? 96 : 64)), $eq$collections$item(this._config.columns, order[i]).align, slot, true, height));
         }
-        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: DataTable.rowHeight(slot), borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border }), grid, { key: `pending-${$eq$text$plain(index, 'int32')}` });
+        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: DataTable.rowHeight(slot), border: new Border(slot?.borderWidth ?? 1, slot?.borderColor ?? theme.border) }), grid, { key: `pending-${$eq$text$plain(index, 'int32')}` });
     }
 
     static rowHeight(slot: any) {
@@ -288,7 +298,7 @@ export class DataTable extends StatefulComponent {
     }
 
     static cell(child: VisualNode, align: $TextAlignmentValue, slot: any, cut: boolean = true, height: number = 0) {
-        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, padding: EdgeInsets.symmetric(slot?.cellPaddingX ?? 12, slot?.cellPaddingY ?? 8), cross: 'center', main: (() => { const $s = align; if ($s === 'center') return 'center'; if ($s === 'end') return 'end'; return 'start'; })() });
+        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, padding: EdgeInsets.symmetric(Space.fromFloat(slot?.cellPaddingX ?? 12), Space.fromFloat(slot?.cellPaddingY ?? 8)), cross: 'center', main: (() => { const $s = align; if ($s === 'center') return 'center'; if ($s === 'end') return 'end'; return 'start'; })() });
         row.add(child);
         return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: height, clip: cut }), row);
     }

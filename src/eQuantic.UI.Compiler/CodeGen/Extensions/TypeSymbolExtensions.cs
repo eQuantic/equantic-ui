@@ -117,7 +117,7 @@ public static class TypeSymbolExtensions
     internal static string? RenamedTwin(this INamedTypeSymbol type) =>
         type is { TypeKind: TypeKind.Class or TypeKind.Struct }
         // The name first, which answers for nearly every top-level type without reading its symbol.
-        && (type.ContainingType is not null || eQuantic.UI.JsNames.Untaken(type.Name) != type.Name)
+        && (type.ContainingType is not null || eQuantic.UI.JsNames.OfType(type.Name) != type.Name)
         && (type.Locations.Any(location => location.IsInSource)
             || type.IsTranspiledRuntime())
             ? type.TwinTypeName()
@@ -161,14 +161,15 @@ public static class TypeSymbolExtensions
     /// <para>
     /// Broader than <see cref="IsUiComponent"/> deliberately. That one asks "is this a component
     /// class", which a <c>Column</c> is not; origin stamping has to cover the vocabulary too, or a
-    /// click on a layout container finds nothing to select.
+    /// click on a layout container finds nothing to select. The vocabulary's own <c>VisualNode</c>, and not a class of the
+    /// app's that has its name: that one is the plain class it is.
     /// </para>
     /// </summary>
     public static bool IsVisualNode(this ITypeSymbol? type)
     {
         for (var t = type; t != null; t = t.BaseType)
         {
-            if (t.Name == "VisualNode") return true;
+            if (t.Name == "VisualNode" && t.ContainingNamespace?.ToDisplayString() == "eQuantic.UI.Primitives") return true;
         }
         return false;
     }
@@ -205,12 +206,41 @@ public static class TypeSymbolExtensions
         return type;
     }
 
+    /// <summary>
+    /// The types a declaration says its value is of: its own, through a <c>Nullable&lt;T&gt;</c>, and for a type parameter each one it
+    /// is constrained to. None for <c>object</c>, for <c>ValueType</c> and for a parameter constrained to nothing, any of which may hold
+    /// whatever there is.
+    /// </summary>
+    internal static IReadOnlyList<INamedTypeSymbol> TypesItSays(this ITypeSymbol? type)
+    {
+        var said = new List<INamedTypeSymbol>();
+        var asked = new HashSet<ITypeParameterSymbol>(SymbolEqualityComparer.Default);
+        void Say(ITypeSymbol? one)
+        {
+            switch (one.UnwrapNullable())
+            {
+                case INamedTypeSymbol { TypeKind: not TypeKind.Error, SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType) } named:
+                    said.Add(named);
+                    break;
+                case ITypeParameterSymbol parameter when asked.Add(parameter):
+                    foreach (var constraint in parameter.ConstraintTypes) Say(constraint);
+                    break;
+            }
+        }
+        Say(type);
+        return said;
+    }
+
     /// <summary>Full-name match (e.g. <c>"System.DateTime"</c>), transparently unwrapping <c>Nullable&lt;T&gt;</c>.
     /// A reference type's nullable annotation is not part of its name either: the display string
     /// carries it, so a <c>CultureInfo?</c> parameter never matched <c>"System.Globalization.CultureInfo"</c>
     /// (#528).</summary>
     public static bool IsNamed(this ITypeSymbol? type, string fullName) =>
         type.UnwrapNullable()?.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString() == fullName;
+
+    /// <summary>Whether <paramref name="type"/> is C# 13's lock, which guards nothing where there is one thread: an object with
+    /// nothing in it.</summary>
+    internal static bool IsLock(this ITypeSymbol? type) => type.IsNamed("System.Threading.Lock");
 
     /// <summary>A date the runtime's formatter writes: a DateTime, a DateOnly, a TimeOnly or a
     /// DateTimeOffset, transparently unwrapping <c>Nullable&lt;T&gt;</c>.</summary>
@@ -368,6 +398,15 @@ public static class TypeSymbolExtensions
     internal static bool IsListFace(this ITypeSymbol? type) =>
         type?.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.IList<T>"
             or "System.Collections.Generic.IReadOnlyList<T>" or "System.Collections.IList";
+
+    /// <summary>
+    /// Whether <paramref name="type"/> is a LOOKUP'S FACE, <c>ILookup&lt;TKey, TElement&gt;</c>. What <c>ToLookup</c> makes
+    /// is the array of its groups on this side, but a class of the app's implements the face as readily, and answers through
+    /// its <c>count</c>, its <c>contains</c> and its <c>item</c> (#3306). The class .NET makes, <c>Lookup&lt;TKey, TElement&gt;</c>,
+    /// has no public constructor, so a value held as one is always the array.
+    /// </summary>
+    internal static bool IsLookupFace(this ITypeSymbol? type) =>
+        type?.OriginalDefinition.ToDisplayString() == "System.Linq.ILookup<TKey, TElement>";
 
     /// <summary>The element type of an array or <c>IEnumerable&lt;T&gt;</c>, or <c>null</c>.</summary>
     public static ITypeSymbol? GetEnumerableElementType(this ITypeSymbol? collectionType)
@@ -530,7 +569,7 @@ public static class TypeSymbolExtensions
     /// <summary>Whether <paramref name="type"/> is declared in one of <paramref name="roots"/> or a namespace
     /// nested inside one, never merely in a longer name that starts the same way, by an assembly the runtime
     /// can carry.</summary>
-    private static bool IsInARuntimeNamespace(this INamedTypeSymbol type, IReadOnlyList<string> roots)
+    internal static bool IsInARuntimeNamespace(this INamedTypeSymbol type, IReadOnlyList<string> roots)
     {
         // The namespace first, which answers no for nearly every type without reading its assembly.
         var space = type.ContainingNamespace?.ToDisplayString() ?? string.Empty;

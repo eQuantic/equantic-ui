@@ -29,16 +29,10 @@ public enum GlideChannel
 
     ScaleY,
 
-    /// <summary>The elevation's shadow, resolved from the theme: its offset, blur, spread and colour.</summary>
-    ElevationOffsetY,
+    /// <summary>A shadow of the box's list: its offsets, blur, spread and colour, at twice its position among the shadows
+    /// of its kind, plus one for an inner one.</summary>
+    ShadowOffsetX,
 
-    ElevationBlur,
-
-    ElevationSpread,
-
-    ElevationColor,
-
-    /// <summary>A custom shadow, at its index among the shadows the box draws.</summary>
     ShadowOffsetY,
 
     ShadowBlur,
@@ -59,4 +53,24 @@ public enum GlideChannel
 
     /// <summary>How far a box blurs what it draws.</summary>
     Blur,
+
+    /// <summary>What a state adds to a box's width, glided in layout (#2569): a track of its own beside
+    /// <see cref="Width"/>'s, which glides the width a rebuild changed.</summary>
+    StateWidth,
+
+    /// <summary>What a state adds to a box's height, as <see cref="StateWidth"/> is its width's.</summary>
+    StateHeight,
+
+    /// <summary>A box's corner radius, at its index: top left, top right, bottom right, bottom left (#2569).</summary>
+    Corner,
+
+    /// <summary>The type a box hands down, gliding between its states' (#3010): the size, the line box, the tracking and
+    /// the weight, each on a track of its own.</summary>
+    TypeSize,
+
+    TypeLineHeight,
+
+    TypeTracking,
+
+    TypeWeight,
 }

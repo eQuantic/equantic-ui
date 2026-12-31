@@ -1,14 +1,15 @@
-import { $eq$collections$hashSetOf } from "../../semantics/core";
-import { $eq$json } from "../../semantics/language";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeStringStart } from "./CodeStringStart";
+import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
+import { held as $eq$held } from "../../utils/marks";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class SwiftLanguage extends CurlyBraceLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
 
     constructor() {
-        const $$$rules$SwiftLanguage: CodeLanguageRules = CurlyBraceLanguage.sharedRules.with({ quotes: ['"'] });
+        const $$$rules$SwiftLanguage: CodeLanguageRules = CurlyBraceLanguage.sharedRules.with({ quotes: $eq$held(['"'], '<>z__ReadOnlySingleElementList`1[System.Char]') });
         const $$$reservedWords$SwiftLanguage: Set<string> = $eq$collections$hashSetOf<string>(['as', 'associatedtype', 'async', 'await', 'break', 'case', 'catch', 'class', 'continue', 'default', 'defer', 'deinit', 'didSet', 'do', 'else', 'enum', 'extension', 'fallthrough', 'fileprivate', 'final', 'for', 'func', 'get', 'guard', 'if', 'import', 'in', 'init', 'inout', 'internal', 'is', 'let', 'mutating', 'nonisolated', 'nonmutating', 'operator', 'override', 'package', 'precedencegroup', 'private', 'protocol', 'public', 'repeat', 'rethrows', 'return', 'self', 'set', 'static', 'struct', 'subscript', 'super', 'switch', 'throw', 'throws', 'try', 'typealias', 'unowned', 'var', 'weak', 'where', 'while', 'willSet']);
         const $$$softWords$SwiftLanguage: Set<string> = $eq$collections$hashSetOf<string>(['actor', 'any', 'borrowing', 'consuming', 'convenience', 'dynamic', 'indirect', 'infix', 'isolated', 'lazy', 'macro', 'open', 'optional', 'postfix', 'prefix', 'required', 'sending', 'some']);
         const $$$typeWords$SwiftLanguage: Set<string> = $eq$collections$hashSetOf<string>(['Any', 'AnyObject', 'Array', 'Bool', 'Character', 'Dictionary', 'Double', 'Float', 'Int', 'Int16', 'Int32', 'Int64', 'Int8', 'Never', 'Self', 'Set', 'String', 'UInt', 'UInt16', 'UInt32', 'UInt64', 'UInt8', 'Void']);

@@ -35,6 +35,8 @@ public class ClassConstructionConformanceTests
         public class Square0 : Shape0 { public Square0() : base("square", color: "red") { } }
         public class Columns(int count) { public int Width(int total) { var each = total / count; return each; } }
         public class Tiles(int gap) { public int Span(int n) { System.Func<int, int> step = k => k * gap; var spans = new int[n]; for (var i = 0; i < n; i++) spans[i] = step(i); return spans[n - 1] + step(1); } }
+        public class VisualNode(int start) { public int Level => start * 10; public int Extra { get; init; } }
+        public class Leaf(int start) : VisualNode(start + 1) { public int Twice() => Level * 2; }
         public class Sized2(int side) { public int Size { get; } = side; public int Twice() { var t = side * 2; return t; } }
         """;
 
@@ -44,7 +46,7 @@ public class ClassConstructionConformanceTests
         ("a base's constructor with its arguments", "return new D0(3).X;"),
         ("a primary constructor", "return new Greeter(\"ada\").Hello();"),
         ("a primary constructor with a base clause", "var s = new Sized(\"abc\"); return s.X + \"|\" + s.Text;"),
-        ("a generic class's constructors", "return new Box<int>(3).Value + \"|\" + new Box<string>().Value;"),
+        ("a generic class's constructors", "return new Box<int>(3).Value + \"|\" + new Box<string?>().Value;"),
         ("a params constructor", "return new Sum(1, 2, 3).Total + \"|\" + new Sum().Total;"),
         ("a chained constructor's body after its root's", "return new Chain().Log + \"|\" + new Chain(7).Log;"),
         ("two roots told apart by their counts", "var m = new Multi(1); var m2 = new Multi(2, \"z\"); return m.A + m.B + \"|\" + m2.A + m2.B;"),
@@ -56,6 +58,8 @@ public class ClassConstructionConformanceTests
         ("a parameter read only in a local's initializer", "return new Columns(4).Width(100);"),
         ("a parameter read only by a lambda a local holds", "return new Tiles(5).Span(3);"),
         ("a parameter read by a property's initializer and a local's", "var s = new Sized2(7); return s.Size + \"|\" + s.Twice();"),
+        // The vocabulary's base is the VisualNode of its namespace, and this one is a class like another (#3259).
+        ("a class of the app's called as the vocabulary's base is", "return new VisualNode(3) { Extra = 2 }.Extra + \"|\" + new VisualNode(4).Level + \"|\" + new Leaf(5).Twice();"),
     ];
 
     [SkippableTheory]

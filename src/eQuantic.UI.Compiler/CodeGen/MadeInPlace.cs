@@ -26,10 +26,19 @@ internal sealed class MadeInPlace(Compilation compilation)
                 RawKind: (int)SyntaxKind.SimpleAssignmentExpression or (int)SyntaxKind.CoalesceAssignmentExpression,
                 Left: not TupleExpressionSyntax,
             } given,
-        } => Is(given.Right, owner),
+        } => IsGivenIn(given, owner),
         { Called: null, Reached: not IMethodSymbol, At: InvocationExpressionSyntax call } =>
             call.ArgumentList.Arguments.All(argument => Is(argument.Expression, owner)),
         _ => false,
+    };
+
+    /// <summary>Whether what an assignment gives is made in it: its value, and the key a dictionary keeps it under
+    /// (<c>_areas[new Circle(2)] = 4</c>, and <c>{ [new Circle(2)] = 4 }</c> of an initializer).</summary>
+    private bool IsGivenIn(AssignmentExpressionSyntax given, INamedTypeSymbol owner) => Is(given.Right, owner) && given.Left switch
+    {
+        ElementAccessExpressionSyntax { ArgumentList: var keys } => keys.Arguments.All(key => Is(key.Expression, owner)),
+        ImplicitElementAccessSyntax { ArgumentList: var keys } => keys.Arguments.All(key => Is(key.Expression, owner)),
+        _ => true,
     };
 
     /// <summary>Whether each answer of a method, or of a function, is made where it answers.</summary>
@@ -68,7 +77,7 @@ internal sealed class MadeInPlace(Compilation compilation)
             case ImplicitArrayCreationExpressionSyntax { Initializer: var items }:
                 return Is(items, owner);
             case InitializerExpressionSyntax items:
-                return items.Expressions.All(item => Is(item is AssignmentExpressionSyntax set ? set.Right : item, owner));
+                return items.Expressions.All(item => item is AssignmentExpressionSyntax set ? IsGivenIn(set, owner) : Is(item, owner));
             case BaseObjectCreationExpressionSyntax made:
                 return IsMade(made, owner, model);
             case QueryExpressionSyntax { Body: { SelectOrGroup: SelectClauseSyntax select, Continuation: null } }:

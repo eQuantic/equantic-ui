@@ -1,12 +1,13 @@
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeToken } from "./CodeToken";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { held as $eq$held } from "../../utils/marks";
 
 export class JsonLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
 
     constructor() {
-        this.rules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.indentWidth = 2, $n0.quotes = ['"'], $n0); })();
+        this.rules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.indentWidth = 2, $n0.quotes = $eq$held(['"'], '<>z__ReadOnlySingleElementList`1[System.Char]'), $n0); })();
         this.keywords = ['true', 'false', 'null'];
     }
 

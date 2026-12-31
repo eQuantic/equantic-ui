@@ -53,10 +53,11 @@ public sealed class FormulaBar : SheetView
         var palette = SheetPalette.Of(theme);
         var type = theme.Type(BarType);
         var padding = Padding;
+        var insets = padding.Resolve(theme.Spacing);
         Func<string, float> measure = text => context.MeasureText(text, type);
         var bar = Controller.FormulaBar;
         // THE geometry the entry is read on while the bar holds its caret, handed over as it builds.
-        bar.Grid = new CodeGrid(new Point(padding.Start, padding.Top),
+        bar.Grid = new CodeGrid(new Point(insets.Start, insets.Top),
             new Size(Math.Max(measure(" "), 4f), type.LineHeight), Measure: measure);
 
         var editing = Controller.Editing;
@@ -65,7 +66,7 @@ public sealed class FormulaBar : SheetView
             : [.. Controller.Document.Entered(Controller.ActiveCell).Split('\n')];
         var widest = 0f;
         foreach (var line in lines) widest = Math.Max(widest, measure(line));
-        var height = Math.Max(1, lines.Count) * type.LineHeight + padding.Top + padding.Bottom;
+        var height = Math.Max(1, lines.Count) * type.LineHeight + insets.Vertical;
 
         VisualNode text = editing
             ? new EntryLines(Controller.Entry, bar.Grid, Point.Zero, BarType, palette, active: bar.HoldsTheCaret,
@@ -107,11 +108,12 @@ public sealed class FormulaBar : SheetView
             // The caret's rectangles are read on the bar's grid while it holds the caret.
             entry.Grid = bar.Grid;
             // A line of the text stands in the field where it is drawn, the distance the text has slid taken off, and
-            // as tall as the field, which is what the list and the hint stand beside. The view they are placed in is
+            // as tall as the field, which is what the list and the hint stand beside. The room they are placed in is
             // the panels', as tall and as wide as they need: an anchored panel escapes the field.
             var slid = _decorator.Slid;
+            var room = new Rect(0, -100_000f, 0, 200_000f);
             var offers = _offers.Build(context, entry, CodeBlock.MetricsFor(context, SizeVariant.Small, false, 0),
-                -100_000f, 100_000f, 0, 0, notesAbove: false, notesUnderList: true,
+                new SurfaceRoom(room, room), notesAbove: false, notesUnderList: true,
                 around: line => new Rect(line.X - slid, 0, line.Width, fieldHeight),
                 explained: Controller.EntryCallStart, index =>
                 {
@@ -126,7 +128,8 @@ public sealed class FormulaBar : SheetView
             {
                 var note = offers.Notes[offers.Notes.Count - 1];
                 hint = note.Child;
-                hintAt = new Point(MathF.Max(0, note.Start ?? 0), note.Top ?? fieldHeight);
+                var scale = context.Theme.Spacing;
+                hintAt = new Point(MathF.Max(0, scale.Resolve(note.Start ?? 0)), scale.Resolve(note.Top ?? fieldHeight));
             }
         }
         else _offers.Forget();

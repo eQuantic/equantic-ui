@@ -41,7 +41,7 @@ public class SharedComponentTests
         var button = new Button("Go", size: size);
         var box = (Box)((Pressable)button.Build(Ctx)).Child;
         box.Style.Height.Should().Be(new SizeValue(SizeKind.Fixed, height));
-        box.Style.Padding.Start.Should().Be(padX);
+        box.Style.Padding.Start.Should().Be((Space)padX);
         // The label's size is the box's look (#1607), which the text inside takes.
         var type = box.Style.Content!.Type!.Value;
         type.Size.Should().Be(labelSize);
@@ -69,16 +69,16 @@ public class SharedComponentTests
     {
         var outline = (Box)((Pressable)new Button("A", Variant.Outline).Build(Ctx)).Child;
         outline.Style.Background.Should().BeNull();
-        outline.Style.BorderWidth.Should().Be(1);
-        outline.Style.BorderColor.Should().Be(PhotonTheme.Instance.BorderStrong);
+        outline.Style.Border.Start.Width.Should().Be(1);
+        outline.Style.Border.Start.Color.Should().Be(PhotonTheme.Instance.BorderStrong);
 
         var ghost = (Box)((Pressable)new Button("B", Variant.Ghost).Build(Ctx)).Child;
         ghost.Style.Background.Should().BeNull();
-        ghost.Style.BorderWidth.Should().Be(0);
+        ghost.Style.Border.Start.Width.Should().Be(0);
 
         var link = (Box)((Pressable)new Button("C", Variant.Link).Build(Ctx)).Child;
         link.Style.Background.Should().BeNull();
-        link.Style.Padding.Start.Should().Be(6, "Link is an inline-text control");
+        link.Style.Padding.Start.Should().Be((Space)6, "Link is an inline-text control");
     }
 
     [Fact]
@@ -110,17 +110,17 @@ public class SharedComponentTests
 
         var elevated = (Box)new Card(content).Build(Ctx);
         elevated.Style.Background.Should().Be(Brush.Solid(theme.Surface));
-        elevated.Style.BorderWidth.Should().Be(1, "border fallback until the engine draws E1 shadows");
+        elevated.Style.Border.Start.Width.Should().Be(1, "border fallback until the engine draws E1 shadows");
         elevated.Style.CornerRadius.TopLeft.Should().Be(Radius.Lg);
-        elevated.Style.Padding.Start.Should().Be(Space.S4);
+        elevated.Style.Padding.Start.Should().Be((Space)Space.S4);
 
         var outlined = (Box)new Card(content, CardKind.Outlined).Build(Ctx);
         outlined.Style.Background.Should().Be(Brush.Solid(theme.Surface));
-        outlined.Style.BorderWidth.Should().Be(1);
+        outlined.Style.Border.Start.Width.Should().Be(1);
 
         var filled = (Box)new Card(content, CardKind.Filled).Build(Ctx);
         filled.Style.Background.Should().Be(Brush.Solid(theme.SurfaceSubtle));
-        filled.Style.BorderWidth.Should().Be(0);
+        filled.Style.Border.Start.Width.Should().Be(0);
     }
 
     [Fact]

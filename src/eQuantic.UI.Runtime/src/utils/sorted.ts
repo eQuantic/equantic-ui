@@ -29,8 +29,8 @@ import { comparerOf, type Ordering } from './ordering';
 import { identityHash } from './hash';
 import { exception } from './exceptions';
 import { throwIfNegativeCount } from './guards';
-import { ADD, RESTORE } from './protocols';
-import { introSort } from './sort';
+import { ADD, RESTORE, TYPE } from './protocols';
+import { compareFailed, introSort } from './sort';
 import {
   addIfNotPresent,
   breadthFirst,
@@ -128,6 +128,10 @@ export class SortedSet<T> implements Iterable<T> {
     if (initial) {
       for (const v of initial) this.add(v);
     }
+  }
+
+  get [TYPE](): string {
+    return 'System.Collections.Generic.SortedSet`1';
   }
 
   /** `Count`. A view counts its range, and keeps what it counted for its `ExceptWith`. */
@@ -309,6 +313,12 @@ export class SortedSet<T> implements Iterable<T> {
     set.tree.root = constructFromSorted(items, 0, distinct - 1, null);
     set.tree.count = distinct;
     return set;
+  }
+
+  /** The set, each of the elements added in turn: what C# writes for a collection expression. */
+  including(elements: Iterable<T>): this {
+    for (const element of elements) this.add(element);
+    return this;
   }
 
   /**
@@ -639,9 +649,18 @@ export class SortedMap<K, V> implements Iterable<Pair<K, V>> {
   }
 
   /** Index of `key`, or the bitwise-complement insertion point (`~i`) when absent. A null key is
-   * refused, as .NET's sorted dictionaries refuse one. */
+   * refused, as .NET's sorted dictionaries refuse one. A `SortedList` searches an array, and what a comparison throws
+   * there is wrapped as `Array.BinarySearch` wraps it. */
   private indexOf(key: K): number {
     requireKey(key);
+    try {
+      return this.search(key);
+    } catch (error) {
+      throw this.kind === 'list' ? compareFailed(error) : error;
+    }
+  }
+
+  private search(key: K): number {
     let lo = 0;
     let hi = this.entries.length - 1;
     while (lo <= hi) {
@@ -772,6 +791,10 @@ export class SortedMap<K, V> implements Iterable<Pair<K, V>> {
   [RESTORE](incoming: unknown): unknown {
     const pairs = pairsWritten<K, V>(incoming);
     return pairs === null ? incoming : new SortedMap<K, V>(pairs, undefined, this.kind, this.parts);
+  }
+
+  get [TYPE](): string {
+    return this.kind === 'list' ? 'System.Collections.Generic.SortedList`2' : 'System.Collections.Generic.SortedDictionary`2';
   }
 
   [ADD](item: unknown): void {

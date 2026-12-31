@@ -1,7 +1,3 @@
-import { TimeSpan } from "../../semantics/time";
-import { $eq$collections$count, $eq$collections$listAdd, $eq$collections$listSet, $eq$collections$listWalk, $eq$collections$sequenceWalk, $eq$equals, $eq$text$isWhiteSpace } from "../../semantics/core";
-import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
-import { $eq$time$timeSpan } from "../../semantics/time";
 import { CodeDiagnostic } from "./CodeDiagnostic";
 import { CodeDiagnostics } from "./CodeDiagnostics";
 import { CodeEditorController } from "./CodeEditorController";
@@ -9,6 +5,12 @@ import { CodeHover } from "./CodeHover";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { ProviderQuestion } from "./ProviderQuestion";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { timeSpan as $eq$time$timeSpan, TimeSpan } from "../../utils/datetime";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { equals as $eq$equals } from "../../utils/equals";
+import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { isWhiteSpace as $eq$text$isWhiteSpace } from "../../utils/white-space";
 
 export class CodeHoverSession {
     constructor(editor: CodeEditorController) {
@@ -25,6 +27,7 @@ export class CodeHoverSession {
         this._shown = [];
         this.providers = [];
         this.delay = $eq$time$timeSpan.fromMilliseconds(300n);
+        this.isDrawn = true;
         this.changed = null;
         this.failed = null;
         this._editor = editor;
@@ -48,11 +51,16 @@ export class CodeHoverSession {
     _shown!: CodeHover[];
     providers!: any[];
     delay!: TimeSpan;
+    isDrawn!: boolean;
     changed!: (() => void) | null;
     failed!: ((exception: Error) => void) | null;
 
     get isOpen(): boolean {
         return this._open;
+    }
+
+    get takesKeys(): boolean {
+        return this.isOpen && this.isDrawn;
     }
 
     get byKeyboard(): boolean {
@@ -113,6 +121,7 @@ export class CodeHoverSession {
         this._cardAt = null;
         if (!this._open) return false;
         this._open = false;
+        this.isDrawn = true;
         this._byKeyboard = false;
         this._problems = [];
         this._answers = [];
@@ -175,6 +184,7 @@ export class CodeHoverSession {
         this._byKeyboard = keyboard;
         let showed = this._open;
         this._open = this._problems.length > 0;
+        this.isDrawn = true;
         if (this._open || showed) this.changed?.();
         this._question.each(number, providers, (provider, cancellation) => provider.hoverAsync(document, position, cancellation), (slot: number, answer) => {
             if (answer == null) return;

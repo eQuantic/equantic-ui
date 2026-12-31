@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
 
@@ -43,7 +44,10 @@ public class GetHashCodeStrategy : IExpressionIrStrategy
     {
         if (node is MemberAccessExpressionSyntax group)
             return Group(group, (IMethodSymbol)context.SemanticHelper.GetSymbol(group)!, context);
-        if (node is IdentifierNameSyntax) return JsExpr.Call(JsExpr.Identifier(Eq.HashGroup), JsExpr.Identifier("this"));
+        if (node is IdentifierNameSyntax bare)
+            return DelegateIdentity.Over((context.SemanticHelper.GetOperation(bare) as IMethodReferenceOperation)?.Instance?.Type,
+                (IMethodSymbol)context.SemanticHelper.GetSymbol(bare)!, JsExpr.This,
+                held => JsExpr.Call(JsExpr.Identifier(Eq.HashGroup), held), context)!;
 
         var invocation = (InvocationExpressionSyntax)node;
         var method = (IMethodSymbol)context.SemanticHelper.GetSymbol(invocation)!;
@@ -132,14 +136,23 @@ public class GetHashCodeStrategy : IExpressionIrStrategy
     /// </summary>
     private static JsExpr Group(MemberAccessExpressionSyntax group, IMethodSymbol method, ConversionContext context)
     {
-        if (group.Expression is BaseExpressionSyntax) return JsExpr.Arrow("", Base(method, JsExpr.Identifier("this")));
-        var receiver = context.Converter.ConvertIr(group.Expression);
         var receiverType = context.SemanticHelper.GetType(group.Expression);
+        if (group.Expression is BaseExpressionSyntax)
+        {
+            var called = JsExpr.Arrow("", Base(method, JsExpr.Identifier("this")));
+            // Told apart from the group of the virtual one over this object, reached through a name of the base's type. A
+            // struct's base is ValueType, and a struct is boxed each time.
+            return receiverType is not { SpecialType: SpecialType.System_ValueType } && DelegateIdentity.Signature(method, receiverType) is { } signature
+                ? DelegateIdentity.Over(receiverType, JsExpr.This, "base " + signature, "", called, context)
+                : called;
+        }
+        var receiver = context.Converter.ConvertIr(group.Expression);
         if (receiverType.UnwrapNullable() is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType)
             return EnumHash(group.Expression, receiver, receiverType!, enumType, group: true, context);
-        return receiverType is IArrayTypeSymbol or INamedTypeSymbol { Name: "List", ContainingNamespace: { Name: "Generic", ContainingNamespace: { Name: "Collections", ContainingNamespace.Name: "System" } } }
-            ? JsExpr.Call(JsExpr.Identifier(Eq.HashGroup), receiver, JsExpr.Literal("true"))
-            : JsExpr.Call(JsExpr.Identifier(Eq.HashGroup), receiver);
+        var byIdentity = receiverType is IArrayTypeSymbol or INamedTypeSymbol { Name: "List", ContainingNamespace: { Name: "Generic", ContainingNamespace: { Name: "Collections", ContainingNamespace.Name: "System" } } };
+        return DelegateIdentity.Over(receiverType, method, receiver, held => byIdentity
+            ? JsExpr.Call(JsExpr.Identifier(Eq.HashGroup), held, JsExpr.Literal("true"))
+            : JsExpr.Call(JsExpr.Identifier(Eq.HashGroup), held), context)!;
     }
 
     /// <summary>Whether the member access is the method an invocation calls, rather than a group.</summary>

@@ -1,9 +1,11 @@
-import { BuildContext, DevelopmentNotices, GlobalKey, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { BuildContext, DevelopmentNotices, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 import { ComponentElement } from "./ComponentElement";
 import { Element } from "./Element";
 import { ElementIds } from "./ElementIds";
+import { GlobalKey } from "./GlobalKey";
 import { NodeElement } from "./NodeElement";
-import { remove as $eq$collections$remove, setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { RevealRequest } from "./RevealRequest";
+import { contains as $eq$collections$contains, remove as $eq$collections$remove, setAdd as $eq$collections$setAdd } from "../../utils/collections";
 import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 import { equals as $eq$equals } from "../../utils/equals";
 import { create as $eq$exceptions$create, raise as $eq$exceptions$raise, typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
@@ -11,6 +13,7 @@ import { throwIfNull as $eq$guard$throwIfNull } from "../../utils/guards";
 import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
 import { listCopy as $eq$collections$listCopy, insert as $eq$collections$listInsert, removeAt as $eq$collections$listRemoveAt, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { held as $eq$held } from "../../utils/marks";
 import { mapSet as $eq$mapSet } from "../../utils/overflow";
 import { of as $eq$types$of, same as $eq$types$same } from "../../utils/runtime-types";
 import { equals as $eq$text$equals } from "../../utils/string-statics";
@@ -62,14 +65,15 @@ export class BuildOwner {
         this.holdsEveryArm = false;
         this.windowWidth = 0;
         this.navigationRequested = null;
-        this.keepsInstance = null;
         this.keyScratch = $eq$collections$dictionary<string, Element>();
         this._held = $eq$collections$dictionary<GlobalKey, any>(null, 'item');
         this._parked = $eq$collections$dictionary<GlobalKey, Element>(null, 'item');
         this._placed = $eq$collections$hashSet<Element>('item');
         this._forgetful = [];
         this._settlingParked = false;
-        $eq$guard$throwIfNull(buildComponent, 'buildComponent');
+        this._asked = [];
+        this.revealAsked = null;
+        $eq$guard$throwIfNull($eq$held(buildComponent, 'System.Func`4[eQuantic.UI.Primitives.UiComponent,eQuantic.UI.Primitives.ComponentContext,System.Int32,eQuantic.UI.Primitives.VisualNode]'), 'buildComponent');
         this._buildComponent = buildComponent;
         this._ids = ids ?? new ElementIds();
         this.live = live;
@@ -107,13 +111,14 @@ export class BuildOwner {
     holdsEveryArm!: boolean;
     windowWidth!: number;
     navigationRequested!: ((string: string) => void) | null;
-    keepsInstance!: ((value: StatefulComponent) => boolean) | null;
     keyScratch!: any;
     _held!: any;
     _parked!: any;
     _placed!: Set<Element>;
     _forgetful!: Element[];
     _settlingParked!: boolean;
+    _asked!: GlobalKey[];
+    revealAsked!: (() => void) | null;
 
     get hasDirty(): boolean {
         return this._dirty.length > 0 || this._dirtyNextFrame.length > 0;
@@ -187,13 +192,37 @@ export class BuildOwner {
         }
         $eq$collections$listAdd(holders, element);
         if (this._inFrameBuild) $eq$collections$setAdd(this._placed, element);
+        if (this.revealAsked == null) return;
+        if (!$eq$collections$contains(key.owners, this, 'item')) $eq$collections$listAdd(key.owners, this);
+        if (!(key.asked == null)) this.askReveal(key);
+    }
+
+    askReveal(key: GlobalKey) {
+        if (!$eq$collections$contains(this._asked, key, 'item')) $eq$collections$listAdd(this._asked, key);
+        this.revealAsked?.();
+    }
+
+    takeReveals() {
+        if (this._asked.length === 0) return [];
+        let requests: RevealRequest[] = [];
+        for (const key of $eq$collections$listWalk(this._asked)) {
+            let request: any; 
+            if (!((request = key.asked) != null) || !this._held.has(key)) continue;
+            key.asked = null;
+            $eq$collections$listAdd(requests, request);
+        }
+        $eq$collections$listClear(this._asked);
+        $eq$collections$listSortBy(requests, (a, b) => Math.sign(a.order - b.order), 'System.Comparison`1[eQuantic.UI.Primitives.RevealRequest]');
+        return requests;
     }
 
     letGo(key: GlobalKey, element: Element) {
         let holders!: Element[]; 
         if (!(($0) => ($0.has(key) ? ((holders = $0.get(key)), true) : ((holders = null!), false)))(this._held)) return;
         $eq$collections$remove(holders, element, 'item');
-        if (holders.length === 0) this._held.delete(key);
+        if (holders.length > 0) return;
+        this._held.delete(key);
+        $eq$collections$remove(key.owners, this, 'item');
     }
 
     park(key: GlobalKey, element: Element) {

@@ -49,7 +49,12 @@ public static class ValueFlow
                 : StringConversion.ToDotNetString(node, translated, context);
         }
 
-        if (operation.Parent is not IConversionOperation { IsImplicit: true } conversion) return Tested(operation, translated, context);
+        // A function is made a delegate first, which is the value that is converted, or handed on.
+        if (operation.Parent is IDelegateCreationOperation { IsImplicit: true } made && ReferenceEquals(made.Target, operation)) operation = made;
+
+        // A value handed to code of the app's that is generic over its type is held there as a T, which no conversion shows.
+        if (operation.Parent is not IConversionOperation { IsImplicit: true } conversion)
+            return Boxing.Handed(operation, Tested(operation, translated, context), context);
         if (!ReferenceEquals(conversion.Operand, operation)) return translated;
 
         // TWO CHARS COMPARED stay characters. C# promotes both to int and compares the code units;
@@ -71,7 +76,7 @@ public static class ValueFlow
         var given = conversion is { OperatorMethod: { ReturnType.SpecialType: SpecialType.System_String } toText } && FlowsIntoText(conversion)
             ? StringConversion.OfConverted(toText, conversion.Operand.Type, settled)
             : settled;
-        return Tested(conversion, given, context);
+        return Boxing.Handed(conversion, Tested(conversion, given, context), context);
     }
 
     /// <summary>
@@ -130,7 +135,7 @@ public static class ValueFlow
         return parent switch
         {
             // An operator of the type's own that answers a text takes its operands as they are.
-            IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, OperatorMethod: null, Type.SpecialType: SpecialType.System_String } => true,
+            IBinaryOperation sum => StringConversion.AddsText(sum),
             ICompoundAssignmentOperation compound => StringConversion.AddsText(compound) && ReferenceEquals(compound.Value, operation),
             IInterpolationOperation { FormatString: null, Alignment: null } hole => ReferenceEquals(hole.Expression, operation),
             IArgumentOperation { Parent: IInvocationOperation { Parent: IInterpolatedStringAppendOperation } call } argument
@@ -174,7 +179,8 @@ public static class ValueFlow
     /// pass-through conversion passes through (<see cref="UserDefinedOperators.ConversionCrosses"/>).
     /// </summary>
     public static JsExpr Apply(Conversion kind, ITypeSymbol? from, ITypeSymbol? to, object? convertedConstant,
-        object? operandConstant, JsExpr translated, ConversionContext context, bool isChecked = false, IOperation? at = null)
+        object? operandConstant, JsExpr translated, ConversionContext context, bool isChecked = false, IOperation? at = null,
+        bool printed = false)
     {
         // A constant converts at compile time ONLY where the JavaScript REPRESENTATION changes —
         // `1` flowing into a long is `1n`. An int constant flowing into a byte or a double is
@@ -184,11 +190,18 @@ public static class ValueFlow
             return folded;
 
         // A VALUE HELD AS OBJECT keeps the type the browser cannot read from it (Boxing): an enum member and a float
-        // are boxed with it, an unboxing asks the box, and a list or an array is marked as compared by reference
-        // (#552, #768, #954).
+        // are boxed with it, an unboxing asks the box, and any other whose type alone says how it is compared or what
+        // .NET writes for it carries that (#552, #768, #954, #2883).
         if (kind.IsBoxing && Boxing.Carries(from) && Boxing.IsABox(to)) return Boxing.Box(from!, translated, context);
         if (kind.IsUnboxing && Boxing.Unbox(to, translated, context) is { } unboxed) return unboxed;
-        if (kind.IsReference && Boxing.IsMarked(from, to)) return Boxing.Mark(translated, context);
+        if ((kind.IsReference || kind.IsBoxing) && Boxing.IsKept(from, to, at, printed)
+            && Boxing.Held(from, to, Sized(kind, from, to, at is IConversionOperation boxing ? ValueCopies.Boxed(boxing, translated, context) : translated, context), context) is { } held)
+            return held;
+
+        // A null array, or a null text, is a segment or a span of NOTHING in .NET, and no array at all here, whose length nothing reads.
+        // What converts an element of something else says no operation, and may be one.
+        if (HoldsNothingForANull(from, to) && !IsMadeHere(at))
+            return JsExpr.Callish($"({JsExprWriter.Write(JsExpr.Binary(translated, "??", JsExpr.Literal(from is IArrayTypeSymbol ? "[]" : "''")))})");
 
         // A cast of a floating constant the COMPILER folded is the compiler's value, which is no run-time
         // conversion's: `unchecked((int)1e12)` is 0 where the same cast of a variable saturates (#1015).
@@ -268,17 +281,19 @@ public static class ValueFlow
         if (kind.IsEnumeration)
             return Types.EnumConversion.Convert(from, to, convertedConstant, translated, isChecked, context) ?? translated;
 
-        // A T[] behind a face that can change a size is marked where the static type still says it is one:
-        // a list and an array are one JavaScript array here, and a call through the face grew it (#711).
-        if (kind.IsReference && from is IArrayTypeSymbol && to is INamedTypeSymbol { IsGenericType: true } face
-            && face.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.ICollection<T>" or "System.Collections.Generic.IList<T>")
-        {
-            return JsExpr.Call(JsExpr.Identifier(Eq.FixedSize), translated);
-        }
-
         // Identity, reference, boxing, null/default literals, method groups, lambdas,
         // interpolated strings, tuples: the value is already what JavaScript needs.
-        return translated;
+        return Sized(kind, from, to, translated, context);
+    }
+
+    /// <summary>A <c>T[]</c> behind a face that can change a size, marked where the static type still says it is one: a list and an
+    /// array are one JavaScript array here, and a call through the face grew it (#711). Any other value is itself.</summary>
+    private static JsExpr Sized(Conversion kind, ITypeSymbol? from, ITypeSymbol? to, JsExpr translated, ConversionContext context)
+    {
+        if (!kind.IsReference || from is not IArrayTypeSymbol || to is not INamedTypeSymbol { IsGenericType: true } face
+            || face.OriginalDefinition.ToDisplayString() is not ("System.Collections.Generic.ICollection<T>" or "System.Collections.Generic.IList<T>"))
+            return translated;
+        return JsExpr.Call(JsExpr.Identifier(Eq.FixedSize), translated);
     }
 
     /// <summary>
@@ -301,6 +316,16 @@ public static class ValueFlow
         && context.SemanticModel?.Compilation is CSharpCompilation compilation
             ? Apply(compilation.ClassifyConversion(from, to), from, to, null, null, value, context, isChecked)
             : value;
+
+    /// <summary>Whether the conversion makes a segment or a span of an array or a text, which .NET makes of a null one too.</summary>
+    private static bool HoldsNothingForANull(ITypeSymbol? from, ITypeSymbol? to) =>
+        from is IArrayTypeSymbol or { SpecialType: SpecialType.System_String }
+        && to?.OriginalDefinition.ToDisplayString() is "System.ArraySegment<T>" or "System.Span<T>" or "System.ReadOnlySpan<T>";
+
+    /// <summary>Whether the value converted is one the C# makes where it stands, an array or a text it writes. What the flow analysis
+    /// says of any other is no proof: a <c>none!</c> is null when it runs.</summary>
+    private static bool IsMadeHere(IOperation? conversion) =>
+        conversion is IConversionOperation { Operand: IArrayCreationOperation or { ConstantValue: { HasValue: true, Value: not null } } };
 
     /// <summary>
     /// Whether a conversion UNWRAPS a nullable value: C#'s explicit nullable conversion from a <c>T?</c> into
@@ -412,7 +437,7 @@ public static class ValueFlow
         {
             var element = JsExpr.Callish($"{{0}}[{i}]");
             var converted = Apply(compilation.ClassifyConversion(sources[i].Type, targets[i].Type), sources[i].Type, targets[i].Type,
-                null, null, element, context, isChecked);
+                null, null, element, context, isChecked, printed: true);
             converts |= !ReferenceEquals(converted, element);
             elements.Add(JsExprWriter.Write(converted));
         }

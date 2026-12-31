@@ -78,6 +78,18 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     /// resolved geometry and never a <see cref="Space"/>.</summary>
     internal float Resolve(Space space) => Spacing.Resolve(space, new LayoutMetrics { WindowWidth = _ctx.WindowWidth });
 
+    /// <summary>The insets in dp where the node being measured stands, each side as <see cref="Resolve(Space)"/> answers it.</summary>
+    internal ResolvedInsets Resolve(EdgeInsets insets) =>
+        insets.Resolve(Spacing, new LayoutMetrics { WindowWidth = _ctx.WindowWidth });
+
+    /// <summary>A node that states a <paramref name="distance"/> read after its measure, with the dp it is here recorded
+    /// on it (<see cref="LayoutNode.Distance"/>).</summary>
+    private LayoutNode Apart(LayoutNode measured, Space distance)
+    {
+        measured.Distance = Resolve(distance);
+        return measured;
+    }
+
     internal MeasureVisitor(LayoutContext context)
     {
         _ctx = context;
@@ -171,10 +183,22 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
 
     // Spec S7: a Pinned is measured in flow, like the wrapper it is; where it is DRAWN is decided after
     // the scroll view's measure (PinSticky), once the offset is known. A floating one is fixed chrome, out
-    // of the flow (MeasureFloating).
-    public LayoutNode Visit(Pinned node, MeasureState s) => node.Float
-        ? MeasureFloating(node, _ctx, s.At)
-        : MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+    // of the flow (MeasureFloating). One in flow is as tall as its content whatever holds it, the web's
+    // `height: fit-content`: it travels inside its parent, and one as tall as its parent has nowhere to go (#2590).
+    public LayoutNode Visit(Pinned node, MeasureState s)
+    {
+        // A header's scrolled look states no size of its own, the base under it being no box, so one in it is refused.
+        if (node.ScrolledStyle is { } diff) StyleDiff.RequireStatedSize(new BoxStyle { Scrolled = diff });
+        var states = _ctx.States;
+        var outer = states?.InScrolledHeader ?? false;
+        if (states is not null) states.InScrolledHeader = states.SurfaceScrolled;
+        var measured = Apart(node.Float
+            ? MeasureFloating(node, _ctx, s.At)
+            : MeasureWrapper(node, node.Child,
+                s.Constraints with { Height = s.Constraints.Height.Released().DecidedByContent(true) }, _ctx, s.At), node.Offset);
+        if (states is not null) states.InScrolledHeader = outer;
+        return measured;
+    }
 
     /// <summary>
     /// A floating <see cref="Pinned"/>, the web's <c>position: fixed; left: 0; right: 0</c>: its child is laid out
@@ -186,7 +210,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     private LayoutNode MeasureFloating(Pinned node, LayoutContext ctx, Element? at)
     {
         var result = ctx.Node(node);
-        var window = LayoutConstraints.Of(ctx.WindowWidth, ctx.WindowHeight)
+        var window = LayoutConstraints.Of(ctx.RoomWidth, ctx.RoomHeight)
             .Stretched(StretchKind.Block, StretchKind.None)
             .DecidedByContent(false, true);
         result.Adopt(Measure(node.Child, window, ctx, at?.ChildAt(0)));
@@ -201,7 +225,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
 
     // Wave 3: the anchor owns layout; the panel realizes in the realizer's overlay pass.
     public LayoutNode Visit(Anchored node, MeasureState s) =>
-        MeasureWrapper(node, node.Anchor, s.Constraints, _ctx, s.At);
+        Apart(MeasureWrapper(node, node.Anchor, s.Constraints, _ctx, s.At), node.Gap);
 
     public LayoutNode Visit(ScrollView node, MeasureState s) => MeasureScrollView(node, s.Constraints, _ctx, s.At);
 
@@ -217,9 +241,22 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
 
     public LayoutNode Visit(TextEntry node, MeasureState s) => MeasureTextEntry(node, s.Constraints.MaxWidth, _ctx, s.At);
 
-    // Images are an explicitly sized slot - layout can't infer extent from undecoded sources (A11).
-    public LayoutNode Visit(Image node, MeasureState s) =>
-        _ctx.Node(node, new Rect(0, 0, node.Width, node.Height));
+    // An image's box follows from its two sizes and its aspect (#682), never from the decoded picture: layout
+    // asks no loader. A size given resolves as a canvas's does, and the rest is derived, a fill with nothing to
+    // fill as an axis left out; with neither, the source's own size.
+    public LayoutNode Visit(Image node, MeasureState s)
+    {
+        var width = ResolveSelf(node.Width, s.Constraints.MaxWidth, float.NaN, _ctx.WindowWidth, s.Constraints.Width.Indeterminate);
+        var height = ResolveSelf(node.Height, s.Constraints.MaxHeight, float.NaN, _ctx.WindowHeight, s.Constraints.Height.Indeterminate);
+        var box = (float.IsNaN(width), float.IsNaN(height)) switch
+        {
+            (false, false) => (width, height),
+            (false, true) => (width, node.HeightAt(width)),
+            (true, false) => (node.WidthAt(height), height),
+            _ => (node.Source.Width, node.HeightAt(node.Source.Width)),
+        };
+        return _ctx.Node(node, new Rect(0, 0, box.Item1, box.Item2));
+    }
 
     public LayoutNode Visit(CameraPreview node, MeasureState s) =>
         _ctx.Node(node, new Rect(0, 0, node.Width, node.Height));
@@ -261,8 +298,15 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     // The INLINE-BLOCK barrier (CSS twin): a button, a link and an input are not block-level — a
     // BLOCK container does not stretch them (they hug), while a FLEX stretch reaches through
     // (align-items: stretch stretches any item, buttons included).
-    public LayoutNode Visit(Pressable node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+    public LayoutNode Visit(Pressable node, MeasureState s)
+    {
+        if (_ctx.States is not { } states) return MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+        // The control's states reach the boxes under it here as they do in the paint, for one that changes size (#2569).
+        var before = states.Enter(s.At, node);
+        var measured = MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+        states.Leave(before);
+        return measured;
+    }
 
     // Transparent to layout: the surface adds a caret and a selection, never a box. What it OFFERS at
     // its caret (Options) stands at its origin, in the surface's coordinates, at the size it asks for,
@@ -296,7 +340,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         foreach (var note in notes)
         {
             var noted = Measure(note, LayoutConstraints.Unbounded, _ctx, s.At?.ChildAt(slot++));
-            noted.Bounds = noted.Bounds with { X = note.Start ?? 0, Y = note.Top ?? 0 };
+            noted.Bounds = noted.Bounds with { X = Resolve(note.Start ?? 0), Y = Resolve(note.Top ?? 0) };
             result.Adopt(noted);
         }
         return result;
@@ -310,7 +354,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     // A sortable list and its items mark their child and add no box (#1535): the web lowers no element
     // of their own, so Photon lays them out as their children.
     public LayoutNode Visit(Sortable node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        Apart(MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At), node.Indent);
 
     public LayoutNode Visit(SortableItem node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
@@ -345,15 +389,46 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
     // A simulated state changes only what is DRAWN, so it takes no space of its own.
-    public LayoutNode Visit(Simulated node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+    public LayoutNode Visit(Simulated node, MeasureState s)
+    {
+        if (_ctx.States is not { } states) return MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        var before = states.Picture(node.State);
+        var measured = MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        states.Leave(before);
+        return measured;
+    }
+
+    // One control of several nodes takes no space of its own, and lends what it holds its states while it is measured
+    // (#2602), since a state can size a box.
+    public LayoutNode Visit(Control node, MeasureState s)
+    {
+        if (_ctx.States is not { } states) return MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        var before = states.Enter(s.At, node);
+        var measured = MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        states.Leave(before);
+        return measured;
+    }
 
     // A mask changes only what is DRAWN, so it takes no space of its own (#1938).
     public LayoutNode Visit(OpacityMask node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
+    // A Hero is its child where it stands: a flight is drawn above the page and moves no layout (#1561).
+    public LayoutNode Visit(Hero node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
+    // Its picture fills the box a builder gives it, as a filling canvas does.
+    public LayoutNode Visit(HeroPicture node, MeasureState s) => _ctx.Node(node, new Rect(0, 0,
+        ResolveSelf(SizeValue.Fill, s.Constraints.MaxWidth, 0, _ctx.WindowWidth, s.Constraints.Width.Indeterminate),
+        ResolveSelf(SizeValue.Fill, s.Constraints.MaxHeight, 0, _ctx.WindowHeight, s.Constraints.Height.Indeterminate)));
+
     // Reports presence; it neither takes space nor draws.
     public LayoutNode Visit(InView node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
+    // Reports its child's size (#2067), from the frame that is drawn and not from here: a node can be measured more
+    // than once in a frame, and only the last measure is the size it has.
+    public LayoutNode Visit(Measured node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
     // The intent has to be armed while the child BUILDS — by layout time the tree already has the

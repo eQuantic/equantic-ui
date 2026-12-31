@@ -409,10 +409,16 @@ internal static class DeconstructionPattern
                 ExpressionSyntax assigned => context.SemanticHelper.GetType(assigned),
                 _ => null,
             };
-            string Converted(string value) => info is { Conversion: { } conversion }
-                ? JsExprWriter.Write(context.ConvertingAt(target,
-                    () => ValueFlow.Apply(conversion, type, targetType, null, null, JsExpr.Identifier(value), context)))
-                : value;
+            // A record's member and a T's are told what the value was, as an assignment of its own tells it.
+            var place = target is ExpressionSyntax named ? context.SemanticHelper.GetOperation(named.Bare()) : null;
+            string Converted(string value)
+            {
+                JsExpr given = JsExpr.Identifier(value);
+                if (info is { Conversion: { } conversion })
+                    given = context.ConvertingAt(target, () => ValueFlow.Apply(conversion, type, targetType, null, null, given, context,
+                        printed: Boxing.IsPrintedOf(place)));
+                return JsExprWriter.Write(Boxing.Handed(place, targetType, given, context));
+            }
             const string probe = "$part";
             var converts = Converted(probe) != probe;
             if (converts) Converts = true;
@@ -448,14 +454,14 @@ internal static class DeconstructionPattern
                 return (entered, entered);
             }
             var holders = new List<ValueCopies.Holder>();
-            var place = Captured(written, holders) ?? context.Converter.ConvertExpression(written);
+            var into = Captured(written, holders) ?? context.Converter.ConvertExpression(written);
             if (temporaries)
             {
                 var placed = Fresh();
-                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{ValueCopies.Assigned(written, place, InPlace(placed), context)}"));
+                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{ValueCopies.Assigned(written, into, InPlace(placed), context)}"));
                 return (placed, placed);
             }
-            return (place, place);
+            return (into, into);
         }
 
         /// <summary>

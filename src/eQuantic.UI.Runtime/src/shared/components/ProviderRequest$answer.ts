@@ -1,6 +1,6 @@
-import { CancellationToken } from "../../semantics/async";
-import { $eq$exceptions$filter, $eq$exceptions$is } from "../../semantics/core";
 import { UiThread$run } from "./UiThread$run";
+import { CancellationToken } from "../../utils/cancellation";
+import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
 
 export async function ProviderRequest$answer<T>(ask: (value: CancellationToken) => T | null, cancellation: CancellationToken, failed: (exception: Error) => void, answered: (t: T | null) => void) {
     let answer = null;

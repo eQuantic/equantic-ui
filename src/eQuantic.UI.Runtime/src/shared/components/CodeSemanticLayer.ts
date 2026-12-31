@@ -1,5 +1,3 @@
-import { $eq$collections$addRange, $eq$collections$count, $eq$collections$insertRange, $eq$collections$item, $eq$collections$listAdd, $eq$collections$listCopy, $eq$collections$listGetRange, $eq$collections$listRemoveRange, $eq$collections$listSet, $eq$collections$listSortBy, $eq$collections$listWalk, $eq$collections$sequenceWalk, $eq$withPatch } from "../../semantics/core";
-import { $eq$num$clamp } from "../../semantics/math";
 import { $CodeTokenKindValue } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEdit } from "./CodeEdit";
@@ -7,6 +5,11 @@ import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeSemanticToken } from "./CodeSemanticToken";
 import { CodeToken } from "./CodeToken";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { addRange as $eq$collections$addRange, insertRange as $eq$collections$insertRange, listCopy as $eq$collections$listCopy, getRange as $eq$collections$listGetRange, removeRange as $eq$collections$listRemoveRange, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeSemanticLayer {
     constructor(answer: CodeSemanticToken[], document: CodeDocument) {

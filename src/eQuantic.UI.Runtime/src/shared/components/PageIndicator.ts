@@ -1,4 +1,4 @@
-import { $VariantValue, Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, Motion, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, Text, TransitionSpec, VisualNode } from "../runtime-exports";
+import { $VariantValue, Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, Motion, NavigationTheme, Pressable, Row, SizeValue, Space, StatelessComponent, Text, TransitionSpec, VisualNode } from "../runtime-exports";
 import { plain as $eq$text$plain } from "../../utils/plain-text";
 
 export class PageIndicator extends StatelessComponent {
@@ -45,7 +45,7 @@ export class PageIndicator extends StatelessComponent {
     static hitPadded(dot: VisualNode) {
         let centered = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center' });
         centered.add(dot);
-        return new Box(new BoxStyle({ height: 48, padding: EdgeInsets.symmetric(4, 0) }), centered);
+        return new Box(new BoxStyle({ height: 48, padding: EdgeInsets.symmetric(Space.fromFloat(4), Space.fromFloat(0)) }), centered);
     }
 }
 

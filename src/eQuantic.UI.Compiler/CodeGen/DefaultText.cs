@@ -17,8 +17,9 @@ internal static class DefaultText
     /// The full name a value of <paramref name="type"/> writes as its text, or null where the type
     /// writes something else: a record, whose text is synthesized; a type that declares
     /// <c>ToString</c> or derives it from a base that does; an exception, whose text is its message's;
-    /// a class over a base the app does not declare, whose twin the browser does not build; and a
-    /// generic type, whose name carries type arguments the browser does not hold.
+    /// a class over a base the app does not declare, whose twin the browser does not build, unless that base
+    /// gives it nothing, its text included, as <c>EventArgs</c> does (<see cref="TwinBase.GivesNothing"/>); and
+    /// a generic type, whose name carries type arguments the browser does not hold.
     /// </summary>
     public static string? Of(INamedTypeSymbol type)
     {
@@ -28,6 +29,7 @@ internal static class DefaultText
         for (var at = type; at is not null && at.SpecialType is not (SpecialType.System_Object or SpecialType.System_ValueType);
              at = at.BaseType)
         {
+            if (TwinBase.GivesNothing(at)) break;
             if (!at.Locations.Any(location => location.IsInSource)) return null;
             if (DeclaresToString(at)) return null;
         }

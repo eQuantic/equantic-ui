@@ -1,13 +1,16 @@
-import { TimeSpan } from "../../semantics/time";
-import { $eq$collections$count, $eq$collections$item, $eq$collections$listAdd, $eq$collections$listSet, $eq$collections$listWalk, $eq$collections$sequenceWalk, $eq$logic$or, $eq$num$intRem, $eq$withPatch } from "../../semantics/core";
-import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
-import { $eq$time$timeSpan } from "../../semantics/time";
 import { CodeChange } from "./CodeChange";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeSignature } from "./CodeSignature";
 import { CodeSignatureContext } from "./CodeSignatureContext";
 import { CodeSignatureHelp } from "./CodeSignatureHelp";
 import { ProviderQuestion } from "./ProviderQuestion";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { timeSpan as $eq$time$timeSpan, TimeSpan } from "../../utils/datetime";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { or as $eq$logic$or } from "../../utils/logic";
+import { intRem as $eq$num$intRem } from "../../utils/overflow";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeSignatureHelpSession {
     constructor(editor: CodeEditorController) {
@@ -20,6 +23,7 @@ export class CodeSignatureHelpSession {
         this._owed = 0;
         this.providers = [];
         this.delay = $eq$time$timeSpan.fromMilliseconds(120n);
+        this.isDrawn = true;
         this.changed = null;
         this.failed = null;
         this._editor = editor;
@@ -37,11 +41,16 @@ export class CodeSignatureHelpSession {
     _owed!: number;
     providers!: any[];
     delay!: TimeSpan;
+    isDrawn!: boolean;
     changed!: (() => void) | null;
     failed!: ((exception: Error) => void) | null;
 
     get isOpen(): boolean {
         return !(this._help == null);
+    }
+
+    get takesKeys(): boolean {
+        return this.isOpen && this.isDrawn;
     }
 
     get help(): CodeSignatureHelp | null {
@@ -75,6 +84,7 @@ export class CodeSignatureHelpSession {
         this._owed = 0;
         if (this._help == null) return false;
         this._help = null;
+        this.isDrawn = true;
         this._signature = 0;
         this._chosen = false;
         this.changed?.();

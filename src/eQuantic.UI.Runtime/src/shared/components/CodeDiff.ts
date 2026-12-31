@@ -1,5 +1,3 @@
-import { $eq$collections$count, $eq$collections$hashSet, $eq$collections$item, $eq$collections$listAdd, $eq$collections$sequenceWalk, $eq$collections$setAdd, $eq$text$plain } from "../../semantics/core";
-import { $eq$delegates$combine } from "../../semantics/language";
 import { $SizeVariantValue, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Flexible, Icon, IconGlyph, KeyChord, Point, Row, ScrollView, Shortcut, Size, SizeValue, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { CodeBlock } from "./CodeBlock";
@@ -16,6 +14,11 @@ import { CodeRange } from "./CodeRange";
 import { CodeRow } from "./CodeRow";
 import { IconButton } from "./IconButton";
 import { SdkStrings } from "./SdkStrings";
+import { count as $eq$collections$count, item as $eq$collections$item, setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { CodeSurface } from "../code-surface-node";
 
 export class CodeDiff extends StatefulComponent {
@@ -293,8 +296,8 @@ export class CodeDiff extends StatefulComponent {
         bar.add(new Text(`+${$eq$text$plain(addedLines, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         bar.add(new Text(`−${$eq$text$plain(removedLines, 'int32')}`, 'labelSmall', theme.colors('destructive').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         let none = $eq$collections$count(source.changes) === 0;
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', 'medium', null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(false) }));
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', 'medium', null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(true) }));
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', null, null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(false) }));
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', null, null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(true) }));
         bar.add(new Button(VisualNode.fromString(inline ? SdkStrings.showSideBySide : SdkStrings.showInline), 'ghost', 'small', null, null, null, false, false, false, { onPressed: () => this.setState(() => {
             this._inlineChosen = true;
             this._inlineChoice = !inline;

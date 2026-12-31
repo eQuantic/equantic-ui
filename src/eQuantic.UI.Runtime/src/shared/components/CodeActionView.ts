@@ -1,4 +1,3 @@
-import { $eq$collections$count, $eq$collections$item, $eq$collections$sequenceWalk, $eq$text$isWhiteSpace } from "../../semantics/core";
 import { $CodeActionKindValue, Box, BoxStyle, CornerRadii, IconGlyph, Pressable, Rect, Row, SizeValue, StyleDiff, Vector } from "../runtime-exports";
 import { CodeAction } from "./CodeAction";
 import { CodeActions } from "./CodeActions";
@@ -11,6 +10,9 @@ import { CodeCompletionView$page } from "./CodeCompletionView$page";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodePosition } from "./CodePosition";
 import { SdkStrings } from "./SdkStrings";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { isWhiteSpace as $eq$text$isWhiteSpace } from "../../utils/white-space";
 
 export class CodeActionView {
     static bulbShare: number = 0.75;
@@ -44,7 +46,7 @@ export class CodeActionView {
     }
 
     static cell(metrics: CodeBlock$CodeMetrics) {
-        return new Row(0, 'center', 'center', false, null, null, { width: SizeValue.fixed(metrics.lineHeight), height: SizeValue.fixed(metrics.lineHeight) });
+        return new Row(undefined, 'center', 'center', false, null, null, { width: SizeValue.fixed(metrics.lineHeight), height: SizeValue.fixed(metrics.lineHeight) });
     }
 
     static drawn(theme: any, metrics: CodeBlock$CodeMetrics) {
@@ -62,14 +64,15 @@ export class CodeActionView {
         let line = editor.caret.line;
         let text = $eq$collections$item(editor.document.lines, line);
         let written = CodeActionView.written(text);
-        let end = editor.caretRect(new CodePosition(line, text.length));
+        let cells = editor.cellsOf(line);
         if (written < text.length) {
             let code = editor.caretRect(new CodePosition(line, written));
+            let indent = Math.fround(metrics.contentLeft + Math.fround(Math.fround(cells.endOf(written)) * metrics.columnWidth));
             let indented: any; 
-            if (Math.fround(code.x - size) >= metrics.contentLeft && (indented = CodeActionView.inView(new Rect(Math.fround(code.x - size), code.y, size, size), view)) != null) return indented;
+            if (Math.fround(indent - size) >= metrics.contentLeft && (indented = CodeActionView.inView(new Rect(Math.fround(indent - size), code.y, size, size), view)) != null) return indented;
             for (let near = line - 1 | 0; near <= (line + 1 | 0); near = near + 2 | 0) {
                 if (near < 0 || near >= editor.document.lineCount) continue;
-                if (CodeActionView.written($eq$collections$item(editor.document.lines, near)) < $eq$collections$item(editor.document.lines, near).length) continue;
+                if (CodeActionView.written($eq$collections$item(editor.document.lines, near)) < $eq$collections$item(editor.document.lines, near).length || $eq$collections$count(editor.cellsOf(near).hints) > 0) continue;
                 let top = editor.caretRect(new CodePosition(near, 0)).y;
                 if (Math.abs(Math.fround(Math.abs(Math.fround(top - code.y)) - size)) >= 1) continue;
                 let free: any; 
@@ -77,7 +80,7 @@ export class CodeActionView {
             }
         }
         if (editor.folding.isFolded(line)) return null;
-        return CodeActionView.inView(new Rect(Math.fround(end.x + metrics.columnWidth), end.y, size, size), view);
+        return CodeActionView.inView(new Rect(Math.fround(metrics.contentLeft + Math.fround(Math.fround(cells.width + 1 | 0) * metrics.columnWidth)), editor.caretRect(editor.caret).y, size, size), view);
     }
 
     static written(text: string) {

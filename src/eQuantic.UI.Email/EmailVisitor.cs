@@ -30,6 +30,9 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     /// </summary>
     internal float Resolve(Space space) => context.Theme.Spacing.Resolve(space);
 
+    /// <summary>The insets in dp, each side as <see cref="Resolve(Space)"/> answers it.</summary>
+    private ResolvedInsets Resolve(EdgeInsets insets) => insets.Resolve(context.Theme.Spacing);
+
     /// <inheritdoc/>
     public override Nothing Visit(UiComponent node, Nothing state)
     {
@@ -56,13 +59,15 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     /// </summary>
     public override Nothing Visit(Column node, Nothing state)
     {
-        OpenPadding(node.Padding);
+        var padding = Resolve(node.Padding);
+        var gap = Resolve(node.Gap);
+        OpenPadding(padding);
         html.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse\">");
         var first = true;
         foreach (var child in node.Children)
         {
-            if (!first && node.Gap > 0)
-                html.Append($"<tr><td style=\"height: {Px(node.Gap)}; line-height: {Px(node.Gap)}; font-size: 0\">&nbsp;</td></tr>");
+            if (!first && gap > 0)
+                html.Append($"<tr><td style=\"height: {Px(gap)}; line-height: {Px(gap)}; font-size: 0\">&nbsp;</td></tr>");
             first = false;
 
             // Per CHILD, because AlignSelf overrides the column's cross for that child alone —
@@ -78,20 +83,22 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
             html.Append("</td></tr>");
         }
         html.Append("</table>");
-        ClosePadding(node.Padding);
+        ClosePadding(padding);
         return state;
     }
 
     /// <summary>A Row is exactly one table row; its gap is a spacer CELL with an explicit width.</summary>
     public override Nothing Visit(Row node, Nothing state)
     {
-        OpenPadding(node.Padding);
+        var padding = Resolve(node.Padding);
+        var gap = Resolve(node.Gap);
+        OpenPadding(padding);
         html.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse\"><tr>");
         var first = true;
         foreach (var child in node.Children)
         {
-            if (!first && node.Gap > 0)
-                html.Append($"<td style=\"width: {Px(node.Gap)}; font-size: 0\">&nbsp;</td>");
+            if (!first && gap > 0)
+                html.Append($"<td style=\"width: {Px(gap)}; font-size: 0\">&nbsp;</td>");
             first = false;
 
             html.Append($"<td style=\"vertical-align: {CrossOf(child.AlignSelf ?? node.Cross)}\">");
@@ -99,7 +106,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
             html.Append("</td>");
         }
         html.Append("</tr></table>");
-        ClosePadding(node.Padding);
+        ClosePadding(padding);
         return state;
     }
 
@@ -177,30 +184,27 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
         }
         // Start/End resolve as left/right: an email body is LTR unless the document says otherwise,
         // and direction-aware layout is beyond what this medium can promise.
-        if (node.Style.Padding is { } padding)
-            cell.Append("; padding: ").Append(
-                padding.Top == padding.End && padding.End == padding.Bottom && padding.Bottom == padding.Start
-                    ? Px(padding.Top)
-                    : $"{Px(padding.Top)} {Px(padding.End)} {Px(padding.Bottom)} {Px(padding.Start)}");
+        cell.Append("; padding: ").Append(Sides(Resolve(node.Style.Padding)));
         // A radius is honoured by the clients that can (Apple Mail, Gmail) and squarely ignored by
         // Word's engine — a degradation, not a divergence: the box is the same box with corners.
         // Per-corner, because CornerRadii is per-corner and collapsing to TopLeft changed shapes.
         if (node.Style.CornerRadius is { } radius && radius != CornerRadii.Zero)
             cell.Append("; border-radius: ").Append(Radius(radius));
 
-        // The inside border, in the forms CSS can say inline. Start/End resolve as left/right, the
-        // same LTR promise the padding makes.
-        if (node.Style is { BorderWidth: > 0, BorderSides: not BorderSides.None } bordered)
+        // The border, side by side where the sides differ, in the forms CSS can say inline. Start/End resolve as
+        // left/right, the same LTR promise the padding makes. An alignment and an overlay have no inline form a mail
+        // client can be trusted with, so the border is written inside (#2556).
+        if (node.Style.Border is { IsNone: false } border)
         {
-            var line = $"{Px(bordered.BorderWidth)} solid {Literal(bordered.BorderColor, context.Theme)}";
-            if (bordered.BorderSides == BorderSides.All)
-                cell.Append($"; border: {line}");
+            string Line(BorderSide side) => $"{Px(side.Width)} {LineStyle(side.Line)} {Literal(side.Color, context.Theme)}";
+            if (border.IsUniform)
+                cell.Append($"; border: {Line(border.Start)}");
             else
             {
-                if (bordered.BorderSides.HasFlag(BorderSides.Top)) cell.Append($"; border-top: {line}");
-                if (bordered.BorderSides.HasFlag(BorderSides.End)) cell.Append($"; border-right: {line}");
-                if (bordered.BorderSides.HasFlag(BorderSides.Bottom)) cell.Append($"; border-bottom: {line}");
-                if (bordered.BorderSides.HasFlag(BorderSides.Start)) cell.Append($"; border-left: {line}");
+                if (!border.Top.IsNone) cell.Append($"; border-top: {Line(border.Top)}");
+                if (!border.End.IsNone) cell.Append($"; border-right: {Line(border.End)}");
+                if (!border.Bottom.IsNone) cell.Append($"; border-bottom: {Line(border.Bottom)}");
+                if (!border.Start.IsNone) cell.Append($"; border-left: {Line(border.Start)}");
             }
         }
 
@@ -224,6 +228,9 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
         return state;
     }
 
+    private static string LineStyle(BorderLine line) =>
+        line switch { BorderLine.Dashed => "dashed", BorderLine.Dotted => "dotted", _ => "solid" };
+
     /// <summary>
     /// An image by ABSOLUTE http(s) address, sized by ATTRIBUTES. The reader's client opens the
     /// message with no origin to resolve a relative URL against, and Gmail strips <c>data:</c>
@@ -238,22 +245,46 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     /// the asset must be served at the box's aspect ratio, or it will distort exactly as Stretch
     /// promises to.
     /// </para>
+    /// <para>A size the image leaves out is derived and written; a fill or the window is refused (<see cref="EmailBox"/>).</para>
     /// </summary>
     public override Nothing Visit(Image node, Nothing state)
     {
-        RequireAbsolute(node.Source, "An image in an email", allowMailto: false);
+        RequireAbsolute(node.Source.Location, "An image in an email", allowMailto: false);
+        var (width, height) = EmailBox(node);
 
         // One mode, decided once: colors take the theme's light leg, artwork takes the light source.
-        html.Append($"<img src=\"{EscapeAttribute(node.Source)}\" width=\"{(int)node.Width}\" ");
+        html.Append($"<img src=\"{EscapeAttribute(node.Source.Location)}\" width=\"{(int)width}\" ");
         if (node.Fit != ImageFit.Contain)
-            html.Append($"height=\"{(int)node.Height}\" ");
+            html.Append($"height=\"{(int)height}\" ");
         html.Append($"alt=\"{EscapeAttribute(node.Label)}\" ")
-            .Append($"style=\"display: block; border: 0; width: {Px(node.Width)}; ")
-            .Append(node.Fit == ImageFit.Contain ? "height: auto" : $"height: {Px(node.Height)}");
+            .Append($"style=\"display: block; border: 0; width: {Px(width)}; ")
+            .Append(node.Fit == ImageFit.Contain ? "height: auto" : $"height: {Px(height)}");
         if (node.CornerRadius != CornerRadii.Zero)
             html.Append("; border-radius: ").Append(Radius(node.CornerRadius));
         html.Append("\">");
         return state;
+    }
+
+    /// <summary>
+    /// The box of an image in pixels (#682): the sizes it gives, and a size it leaves out derived from the other and its
+    /// aspect by the vocabulary's rule, rounded to a whole pixel, which Word's engine reads from the attributes. A fill
+    /// or the window has no pixel to write: a percentage on an image is measured against the file in Outlook on Windows,
+    /// and no client's engine is asked for an aspect.
+    /// </summary>
+    private static (float Width, float Height) EmailBox(Image image)
+    {
+        if (image.Width.Kind is SizeKind.Fill or SizeKind.WindowMinus
+            || image.Height.Kind is SizeKind.Fill or SizeKind.WindowMinus)
+            throw new NotSupportedException(
+                $"The image \"{image.Source.Location}\" takes its size from the room around it, and an email sizes an "
+                + "image in pixels: a percentage is measured against the file in Outlook on Windows. Give it a width in dp.");
+        return (image.Width.Kind, image.Height.Kind) switch
+        {
+            (SizeKind.Fixed, SizeKind.Fixed) => (image.Width.Value, image.Height.Value),
+            (SizeKind.Fixed, _) => (image.Width.Value, MathF.Round(image.HeightAt(image.Width.Value))),
+            (_, SizeKind.Fixed) => (MathF.Round(image.WidthAt(image.Height.Value)), image.Height.Value),
+            _ => (MathF.Round(image.Source.Width), MathF.Round(image.HeightAt(image.Source.Width))),
+        };
     }
 
     /// <summary>
@@ -290,19 +321,23 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     // ---- what the arms are written with -------------------------------------------------------
 
     /// <summary>Container padding, in the one form every client honours: a one-cell wrapper table.</summary>
-    private void OpenPadding(EdgeInsets padding)
+    private void OpenPadding(ResolvedInsets padding)
     {
-        if (padding == EdgeInsets.Zero) return;
-        var value = padding.Top == padding.End && padding.End == padding.Bottom && padding.Bottom == padding.Start
-            ? Px(padding.Top)
-            : $"{Px(padding.Top)} {Px(padding.End)} {Px(padding.Bottom)} {Px(padding.Start)}";
-        html.Append($"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse\"><tr><td style=\"padding: {value}\">");
+        if (padding == default) return;
+        html.Append($"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse\"><tr><td style=\"padding: {Sides(padding)}\">");
     }
 
-    private void ClosePadding(EdgeInsets padding)
+    private void ClosePadding(ResolvedInsets padding)
     {
-        if (padding != EdgeInsets.Zero) html.Append("</td></tr></table>");
+        if (padding != default) html.Append("</td></tr></table>");
     }
+
+    /// <summary>A padding's value as CSS writes it inline: one length when the four sides agree, else the four, Start and
+    /// End as left and right.</summary>
+    private static string Sides(ResolvedInsets padding) =>
+        padding.Top == padding.End && padding.End == padding.Bottom && padding.Bottom == padding.Start
+            ? Px(padding.Top)
+            : $"{Px(padding.Top)} {Px(padding.End)} {Px(padding.Bottom)} {Px(padding.Start)}";
 
     private static string CrossOf(CrossAlign cross) => cross switch
     {

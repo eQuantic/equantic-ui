@@ -1,4 +1,3 @@
-import { $eq$collections$count, $eq$collections$item } from "../../semantics/core";
 import { BuildContext } from "../runtime-exports";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeCompletion } from "./CodeCompletion";
@@ -6,6 +5,7 @@ import { CodeCompletionView$columnsIn } from "./CodeCompletionView$columnsIn";
 import { CodeCompletionView$documentation } from "./CodeCompletionView$documentation";
 import { CodeCompletionView$option } from "./CodeCompletionView$option";
 import { CodeCompletionView$page } from "./CodeCompletionView$page";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 
 export function CodeCompletionView$build(context: BuildContext, completion: CodeCompletion, metrics: CodeBlock$CodeMetrics, top: number, rows: number, width: number, above: boolean, documentation: string | null, documentationLines: number, pick: (int: number) => void) {
     let theme = context.theme;

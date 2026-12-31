@@ -1,7 +1,8 @@
-import { $eq$collections$hashSetOf, $eq$text$indexOfChar } from "../../semantics/core";
-import { $eq$json } from "../../semantics/language";
 import { CodeDocument } from "./CodeDocument";
 import { CodeStringStart } from "./CodeStringStart";
+import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
+import { indexOfChar as $eq$text$indexOfChar } from "../../utils/string-search";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class CLanguage extends CurlyBraceLanguage {

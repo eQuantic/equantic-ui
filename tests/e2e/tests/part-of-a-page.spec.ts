@@ -8,6 +8,8 @@ import { hydration, open } from '../support/pages';
  * order around the scroll (Chromium before it, Firefox after), and moves the focus with it. The page is the hydration site's
  * `/parts`.
  */
+// On the hydration site: /parts, a page taller than the window with a part far down it, and /parts/opened, which goes to one.
+// Firefox too: it scrolls to the part before it fires `popstate`, where Chromium does after (#3145).
 
 /** What the page asked of the server, and the navigations it announced, since it came up. */
 async function visit(page: Page): Promise<{ asked: string[]; announced: () => Promise<number> }> {

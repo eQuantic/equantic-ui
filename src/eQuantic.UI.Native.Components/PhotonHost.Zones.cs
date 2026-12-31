@@ -49,6 +49,7 @@ public sealed partial class PhotonHost
     /// an item is the field's.</summary>
     private void PressZone(Point point, PointerKind kind)
     {
+        if (_zone is { Press: not null }) return;
         _zone = null;
         if (_lastFrame is not { SortRegions: { Count: > 0 } regions } || OverField(point)) return;
         for (var i = regions.Count - 1; i >= 0; i--)
@@ -59,6 +60,7 @@ public sealed partial class PhotonHost
             var box = regions[i].Bounds;
             _zone = new ZoneGesture(regions[i].Element, item, regions[zone].Element, node)
             {
+                Press = _press,
                 Kind = kind,
                 Start = point,
                 Pointer = point,
@@ -75,7 +77,7 @@ public sealed partial class PhotonHost
     /// under a mouse or a pen. A finger that travels before its hold is scrolling, and the candidate ends.</summary>
     private bool MoveZone(Point point)
     {
-        if (_zone is not { ByKeyboard: false } zone) return false;
+        if (_zone is not { } zone || !ReferenceEquals(zone.Press, _press)) return false;
         if (!zone.Active)
         {
             var travel = MathF.Sqrt((point.X - zone.Start.X) * (point.X - zone.Start.X)
@@ -101,7 +103,7 @@ public sealed partial class PhotonHost
     /// press to press.</summary>
     private bool ReleaseZone()
     {
-        if (_zone is not { ByKeyboard: false } zone) return false;
+        if (_zone is not { } zone || !ReferenceEquals(zone.Press, _press)) return false;
         _zone = null;
         if (!zone.Active) return false;
         var landed = zone.Landing;
@@ -114,7 +116,7 @@ public sealed partial class PhotonHost
     /// <summary>The system took the pointer: the item goes back.</summary>
     private void CancelPointerZone()
     {
-        if (_zone is not { ByKeyboard: false } zone) return;
+        if (_zone is not { } zone || !ReferenceEquals(zone.Press, _press)) return;
         _zone = null;
         if (zone.Active) EndZoneLift(zone);
     }
@@ -218,7 +220,8 @@ public sealed partial class PhotonHost
     /// eases, and the scroll view under the pointer scrolls near its edge. Answers whether it scrolled.</summary>
     private bool TickZone(double timeMs)
     {
-        if (_zone is not { ByKeyboard: false } zone) return false;
+        if (_zone is not { Press: { } press } zone) return false;
+        using var turn = Follow(press);
         if (!zone.Active)
         {
             if (zone.Kind != PointerKind.Touch) return false;
@@ -322,7 +325,6 @@ public sealed partial class PhotonHost
             var box = regions[i].Bounds;
             var zone = new ZoneGesture(at, item, regions[zoneAt].Element, node)
             {
-                ByKeyboard = true,
                 Name = NameOf(item.Name, regions[i].Layout),
                 Size = new Size(box.Width, box.Height),
             };

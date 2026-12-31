@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hydration } from '../support/pages';
+import { hydration, mounted } from '../support/pages';
 
 // Firefox too: the browser's own drag of a picture, and which part of a drawing a press reaches, are each engine's own.
 
@@ -14,7 +14,7 @@ type Scene = 'a swiped row' | 'a sorted card' | 'a dismissed card' | 'a listener
 async function mount(page: Page, scene: Scene): Promise<void> {
   await page.goto('/');
   await hydration(page);
-  await page.evaluate(async (on) => {
+  await mounted(page, async (on) => {
     const modules = ['SwipeableRow', 'sortable-nodes', 'listener-node', 'Tooltip'];
     const parts = await Promise.all(['@equantic/runtime', ...modules.map((name) => `@equantic/runtime/${name}.js`)].map((part) => import(part)));
     const v = Object.assign({}, ...parts) as Record<string, any>;

@@ -1,9 +1,9 @@
-import { $eq$collections$listAdd, $eq$collections$sequenceWalk } from "../../semantics/core";
 import { CodeDocument } from "./CodeDocument";
 import { CodeNarrowing$blanks } from "./CodeNarrowing$blanks";
 import { CodeNarrowing$lines } from "./CodeNarrowing$lines";
 import { CodeNarrowing$said } from "./CodeNarrowing$said";
 import { CodeTextEdit } from "./CodeTextEdit";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export function CodeNarrowing$of(edits: CodeTextEdit[], document: CodeDocument) {
     let narrowed: CodeTextEdit[] = [];

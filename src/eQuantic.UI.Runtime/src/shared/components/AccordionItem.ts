@@ -1,4 +1,5 @@
-import { GlobalKey, VisualNode } from "../runtime-exports";
+import { VisualNode } from "../runtime-exports";
+import { GlobalKey } from "./GlobalKey";
 import { sameItem as $eq$collections$sameItem } from "../../utils/collections";
 import { hashCombine as $eq$hash$combine } from "../../utils/hash";
 import { enumRestorer as $eq$hydrate$enum } from "../../utils/hydrate-scalars";

@@ -61,6 +61,22 @@ public sealed class VectorCatalogSdkTests : IDisposable
             .Should().Contain(Path.GetFullPath(catalog), "the catalog is compiled into the app, so `Vectors.BrandMark` resolves");
     }
 
+    /// <summary>A project's name may hold what no namespace does: the catalog takes it as an identifier, as the resx
+    /// step does.</summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk", "my-app", "my_app")]
+    [InlineData("eQuantic.UI.Sdk.Native", "my-app", "my_app")]
+    [InlineData("eQuantic.UI.Sdk", "shop.2-go", "shop._2_go")]
+    public void TheCatalogsNamespace_IsTheRootNamespaceAsAnIdentifier(string sdk, string name, string @namespace)
+    {
+        Svg("Brand/mark.svg", Mark);
+
+        VectorStepOf(sdk, name, []);
+
+        File.ReadAllText(Path.Combine(_dir, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Vectors", "Vectors.g.cs"))
+            .Should().Contain($"global using {@namespace};").And.Contain($"namespace {@namespace};");
+    }
+
     /// <summary>
     /// The app's last SVG deleted between two builds: the catalog goes with it, and is compiled no more, so
     /// a screen that still names <c>Vectors.BrandMark</c> fails to compile, on Photon too, where no prune of
@@ -113,6 +129,25 @@ public sealed class VectorCatalogSdkTests : IDisposable
             .Should().Contain(Path.GetFullPath(catalog), "the skipped target's Compile still holds the catalog");
     }
 
+    /// <summary>A drawing replaced by one older than the catalog, as a copy that keeps the file's time is, is read again:
+    /// the record the catalog is made from holds each file's time.</summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk")]
+    [InlineData("eQuantic.UI.Sdk.Native")]
+    public void ADrawingReplacedByAnOlderOne_WritesTheCatalogAgain(string sdk)
+    {
+        Svg("Brand/mark.svg", Mark);
+        var catalog = Path.Combine(_dir, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Vectors", "Vectors.g.cs");
+        VectorStep(sdk);
+        var before = File.ReadAllText(catalog);
+
+        Svg("Brand/mark.svg", Mark.Replace("r=\"8\"", "r=\"9\""));
+        File.SetLastWriteTimeUtc(Path.Combine(_dir, "Assets", "Brand", "mark.svg"), DateTime.UtcNow.AddDays(-30));
+        VectorStep(sdk);
+
+        File.ReadAllText(catalog).Should().NotBe(before, "the drawing is another one");
+    }
+
     /// <summary>
     /// The catalog is written again when the app takes another version of the SDK (#2762). A package's eqicon.dll has the
     /// time it was packed at, so a catalog the app built after that day, with the SDK it had, was newer than every input,
@@ -156,9 +191,11 @@ public sealed class VectorCatalogSdkTests : IDisposable
     }
 
     /// <summary>The SDK's vector target on the consumer in the test's folder, with this build's eqicon and tasks.</summary>
-    private string VectorStep(string sdk, params string[] more)
+    private string VectorStep(string sdk, params string[] more) => VectorStepOf(sdk, "Acme.Probe", more);
+
+    private string VectorStepOf(string sdk, string name, string[] more)
     {
-        var project = Consumer(sdk, "net10.0");
+        var project = Consumer(sdk, "net10.0", name);
         var tools = AppContext.BaseDirectory;
         var (exit, output, error) = ChildProcess.Dotnet(
         [
@@ -180,10 +217,47 @@ public sealed class VectorCatalogSdkTests : IDisposable
     {
         Svg("Brand/mark.svg", Mark);
         File.WriteAllText(Path.Combine(_dir, "Assets", "Brand", "notes.txt"), "beside the artwork");
-        var project = Consumer("eQuantic.UI.Sdk.Native", "net10.0-android");
+
+        PackedOnAndroid().Should().Equal(["Assets/Brand/notes.txt"], "the defaults ran, and the catalog carries the drawing");
+    }
+
+    /// <summary>
+    /// The file an icon is made from stays out too, and so does every C# file the app compiles from <c>Assets/</c>
+    /// (#3343): the package carried the icon's source, readable by whoever opened it, or its picture beside the five
+    /// sizes made from it. A picture that is not the icon's stays, since an app may read it with Android's own API.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("Assets/AppIcon.cs", null)]
+    [InlineData("Assets/AppIcon.png", null)]
+    [InlineData("Assets/Brand/logo.png", "Assets/Brand/logo.png")]
+    public void OnAndroid_WhatTheIconIsMadeFromIsNotPacked(string icon, string? stated)
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "Assets", "Brand"));
+        foreach (var file in new[] { icon, "Assets/Brand/Shapes.cs", "Assets/Brand/photo.png", "Assets/notes.txt" })
+            File.WriteAllText(Path.Combine(_dir, file), "");
+
+        PackedOnAndroid("", stated is null ? [] : [$"-p:EqAppIconSource={stated}"])
+            .Should().BeEquivalentTo("Assets/Brand/photo.png", "Assets/notes.txt");
+    }
+
+    /// <summary>A C# file the app does not compile is content, a sample its editor opens, and is packed as any other.</summary>
+    [SkippableFact]
+    public void OnAndroid_CSharpTheAppShipsAsContentIsPacked()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "Assets", "Samples"));
+        foreach (var file in new[] { "Assets/AppIcon.cs", "Assets/Samples/Hello.cs" })
+            File.WriteAllText(Path.Combine(_dir, file), "");
+
+        PackedOnAndroid("<Compile Remove=\"Assets/Samples/**\" />").Should().Equal("Assets/Samples/Hello.cs");
+    }
+
+    /// <summary>What .NET for Android packs from the consumer's <c>Assets/</c>, by path.</summary>
+    private List<string> PackedOnAndroid(string items = "", params string[] more)
+    {
+        var project = Consumer("eQuantic.UI.Sdk.Native", "net10.0-android", items: items);
 
         var (exit, output, error) = ChildProcess.Dotnet(
-            ["msbuild", project, "-nologo", "-getProperty:UsingAndroidNETSdk", "-getItem:AndroidAsset"], Deadline, RepoRoot());
+            ["msbuild", project, "-nologo", "-getProperty:UsingAndroidNETSdk", "-getItem:AndroidAsset", .. more], Deadline, RepoRoot());
 
         exit.Should().Be(0, output + error);
         using var json = JsonDocument.Parse(output[output.IndexOf('{')..]);
@@ -191,11 +265,9 @@ public sealed class VectorCatalogSdkTests : IDisposable
         // Assets left none, and was told as a workload that is not installed.
         Skip.IfNot(json.RootElement.GetProperty("Properties").GetProperty("UsingAndroidNETSdk").GetString() == "true",
             "the Android workload is not installed here, so no default asset is packed to ask about");
-        var assets = json.RootElement.GetProperty("Items").TryGetProperty("AndroidAsset", out var found)
-            ? found.EnumerateArray().Select(item => item.GetProperty("Identity").GetString()!).ToList()
+        return json.RootElement.GetProperty("Items").TryGetProperty("AndroidAsset", out var found)
+            ? found.EnumerateArray().Select(item => item.GetProperty("Identity").GetString()!.Replace('\\', '/')).ToList()
             : [];
-        assets.Should().Contain(asset => asset.EndsWith("notes.txt"), "the defaults ran")
-            .And.NotContain(asset => asset.EndsWith(".svg"), "the catalog carries the drawing");
     }
 
     private void Svg(string path, string text)
@@ -206,10 +278,10 @@ public sealed class VectorCatalogSdkTests : IDisposable
     }
 
     /// <summary>A consumer of <paramref name="sdk"/> in the test's folder, for <paramref name="targetFramework"/>.</summary>
-    private string Consumer(string sdk, string targetFramework)
+    private string Consumer(string sdk, string targetFramework, string name = "Acme.Probe", string items = "")
     {
         var sdkDir = Path.Combine(RepoRoot(), "src", sdk, "Sdk");
-        var project = Path.Combine(_dir, "Acme.Probe.csproj");
+        var project = Path.Combine(_dir, $"{name}.csproj");
         File.WriteAllText(project, $"""
             <Project>
                 <Import Project="{Path.Combine(sdkDir, "Sdk.props")}" />
@@ -220,6 +292,7 @@ public sealed class VectorCatalogSdkTests : IDisposable
                     <ApplicationId>tech.equantic.probe</ApplicationId>
                     <ApplicationTitle>Probe</ApplicationTitle>
                 </PropertyGroup>
+                <ItemGroup>{items}</ItemGroup>
                 <Import Project="{Path.Combine(sdkDir, "Sdk.targets")}" />
             </Project>
             """);

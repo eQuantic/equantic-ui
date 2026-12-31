@@ -8,7 +8,6 @@ import { pointIn } from '../../dom/point-in';
 import { clickWithEvent } from '../../dom/reconciler';
 import { speak } from '../../dom/spoken';
 import { afterWrite } from '../after-write';
-import { getPhotonTheme } from '../photon-context';
 import type { SheetSurfaceNode } from '../nodes';
 import { positionOf } from '../node-states';
 import { Point } from '../value-types';
@@ -17,6 +16,7 @@ import { cssCursor, element, prependClass, sizeValue } from './styles';
 import { lowerNode } from './walk';
 import { capsAt, fills } from './containers';
 import { lowerOffers } from './offers';
+import { declareSurfaceRoom } from '../surface-rooms';
 import { mark, openTextDoor, readAfterRender, textDoor } from './text-door';
 
 /** What the sheet at each position last said. */
@@ -118,7 +118,7 @@ export function lowerSheetSurface(
   sayAfterWrite(position, id, said);
 
   // The entry's carets, over everything the child drew, in the cell text's ink.
-  const caretInk = tokenValue(node.caretColor ?? getPhotonTheme().textPrimary);
+  const caretInk = tokenValue(node.caretColor ?? context.textPrimary);
   for (const caret of model.carets) {
     view.children.push(mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0));
   }
@@ -126,7 +126,8 @@ export function lowerSheetSurface(
   // What the surface OFFERS and EXPLAINS while a formula is typed (C# twin: LowerSheetSurface, #989): the completion
   // list as the door's listbox and the hint of the call, over the grid, lowered as the code surface lowers its own.
   // A press on either stops there, so it never reaches the grid, whose press would commit the entry.
-  lowerOffers(node, view, input, context, path, id);
+  const places = lowerOffers(node, view, input, context, path, id);
+  declareSurfaceRoom(`[data-eq-sheet="${id}"]`, node.onRoomChanged, places);
 
   const changed = () => node.onChanged?.();
   openTextDoor(input, model, changed, null, browserReloads);

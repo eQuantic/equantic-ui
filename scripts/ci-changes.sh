@@ -26,7 +26,8 @@
 #                 change that touches nothing they read or build, benchmarks/, the root README.md (whose
 #                 benchmark section they hold to the report writer's output), global.json, the benchmark's
 #                 workflow and the job's file.
-#                 benchmarks/ stays a document for `scope`: the repository's build compiles none of it.
+#                 benchmarks/ stays a document for `scope`: the repository's build compiles none of it but the
+#                 eQuantic.UI app, which the `rest` test group builds, so that app and its data are `full`.
 #
 #   scope=proved      nothing is asked of the paths: a push to main whose commit the merge queue's own run
 #                     proved (scripts/queue-proof.sh, #2679), so every switch is "false".
@@ -44,10 +45,12 @@ set -euo pipefail
 #   - the issue and pull request templates and Copilot's instructions;
 #   - the skills and commands of .claude/ (its hooks and settings are the session-start job's);
 #   - benchmarks/, which has a solution and a workflow of its own: the repository's build compiles
-#     nothing of it, and the `web` and `rest` test groups that still run read what it holds.
+#     nothing of it, and the `web` and `rest` test groups that still run read what it holds. The
+#     benchmark's eQuantic.UI app and the data it shows are the exception: CI compiles them (#3385).
 is_doc() {
   case "$1" in
     README.md) return 1 ;;
+    benchmarks/apps/equantic-ui/*|benchmarks/apps/shared-data/*) return 1 ;;
     benchmarks/*) return 0 ;;
     src/*|tests/*|samples/*|templates/*|extensions/*) return 1 ;;
     docs/*|openspec/*|promotion/*) return 0 ;;
@@ -172,6 +175,9 @@ self_test() {
   check docs .github/copilot-instructions.md .github/instructions/compiler.instructions.md
   check docs .claude/skills/roadmap/SKILL.md
   check docs benchmarks/README.md benchmarks/harness/BenchBoard.Harness/Program.cs benchmarks/run.sh
+  check docs benchmarks/apps/blazor-server/Components/Pages/Grid.razor
+  check full benchmarks/apps/equantic-ui/Pages/GridPage.cs
+  check full benchmarks/apps/shared-data/BenchBoard.Data.csproj benchmarks/README.md
   check docs CLAUDE.md AGENTS.md ROADMAP.md
 
   # The extension.

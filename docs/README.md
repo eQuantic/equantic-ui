@@ -45,6 +45,7 @@ Plans for work that is still landing. Each names its slices and which are done.
 | [design-systems/](design-systems/README.md) | Any design system in C# (#1035): what every feature of the epic shares, the order of its five features, and the plan of each: the values a theme holds (#2450), what a realizer draws (#2451), and the look every component reads from its slot (#2452). |
 | [CHARTS-PLAN.md](CHARTS-PLAN.md) | The chart library, written once and drawn by both realizers. |
 | [CODE-EDITOR-PLAN.md](CODE-EDITOR-PLAN.md) | Track I — the code editor an IDE is built on: the engine, the protocol, the intelligence. |
+| [REALTIME3D-PLAN.md](REALTIME3D-PLAN.md) | Real-time 3D (#3201): what a scene that moves every frame needs, on the web and on Photon. It opens with what a game's arithmetic costs in a browser, measured (#3213); the vocabulary comes with #3219. |
 | [SPREADSHEET-PLAN.md](SPREADSHEET-PLAN.md) | The spreadsheet a user can set beside Excel and Google Sheets: the parity bar, the defects measured before it began, the viewport on two axes, the cell editor on the code engine, formulas in an opt-in package. |
 | [ELEMENT-TREE-PLAN.md](ELEMENT-TREE-PLAN.md) | 1.0 — the Element tree (one instance per position, on every target) and the per-component theme slots that resolve through it. |
 | [I18N-PLAN.md](I18N-PLAN.md) | Track L — localization the .NET way. |

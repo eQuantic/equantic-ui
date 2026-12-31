@@ -272,9 +272,9 @@ public static class TypeDeclarationExtensions
         // to everything else, so a record member typed `IReadOnlyList<(char, char)>` arrived as
         // `any` and every lambda over it lost its parameter types with it.
         var ts = TypeScriptEmitter.CSharpTypeToTypeScript(name);
-        // ...and a nested type inside an array or a generic is its twin too (#584).
+        // ...and a type inside an array or a generic is what it crosses as, an enum its union, and a nested one its twin (#584).
         if (core is IArrayTypeSymbol or INamedTypeSymbol { TypeArguments.Length: > 0 })
-            ts = TypeScriptEmitter.NestedTwinsInside(ts, core);
+            ts = TypeScriptEmitter.NestedTwinsInside(TypeScriptEmitter.StandInsInside(ts, core), core);
         // With no model to ask, a NAME could be an enum (a string at runtime), an interface (no
         // emitted twin), or a class — and annotating the wrong one is a type nothing declares.
         // Only what is unambiguous survives; the rest stays open, as it always did.

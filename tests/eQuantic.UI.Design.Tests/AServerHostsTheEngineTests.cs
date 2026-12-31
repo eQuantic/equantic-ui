@@ -25,7 +25,11 @@ public sealed class AServerHostsTheEngineTests : IDisposable
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         // The server's workspace is the one directory its callers may name: they are not the machine's user.
-        builder.Services.AddDesignEngine(options => options.Roots.Add(_probe.Directory));
+        builder.Services.AddDesignEngine(options =>
+        {
+            options.Roots.Add(_probe.Directory);
+            options.FrameDeadline = Sessions.Patience;
+        });
         await using var app = builder.Build();
 
         // One engine per project: a server that edits several holds one for each.

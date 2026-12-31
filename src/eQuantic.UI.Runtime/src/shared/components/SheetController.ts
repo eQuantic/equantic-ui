@@ -1,9 +1,4 @@
-import { $eq$collections$add, $eq$collections$addRange, $eq$collections$arrayIndexOf, $eq$collections$clear, $eq$collections$count, $eq$collections$dictionary, $eq$collections$item, $eq$collections$listAdd, $eq$collections$listCapacity, $eq$collections$listClear, $eq$collections$listSet, $eq$collections$listWalk, $eq$collections$sequenceWalk, $eq$equals, $eq$mapGet, $eq$mapSet, $eq$nullable$value, $eq$num$abs, $eq$num$intRem, $eq$text$equals, $eq$text$plain, $eq$text$startsWith, $eq$text$substring, $eq$text$trim, $eq$withPatch } from "../../semantics/core";
-import { $eq$num$dec, $eq$num$decFromDouble } from "../../semantics/decimal";
-import { $eq$text$format } from "../../semantics/format";
-import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
-import { $eq$num$clamp } from "../../semantics/math";
-import { $CodeCommandValue, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, Point, Rect, Size } from "../runtime-exports";
+import { $CodeCommandValue, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, Point, Rect, Size, SpaceScale } from "../runtime-exports";
 import { CellRef } from "./CellRef";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
@@ -33,6 +28,22 @@ import { SheetSummary } from "./SheetSummary";
 import { SheetValue } from "./SheetValue";
 import { SheetWrite } from "./SheetWrite";
 import { TsvCodec$parse } from "./TsvCodec$parse";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { add as $eq$collections$add, clear as $eq$collections$clear, count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { dec as $eq$num$dec, decFromDouble as $eq$num$decFromDouble } from "../../utils/decimal";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { equals as $eq$equals } from "../../utils/equals";
+import { format as $eq$text$format } from "../../utils/format";
+import { addRange as $eq$collections$addRange, arrayIndexOf as $eq$collections$arrayIndexOf, listCapacity as $eq$collections$listCapacity } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { unwrap as $eq$nullable$value } from "../../utils/nullable";
+import { mapGet as $eq$mapGet, mapSet as $eq$mapSet, abs as $eq$num$abs, intRem as $eq$num$intRem, substring as $eq$text$substring } from "../../utils/overflow";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { startsWith as $eq$text$startsWith } from "../../utils/string-search";
+import { equals as $eq$text$equals } from "../../utils/string-statics";
+import { trim as $eq$text$trim } from "../../utils/white-space";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class SheetController {
     constructor(rows: number = 1000, cols: number = 26, calculator: any = null) {
@@ -298,7 +309,7 @@ export class SheetController {
     get editorRange(): SheetRange {
         let active = this._active;
         if (!this.editing) return new SheetRange(active);
-        let padding = this.grid.cellPadding;
+        let padding = this.grid.cellPadding.resolve(SpaceScale.default);
         let wide = Math.fround(Math.fround(Math.fround(this.widestEntryLine() + padding.start) + padding.end) + 2);
         let tall = Math.fround(Math.fround(Math.fround(Math.fround(this.entry.document.lineCount) * this.lineHeight) + padding.top) + padding.bottom);
         let last = this.lastInView();
@@ -323,7 +334,7 @@ export class SheetController {
 
     get cellEditorGrid(): CodeGrid {
         let bounds = this.editorBounds;
-        let padding = this.grid.cellPadding;
+        let padding = this.grid.cellPadding.resolve(SpaceScale.default);
         let shown = bounds.intersect(this.body());
         let left = Math.max(Math.fround(bounds.x + padding.start), shown.x);
         let right = Math.fround(Math.min(Math.fround(bounds.right - padding.end), shown.right) - 2);
@@ -809,7 +820,7 @@ export class SheetController {
             this._pointFocus = landed;
             this.writePointed();
         } else {
-            if (this.editMode !== 'enter' || !this.assisted || this.entry.completion.isOpen) return false;
+            if (this.editMode !== 'enter' || !this.assisted || (($0) => ($0 != null && $0.isOpen === true && $0.isDrawn === true))(this.entry.completion)) return false;
             let slot: any; 
             if (!((slot = this.pointSlot()) != null)) return false;
             let edited = this.activeCell;
@@ -1299,7 +1310,7 @@ export class SheetController {
     }
 
     cellGrid(bounds: Rect, slide: number, rise: number) {
-        let padding = this.grid.cellPadding;
+        let padding = this.grid.cellPadding.resolve(SpaceScale.default);
         let origin = new Point(Math.fround(Math.fround(bounds.x + padding.start) - slide), Math.fround(Math.fround(bounds.y + padding.top) - rise));
         let measure: any; 
         return (measure = this.grid.measure) != null ? new CodeGrid(origin, new Size(Math.max(measure(' '), 4), this.lineHeight), undefined, measure) : new CodeGrid(origin, new Size(8, this.lineHeight));

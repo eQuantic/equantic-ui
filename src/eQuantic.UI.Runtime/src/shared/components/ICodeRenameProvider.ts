@@ -1,8 +1,8 @@
-import { CancellationToken } from "../../semantics/async";
 import { CodeDocument } from "./CodeDocument";
 import { CodePosition } from "./CodePosition";
 import { CodeRenameEdits } from "./CodeRenameEdits";
 import { CodeRenameTarget } from "./CodeRenameTarget";
+import { CancellationToken } from "../../utils/cancellation";
 
 export interface ICodeRenameProvider {
     prepareAsync(document: CodeDocument, position: CodePosition, cancellation: CancellationToken): Promise<CodeRenameTarget | null>;

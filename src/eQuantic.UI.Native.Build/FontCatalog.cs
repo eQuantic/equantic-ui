@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text;
 using eQuantic.UI.Codegen;
 using eQuantic.UI.Primitives;
@@ -20,15 +19,6 @@ public static class FontCatalog
 {
     /// <summary>The class the catalog is, which no member of it may be named after.</summary>
     private const string ClassName = "Fonts";
-
-    /// <summary>The names a member of the class may not take: the class's own, and every member a class
-    /// inherits from <see cref="object"/>, read from it rather than listed.</summary>
-    private static readonly HashSet<string> Taken =
-    [
-        ClassName,
-        .. typeof(object).GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static)
-            .Select(member => member.Name),
-    ];
 
     /// <summary>One file the SDK embeds: where it is on disk, and the resource name it is embedded under.</summary>
     /// <param name="Path">The file on disk.</param>
@@ -217,7 +207,7 @@ public static class FontCatalog
         if (name.Length == 0) return null;
         // A member cannot start with a digit, and `_3270` is what C# itself would need.
         var member = char.IsDigit(name[0]) ? "_" + name : name.ToString();
-        return Taken.Contains(member) ? member + "Family" : member;
+        return CatalogMemberName.IsKept(member, ClassName) ? member + "Family" : member;
     }
 
 }

@@ -1,7 +1,3 @@
-import { TimeSpan } from "../../semantics/time";
-import { $eq$collections$count, $eq$collections$listAdd, $eq$collections$listCopy, $eq$collections$listSortBy, $eq$collections$listWalk, $eq$collections$sequenceWalk, $eq$equals } from "../../semantics/core";
-import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
-import { $eq$time$timeSpan } from "../../semantics/time";
 import { CodeChange } from "./CodeChange";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
@@ -10,6 +6,12 @@ import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeWordOccurrenceProvider } from "./CodeWordOccurrenceProvider";
 import { ProviderQuestion } from "./ProviderQuestion";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { timeSpan as $eq$time$timeSpan, TimeSpan } from "../../utils/datetime";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { equals as $eq$equals } from "../../utils/equals";
+import { listCopy as $eq$collections$listCopy, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export class CodeOccurrences {
     constructor(editor: CodeEditorController) {

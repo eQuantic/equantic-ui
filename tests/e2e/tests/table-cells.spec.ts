@@ -123,7 +123,7 @@ test('a cell is as tall as its row, and what it draws stands in its middle (#282
   const page = await context.newPage();
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async () => {
+  await mounted(page, async () => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
     const { StatefulComponent, Text, SizeValue, GridTrack, Box, BoxStyle, Column, TableTheme } =
       (await import('@equantic/runtime')) as Record<string, any>;
@@ -222,10 +222,6 @@ async function mountTable(page: Page): Promise<void> {
     host.style.cssText = 'position: fixed; left: 20px; top: 80px; width: 420px; z-index: 9; background: white;';
     document.body.appendChild(host);
     new Probe().mount(host);
-    // The call ends in a task of its own, once the pass the mount queued has run: Chromium loses the answer of a call that
-    // imported modules ("Promise was collected", which Playwright reports as a navigation) when the young heap is collected
-    // in the turns between its end and its answer, and that pass allocates in them. It does so with no runtime in the page.
-    await new Promise((done) => setTimeout(done));
   }, NAME);
   await nextFrames(page);
 }
@@ -697,7 +693,9 @@ test('an amount wider than its column starts in it, and is cut at its end (#2681
     range.selectNodeContents(text);
     const own = range.getBoundingClientRect();
     let [left, right] = [0, own.right];
-    for (let box = text as HTMLElement; getComputedStyle(box).display !== 'grid'; box = box.parentElement!) {
+    // Up to the row's grid: a cell is one too, of the one row that shares its least height (#3108).
+    const isRow = (box: HTMLElement) => getComputedStyle(box).display === 'grid' && box.childElementCount > 1;
+    for (let box = text as HTMLElement; !isRow(box); box = box.parentElement!) {
       const edge = box.getBoundingClientRect();
       if (getComputedStyle(box).overflowX !== 'visible') right = Math.min(right, edge.right);
       left = edge.left;
@@ -713,7 +711,8 @@ test('a name of one line ends in an ellipsis where its cell\'s inset starts (#26
   await mountTable(page);
   const { look, room, wanted, past } = await page.locator('#table-probe').getByText(NAME).evaluate((text) => {
     let cell = text as HTMLElement;
-    while (getComputedStyle(cell.parentElement!).display !== 'grid') cell = cell.parentElement!;
+    const isRow = (box: HTMLElement) => getComputedStyle(box).display === 'grid' && box.childElementCount > 1;
+    while (!isRow(cell.parentElement!)) cell = cell.parentElement!;
     const { textOverflow, whiteSpace } = getComputedStyle(text);
     return {
       look: [textOverflow, whiteSpace], room: text.clientWidth, wanted: text.scrollWidth,
@@ -747,8 +746,6 @@ test('a panel opened in a table view that was scrolled across stays inside the w
     host.style.cssText = 'position: fixed; left: 300px; top: 100px; width: 900px; z-index: 9; background: white;';
     document.body.appendChild(host);
     new Probe().mount(host);
-    // Ends in a task of its own, as `mountTable` does and for its reason.
-    await new Promise((done) => setTimeout(done));
   });
   await nextFrames(page);
   // Scrolled by 100 the cells' layer is moved and nothing is built again: the pass that opens the panel writes the cells at

@@ -26,14 +26,28 @@ public sealed class LayoutContext
     /// (<see cref="SizeKind.WindowMinus"/>) cannot be resolved from the available space: an
     /// overlay deep in a tree is offered whatever its parent has left, which is not the window.
     /// </summary>
-    internal float WindowWidth { get; set; }
+    public float WindowWidth { get; internal set; }
 
     /// <inheritdoc cref="WindowWidth"/>
     internal float WindowHeight { get; set; }
 
+    /// <summary>The room this pass lays out into: the window, except for a tree apart (<see cref="Apart"/>), whose room is
+    /// its own while its window is the page's. A floating <see cref="Pinned"/> spans it, as the web's fixed element spans
+    /// the box in flight, which its transform makes the box a fixed element is placed against.</summary>
+    internal float RoomWidth { get; set; }
+
+    /// <inheritdoc cref="RoomWidth"/>
+    internal float RoomHeight { get; set; }
+
+    private bool _apart;
+
     /// <summary>The node pool the OWNING host lends for this pass — null (tests, one-shot
     /// layouts) allocates fresh. The ownership story lives on <see cref="LayoutNodePool"/>.</summary>
     public LayoutNodePool? Pool { get; init; }
+
+    /// <summary>Which states a box is drawn in (#2569), for a box whose state changes its size: the realizer's, one per
+    /// layer, the one the paint reads. Null (a test, a tool) measures every box at rest.</summary>
+    public ControlStates? States { get; set; }
 
     // The single factory every laid-out node passes through.
     /// <summary>
@@ -117,6 +131,31 @@ public sealed class LayoutContext
             reducedMotion: reducedMotion, appMode: appMode);
     }
 
+    /// <summary>
+    /// This context for a tree laid out apart from the page's, in a room of its own: what a Hero's builder answers
+    /// (#1561). It resolves the same tokens and measures the same text, and holds none of the clocks that remember, so
+    /// nothing of the tree leaves an exit or a transition behind it, and none of the page's nodes. Its window is still the
+    /// page's, whatever room it is laid out in.
+    /// </summary>
+    public LayoutContext Apart() => new(Theme, Measurer, TypeScale, Density, ReducedMotion, Components.AppMode)
+    {
+        TimeMs = TimeMs,
+        Log = Log,
+        WindowWidth = WindowWidth,
+        WindowHeight = WindowHeight,
+        _apart = true,
+    };
+
+    /// <summary>Takes the room a pass lays out into, which is the window for every tree but one apart.</summary>
+    internal void Enter(float width, float height)
+    {
+        RoomWidth = width;
+        RoomHeight = height;
+        if (_apart) return;
+        WindowWidth = width;
+        WindowHeight = height;
+    }
+
     /// <summary>How tight this target's controls are (see <see cref="Primitives.Density"/>).</summary>
     public Density Density { get; }
 
@@ -190,6 +229,20 @@ public sealed class LayoutNode
     }
 
     public VisualNode Source { get; private set; }
+
+    // What one kind of node alone keeps from the measure to the paint: a rich paragraph's pieces, or the look a box handed
+    // down. No node is both, and a host that recycles no frame allocates every node of each, so a field for each kind would
+    // be eight bytes in every node of the tree (SteadyMotion_AllocationsPerFrame_StayUnderTheCeiling).
+    private object? _kept;
+
+    /// <summary>The look a box whose states change the type handed down when it was measured (#3010), which the paint hands
+    /// down too, a type that is gliding included. Null where no state of the box's changes it.</summary>
+    internal ContentStyle? Handed
+    {
+        get => _kept as ContentStyle;
+        set => _kept = value;
+    }
+
     public Rect Bounds { get; internal set; }
 
     /// <summary>
@@ -310,7 +363,11 @@ public sealed class LayoutNode
     /// line, in reading order, positioned relative to this node's own box. Null for a plain
     /// paragraph, which is one piece by definition and needs no list to say so.
     /// </summary>
-    public IReadOnlyList<TextFragment>? TextRuns { get; internal set; }
+    public IReadOnlyList<TextFragment>? TextRuns
+    {
+        get => _kept as IReadOnlyList<TextFragment>;
+        internal set => _kept = value;
+    }
 
     /// <summary>Entrance progress (0..1) stamped at MEASURE time when <see cref="Source"/> is a
     /// <see cref="Presence"/>, which the emit pass reads. 1 = settled (no presence clock in the
@@ -335,12 +392,35 @@ public sealed class LayoutNode
     public float ScrollOffset { get; internal set; }
 
     /// <summary>
+    /// What a <see cref="Box"/>, a flex line or a <see cref="Grid"/> keeps between its edge and what it lays out, its border
+    /// left out, in dp on the spacing scale in effect where the node stood when it was measured (#2448): the nearest
+    /// <see cref="Theme"/>'s, whose node the paint walk is past. Zero for every other node. What draws after the measure
+    /// reads this and never the node's own <see cref="EdgeInsets"/>, whose sides may be steps.
+    /// </summary>
+    public ResolvedInsets Padding { get; internal set; }
+
+    /// <summary>
+    /// The one distance a node states for what comes after its measure, in dp on the scale in effect where it stood:
+    /// a <see cref="Pinned"/>'s <see cref="Pinned.Offset"/>, an <see cref="Anchored"/>'s <see cref="Anchored.Gap"/> and a
+    /// <see cref="Sortable"/>'s <see cref="Sortable.Indent"/>. Zero for every other node. Read as <see cref="Padding"/> is.
+    /// </summary>
+    public float Distance
+    {
+        get => _few?.Distance ?? 0f;
+        internal set { if (_few is not null || value != 0f) Few.Distance = value; }
+    }
+
+    /// <summary>
     /// How far the <see cref="Pinned"/> header this node is has collapsed, <c>clamp((Offset - top) / CollapseExtent, 0, 1)</c>
     /// with <c>top</c> where the pin drew it, or null for a node that is no header, a header that collapses nothing and a
     /// floating one. Stamped after the scroll view's measure, which is where a header's place is decided; the emit pass hands
     /// it to the boxes in the header, whose <see cref="BoxStyle.Collapsed"/> look blends in by it (#1558).
     /// </summary>
-    public float? CollapseFraction { get; internal set; }
+    public float? CollapseFraction
+    {
+        get => _few?.CollapseFraction;
+        internal set { if (_few is not null || value is not null) Few.CollapseFraction = value; }
+    }
 
     /// <summary>
     /// The position this node was laid out for, or null for a node the layout makes itself (the item
@@ -353,6 +433,28 @@ public sealed class LayoutNode
     /// </summary>
     public Element? Element { get; internal set; }
 
+    /// <summary>The size a state gives this box (#2569), or null where no state changes it: the layout measured the node at
+    /// its resting size, which is what took its place among the others, and its rectangle becomes this one about the
+    /// resting rectangle's centre once every ancestor is placed.</summary>
+    internal Size? Drawn
+    {
+        get => _few?.Drawn;
+        set { if (_few is not null || value is not null) Few.Drawn = value; }
+    }
+
+    /// <summary>The rectangle layout gave this node, which is what it takes among the others: its <see cref="Bounds"/>, but
+    /// for a box a state resizes, whose bounds are the ones it is drawn in.</summary>
+    internal Rect Resting => _few?.Resting ?? Bounds;
+
+    /// <summary>Draws the box in a rectangle of <paramref name="size"/> about the centre of the one layout gave it.</summary>
+    internal void DrawAt(Size size)
+    {
+        var resting = Bounds;
+        Few.Resting = resting;
+        Bounds = new Rect(resting.X + (resting.Width - size.Width) / 2, resting.Y + (resting.Height - size.Height) / 2,
+            size.Width, size.Height);
+    }
+
     /// <summary>Back to factory state for the POOL: every field a layout pass stamps, cleared —
     /// the child list is kept (emptied), which is the allocation the pool exists to save.</summary>
     internal void Reset(VisualNode source)
@@ -362,13 +464,35 @@ public sealed class LayoutNode
         Parent = null;
         ReleaseChildren();
         Text = null;
-        TextRuns = null;
         Presence = 1f;
         DragOffset = 0f;
         ScrollRange = 0f;
+        Padding = default;
         ScrollOffset = 0f;
-        CollapseFraction = null;
+        _kept = null;
         Element = null;
+        _few?.Clear();
+    }
+
+    private OfAFew Few => _few ??= new OfAFew();
+
+    private OfAFew? _few;
+
+    /// <summary>
+    /// What a handful of the nodes of a tree carry, a pinned header, an anchored panel, a sortable list, a box a state
+    /// resizes, held apart so every other node pays one reference for all of it. A frame whose tree somebody keeps makes
+    /// every node again, so a member of <see cref="LayoutNode"/> is paid once for each node of each frame
+    /// (<c>PerfHarnessTests</c>): the size and the rectangle of a resized box alone were 32 bytes of it. A node goes back to the
+    /// pool with its own, emptied.
+    /// </summary>
+    private sealed class OfAFew
+    {
+        public float Distance;
+        public float? CollapseFraction;
+        public Size? Drawn;
+        public Rect? Resting;
+
+        public void Clear() => (Distance, CollapseFraction, Drawn, Resting) = (0f, null, null, null);
     }
 }
 
@@ -446,18 +570,20 @@ public static class LayoutEngine
     /// overlay layer the look of the boxes above the node that queued it, so a panel shown in a layer
     /// of its own measures in the look it would have had in place.
     /// </param>
+    /// <param name="rootStretchHeight">What <paramref name="rootStretch"/> says of the width, said of the height: a page
+    /// hugs its content there, and what a Hero's builder answers fills its room on both axes (#1561).</param>
     public static LayoutNode Layout(VisualNode root, float viewportWidth, float viewportHeight, LayoutContext context,
-        StretchKind rootStretch = StretchKind.None, Element? rootElement = null, ContentStyle? around = null)
+        StretchKind rootStretch = StretchKind.None, Element? rootElement = null, ContentStyle? around = null,
+        StretchKind rootStretchHeight = StretchKind.None)
     {
-        rootElement ??= new ComponentBoundary().StructuralOwner().Build(root, context.Components, viewportWidth, rebuildAll: true);
-        context.WindowWidth = viewportWidth;
-        context.WindowHeight = viewportHeight;
+        context.Enter(viewportWidth, viewportHeight);
+        rootElement ??= new ComponentBoundary().StructuralOwner().Build(root, context.Components, context.WindowWidth, rebuildAll: true);
         // ONE visitor per CONTEXT, which is what lets the context be a field on it and only the
         // constraints and the position travel down. A frame runs several Layout calls (the page plus
         // each Overlay subtree) and they share this context, so they share its visitor.
         var node = context.MeasurePass.MeasureRoot(
             root,
-            LayoutConstraints.Of(viewportWidth, viewportHeight).Stretched(rootStretch, StretchKind.None),
+            LayoutConstraints.Of(viewportWidth, viewportHeight).Stretched(rootStretch, rootStretchHeight),
             rootElement,
             around);
         Absolutize(node, 0, 0, viewportWidth);
@@ -475,9 +601,12 @@ public static class LayoutEngine
     /// </summary>
     private static void Absolutize(LayoutNode node, float originX, float originY, float windowWidth)
     {
-        node.Bounds = node.Source is Pinned { Float: true } floating && node.Children.Count == 1
-            ? new Rect(0, floating.Offset, windowWidth, node.Children[0].Bounds.Height)
+        node.Bounds = node.Source is Pinned { Float: true } && node.Children.Count == 1
+            ? new Rect(0, node.Distance, windowWidth, node.Children[0].Bounds.Height)
             : node.Bounds with { X = node.Bounds.X + originX, Y = node.Bounds.Y + originY };
+        // A state's size (#2569): the rectangle of that size about the centre of the one layout gave the box, which its
+        // parent and its siblings were measured around. Its content was measured in it, and stands from its corner.
+        if (node.Drawn is { } drawn) node.DrawAt(drawn);
         foreach (var child in node)
             Absolutize(child, node.Bounds.X, node.Bounds.Y, windowWidth);
     }

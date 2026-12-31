@@ -1,14 +1,16 @@
-import { $eq$collections$listAdd, $eq$text$indexOf } from "../../semantics/core";
 import { $CodeTokenKindValue } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeToken } from "./CodeToken";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { held as $eq$held } from "../../utils/marks";
+import { indexOf as $eq$text$indexOf } from "../../utils/string-search";
 
 export class XmlLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
 
     constructor() {
-        this.rules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.blockComment = ['<!--', '-->'], $n0.brackets = [['<', '>'], ['(', ')'], ['[', ']']], $n0.indentAfter = ['>'], $n0.outdentOn = ['<'], $n0.indentWidth = 2, $n0); })();
+        this.rules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.blockComment = ['<!--', '-->'], $n0.brackets = $eq$held([['<', '>'], ['(', ')'], ['[', ']']], '<>z__ReadOnlyArray`1[System.ValueTuple`2[System.Char,System.Char]]'), $n0.indentAfter = $eq$held(['>'], '<>z__ReadOnlySingleElementList`1[System.Char]'), $n0.outdentOn = $eq$held(['<'], '<>z__ReadOnlySingleElementList`1[System.Char]'), $n0.indentWidth = 2, $n0); })();
     }
 
     rules!: CodeLanguageRules;

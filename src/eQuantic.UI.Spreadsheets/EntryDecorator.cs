@@ -71,7 +71,7 @@ internal sealed class EntryDecorator
             // As wide as the text and the room past it, so a long line scrolls, and never narrower than the
             // viewport, so a press anywhere in the field lands in it, an empty one's included.
             Width = SizeValue.Fixed(MathF.Max(_viewportWidth,
-                MathF.Ceiling(textWidth) + padding.Start + padding.End + CodeEditorController.CaretWidth)),
+                MathF.Ceiling(textWidth) + padding.Resolve(theme.Spacing).Horizontal + CodeEditorController.CaretWidth)),
             Height = SizeValue.Fixed(height),
         }, lines);
         var surface = new CodeSurface(content, model)
@@ -88,8 +88,7 @@ internal sealed class EntryDecorator
             Width = width,
             Height = SizeValue.Fixed(height + 2),
             Background = palette.CellBackground,
-            BorderColor = invalid ? destructive.Base : palette.Gridline,
-            BorderWidth = invalid ? 2f : 1f,
+            Border = new Border(invalid ? 2f : 1f, invalid ? destructive.Base : palette.Gridline),
             Clip = true,
         }, new ScrollView(surface, ScrollAxis.Horizontal)
         {
@@ -102,8 +101,7 @@ internal sealed class EntryDecorator
             ? new Box(new BoxStyle
             {
                 Background = destructive.Subtle,
-                BorderColor = destructive.Base,
-                BorderWidth = 1f,
+                Border = new Border(1f, destructive.Base),
                 CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
                 Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
                 Foreground = destructive.OnSubtle,

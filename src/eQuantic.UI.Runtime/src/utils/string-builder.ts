@@ -34,6 +34,7 @@
 
 import { exception } from './exceptions';
 import { int32Text, refusedInt32, throwIfNegativeCount } from './guards';
+import { TYPE } from './protocols';
 import { INDEX_AND_LENGTH, INDEX_AT_MOST_LENGTH, outOfRange } from './string-statics';
 
 const DEFAULT_CAPACITY = 16;
@@ -130,6 +131,10 @@ export class StringBuilder {
     this.max = maxCapacity;
     const size = Math.max(capacity === 0 ? Math.min(DEFAULT_CAPACITY, maxCapacity) : capacity, initial.length);
     this.chunks = [{ size: allocated(size), used: initial.length }];
+  }
+
+  get [TYPE](): string {
+    return 'System.Text.StringBuilder';
   }
 
   get length(): number {

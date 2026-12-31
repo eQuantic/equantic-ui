@@ -126,7 +126,7 @@ public static class HydrationSpec
             // A sorted set orders as its element type does (ValueOrdering), and a set finds its
             // elements as its element type's default comparer does (ElementEquality), as one eqc
             // builds does: a set of dates rebuilt from the server answered Contains false (#531).
-            var order = collection == "sortedSet" && ValueOrdering.Of(named.TypeArguments[0]) is { } ordering
+            var order = collection == "sortedSet" && ValueOrdering.OfACollection(named.TypeArguments[0]) is { } ordering
                 ? $", order: {ordering}"
                 : collection == "set" && ElementEquality.Of(named.TypeArguments[0]) is { } equality
                     ? $", byValue: {equality}"
@@ -273,8 +273,10 @@ public static class HydrationSpec
     private static bool HoldsAClassThatRuns(INamedTypeSymbol named, References referenced) => referenced.Held is { } held
         && OwnState.ReachedBy(named).Any(type => OwnState.IsAClassOfTheSource(type) && held.Runs(type));
 
-    /// <summary>Whether a class stands on no other but those of the source: a component, or an exception, is no data.</summary>
-    private static bool IsAPlainClass(INamedTypeSymbol named) => OwnState.ChainOf(named).Last().BaseType?.SpecialType == SpecialType.System_Object;
+    /// <summary>Whether a class stands on no other but those of the source, or on one that gives it nothing
+    /// (<see cref="TwinBase.GivesNothing"/>): a component, or an exception, is no data.</summary>
+    private static bool IsAPlainClass(INamedTypeSymbol named) => OwnState.ChainOf(named).Last().BaseType is { } of
+        && (of.SpecialType == SpecialType.System_Object || TwinBase.GivesNothing(of));
 
     /// <summary>
     /// <c>{ of: Order, own: true, with: ['id'], members: { … }, stores: { lines: '_lines' } }</c>: a plain class's value, which
@@ -491,7 +493,7 @@ public static class HydrationSpec
         {
             // Which of the two: a SortedList refuses a key already there in its own words.
             parts.Add($"sorted: {Restorer(dictionary.DictionaryFactory() == Eq.SortedList ? "sortedList" : "sortedDictionary")}");
-            if (ValueOrdering.Of(key) is { } ordering) parts.Add($"order: {ordering}");
+            if (ValueOrdering.OfACollection(key) is { } ordering) parts.Add($"order: {ordering}");
         }
         else if (ElementEquality.Of(key) is { } equality) parts.Add($"byValue: {equality}");
         if (referenced.PartsOf?.Invoke(dictionary) is { } written) parts.Add($"parts: {written}");

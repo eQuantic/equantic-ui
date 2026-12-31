@@ -1,4 +1,3 @@
-import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
 import { $KeyboardConventionValue, $PointerPhaseValue, Point, Rect, TextReading } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
@@ -8,6 +7,7 @@ import { CodeRange } from "./CodeRange";
 import { FocusNode } from "./FocusNode";
 import { SheetController } from "./SheetController";
 import { SheetEntryLanguage } from "./SheetEntryLanguage";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
 
 export class SheetNameBox {
     constructor(sheet: SheetController) {

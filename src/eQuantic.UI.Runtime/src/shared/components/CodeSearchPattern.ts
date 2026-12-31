@@ -1,12 +1,14 @@
-import { TimeSpan } from "../../semantics/time";
-import { $eq$collections$listAdd, $eq$collections$listClear, $eq$exceptions$is, $eq$exceptions$typeInitialization, $eq$text$indexOf, $eq$text$toLower } from "../../semantics/core";
-import { $eq$text$stringBuilder } from "../../semantics/text";
-import { $eq$time$timeSpan } from "../../semantics/time";
 import { CodeDocument } from "./CodeDocument";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeSearch } from "./CodeSearch";
 import { CodeTextEdit } from "./CodeTextEdit";
+import { toLower as $eq$text$toLower } from "../../utils/casing";
+import { timeSpan as $eq$time$timeSpan, TimeSpan } from "../../utils/datetime";
+import { is as $eq$exceptions$is, typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear } from "../../utils/list-version";
+import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
+import { indexOf as $eq$text$indexOf } from "../../utils/string-search";
 import { Regex } from "../../utils/regex";
 import { RegexMatch } from "../../utils/regex";
 

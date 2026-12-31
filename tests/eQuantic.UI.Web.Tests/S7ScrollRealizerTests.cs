@@ -17,6 +17,7 @@ public class S7ScrollRealizerTests
         // Chrome sits on its own plane, above anything the CONTENT can reach — see
         // ElevationStackingTests. It was 1, which a merely raised card now out-stacks.
         style.Should().Contain("position: sticky").And.Contain("top: 8px").And.Contain("z-index: 100");
+        style.Should().Contain("height: fit-content", "one stretched to its parent's height has nowhere to travel (#2590)");
     }
 
     [Fact]

@@ -8,10 +8,10 @@ import { CodeSignatureHelpSession } from "./CodeSignatureHelpSession";
 import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { plain as $eq$text$plain } from "../../utils/plain-text";
 
-export function CodeSignatureCard$build(context: BuildContext, session: CodeSignatureHelpSession, metrics: CodeBlock$CodeMetrics, viewWidth: number): [VisualNode, number, number] {
+export function CodeSignatureCard$build(context: BuildContext, session: CodeSignatureHelpSession, metrics: CodeBlock$CodeMetrics, windowWidth: number): [VisualNode, number, number] {
     let theme = context.theme;
     let signature = session.signature!;
-    let note = new CodeNoteBuilder(context, metrics, viewWidth);
+    let note = new CodeNoteBuilder(context, metrics, windowWidth);
     let count = $eq$collections$count((session.help!).signatures);
     let counter = count > 1 ? `${$eq$text$plain(session.activeSignature + 1 | 0, 'int32')}/${$eq$text$plain(count, 'int32')}` : null;
     let counterWidth = counter == null ? 0 : Math.fround(context.measureText(counter, note.prose) + 8);

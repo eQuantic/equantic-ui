@@ -17,6 +17,7 @@ internal sealed partial class EmitVisitor
         // Where the content actually is: layout clamped the offset to what the content can scroll.
         // The view's position keeps it, so a view with none has no region: it would scroll nothing.
         var offset = s.Node.ScrollOffset;
+        var cut = false;
         ScrollRegion? region = null;
         if (s.Node.Element is { } at)
         {
@@ -28,8 +29,11 @@ internal sealed partial class EmitVisitor
             scrollView.OnViewportChanged?.Invoke(new Size(s.Node.Bounds.Width, s.Node.Bounds.Height));
             // Reported where the view IS: an offset asked past the end stands at the end, and settles there now
             // that the layout is the one the frame keeps.
-            ScrollClock.Settle(s.Node);
-            scrollView.OnScrolled?.Invoke(offset);
+            // A view that content which shrank pulled back reports it after what it holds, so a box in it that shrank
+            // is heard first and counts from where the view stood (#2067). A browser says them in that order too: its
+            // scroll event comes a frame after the size.
+            cut = ScrollClock.Settle(s.Node);
+            if (!cut) scrollView.OnScrolled?.Invoke(offset);
         }
         // The surface a pinned header in here pins to: scrolled past the threshold on the axis a
         // header pins along, it draws its ScrolledStyle (#506). The nearest scroll view decides.
@@ -45,7 +49,7 @@ internal sealed partial class EmitVisitor
         // InView measured against the whole window would have said it was — the same mistake
         // in a third channel, after paint and input.
         var outerSurface = s.Press.Surface;
-        s.Press.Surface = Intersect(outerSurface, s.Node.Bounds);
+        s.Press.Surface = outerSurface.Inside(s.Node.Bounds, s.Input);
         // An edge the content moves under is no edge of the content: a row half scrolled out keeps the ring it had. One that
         // scrolls both ways is as wide as its content here, and moves down alone.
         var moves = s.Node.ScrollRange > 0;
@@ -53,6 +57,7 @@ internal sealed partial class EmitVisitor
             down: moves && scrollView.Axis != ScrollAxis.Horizontal);
         var stops = s.Input.StopCount;
         EmitChildren(inside with { Input = scrolled });
+        if (cut) scrollView.OnScrolled?.Invoke(offset);
         // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, as it is on the web, so a person
         // without a pointer can scroll it with the keys a focused scroller takes (#2433; the host's ScrollByKey). It is
         // decided from the tree and not from the range, as the web decides it before anything is measured, so a view whose
@@ -65,23 +70,28 @@ internal sealed partial class EmitVisitor
     }
 
     // A clipping Box confines its CHILDREN to its rrect (chrome already drew unclipped above) —
-    // the container side of loop motion (the sweeping segment stays inside the track).
-    private void EmitClippedBox(Box clipBox, EmitState s) =>
+    // the container side of loop motion (the sweeping segment stays inside the track). The radii are
+    // the ones its chrome drew this frame, a state's and a glide's included (#2569).
+    private void EmitClippedBox(Box clipBox, CornerRadii radii, EmitState s) =>
         EmitThrough(s.Node.ScrollRange > 0
-            ? InsideBorder(s.Node.Bounds, clipBox.Style)
-            : new RRect(s.Node.Bounds, clipBox.Style.CornerRadius), s);
+            ? InsideBorder(s.Node.Bounds, clipBox.Style, radii)
+            : new RRect(s.Node.Bounds, radii), s);
 
     /// <summary>The room inside a box's border, where a box that scrolls shows its content, as the web's does: what
     /// scrolls by passes under the border, not over it.</summary>
-    private static RRect InsideBorder(Rect bounds, BoxStyle style)
+    private static RRect InsideBorder(Rect bounds, BoxStyle style, CornerRadii radii)
     {
-        var border = style.BorderWidth;
-        if (border <= 0) return new RRect(bounds, style.CornerRadius);
-        float Side(BorderSides side) => (style.BorderSides & side) != 0 ? border : 0;
-        var (start, top) = (Side(BorderSides.Start), Side(BorderSides.Top));
-        return new RRect(new Rect(bounds.X + start, bounds.Y + top,
-            MathF.Max(0, bounds.Width - start - Side(BorderSides.End)),
-            MathF.Max(0, bounds.Height - top - Side(BorderSides.Bottom))), style.CornerRadius.Deflate(border));
+        // A border over the box, or outside its edge, takes no room, so nothing is held inside it (#712).
+        var room = style.Border.Room;
+        return new RRect(
+            new Rect(bounds.X + room.Start, bounds.Y + room.Top,
+                MathF.Max(0, bounds.Width - room.Start - room.End), MathF.Max(0, bounds.Height - room.Top - room.Bottom)),
+            new CornerRadii(
+                Inner(radii.TopLeft, room.Start, room.Top), Inner(radii.TopRight, room.End, room.Top),
+                Inner(radii.BottomRight, room.End, room.Bottom), Inner(radii.BottomLeft, room.Start, room.Bottom)));
+
+        // CSS gives the inner corner an ellipse of its two sides' own; a clip has one radius a corner, the smaller.
+        static float Inner(float radius, float side, float edge) => MathF.Max(0, radius - MathF.Max(side, edge));
     }
 
     /// <summary>The children, drawn, pressed and on screen only where <paramref name="shape"/> shows them.</summary>
@@ -91,8 +101,8 @@ internal sealed partial class EmitVisitor
         var confined = s.Input.Under(shape.Rect);
         // Clipped out is not on screen either — the same three channels as a ScrollView.
         var outer = s.Press.Surface;
-        s.Press.Surface = Intersect(outer, shape.Rect);
         // A box scrolls when its panel is cut to the room the window has for it, and only down.
+        s.Press.Surface = s.Node.ScrollRange > 0 ? outer.Inside(shape.Rect, s.Input) : outer.Under(shape.Rect, s.Input);
         EmitChildren(s.UnderClip(shape.Rect, shape.Radii, down: s.Node.ScrollRange > 0) with { Input = confined });
         s.Press.Surface = outer;
         s.Builder.PopClip();
@@ -104,11 +114,9 @@ internal sealed partial class EmitVisitor
         // the shared component, so web and native cannot drift. This node registers the input region and
         // paints the one mark that blinks, the entry's caret, over everything the child drew, as a code
         // surface paints its own.
-        // What it offers and explains over its grid (#989) is its own, as a code surface's: a press there never reaches
-        // the grid.
-        var (offered, notes) = OffersOf(s.Node, sheetSurface.Options is not null);
+        TellRoom(sheetSurface.OnRoomChanged, s);
         UnderSurface(s, sheetSurface.Model.FocusNode, sheetSurface.OnChanged)
-            .Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node), Offered: offered, Notes: notes));
+            .Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node)));
         // What the grid says now is announced as a polite live region's text is, recorded here because this
         // walk runs once a frame (#1081, the Visit(LiveRegion) arm says why); the semantics walk makes the
         // surface's field the region a shell marks live. A sheet that arrives says nothing, as on the web: its
@@ -117,9 +125,10 @@ internal sealed partial class EmitVisitor
             sheetSurface.Announcement, ArrivesSilent: true));
         var children = s.Node.Children;
         if (children.Count > 0) Emit(s with { Node = children[0] });
-        EmitCarets(s.Node, sheetSurface.Model.Carets, sheetSurface.CaretColor, s.Theme, s.Mode, s.Contrast, s.Builder, s.Press);
-        // The list and the notes over the carets, and registered last, so a press on a row lands on the row.
-        for (var i = 1; i < children.Count; i++) Emit(s with { Node = children[i] });
+        EmitCarets(s.Node, sheetSurface.Model.Carets, sheetSurface.CaretColor, s.Section, s.Mode, s.Contrast, s.Builder, s.Press);
+        // The list and the notes over the carets and over the page, as a code surface's (#1024): a press there never
+        // reaches the grid (#989).
+        QueueOffers(s);
     }
 
     // An Overlay queues for the viewport pass — nothing renders in the page flow. Its child is
@@ -127,7 +136,7 @@ internal sealed partial class EmitVisitor
     private void EmitOverlay(Overlay overlay, EmitState s)
     {
         s.Overlays.Add(new QueuedLayer(overlay, s.Node.Element as NodeElement, s.Press.InScrolledHeader,
-            s.Press.CollapseFraction, s.Content, FocusChain: s.Input.FocusChain));
+            s.Press.CollapseFraction, StatesOfItsControl(s), s.Content, FocusChain: s.Input.FocusChain));
     }
 
     // Wave 3 anchored overlay: the anchor renders in flow; while Open, a SYNTHETIC overlay
@@ -148,7 +157,7 @@ internal sealed partial class EmitVisitor
             // By chain like every other hover read: hovering the TRIGGER inside is
             // hovering the anchored (CSS ancestor semantics), and the position survives the
             // rebuild its own opening causes.
-            hoverOpen = s.Press.IsHovered(s.Node, anchored);
+            hoverOpen = s.Press.IsHovered(s.Node.Element, anchored);
         }
         // A text field a listbox hangs from is an editable combobox, whose list says the option the keyboard is
         // on from the field (#1088); a closed list says nothing, so its option is news when it opens.
@@ -187,7 +196,7 @@ internal sealed partial class EmitVisitor
                 }, panelBox.Child)
                 : new Box(new BoxStyle { MinWidth = s.Node.Bounds.Width }, anchored.Panel);
         var b = s.Node.Bounds;
-        var gap = anchored.Gap;
+        var gap = s.Node.Distance;
         // A panel at a point of the anchor (#1531): its top-left corner there, plus the gap on both axes, as a
         // menu opens where the pointer asked for it.
         var place = anchored.At is { } at
@@ -215,9 +224,10 @@ internal sealed partial class EmitVisitor
         // always was, so a component in an open menu keeps its state from frame to frame and one in a
         // closed menu leaves the tree.
         s.Overlays.Add(new QueuedLayer(new Overlay(layer, modal: anchored.PanelRole == AnchorPanelRole.Dialog),
-            s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Content,
+            s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Press.CollapseFraction,
+            StatesOfItsControl(s), s.Content,
             comboField is null ? null : new ComboAnnouncement(PositionOf(s.Node), comboField, s.Node, anchored.ActiveIndex),
-            Panel: AnchoredPanel.Of(anchored, panel, place, b), FocusChain: s.Input.FocusChain));
+            Panel: AnchoredPanel.Of(anchored, panel, place, b, gap), FocusChain: s.Input.FocusChain));
     }
 
 
@@ -313,7 +323,7 @@ internal sealed partial class EmitVisitor
         if (entering) s.Builder.PopLayer();
         if (rise != 0) s.Builder.Pop();
         if (s.Motion.Presences is { } presences && s.Node.Element is { } at)
-            presences.Snapshot(at, presence.Enter, s.Builder.CommandsFrom(start));
+            presences.Snapshot(at, presence.Enter, s.Builder.CommandsFrom(start), start);
     }
 
     /// <summary>Centers a panel on the anchor's X WITHOUT measuring it: a symmetric fixed-width

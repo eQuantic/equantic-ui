@@ -9,8 +9,8 @@
  * for it. What stands around the builder keeps what it did to the subtree (`drawn-subtree.ts`), what the subtree
  * declares is settled once it is written (`settle-after-write.ts`), its chords replace the ones it had, and its
  * components mount and leave. When what stands around has to decide again, a field that appears beside its label, a
- * chord with no place in the list yet, the frame hands itself to the page, which lowers what is above with the builder
- * and builds nothing.
+ * chord with no place in the list yet, a size that comes or goes in a `Flexible`'s share, the frame hands itself to the
+ * page, which lowers what is above with the builder and builds nothing.
  *
  * The frames come only while there is something to draw: a run that moves, a value the page has not drawn yet,
  * or a run that owes its end. The ticker's loop stops with its last subscriber, and a page with no moving value
@@ -22,19 +22,20 @@
  */
 
 import type { HtmlNode } from '../core/types';
-import { getRootServiceProvider } from '../core/service-provider';
 import { getReconciler } from '../dom/reconciler';
 import { commitShortcuts, partialCommitIsExact, type ShortcutDeclarer } from '../dom/shortcuts';
+import { aboutToWrite } from './before-write';
 import { reportComponentFailure } from './component-boundary';
 import type { Element as Position } from './components/Element';
 import type { ValueAnimation } from './components/ValueAnimation';
-import { WebFrameTicker, type FrameTick } from './devices/frame-ticker';
+import type { FrameTick, WebFrameTicker } from './devices/frame-ticker';
 import { DrawnSubtree } from './drawn-subtree';
 import { ElementFrame } from './element-frame';
 import { declarerAmong, type LoweredRecord } from './lowered-records';
 import type { LoweredAgain } from './lowering/walk';
 import { DISPOSABLE, type NodeState } from './node-states';
 import type { AnimatedBuilderValue, VisualNodeValue } from './nodes';
+import { frameTicker } from './page-ticker';
 import type { VisualNode } from './vocabulary';
 import { settleAfterWrite } from './settle-after-write';
 import { reducedMotion } from '../utils/reduced-motion';
@@ -44,6 +45,8 @@ export const ANIMATED_BUILDER_MARK = 'data-eq-animated-builder';
 
 /** Where the node was lowered, for its frames. */
 export interface BuilderStand {
+  /** It stands in a tree the page only shows, and a write of it is none of the page's (`LoweringContext.apart`). */
+  readonly apart: boolean;
   /** What the walk keeps for the position. */
   readonly record: LoweredRecord;
   /** Lowers what the builder answered there, in the frame that holds its position. */
@@ -203,6 +206,7 @@ export class AnimatedBuilderState implements NodeState {
     // In the order a render ends in: what left and what arrived are told, then the tree is written, then settled.
     position.owner.drewOnly([position]);
     position.owner.endFrame();
+    if (!stand.apart) aboutToWrite();
     commitShortcuts(declaredBy);
     settleAfterWrite('frame');
     getReconciler().reconcile(host, wrapper.children[0] ?? null, next.node, 0);
@@ -218,6 +222,7 @@ export class AnimatedBuilderState implements NodeState {
   ): boolean {
     return (
       next.leaves === record.leaves &&
+      !next.outgrew &&
       partialCommitIsExact(declaredBy) &&
       (this.subtree?.carryTo(next.node) ?? false)
     );
@@ -238,14 +243,4 @@ export class AnimatedBuilderState implements NodeState {
     this.stand = null;
     this.built = null;
   }
-}
-
-/** The page's frame ticker: the one a page asked for already, or one made now and registered for everyone. */
-function frameTicker(): WebFrameTicker {
-  const services = getRootServiceProvider();
-  const registered = services.getService<WebFrameTicker>('IFrameTicker');
-  if (registered) return registered;
-  const made = new WebFrameTicker();
-  services.registerInstance('IFrameTicker', made);
-  return made;
 }

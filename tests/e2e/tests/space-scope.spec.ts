@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
+// On the hydration site: /spacing, a page of sections on other spacing grids.
+
 /**
  * The spacing scale a theme states, read by a real browser (#2448). The page (`/spacing`, `tests/HydrationSite`) holds
  * a section under a theme on a 6dp grid, a section nested in it that goes back to the default grid, and text outside

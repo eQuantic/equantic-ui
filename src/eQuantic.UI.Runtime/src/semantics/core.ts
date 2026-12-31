@@ -38,7 +38,10 @@ export {
   zip as $eq$zip,
 } from '../utils/collections';
 export { str as $eq$str } from '../utils/culture';
-export { dictionary as $eq$collections$dictionary, pair as $eq$collections$pair } from '../utils/dictionary';
+export {
+  dictionary as $eq$collections$dictionary,
+  pair as $eq$collections$pair,
+} from '../utils/dictionary';
 export {
   declaredNames as $eq$enums$names,
   parse as $eq$enums$parse,
@@ -157,7 +160,11 @@ export {
 } from '../utils/list-version';
 export { and as $eq$logic$and, or as $eq$logic$or } from '../utils/logic';
 export { long as $eq$num$long } from '../utils/long';
-export { anonymousObject as $eq$anonymous, asReference as $eq$reference } from '../utils/marks';
+export {
+  anonymousObject as $eq$anonymous,
+  held as $eq$held,
+  asReference as $eq$reference,
+} from '../utils/marks';
 export {
   liftArith as $eq$nullable$arith,
   liftCmp as $eq$nullable$cmp,
@@ -189,7 +196,9 @@ export {
 } from '../utils/overflow';
 export {
   aligned as $eq$text$aligned,
+  collectionText as $eq$text$collection,
   textGroup as $eq$text$group,
+  membersText as $eq$text$members,
   pairText as $eq$text$pair,
   pairTextGroup as $eq$text$pairGroup,
   plain as $eq$text$plain,
@@ -207,6 +216,7 @@ export {
 } from '../utils/rounding';
 export {
   implementsInterface as $eq$types$implements,
+  saysItIs as $eq$types$is,
   named as $eq$types$named,
   of as $eq$types$of,
   same as $eq$types$same,

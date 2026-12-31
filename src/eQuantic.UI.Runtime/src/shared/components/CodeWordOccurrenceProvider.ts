@@ -1,10 +1,10 @@
-import { CancellationToken } from "../../semantics/async";
-import { $eq$collections$listAdd, $eq$collections$listWalk } from "../../semantics/core";
 import { CodeDocument } from "./CodeDocument";
 import { CodeOccurrence } from "./CodeOccurrence";
 import { CodePosition } from "./CodePosition";
 import { CodeSearch } from "./CodeSearch";
 import { CodeSearchPattern } from "./CodeSearchPattern";
+import { CancellationToken } from "../../utils/cancellation";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 
 export class CodeWordOccurrenceProvider {
     static $interfaces = ['eQuantic.UI.Code.ICodeOccurrenceProvider'];

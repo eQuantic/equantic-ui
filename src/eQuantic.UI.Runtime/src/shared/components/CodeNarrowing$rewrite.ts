@@ -1,4 +1,3 @@
-import { $eq$collections$count, $eq$collections$listAdd, $eq$collections$sequenceWalk, $eq$text$join } from "../../semantics/core";
 import { CodeDiffer$innerChanges } from "./CodeDiffer$innerChanges";
 import { CodeDocument } from "./CodeDocument";
 import { CodeLineChange } from "./CodeLineChange";
@@ -6,6 +5,9 @@ import { CodeNarrowing$at } from "./CodeNarrowing$at";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeTextEdit } from "./CodeTextEdit";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { join as $eq$text$join } from "../../utils/string-statics";
 
 export function CodeNarrowing$rewrite(origin: CodePosition, region: CodeLineChange, from: CodeDocument, to: CodeDocument, edits: CodeTextEdit[]) {
     const add = (range: CodeRange, text: string) => {

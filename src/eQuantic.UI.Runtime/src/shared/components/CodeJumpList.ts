@@ -1,7 +1,7 @@
 import { CodeChange } from "./CodeChange";
-import { CodeEdit } from "./CodeEdit";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeRange } from "./CodeRange";
+import { CodeShift } from "./CodeShift";
 import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
 import { removeAt as $eq$collections$listRemoveAt, removeRange as $eq$collections$listRemoveRange } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
@@ -105,13 +105,14 @@ export class CodeJumpList {
     carry(change: CodeChange) {
         if (change.replaced) return;
         for (const edit of $eq$collections$sequenceWalk(change.edits)) {
-            for (let i = 0; i < this._places.length; i = i + 1 | 0) $eq$collections$listSet(this._places, i, CodeJumpList.carried(edit, this._places[i]));
-            this._heard = CodeJumpList.carried(edit, this._heard);
+            let shift = new CodeShift(edit);
+            for (let i = 0; i < this._places.length; i = i + 1 | 0) $eq$collections$listSet(this._places, i, CodeJumpList.carried(shift, this._places[i]));
+            this._heard = CodeJumpList.carried(shift, this._heard);
         }
     }
 
-    static carried(edit: CodeEdit, place: CodeRange) {
-        let carried = edit.carry(place);
+    static carried(shift: CodeShift, place: CodeRange) {
+        let carried = shift.carry(place);
         return place.anchor.compareTo(place.focus) > 0 ? new CodeRange(carried.end, carried.start) : carried;
     }
 

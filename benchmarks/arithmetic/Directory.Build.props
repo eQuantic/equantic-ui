@@ -1,0 +1,11 @@
+<Project>
+    <!-- Built from the repository's own tree, as benchmarks/apps/equantic-ui is, so what is measured is the
+         compiler of this commit. It takes the repository's props for that, and publishes nothing. -->
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../../'))" />
+    <PropertyGroup>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    </PropertyGroup>
+</Project>

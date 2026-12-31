@@ -3,6 +3,7 @@ import {
   format,
   stringFormat,
   stringFormatInvariant,
+  stringFormatArray,
   asNumber,
 } from './format';
 import {
@@ -124,6 +125,18 @@ describe('a number in .NET notation, a float with its own digits (#378)', () => 
   it('aligns a null as the empty text it writes', () => {
     expect(format(null, null, 4)).toBe('    ');
     expect(format(undefined, null, -3)).toBe('   ');
+  });
+});
+
+describe('stringFormatArray (string.Format over an array handed whole)', () => {
+  it('should read the values from the array, in the culture it is told', () => {
+    expect(stringFormatArray('{1}-{0}', ['a', 'b'])).toBe('b-a');
+    expect(stringFormatArray('{0:F2}', [1234.5], true)).toBe('1234.50');
+  });
+
+  it('should refuse a null array by its name, after a null template', () => {
+    expect(() => stringFormatArray('{0}', null)).toThrow("Value cannot be null. (Parameter 'args')");
+    expect(() => stringFormatArray(null as unknown as string, null)).toThrow("Value cannot be null. (Parameter 'format')");
   });
 });
 
@@ -379,9 +392,9 @@ describe('pairText', () => {
     expect(pairText(null)).toBe('');
   });
 
-  it('reads a pair held as object by its shape, and leaves any other array alone', () => {
+  it('reads a pair held as object by its shape, and any other array nobody told the type of as a tuple', () => {
     expect(format(held(1, 'a'), null)).toBe('[1, a]');
-    expect(format([1, 2], null)).toBe('1,2');
+    expect(format([1, 2], null)).toBe('(1, 2)');
   });
 
   it('is what a method group calls', () => {

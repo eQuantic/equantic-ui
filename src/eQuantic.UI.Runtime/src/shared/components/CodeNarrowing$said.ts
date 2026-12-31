@@ -1,5 +1,6 @@
-import { $eq$text$isWhiteSpace, $eq$text$substring } from "../../semantics/core";
-import { $eq$text$stringBuilder } from "../../semantics/text";
+import { substring as $eq$text$substring } from "../../utils/overflow";
+import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
+import { isWhiteSpace as $eq$text$isWhiteSpace } from "../../utils/white-space";
 
 export function CodeNarrowing$said(text: string) {
     let said = $eq$text$stringBuilder();

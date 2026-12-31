@@ -5,7 +5,7 @@ import { TextInput } from './components/TextInput';
 import { photonTheme } from './design-system.generated';
 import { getAmbientTypeScale, getPhotonTheme, setPhotonDensity, setPhotonTheme } from './photon-context';
 import { ColorToken, TypeScale } from './value-types';
-import { Text, TextEntry } from './vocabulary';
+import { Text } from './vocabulary';
 import type { HtmlElement, HtmlNode } from '../core/types';
 import { VisualNodeComponent } from './visual-node-component';
 import { Checkbox } from './components/Checkbox';
@@ -102,13 +102,13 @@ describe('VisualNodeComponent (the Core⇄Shared client bridge)', () => {
 
   it('boot-time theme registration: setPhotonTheme swaps what the ambient lowering resolves', () => {
     const magenta = new ColorToken({ r: 255, g: 0, b: 255, a: 255 });
-    setPhotonTheme({ ...photonTheme, textPrimary: magenta });
-    expect(getPhotonTheme().textPrimary).toBe(magenta);
+    setPhotonTheme({ ...photonTheme, borderStrong: magenta });
+    expect(getPhotonTheme().borderStrong).toBe(magenta);
 
-    // A field's ink is the REGISTERED theme's textPrimary. A Text with no colour writes none since
-    // #614 and inherits the document's, so the theme is read where a node still asks it for a colour.
-    const node = new VisualNodeComponent(new TextEntry('hello')).render();
-    expect(stylesBelow(node)).toContain('color: #ff00ff');
+    // The ambient theme colours what asks it for a colour, a checkbox's border: a text and a field inherit theirs
+    // (#614, #3010).
+    const node = new VisualNodeComponent(new Checkbox(false)).render();
+    expect(JSON.stringify(allStyles(node))).toContain('#ff00ff');
   });
 
   // The C# is `VisualNodeComponent : HtmlElement`, so a Core page may hold one wherever an
@@ -127,9 +127,9 @@ describe('VisualNodeComponent (the Core⇄Shared client bridge)', () => {
   });
 
   it('an explicit theme argument overrides the ambient one (the C# optional parameter)', () => {
-    const custom = { ...photonTheme, textPrimary: new ColorToken({ r: 0, g: 128, b: 0, a: 255 }) };
-    const node = new VisualNodeComponent(new TextEntry('hello'), custom).render();
-    expect(stylesBelow(node)).toContain('color: #008000');
+    const custom = { ...photonTheme, borderStrong: new ColorToken({ r: 0, g: 128, b: 0, a: 255 }) };
+    const node = new VisualNodeComponent(new Checkbox(false), custom).render();
+    expect(JSON.stringify(allStyles(node))).toContain('#008000');
   });
 
   // A bridge given its OWN theme is still a part of this page, so what it composes lowers at the

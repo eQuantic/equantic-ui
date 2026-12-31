@@ -33,7 +33,7 @@ public sealed class ComponentTester : IDisposable
 {
     /// <summary>The rounds a page's data may take to settle: the server's bound
     /// (<c>ServerRenderingService</c>). The server draws the defaults past it; a test fails.</summary>
-    private const int MaxPrefetchRounds = 5;
+    private const int MaxPrefetchRounds = 10;
 
     private readonly MarkupHost _host;
     private VisualNode? _root;
@@ -149,8 +149,8 @@ public sealed class ComponentTester : IDisposable
 
     /// <summary>
     /// Mounts <paramref name="page"/>, loads its server data, and draws its first frame. Every
-    /// <see cref="IServerPrefetch"/> component the tree reaches is asked, one at a time and with
-    /// <see cref="Services"/>; then the tree builds again, and any component it reaches for the first
+    /// <see cref="IServerPrefetch"/> component the tree reaches, the page included, is asked, one at a time and with
+    /// <see cref="Services"/>, and built once it has loaded; any component that build reaches for the first
     /// time is asked too, until a round reaches none. The instance that loaded is the one drawn, and the
     /// frames after it keep what it loaded, by the rule the browser follows: the data stays with its
     /// component while the page changes around it (<see cref="IServerPrefetch"/>). A second call takes the
@@ -171,8 +171,8 @@ public sealed class ComponentTester : IDisposable
 
         _root = page;
 
-        // The rounds the server runs (ServerDataRounds): which components are asked after each frame,
-        // and only the positions that loaded build again, with the instance that loaded.
+        // The rounds the server runs (ServerDataRounds): what loads is asked once a frame reached it, and built once it
+        // has loaded, with the instance that loaded.
         var data = new ServerDataRounds(_host);
         var settled = await data.RunAsync(() => Discover(page), async component =>
         {
@@ -283,7 +283,7 @@ public sealed class ComponentTester : IDisposable
     /// <summary>
     /// A discovery round: the tree built and lowered as the frame will be, with the server's expansion
     /// scope naming every component it reaches, by the instance its position keeps. Answers the scope,
-    /// for <see cref="ServerDataRounds.Next"/> to read.
+    /// for <see cref="ServerDataRounds"/> to read.
     /// </summary>
     private ComponentExpansionScope Discover(VisualNode page)
     {

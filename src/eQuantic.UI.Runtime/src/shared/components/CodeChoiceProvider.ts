@@ -6,6 +6,7 @@ import { CodePosition } from "./CodePosition";
 import { CancellationToken } from "../../utils/cancellation";
 import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { held as $eq$held } from "../../utils/marks";
 import { plain as $eq$text$plain } from "../../utils/plain-text";
 
 export class CodeChoiceProvider {
@@ -18,7 +19,7 @@ export class CodeChoiceProvider {
             let $n0: CodeCompletionItem; 
             $eq$collections$listAdd(items, ($n0 = new CodeCompletionItem($eq$collections$item(options, i), 'value'), $n0.sortText = $eq$text$plain(i, 'int32').padStart(6, '0'), $n0));
         }
-        this._list = new CodeCompletionList(items);
+        this._list = new CodeCompletionList($eq$held(items, 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeCompletionItem]'));
     }
 
     _list!: CodeCompletionList;

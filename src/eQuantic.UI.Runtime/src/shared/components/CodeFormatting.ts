@@ -1,7 +1,3 @@
-import { $eq$collections$count, $eq$collections$listAdd, $eq$collections$listRemoveRange, $eq$collections$listSet, $eq$collections$listSortBy, $eq$collections$listWalk, $eq$collections$sequenceWalk, $eq$exceptions$create, $eq$nullable$value } from "../../semantics/core";
-import { $eq$delegates$combine } from "../../semantics/language";
-import { $eq$query } from "../../semantics/linq";
-import { $eq$time$timeSpan } from "../../semantics/time";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeFormatting$Answer } from "./CodeFormatting$Answer";
 import { CodeFormattingRequest } from "./CodeFormattingRequest";
@@ -10,6 +6,14 @@ import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeTextEdit } from "./CodeTextEdit";
 import { ProviderQuestion } from "./ProviderQuestion";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { timeSpan as $eq$time$timeSpan } from "../../utils/datetime";
+import { combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import { removeRange as $eq$collections$listRemoveRange, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { unwrap as $eq$nullable$value } from "../../utils/nullable";
+import * as $eq$query from "../../utils/query";
 
 export class CodeFormatting {
     constructor(editor: CodeEditorController) {

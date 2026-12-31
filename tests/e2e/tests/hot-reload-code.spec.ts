@@ -3,6 +3,8 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+// On a server of its own: it runs the sample in Development and edits its sources, whose modules the suite's server serves too.
+
 /**
  * A hot reload of a page that shows a code surface (#2196). The code surface's lowering rides its node's class, which is a
  * module of the runtime's set, and a module evaluated again under another URL would build another strategy and throw
@@ -97,7 +99,10 @@ const setModules = (page: import('@playwright/test').Page) =>
 test('a code surface reloads under the same URLs, and hydrates', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  // The stream a page in Production never asks for (production-page.spec.ts, #240) is asked for here, by the same path.
+  const stream = page.waitForRequest((request) => new URL(request.url()).pathname === '/_equantic/hmr');
   await page.goto(`${origin}/code`);
+  await stream;
   await expect(page.locator('#app')).toContainText(hint);
   await page.waitForFunction(() => (window as unknown as { __EQ_HYDRATION__?: { hydrated: boolean } }).__EQ_HYDRATION__?.hydrated === true);
   const before = await setModules(page);

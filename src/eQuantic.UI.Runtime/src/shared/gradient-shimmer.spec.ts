@@ -1,4 +1,4 @@
-import { TypeScale } from './value-types';
+import { Border, EdgeInsets, TypeScale } from './value-types';
 /**
  * Gradient + shimmer client half (animation slice 2) — byte-for-byte cross-pins with the C#
  * GradientShimmerRealizerTests: a box's gradient lowers to background-image linear-gradient with
@@ -45,7 +45,7 @@ setPhotonTheme(photonTheme);
 const linear = (direction: string, ...colors: ColorToken[]) =>
   Brush.linear(
     GradientLine.fromGradientDirection(direction as never),
-    ...colors.map((color) => GradientStop.fromColorToken(color)),
+    colors.map((color) => GradientStop.fromColorToken(color)),
   );
 const transparent = new ColorToken(Color.transparent);
 /** C# `Brush.Radial(new Point(x, y), RadialExtent.Dp(width, height), colors…)`. */
@@ -53,7 +53,7 @@ const spot = (x: number, y: number, width: number, height: number, ...colors: Co
   Brush.radial(
     new Point(x, y),
     RadialExtent.dp(width, height),
-    ...colors.map((color) => GradientStop.fromColorToken(color)),
+    colors.map((color) => GradientStop.fromColorToken(color)),
   );
 
 const lower = (node: unknown) =>
@@ -69,10 +69,10 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new BoxStyle({
           width: 120,
           height: 40,
-          background: Brush.layered(
+          background: Brush.layered([
             Brush.solid(photonTheme.surfaceSubtle),
             linear('toRight', transparent, photonTheme.surfaceHighlight),
-          ),
+          ]),
         }),
       ),
     );
@@ -183,11 +183,11 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new BoxStyle({
           width: 300,
           height: 300,
-          background: Brush.layered(
+          background: Brush.layered([
             new GridPattern(56, photonTheme.border),
             spot(0.5, 0.5, 200, 120, photonTheme.colors('info').base, transparent),
             linear('toRight', photonTheme.scrim, transparent),
-          ),
+          ]),
         }),
       ),
     );
@@ -207,10 +207,10 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new BoxStyle({
           width: 200,
           height: 200,
-          background: Brush.layered(
+          background: Brush.layered([
             new GridPattern(56, photonTheme.border),
             linear('toRight', photonTheme.scrim, transparent),
-          ),
+          ]),
         }),
       ),
     );
@@ -236,7 +236,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
       new BoxStyle({
         width: 200,
         height: 200,
-        background: patterns.length === 1 ? patterns[0] : Brush.layered(...patterns),
+        background: patterns.length === 1 ? patterns[0] : Brush.layered(patterns),
       }),
     );
   const styleOf = (...patterns: (Grid | Drawn | Imaged)[]): string => effectiveStyle(lower(filled(patterns)));
@@ -269,12 +269,12 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
           new BoxStyle({
             width: 300,
             height: 300,
-            background: Brush.layered(
+            background: Brush.layered([
               new GridPattern(56, photonTheme.border),
               withPatch(new DrawingPattern(square, 40, undefined, null), { horizontalRepeat: 'once' }),
               glow,
               gradient,
-            ),
+            ]),
           }),
         ),
       ),
@@ -325,10 +325,10 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
       lower(
         new Box(
           new BoxStyle({
-            background: Brush.layered(
+            background: Brush.layered([
               withPatch(new DrawingPattern(square, 40, undefined, null), { attachment: 'window' }),
               linear('toRight', photonTheme.scrim, transparent),
-            ),
+            ]),
           }),
         ),
       ),
@@ -385,7 +385,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
     stateStyle(lower(new Box(new BoxStyle({ background: rest, hover: new StyleDiff({ background: hover }) }))), ':hover');
 
   it('a hover fill of two layers writes every list for both', () => {
-    expect(hovered(once(), Brush.layered(once(), linear('toRight', photonTheme.scrim, transparent)))).toContain(
+    expect(hovered(once(), Brush.layered([once(), linear('toRight', photonTheme.scrim, transparent)]))).toContain(
       'background-repeat: repeat, no-repeat repeat',
     );
   });
@@ -403,7 +403,12 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
   it('a border a state adds leaves the resting gradient in the border box', () => {
     const bordered = (background: Brush, borderWidth?: number): string =>
       stateStyle(
-        lower(new Box(new BoxStyle({ background, borderWidth, borderColor: photonTheme.border, hover: new StyleDiff({ borderWidth: 8 }) }))),
+        lower(new Box(new BoxStyle({
+          background,
+          padding: EdgeInsets.all(8),
+          border: borderWidth === undefined ? new Border() : new Border(borderWidth, photonTheme.border),
+          hover: new StyleDiff({ border: new Border(8, photonTheme.border) }),
+        }))),
         ':hover',
       );
     const gradient = linear('toRight', photonTheme.scrim, transparent);
@@ -468,7 +473,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
 
 /** A state clears an image only where the box has one to clear (C# S5StateRealizerTests cross-pin, #2528). */
 describe('what a state clears', () => {
-  const sheen = Brush.linear(new GradientLine(), new GradientStop(photonTheme.surface), new GradientStop(photonTheme.background));
+  const sheen = Brush.linear(new GradientLine(), [new GradientStop(photonTheme.surface), new GradientStop(photonTheme.background)]);
   const lowered = (style: Record<string, unknown>) => lower(new Box(new BoxStyle(style as never)));
   const colour = (background: unknown) => new StyleDiff({ background: background as never });
 

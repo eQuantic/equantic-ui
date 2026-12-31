@@ -1,8 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { closing as $eq$closing, closingLike as $eq$closingLike, sameClosure as $eq$sameClosure } from '../utils/closures';
+import {
+  closing as $eq$closing,
+  closingLike as $eq$closingLike,
+  sameClosure as $eq$sameClosure,
+} from '../utils/closures';
 import { dateTime as $eq$time$dateTime, timeSpan as $eq$time$timeSpan } from '../utils/datetime';
 import { dec as $eq$num$dec } from '../utils/decimal';
-import { parse as $eq$enums$parse, text as $eq$enums$text, zero as $eq$enums$zero } from '../utils/enums';
+import {
+  parse as $eq$enums$parse,
+  text as $eq$enums$text,
+  zero as $eq$enums$zero,
+} from '../utils/enums';
 import { format as $eq$text$format } from '../utils/format';
 import { long as $eq$num$long } from '../utils/long';
 import { round as $eq$math$round } from '../utils/rounding';
@@ -47,7 +55,13 @@ describe('the semantics a page names', () => {
   });
 
   it('enums — a name, its text and its default, from the shape the compiler writes', () => {
-    const shape = { names: ['Active', 'Pending'], keys: ['active', 'pending'], values: [0, 1], flags: false, digits: 8 };
+    const shape = {
+      names: ['Active', 'Pending'],
+      keys: ['active', 'pending'],
+      values: [0, 1],
+      flags: false,
+      digits: 8,
+    };
     expect($eq$enums$parse('Pending', shape)).toBe('pending');
     expect($eq$enums$text('pending', shape)).toBe('Pending');
     expect($eq$enums$zero(shape)).toBe('active');

@@ -62,7 +62,7 @@ public class MonoRunFaceTests
         public ColorToken LinkColor => Base.LinkColor;
         public ColorToken Scrim => Base.Scrim;
         public VariantColors Colors(Variant variant) => Base.Colors(variant);
-        public ShadowSpec Elevation(int level) => Base.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => Base.Elevation(level);
         public float Shape(ShapeScale scale) => Base.Shape(scale);
         public float DisabledOpacity => Base.DisabledOpacity;
     }

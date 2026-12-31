@@ -84,6 +84,10 @@ public sealed class Spreadsheet : SheetView
     /// list and hint, with the list's state across builds.</summary>
     private readonly CodeOffers _offers = new CodeOffers();
 
+    /// <summary>Whether the cell's editor holds the caret with a list or a hint open, drawn or not.</summary>
+    private bool Offering => Controller.Editing && Controller.EntryView == SheetEntryView.Cell
+        && (Controller.Entry.Completion.IsOpen || Controller.Entry.SignatureHelp.IsOpen);
+
     protected override bool Adopts(SheetView fresh)
     {
         if (fresh is not Spreadsheet sheet) return false;
@@ -117,6 +121,8 @@ public sealed class Spreadsheet : SheetView
         var cellType = theme.Type(CellType);
         Func<string, float> measure = text => context.MeasureText(text, cellType);
         _measure = measure;
+        var padding = CellPadding.Resolve(theme.Spacing);
+        _inset = padding.Horizontal;
         _runs.Clear();
         _before.Clear();
         // A cell reads true and false in the app's language, as Excel does (#987): the engine holds no strings. Only
@@ -132,7 +138,7 @@ public sealed class Spreadsheet : SheetView
         {
             Measure = measure,
             LineHeight = cellType.LineHeight,
-            CellPadding = CellPadding,
+            CellPadding = new EdgeInsets(padding.Start, padding.Top, padding.End, padding.Bottom),
             ResizeGrip = Grip,
         };
 
@@ -167,8 +173,7 @@ public sealed class Spreadsheet : SheetView
         {
             Width = _config.Width,
             Height = _config.Height,
-            BorderColor = palette.Gridline,
-            BorderWidth = 1f,
+            Border = new Border(1f, palette.Gridline),
             Clip = true,
         }, new SheetSurface(
             // The surface fills by what it holds, and a component says nothing until it builds: the box
@@ -185,23 +190,23 @@ public sealed class Spreadsheet : SheetView
             OptionsOrigin = offers.OptionsOrigin,
             HighlightedOption = offers.HighlightedOption,
             Notes = offers.Notes,
+            OnRoomChanged = room => _offers.Keep(room, Offering, change => SetState(change)),
         });
     }
 
     /// <summary>
     /// What the surface offers and explains while a formula is typed in the cell's editor (#989): the completion list
     /// at the name being typed and the hint of the call, the code editor's own (<see cref="CodeOffers"/>), drawn in the
-    /// code face over the grid, in the grid's coordinates, kept inside the cells the viewport shows, the hint under
-    /// the cell as Excel stands its ScreenTip, its left under the call it explains. Nothing while the formula bar holds
-    /// the caret, which draws its own.
+    /// code face over the page, in the grid's coordinates, kept inside the window (#1024), the hint under the cell as Excel
+    /// stands its ScreenTip, its left under the call it explains. Neither is drawn while the cell is scrolled out of the
+    /// cells the sheet shows, under its headers included. Nothing while the formula bar holds the caret, which draws its own.
     /// </summary>
     private (VisualNode? Options, Point OptionsOrigin, int HighlightedOption, IReadOnlyList<Positioned> Notes) Offers(
         ComponentContext context, float numbers)
     {
         var entry = Controller.Entry;
         // Nothing offered and nothing explained, so nothing measured: the list and the hint are the entry's sessions'.
-        if (!Controller.Editing || Controller.EntryView != SheetEntryView.Cell
-            || (!entry.Completion.IsOpen && !entry.SignatureHelp.IsOpen))
+        if (!Offering)
         {
             _offers.Forget();
             return (null, Point.Zero, -1, new List<Positioned>());
@@ -211,10 +216,21 @@ public sealed class Spreadsheet : SheetView
         _ = Controller.CellEditorGrid;
         var editor = Controller.EditorBounds;
         var viewport = _scroll.Viewport;
+        // The cells the sheet shows, inside its headers: all of them until the viewport is measured.
         var measured = viewport.Width > 0 && viewport.Height > 0;
+        var cells = measured
+            ? new Rect(numbers, HeaderHeight, MathF.Max(0, viewport.Width - numbers), MathF.Max(0, viewport.Height - HeaderHeight))
+            : new Rect(numbers, HeaderHeight, 0, (float)Controller.Document.RowSpans.Total);
+        var room = new SurfaceRoom(cells, cells);
+        if (measured)
+        {
+            var shown = _offers.Room is { } told ? told.Shown.Intersect(cells) : cells;
+            // A cell scrolled out sideways is out of sight, as one scrolled out down is: nothing of the sheet shows its line.
+            if (editor.Right <= shown.Left || editor.Left >= shown.Right) shown = new Rect(shown.X, shown.Y, 0, 0);
+            room = new SurfaceRoom(_offers.Room is { } known ? known.Window : cells, shown);
+        }
         return _offers.Build(context, entry, CodeBlock.MetricsFor(context, SizeVariant.Small, false, 0),
-            HeaderHeight, measured ? viewport.Height : HeaderHeight + (float)Controller.Document.RowSpans.Total, numbers,
-            measured ? MathF.Max(0, viewport.Width - numbers) : 0, notesAbove: false, notesUnderList: false,
+            room, notesAbove: false, notesUnderList: false,
             line => new Rect(line.X, editor.Y, line.Width, editor.Height), Controller.EntryCallStart, index =>
             {
                 if (entry.Completion.Select(index)) entry.Completion.Accept();
@@ -311,8 +327,7 @@ public sealed class Spreadsheet : SheetView
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = background,
-            BorderColor = palette.Gridline,
-            BorderWidth = 0.5f,
+            Border = new Border(0.5f, palette.Gridline),
         }, label.Length == 0 ? null : new Text(label, TypeRole.Caption, ink, maxLines: 1).Centered());
         return cell;
     }
@@ -437,8 +452,8 @@ public sealed class Spreadsheet : SheetView
     /// <summary>The cells' type measured, this build's.</summary>
     private Func<string, float>? _measure;
 
-    /// <summary>What a cell's padding takes from its width, both sides.</summary>
-    private static float Inset => CellPadding.Start + CellPadding.End;
+    /// <summary>What a cell's padding takes from its width, both sides, on the theme's scale: this build's.</summary>
+    private float _inset;
 
     /// <summary>How many columns to the left an empty cell looks for a text running over it.</summary>
     private const int RunReach = 256;
@@ -484,7 +499,7 @@ public sealed class Spreadsheet : SheetView
         var value = document.GetValue(cell);
         if (value.IsNumeric && _measure is { } measure)
         {
-            var room = document.ColWidth(cell.Col) - Inset;
+            var room = document.ColWidth(cell.Col) - _inset;
             if (measure(shown) > room) shown = Hashes(room, measure);
         }
         var text = new Text(shown, CellType, palette.CellText, maxLines: 1);
@@ -514,9 +529,7 @@ public sealed class Spreadsheet : SheetView
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = palette.CellBackground,
-            BorderColor = palette.Gridline,
-            BorderWidth = 0.5f,
-            BorderSides = sides,
+            Border = Border.Only(sides, 0.5f, palette.Gridline),
             Padding = CellPadding,
             Clip = true,
         }, content);
@@ -561,7 +574,7 @@ public sealed class Spreadsheet : SheetView
         if (_measure is { } measure && document.GetValue(cell).Kind == SheetValueKind.Text)
         {
             var shown = document.Shown(cell);
-            var needed = shown.Contains('\n') ? 0 : measure(shown) + Inset;
+            var needed = shown.Contains('\n') ? 0 : measure(shown) + _inset;
             var width = document.ColWidth(cell.Col);
             while (width < needed && run - cell.Col < RunReach && run + 1 < document.Cols
                 && !document.HasValue(new CellRef(cell.Row, run + 1)))
@@ -629,8 +642,7 @@ public sealed class Spreadsheet : SheetView
             {
                 Width = SizeValue.Fill,
                 Height = SizeValue.Fill,
-                BorderColor = outline,
-                BorderWidth = 1.5f,
+                Border = new Border(1.5f, outline),
             })));
         }
         if (Controller.FillTarget is { } preview)
@@ -639,8 +651,7 @@ public sealed class Spreadsheet : SheetView
             {
                 Width = SizeValue.Fill,
                 Height = SizeValue.Fill,
-                BorderColor = palette.FillPreview,
-                BorderWidth = 1.5f,
+                Border = new Border(1.5f, palette.FillPreview),
             })));
         }
         if (Controller.FillClear is { } cleared)
@@ -665,8 +676,7 @@ public sealed class Spreadsheet : SheetView
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
-            BorderColor = focused ? palette.ActiveOutline : palette.DimmedOutline,
-            BorderWidth = 2f,
+            Border = new Border(2f, focused ? palette.ActiveOutline : palette.DimmedOutline),
         }), CursorKey, Motion.State));
         // Excel's little square on the selection's corner. Grabbing it, and the crosshair over it, are
         // the engine's answers; this is only the pixels.
@@ -679,8 +689,7 @@ public sealed class Spreadsheet : SheetView
             Width = SizeValue.Fixed(FillHandle),
             Height = SizeValue.Fixed(FillHandle),
             Background = focused ? palette.FillHandle : palette.DimmedOutline,
-            BorderColor = palette.CellBackground,
-            BorderWidth = 1f,
+            Border = new Border(1f, palette.CellBackground),
         }), bottom: -1, end: -1));
         marks.Add(Mark(new SheetRange(new CellRef(selection.BottomRow, selection.RightCol)), corner));
         return marks;
@@ -713,8 +722,7 @@ public sealed class Spreadsheet : SheetView
             {
                 Width = SizeValue.Fill,
                 Height = SizeValue.Fill,
-                BorderColor = tone,
-                BorderWidth = DashedOutline.Thickness,
+                Border = new Border(DashedOutline.Thickness, tone),
             })));
         }
     }
@@ -772,8 +780,7 @@ public sealed class Spreadsheet : SheetView
             Background = palette.CellBackground,
             // An entry the calculator refused is outlined as the name box outlines a Go To that named nothing; its words
             // are the formula bar's.
-            BorderColor = Controller.EntryProblem == SheetEntryProblem.None ? palette.ActiveOutline : theme.Colors(Variant.Destructive).Base,
-            BorderWidth = 2f,
+            Border = new Border(2f, Controller.EntryProblem == SheetEntryProblem.None ? palette.ActiveOutline : theme.Colors(Variant.Destructive).Base),
             Clip = true,
         }, new EntryLines(Controller.Entry, grid, new Point(bounds.X, bounds.Y), CellType, palette,
             active: Controller.EntryView == SheetEntryView.Cell, references: Controller.EntryReferences));

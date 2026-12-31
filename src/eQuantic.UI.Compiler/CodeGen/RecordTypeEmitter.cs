@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.CodeGen.Strategies;
+using eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen;
@@ -213,6 +214,11 @@ public class RecordTypeEmitter
         // the scan above routes by namespace and never buckets one, and a record's method that takes a
         // culture's NumberFormatInfo annotated a name it never imported (#1765).
         runtimeProvided.UnionWith(TypeScriptEmitter.RuntimeValueTypes);
+        // A match and a group of .NET's regular expressions are annotated with the runtime's class for each, whose name no C# spells
+        // (#2937).
+        if (body.Contains(RegexStrategy.Twin, StringComparison.Ordinal))
+            runtimeProvided.UnionWith(type.DescendantNodes().OfType<TypeSyntax>()
+                .Select(named => RegexStrategy.TwinOf(ModelFor(named)?.GetTypeInfo(named).Type)).OfType<string>());
         // A vocabulary enum member is annotated with its UNION, a name that exists only in the
         // emitted TypeScript — the scanner above walks C# syntax and could never have seen it.
         TypeScriptEmitter.SeedEnumUnions(body, ModelFor(type)?.Compilation, runtimeProvided);
@@ -251,7 +257,7 @@ public class RecordTypeEmitter
             // (#584). Said once: a fence that refused it where the code named it said it there.
             bool ReportIfKeptOut(string name)
             {
-                if (_modules?.IsKeptOut(name) != true && !Referenced.IsKeptOut(name)) return false;
+                if (_modules?.IsKeptOut(name) != true && !Referenced.IsKeptOut(name, _converter.WrittenTwins)) return false;
                 if (!_converter.RefusedTwins.Contains(name))
                     _converter.Report(type, ConversionSeverity.Error, "EQ2010",
                         Extensions.HostOnlySymbolExtensions.KeptOutMessage(name.Replace('$', '.')));
@@ -272,7 +278,7 @@ public class RecordTypeEmitter
             foreach (var appType in appTypes)
             {
                 if (!Names(appType)) continue;
-                if (_modules?.IsModule(appType) == true || Referenced.IsModule(appType)) specReferences.Add(appType);
+                if (_modules?.IsModule(appType) == true || Referenced.IsModule(appType, _converter.WrittenTwins)) specReferences.Add(appType);
                 else ReportIfKeptOut(appType);
             }
             specReferences.Remove(type.TwinTypeName());
@@ -729,21 +735,44 @@ public class RecordTypeEmitter
         // PrintMembers writes, a base's first, each once (#546), and `Name { }` for none, as .NET
         // writes it, where the twin wrote two spaces. The runtime's record text writes it, each member
         // as a concatenation would (#454): a template hole wrote JavaScript's own text of each. A
-        // plain struct is no record: it writes its full name, as ValueType.ToString does (#570).
+        // plain struct is no record: it writes its full name, as ValueType.ToString does (#570). And a
+        // record whose PrintMembers is the app's own writes what that one prints (OwnPrintMembers, #3176).
+        var self = ModelFor(type)?.GetDeclaredSymbol(type) as INamedTypeSymbol;
         if (!TwinOwnMembers.OverriddenIn(type, nameof(ToString), ModelFor(type)))
         {
             var plainStruct = type is StructDeclarationSyntax
-                && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol declared
-                && DefaultText.Of(declared) is { } fullName
+                && self is not null
+                && DefaultText.Of(self) is { } fullName
                     ? fullName
                     : null;
             sb.Append(plainStruct is not null
                 ? $"toString(){(tsTypeDeclarations ? ": string" : "")} {{ return {JsStringLiteral.Quote(plainStruct)}; }} "
-                : $"toString() {{ return {_converter.RecordText("this", printedName, Printed(type))}; }} ");
+                : OwnPrintMembers.CalledBy(self) is { } printed
+                    ? $"toString() {{ const $b = {Eq.StringBuilder}({JsStringLiteral.Quote(printedName + " { ")}); "
+                      + $"if (this.{TwinMethodName.Of(printed)}($b)) $b.append(' '); return $b.append('}}').toString(); }} "
+                    : $"toString() {{ return {_converter.RecordText("this", printedName, Printed(type))}; }} ");
         }
+        sb.Append(PrintMembers(type, self, tsTypeDeclarations));
 
         sb.Append('}');
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// The <c>PrintMembers</c> C# writes for a record that declares none, where its twin has to hold one (<see cref="OwnPrintMembers"/>):
+    /// the base's first, by the base's own where that one is held too, and then the record's. Nothing for a record with
+    /// none of its own to print, which has its base's.
+    /// </summary>
+    private string PrintMembers(TypeDeclarationSyntax type, INamedTypeSymbol? self, bool tsTypeDeclarations)
+    {
+        if (self is null || OwnPrintMembers.CalledBy(self) is not { } method || OwnPrintMembers.DeclaredIn(self)) return "";
+        var throughBase = OwnPrintMembers.CalledBy(self.BaseType) is not null;
+        var members = (throughBase ? PrintedOwn(self) : Printed(type)).ToList();
+        if (members.Count == 0 && throughBase) return "";
+        var name = TwinMethodName.Of(method);
+        var before = throughBase ? $"if (super.{name}($b)) $b.append(', '); " : "";
+        var own = members.Count == 0 ? "return false;" : $"$b.append({_converter.MembersText("this", members)}); return true;";
+        return $"{name}({_lowering.Param("$b", "any")}){(tsTypeDeclarations ? ": boolean" : "")} {{ {before}{own} }} ";
     }
 
     /// <summary>
@@ -768,13 +797,7 @@ public class RecordTypeEmitter
         }
         if (self is not null)
         {
-            // In the order of their declarations, which puts the properties a record makes of its
-            // parameters first, and a positional member the body declares where the body declares it
-            // (`record Box(int X, int Y) { public int X … }` prints `Y = …, X = …`, as .NET does).
-            foreach (var member in self.PrintedMembers().Where(member => member is not IPropertySymbol { IsOverride: true })
-                         .OrderBy(member => member.ReadDeclarations().FirstOrDefault()?.Span.Start ?? int.MaxValue))
-                yield return (member.Name,
-                    member switch { IFieldSymbol field => field.Type, IPropertySymbol property => property.Type, _ => null });
+            foreach (var own in PrintedOwn(self)) yield return own;
             yield break;
         }
         foreach (var member in type.ValueMembers(null))
@@ -797,6 +820,17 @@ public class RecordTypeEmitter
             }
         }
     }
+
+    /// <summary>
+    /// The members a record prints of its own, in the order of their declarations, which puts the properties a record makes of
+    /// its parameters first, and a positional member the body declares where the body declares it
+    /// (<c>record Box(int X, int Y) { public int X … }</c> prints <c>Y = …, X = …</c>, as .NET does).
+    /// </summary>
+    internal static IEnumerable<(string Name, ITypeSymbol? Type)> PrintedOwn(INamedTypeSymbol record) =>
+        record.PrintedMembers().Where(member => member is not IPropertySymbol { IsOverride: true })
+            .OrderBy(member => member.ReadDeclarations().FirstOrDefault()?.Span.Start ?? int.MaxValue)
+            .Select(member => (member.Name,
+                member switch { IFieldSymbol field => field.Type, IPropertySymbol property => property.Type, _ => null }));
 
     /// <summary>
     /// Whether a value of <paramref name="type"/> holds what the wire, which carries each public property once, says nothing
@@ -1035,8 +1069,9 @@ public class RecordTypeEmitter
     /// <summary>
     /// The base record (if any) from a primary-constructor base clause (<c>record Dog(…) : Animal(Name)</c>):
     /// its name (generics erased) and the clause, whose arguments the twin's constructor passes (<see cref="TwinConstructor"/>). A base record named without
-    /// arguments (<c>record Dog : Animal;</c>) is extended with a bare <c>super()</c>, since it has a
-    /// constructor that takes none: it was dropped, and the derived twin had none of its base's
+    /// arguments (<c>record Dog : Animal;</c>) is extended with a <c>super()</c> of what C# hands it, nothing or the empty
+    /// array of a params parameter (<see cref="Strategies.BoundArguments.ToImplicitBase"/>), since it has a constructor
+    /// that call reaches: it was dropped, and the derived twin had none of its base's
     /// members, the defaults it takes included (found in review, #418). Only a base with a twin is
     /// extended, or <c>extends</c> would name a module nothing writes (#428). Interfaces yield none.
     /// </summary>

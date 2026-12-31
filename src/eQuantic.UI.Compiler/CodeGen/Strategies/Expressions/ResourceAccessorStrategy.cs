@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.Services;
 
@@ -28,6 +29,8 @@ public class ResourceAccessorStrategy : IConversionStrategy
     public string Convert(SyntaxNode node, ConversionContext context)
     {
         var property = (IPropertySymbol)context.SemanticHelper.GetSymbol(node)!;
+        // The text of a class that stays on the server is in no catalog the browser reads (#3190).
+        if (property.ContainingType.ReportIfKeptOut(node, context)) return "undefined";
         var id = context.CatalogIdOf(property.ContainingType);
         var key = ResourceClasses.KeyFor(property);
         context.ResourceUses.Add(new ResourceUse(

@@ -20,7 +20,7 @@ internal sealed partial class EmitVisitor
         for (var i = 0; i < children.Count; i++)
         {
             var child = children[i];
-            if (child.Source is Pressable) continue;
+            if (child.Source is Pressable or Control) continue;
             if (child.Source is Box { Style.Hover.IsEmpty: false }) return true;
             if (HoversWithItsControl(child)) return true;
         }
@@ -55,16 +55,20 @@ internal sealed partial class EmitVisitor
             Emit(s with { Node = child, Input = s.Input.WithoutFocusStops() });
     }
 
+    // One control of several nodes (#2602) draws nothing and registers nothing: its hover and its press are read from
+    // what a pointer lands on, up through the positions around it (PhotonHost.LandsOn).
+    private void EmitControl(EmitState s)
+    {
+        foreach (var child in s.Node)
+            Emit(s with { Node = child });
+    }
+
     // Draws its subtree AS IF it were in these states. Nothing is tracked and no handler
     // runs — the states are pushed for the child's emission and restored after, so a
     // preview cannot leak into the sibling beside it.
     private void EmitSimulated(Simulated simulated, EmitState s)
     {
-        var previous = s.Press.Simulated;
-        var previousInControl = s.Press.InControl;
-        // Nested previews COMBINE: a hovered card holding a pressed button is two nodes.
-        s.Press.Simulated = previous | simulated.State;
-        s.Press.InControl = false;
+        var before = s.Press.Picture(simulated.State);
         try
         {
             foreach (var child in s.Node)
@@ -72,30 +76,48 @@ internal sealed partial class EmitVisitor
         }
         finally
         {
-            s.Press.Simulated = previous;
-            s.Press.InControl = previousInControl;
+            s.Press.Leave(before);
         }
     }
 
     // Presence, reported on the TRANSITIONS. The web observes; here the walk already has
-    // the bounds and the surface, so the answer costs a rectangle comparison.
+    // the bounds and the surface, so the answer costs a rectangle comparison: of where the child is drawn,
+    // through its own transform and every one around it, with what shows there, as the browser's observer
+    // compares them (#3353).
     private void EmitInView(Primitives.InView inView, EmitState s)
     {
         var bounds = s.Node.Bounds;
-        var visible = s.Press.Surface;
-        var overlapW = MathF.Min(bounds.X + bounds.Width, visible.X + visible.Width)
-            - MathF.Max(bounds.X, visible.X);
-        var overlapH = MathF.Min(bounds.Y + bounds.Height, visible.Y + visible.Height)
-            - MathF.Max(bounds.Y, visible.Y);
-        var shown = overlapW > 0 && overlapH > 0
-            ? overlapW * overlapH / MathF.Max(bounds.Width * bounds.Height, 0.0001f)
-            : 0f;
+        var room = s.Press.Surface.Room;
+        var input = s.Node.Children.Count == 1 && DrawnUnder(Watched(s.Node.Children[0]), s) is { } moved
+            ? s.Input.Under(moved)
+            : s.Input;
+        var shown = s.Press.Surface.PartOf(input.Locate(bounds).Bounds);
         // A threshold of 0 means ANY sliver, which is not the same as "zero of it".
-        var onScreen = inView.Threshold <= 0 ? shown > 0 : shown >= inView.Threshold;
+        var onScreen = inView.Threshold <= 0
+            ? shown > 0
+            : shown >= InViewThreshold.Needed(inView.Threshold, bounds.Width, bounds.Height, room.Width, room.Height);
         if (s.Press.ReportsInView && InViewState.Changed(s.Node.Element, onScreen))
             inView.OnChanged(onScreen);
         foreach (var child in s.Node)
             Emit(s with { Node = child });
+    }
+
+    /// <summary>What draws an InView's child: the child, or what is inside one that only wraps, as another InView does. The
+    /// browser half finds it in the same way (<c>drawnOf</c>).</summary>
+    private static LayoutNode Watched(LayoutNode child)
+    {
+        while (child is { Source: Primitives.InView or InFlow, Children.Count: 1 }) child = child.Children[0];
+        return child;
+    }
+
+    // The size the child was laid out at (#2067), reported from the frame that is drawn, which is the measure the tree
+    // kept, and only in a tree that is drawn again, as an InView reports.
+    private void EmitMeasured(Measured measured, EmitState s)
+    {
+        var size = new Size(s.Node.Bounds.Width, s.Node.Bounds.Height);
+        if (s.Press.ReportsInView && MeasuredState.Changed(s.Node.Element, size))
+            measured.OnChanged(size);
+        Descend(s);
     }
 
     // S5 programmable hover: the region rides the SAME pointer pipeline Style.Hover uses;

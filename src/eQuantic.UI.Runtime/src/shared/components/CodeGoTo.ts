@@ -1,10 +1,3 @@
-import { CancellationToken } from "../../semantics/async";
-import { CancellationTokenSource } from "../../semantics/async";
-import { $eq$cancellation$source } from "../../semantics/async";
-import { $eq$collections$addRange, $eq$collections$count, $eq$collections$item, $eq$collections$listAdd, $eq$collections$listClear, $eq$collections$listSet, $eq$collections$listSort, $eq$collections$listSortBy, $eq$collections$listWalk, $eq$collections$order, $eq$collections$sequenceWalk, $eq$equals, $eq$exceptions$filter, $eq$exceptions$is, $eq$num$abs, $eq$num$intRem, $eq$num$saturate, $eq$text$isWhiteSpace, $eq$text$join, $eq$text$plain, $eq$text$replace, $eq$text$substring, $eq$text$trim, $eq$text$trimEnd, $eq$withPatch } from "../../semantics/core";
-import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
-import { $eq$num$clamp } from "../../semantics/math";
-import { $eq$text$split } from "../../semantics/text";
 import { $CodeDefinitionKindValue, $CodeGoToModeValue, Rect } from "../runtime-exports";
 import { CodeChange } from "./CodeChange";
 import { CodeDocument } from "./CodeDocument";
@@ -21,6 +14,22 @@ import { CodeSymbol } from "./CodeSymbol";
 import { FocusNode } from "./FocusNode";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
+import { cancellationSource as $eq$cancellation$source, CancellationToken, CancellationTokenSource } from "../../utils/cancellation";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { equals as $eq$equals } from "../../utils/equals";
+import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
+import { addRange as $eq$collections$addRange, listSort as $eq$collections$listSort, listSortBy as $eq$collections$listSortBy, order as $eq$collections$order } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { held as $eq$held } from "../../utils/marks";
+import { abs as $eq$num$abs, intRem as $eq$num$intRem, saturate as $eq$num$saturate, substring as $eq$text$substring } from "../../utils/overflow";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { replace as $eq$text$replace } from "../../utils/string-search";
+import { split as $eq$text$split } from "../../utils/string-split";
+import { join as $eq$text$join } from "../../utils/string-statics";
+import { isWhiteSpace as $eq$text$isWhiteSpace, trim as $eq$text$trim, trimEnd as $eq$text$trimEnd } from "../../utils/white-space";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeGoTo {
     constructor(editor: CodeEditorController) {
@@ -348,7 +357,7 @@ export class CodeGoTo {
         if (!((typed = CodeGoTo.parseInt($eq$text$trim(parts[0]))) != null)) return;
         let count = this._editor.document.lineCount;
         let line = $eq$num$saturate(Math.min(Math.max(1, typed >= 0 ? typed : (count + 1 | 0) + typed), count));
-        let cells = this._editor.cellsOf(line - 1 | 0);
+        let cells = this._editor.cellsOf(line - 1 | 0).withoutHints;
         let columns = cells.width + 1 | 0;
         let column: any; 
         if (parts.length < 2 || !((column = CodeGoTo.parseInt($eq$text$trim(parts[1]))) != null)) {
@@ -687,7 +696,7 @@ export class CodeGoTo {
         let marked: number[] = [];
         for (let column = Math.max(at.column, lead) - lead | 0; column < to && column < name.length; column = column + 1 | 0) $eq$collections$listAdd(marked, column);
         let $n14: CodeGoToEntry; 
-        return ($n14 = new CodeGoToEntry(name, null, place.range, start), $n14.container = where, $n14.matches = marked, $n14);
+        return ($n14 = new CodeGoToEntry(name, null, place.range, start), $n14.container = where, $n14.matches = $eq$held(marked, 'System.Collections.Generic.List`1[System.Int32]'), $n14);
     }
 
     static nameOf(document: string) {

@@ -2,6 +2,7 @@ import { BuildContext, Pinned, ScrollView, Size, SizeValue, StatefulComponent, U
 import { Sliver } from "./Sliver";
 import { SliverConstraints } from "./SliverConstraints";
 import { SliverContext } from "./SliverContext";
+import { SliverExtents } from "./SliverExtents";
 import { SliverGeometry } from "./SliverGeometry";
 import { SliverSequence } from "./SliverSequence";
 import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
@@ -15,6 +16,9 @@ export class CustomScrollView extends StatefulComponent {
     _built: SliverGeometry[] = [];
     _sequence: SliverSequence;
     _sliverContext: any = null;
+    _extents: SliverExtents;
+    _correction: number = 0;
+    _delivered: number = 0;
     _cacheExtent: number = 250;
     _width!: SizeValue;
     _height!: SizeValue;
@@ -66,19 +70,22 @@ export class CustomScrollView extends StatefulComponent {
         super();
         this.slivers = slivers;
         this._sequence = new SliverSequence(slivers);
+        this._extents = new SliverExtents($eq$delegates$bound(this, this.onMeasured));
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
-        let sliverContext = new SliverContext(context.theme);
+        let $n0: SliverContext; 
+        let sliverContext = ($n0 = new SliverContext(context.theme), $n0.extents = this._extents, $n0);
         this._sliverContext = sliverContext;
+        this._extents.beginBuild();
         let laid = this.layOut(this._offset, sliverContext);
         let built: SliverGeometry[] = [];
         for (const sliver of $eq$collections$listWalk(laid)) $eq$collections$listAdd(built, sliver[1]);
         this._built = built;
         let content = null;
         if ($eq$collections$count(this.slivers) === 1) {
-            let lone = $eq$collections$item(this.slivers, 0).build(laid[0][0], sliverContext);
+            let lone = $eq$collections$item(this.slivers, 0).build(laid[0][0], sliverContext.at(0, $eq$collections$item(this.slivers, 0)));
             if (lone instanceof Pinned) {
                 let holder = SliverSequence.holder();
                 holder.add(lone);
@@ -89,7 +96,9 @@ export class CustomScrollView extends StatefulComponent {
         } else {
             content = this._sequence.build(laid, sliverContext);
         }
-        return new ScrollView(content, 'vertical', { width: this.width, height: this.height, onScrolled: $eq$delegates$bound(this, this.onScrolled).bind(this), onViewportChanged: $eq$delegates$bound(this, this.onViewportChanged).bind(this) });
+        this._extents.endBuild();
+        this._delivered = this._correction;
+        return new ScrollView(content, 'vertical', { width: this.width, height: this.height, offsetCorrection: this._correction, onScrolled: $eq$delegates$bound(this, this.onScrolled), onViewportChanged: $eq$delegates$bound(this, this.onViewportChanged) });
     }
 
     adoptConfig(next: UiComponent) {
@@ -119,7 +128,9 @@ export class CustomScrollView extends StatefulComponent {
     }
 
     mainAxisExtent() {
-        return this._viewport.height > 0 ? this._viewport.height : this.viewportGuess;
+        if (this._viewport.height > 0) return this._viewport.height;
+        let height: any; 
+        return (($0) => (($0 != null && $0.kind === 'fixed') && (height = $0.value, true)))(this.height) ? height : this.viewportGuess;
     }
 
     crossAxisExtent() {
@@ -129,6 +140,7 @@ export class CustomScrollView extends StatefulComponent {
     }
 
     onScrolled(offset: number) {
+        if (Math.abs(Math.fround(this._correction - this._delivered)) >= 0.5) return;
         this._offset = offset;
         let laid = this.layOut(offset, this._sliverContext!);
         if (this.sameRanges(laid)) return;
@@ -144,6 +156,21 @@ export class CustomScrollView extends StatefulComponent {
     onViewportChanged(viewport: Size) {
         if (Math.abs(Math.fround(viewport.width - this._viewport.width)) < 0.5 && Math.abs(Math.fround(viewport.height - this._viewport.height)) < 0.5) return;
         this.setState(() => this._viewport = viewport);
+    }
+
+    onMeasured(place: string, extent: number) {
+        let stood = this._extents.stoodAt(place);
+        let previous = this._extents.extentAt(place);
+        if (stood == null || extent === previous) return;
+        this._extents.keep(place, extent);
+        if (stood.scrollOffset > 0 && previous <= Math.fround(stood.scrollOffset + stood.overlap)) {
+            let grown = Math.fround(extent - previous);
+            this._correction = Math.fround(this._correction + grown);
+            this._offset = Math.max(0, Math.fround(this._offset + grown));
+        }
+        let laid = this.layOut(this._offset, this._sliverContext!);
+        if (this.sameRanges(laid) && Math.abs(Math.fround(this._correction - this._delivered)) < 0.5) return;
+        this.setState(() => {});
     }
 }
 

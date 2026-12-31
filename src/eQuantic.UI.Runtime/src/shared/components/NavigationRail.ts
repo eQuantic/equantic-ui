@@ -1,7 +1,8 @@
-import { $eq$collections$count, $eq$collections$item, $eq$exceptions$create, $eq$exceptions$raise } from "../../semantics/core";
-import { $MainAlignValue, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, NavigationTheme, Pressable, SizeValue, StatelessComponent, StyleDiff, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $MainAlignValue, Border, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, NavigationTheme, Pressable, SizeValue, Space, StatelessComponent, StyleDiff, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { Badge } from "./Badge";
 import { NavItem } from "./NavItem";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { create as $eq$exceptions$create, raise as $eq$exceptions$raise } from "../../utils/exceptions";
 
 export class NavigationRail extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.NavigationRail';
@@ -62,7 +63,7 @@ export class NavigationRail extends StatelessComponent {
         let leading: any; 
         if ((leading = this.leading) != null) rail.add(leading);
         rail.add(destinations);
-        return new Box(new BoxStyle({ width: slot?.railWidth ?? 80, height: SizeValue.fill, padding: EdgeInsets.symmetric(0, slot?.railPaddingY ?? 12), background: slot?.background ?? theme.surface, borderWidth: slot?.railBorderWidth ?? 1, borderColor: slot?.railBorderColor ?? theme.border, borderSides: 2 }), rail);
+        return new Box(new BoxStyle({ width: slot?.railWidth ?? 80, height: SizeValue.fill, padding: EdgeInsets.symmetric(Space.fromFloat(0), Space.fromFloat(slot?.railPaddingY ?? 12)), background: slot?.background ?? theme.surface, border: Border.only(2, slot?.railBorderWidth ?? 1, slot?.railBorderColor ?? theme.border) }), rail);
     }
 }
 

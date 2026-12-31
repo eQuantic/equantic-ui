@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { withPatch } from '../utils/with-patch';
 import type { HtmlNode } from '../core/types';
 import { effectiveStyle, HEADER_COLLAPSED, stateSelector, stateStyle } from './style-atomizer';
-import { Color, ColorToken, StyleChannels, Transform2D } from './value-types';
+import { Border, Color, ColorToken, StyleChannels, Transform2D } from './value-types';
 import {
-  Box, BoxStyle, Brush, GridPattern, Pinned, Pressable, ShadowSpec, Simulated, SolidBrush, StyleDiff, TransitionSpec,
+  Box, BoxStyle, Brush, Control, GridPattern, Pinned, Pressable, ShadowSpec, Simulated, SolidBrush, StyleDiff, TransitionSpec,
 } from './vocabulary';
 
 /**
@@ -53,12 +53,13 @@ describe('a box blends into its collapsed look as its header collapses', () => {
       `background-color: ${mix(2, 'transparent')}`,
     );
     // No foreground of its own is the one it inherits, which only `currentcolor` can name.
+    // It hands that colour to a section below through the cascade, as every state's foreground does (#2310).
     expect(collapsed(new BoxStyle({ collapsed: new StyleDiff({ foreground: solid(3) }) }))).toBe(
-      `color: ${mix(3, 'currentcolor')}`,
+      `--eq-ink: currentcolor; color: ${mix(3, 'currentcolor')}`,
     );
     expect(
       collapsed(
-        new BoxStyle({ borderWidth: 1, borderColor: solid(1), collapsed: new StyleDiff({ borderColor: solid(2) }) }),
+        new BoxStyle({ border: new Border(1, solid(1)), collapsed: new StyleDiff({ border: new Border(1, solid(2)) }) }),
       ),
     ).toBe(`border-color: ${mix(2, css(1))}`);
   });
@@ -67,7 +68,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
   // that image, under the layers; the C# `AColourWrittenAsTheBottomImage_BlendsInThatImage` pins the same literal.
   it('blends a colour written as the bottom image in that image', () => {
     const style = new BoxStyle({
-      background: Brush.layered(withPatch(new SolidBrush(solid(0x10)), { clipTo: 'padding' }), new GridPattern(8, solid(0x30))),
+      background: Brush.layered([withPatch(new SolidBrush(solid(0x10)), { clipTo: 'padding' }), new GridPattern(8, solid(0x30))]),
       collapsed: new StyleDiff({ background: solid(0x90) }),
     });
     const line = css(0x30);
@@ -118,8 +119,8 @@ describe('a box blends into its collapsed look as its header collapses', () => {
   // transparent shadow of no size. The focus ring's slot leads both.
   it('pads a shadow list as CSS pads it', () => {
     const style = new BoxStyle({
-      shadows: [new ShadowSpec(2, 4, 0, solid(1))],
-      collapsed: new StyleDiff({ shadows: [new ShadowSpec(4, 8, 0, solid(3)), new ShadowSpec(1, 2, 3, solid(4))] }),
+      shadows: [new ShadowSpec(0, 2, 4, 0, solid(1))],
+      collapsed: new StyleDiff({ shadows: [new ShadowSpec(0, 4, 8, 0, solid(3)), new ShadowSpec(0, 1, 2, 3, solid(4))] }),
     });
 
     expect(collapsed(style)).toBe(
@@ -130,7 +131,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
   });
 
   it('fades a shadow that goes to nothing', () => {
-    const style = new BoxStyle({ shadows: [new ShadowSpec(2, 4, 0, solid(1))], collapsed: new StyleDiff({ shadows: [] }) });
+    const style = new BoxStyle({ shadows: [new ShadowSpec(0, 2, 4, 0, solid(1))], collapsed: new StyleDiff({ shadows: [] }) });
 
     expect(collapsed(style)).toBe(
       `box-shadow: 0 0 #0000, 0 calc(2px + -2px * ${F}) calc(4px + -4px * ${F}) 0 ` +
@@ -143,9 +144,11 @@ describe('a box blends into its collapsed look as its header collapses', () => {
     const box = lowered(
       new BoxStyle({
         elevation: 2,
-        shadow: new ShadowSpec(1, 6, 0, solid(1)),
-        shadows: [new ShadowSpec(3, 9, 0, solid(2))],
-        insetHighlight: solid(9),
+        shadows: [
+          new ShadowSpec(0, 1, 6, 0, solid(1)),
+          new ShadowSpec(0, 3, 9, 0, solid(2)),
+          withPatch(new ShadowSpec(0, 1, 0, 0, solid(9)), { inner: true }),
+        ],
         collapsed: new StyleDiff({ elevation: 2 }),
       }),
     );
@@ -225,6 +228,15 @@ describe('a box blends into its collapsed look as its header collapses', () => {
 
     expect(effectiveStyle(surface)).toContain('opacity: 0.75');
     expect(stateStyle(surface, HEADER_COLLAPSED)).toBe(`background-color: ${mix(2, 'transparent')}`);
+  });
+
+  // A disabled control shows no state, so a hover pictured inside one takes no member from the collapse (C# twin).
+  it('leaves nothing to a hover pictured in a disabled control', () => {
+    const box = new Box(new BoxStyle({ collapsed: new StyleDiff({ opacity: 0 }), hover: new StyleDiff({ opacity: 0.75 }) }));
+    const header = new Pinned(new Control(new Simulated(1, box), true), 0, { collapseExtent: 144 }).render();
+    const control = header.children[0] as HtmlNode;
+
+    expect(stateStyle(control.children[0] as HtmlNode, HEADER_COLLAPSED)).toBe(`opacity: calc(1 + -1 * ${F})`);
   });
 
   it("is a control's own box too: the control's states beat it", () => {

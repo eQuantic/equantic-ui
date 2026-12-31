@@ -1,7 +1,3 @@
-import { CancellationToken } from "../../semantics/async";
-import { $eq$collections$count, $eq$exceptions$create, $eq$text$hasNonWhiteSpace } from "../../semantics/core";
-import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
-import { $eq$time$timeSpan } from "../../semantics/time";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeEditSet } from "./CodeEditSet";
 import { CodePosition } from "./CodePosition";
@@ -10,6 +6,12 @@ import { CodeRenameEdits } from "./CodeRenameEdits";
 import { CodeRenameRefusal } from "./CodeRenameRefusal";
 import { CodeRenameTarget } from "./CodeRenameTarget";
 import { ProviderQuestion } from "./ProviderQuestion";
+import { CancellationToken } from "../../utils/cancellation";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { timeSpan as $eq$time$timeSpan } from "../../utils/datetime";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace } from "../../utils/white-space";
 
 export class CodeRename {
     constructor(editor: CodeEditorController) {

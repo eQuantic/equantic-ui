@@ -297,7 +297,7 @@ public class ConstructorInjectionTests
     // A dependency is bound under the name the constructor BODY reads it by. The binding was
     // camel-cased while the body read the parameter as written: `IClock Clock` bound `clock`
     // beside a body reading `Clock`, a ReferenceError at `new`...
-    [InlineData("IClock Clock", "Clock", "Clock = $eq$services$resolve('IClock')", "this._clock = Clock")]
+    [InlineData("IClock Clock", "Clock", "Clock$ = $eq$services$resolve('IClock')", "this._clock = Clock$")]
     // ...and `@default` bound `default`, a reserved word, so the module did not parse.
     [InlineData("IClock @default", "@default", "default$ = $eq$services$resolve('IClock')", "this._clock = default$")]
     public void ADependency_IsBoundUnderTheNameTheBodyReads(string parameter, string read, string bound, string used)
@@ -404,16 +404,17 @@ public class ConstructorInjectionTests
         // The signature camel-cased it too: `constructor(label…)` beside a body reading `Label`.
         var page = ClockPage("public TickPage(string Label) { _label = Label; }");
 
-        page.Should().Contain("constructor(Label?: any, props?: any)").And.Contain("this._label = Label");
+        page.Should().Contain("constructor(Label$?: any, props?: any)").And.Contain("this._label = Label$");
     }
 
     [Theory]
     // The shape Copilot's review of #399 named: a function the casing leaves alone, beside a
     // dependency whose binding was camel-cased onto its name, `clock` bound twice, a module that did
-    // not parse. Bound as the body reads it, the dependency is `Clock` and the two never meet.
+    // not parse. Bound as the body reads it, the dependency is `Clock$` and the two never meet.
     [InlineData("IClock Clock", "int clock() => 3;", "_n = clock();", "const clock = () =>", "this._n = clock()")]
-    // The usual shape: the function's cased name is the dependency's own, so the function yields.
-    [InlineData("IClock clock", "int Clock() => 3;", "_n = Clock();", "const clock$ = () =>", "this._n = clock$()")]
+    // The usual shape: the function's cased name is the dependency's own, so the function yields, to the first
+    // name with a number: a `$` alone is a class's in lower case (#2919).
+    [InlineData("IClock clock", "int Clock() => 3;", "_n = Clock();", "const clock$2 = () =>", "this._n = clock$2()")]
     public void ALocalFunction_BesideADependency_TakesANameOfItsOwn(
         string parameter, string function, string call, string declared, string called)
     {

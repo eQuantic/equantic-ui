@@ -154,25 +154,34 @@ public class MemberAccessStrategy : IExpressionIrStrategy
                 // `super` is not a value JavaScript lets anything be passed: `super.m.bind(super)`
                 // failed the whole module at parse.
                 if (memberAccess.Expression is BaseExpressionSyntax)
-                    return JsExpr.Call(JsExpr.Member(member, "bind"), JsExpr.This);
+                {
+                    return JsExpr.Call(JsExpr.Identifier(Eq.DelegateBound), JsExpr.This, member);
+                }
+                // A static method has no receiver: it is the function its class holds, as its bare name writes it, so the
+                // two spellings are one delegate (#2920). A generic one's reads `this`, its closed type (ClosedStatics).
+                if (method.IsStatic && !method.ContainingType.KeepsPerClosure() && method.ExtensionBlockHome() is null)
+                    return member;
                 // An extension's method lives on the home its call goes to, so the group binds the
                 // receiver there, read once: `Ext.twice.bind(Ext, s)`. Bound to the receiver itself,
                 // it named a member the receiver never had, and making the delegate threw.
                 if (InvocationStrategy.ExtensionHome(method, node, context) is { } extension)
                 {
-                    // A home that crosses as functions has no class to bind to: the function takes the receiver first.
-                    if (method.ReducedFrom is { } reduced && reduced.HasFunction(context))
-                        return JsExpr.Call(JsExpr.Member(reduced.Reach(context), "bind"), JsExpr.Identifier("undefined"), receiver);
                     var homeClass = JsExpr.Identifier(extension.Home.TwinReference());
-                    var bind = JsExpr.Member(JsExpr.Member(homeClass, name), "bind");
-                    return extension.TakesReceiver ? JsExpr.Call(bind, homeClass, receiver) : JsExpr.Call(bind, homeClass);
+                    if (!extension.TakesReceiver) return JsExpr.Member(homeClass, name);
+                    // A home that crosses as functions has no class to bind to: the function takes the receiver first.
+                    var (extended, home) = method.ReducedFrom is { } reduced && reduced.HasFunction(context)
+                        ? (reduced.Reach(context), JsExpr.Identifier("undefined"))
+                        : (JsExpr.Member(homeClass, name), homeClass);
+                    return DelegateIdentity.Over(context.SemanticHelper.GetType(memberAccess.Expression), method, receiver,
+                        held => JsExpr.Call(JsExpr.Member(extended, "bind"), home, held), context)!;
                 }
                 // A RECORD member of a value the browser holds as DATA is not on its companion, which
                 // holds the type's methods and its presets: `Equals` bound there named a member it has
                 // not, and making the delegate threw, and `ToString` bound the object's own
                 // `toString`, which answered `[object Object]`. Each answers through the helper its
                 // call uses.
-                if (RecordMemberGroup(method, memberAccess, receiver, context) is { } recordGroup)
+                if (DelegateIdentity.Over(context.SemanticHelper.GetType(memberAccess.Expression), method, receiver,
+                        held => RecordMemberGroup(method, memberAccess, held, context), context) is { } recordGroup)
                     return recordGroup;
                 // A method of a value the browser holds as DATA lives on its companion, value first,
                 // so the group binds the value there, read once, as C# copies the receiver into the
@@ -183,10 +192,8 @@ public class MemberAccessStrategy : IExpressionIrStrategy
                     var home = JsExpr.Identifier(dataType.Name);
                     return JsExpr.Call(JsExpr.Member(JsExpr.Member(home, name), "bind"), home, receiver);
                 }
-                // The receiver is read ONCE, as C# reads it when the delegate is made: written twice,
-                // a receiver that is a call ran twice (`make().value.bind(make())`, #619). The
-                // template binds a part used twice and inlines a plain name (`this.value.bind(this)`).
-                return JsExpr.Template($"{Eq.DelegateBound}({{0}}, {{0}}.{name})", receiver);
+                return DelegateIdentity.Bound(method.IsStatic ? null : context.SemanticHelper.GetType(memberAccess.Expression),
+                    receiver, name, context);
             }
         }
 

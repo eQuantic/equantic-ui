@@ -1,10 +1,3 @@
-import { CancellationToken } from "../../semantics/async";
-import { CancellationTokenSource } from "../../semantics/async";
-import { $eq$cancellation$source } from "../../semantics/async";
-import { $eq$collections$arraySet } from "../../semantics/collections";
-import { $eq$collections$count, $eq$collections$dictionary, $eq$collections$indexOf, $eq$collections$item, $eq$collections$listAdd, $eq$collections$listClear, $eq$collections$listInsert, $eq$collections$listRemoveAt, $eq$collections$listSet, $eq$collections$listSortBy, $eq$collections$listWalk, $eq$collections$sequenceWalk, $eq$equals, $eq$exceptions$filter, $eq$exceptions$is, $eq$mapSet, $eq$num$intRem, $eq$text$compare, $eq$text$plain, $eq$text$startsWith, $eq$text$substring, $eq$text$toLower, $eq$withPatch } from "../../semantics/core";
-import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
-import { $eq$query } from "../../semantics/linq";
 import { $CodeCompletionTriggerValue } from "../runtime-exports";
 import { CodeChange } from "./CodeChange";
 import { CodeChoiceProvider } from "./CodeChoiceProvider";
@@ -14,6 +7,9 @@ import { CodeCompletionItem } from "./CodeCompletionItem";
 import { CodeCompletionList } from "./CodeCompletionList";
 import { CodeCompletionMatch } from "./CodeCompletionMatch";
 import { CodeCompletionOffer } from "./CodeCompletionOffer";
+import { CodeCompletionRank$compare } from "./CodeCompletionRank$compare";
+import { CodeCompletionRank$keyOf } from "./CodeCompletionRank$keyOf";
+import { CodeCompletionRank$typedOver } from "./CodeCompletionRank$typedOver";
 import { CodeCompletionRequest } from "./CodeCompletionRequest";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEdit } from "./CodeEdit";
@@ -24,6 +20,20 @@ import { CodeRange } from "./CodeRange";
 import { ProviderRequest$answer } from "./ProviderRequest$answer";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { cancellationSource as $eq$cancellation$source, CancellationToken, CancellationTokenSource } from "../../utils/cancellation";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine, delegateOfStatic as $eq$delegates$ofStatic } from "../../utils/delegates";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { equals as $eq$equals } from "../../utils/equals";
+import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
+import { indexOf as $eq$collections$indexOf, insert as $eq$collections$listInsert, removeAt as $eq$collections$listRemoveAt, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { mapSet as $eq$mapSet, intRem as $eq$num$intRem, substring as $eq$text$substring } from "../../utils/overflow";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import * as $eq$query from "../../utils/query";
+import { startsWith as $eq$text$startsWith } from "../../utils/string-search";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeCompletion {
     constructor(editor: CodeEditorController) {
@@ -48,6 +58,7 @@ export class CodeCompletion {
         this.providers = [];
         this.opensAsYouType = true;
         this.pageSize = 12;
+        this.isDrawn = true;
         this.changed = null;
         this.failed = null;
         this.acceptedLate = null;
@@ -77,12 +88,17 @@ export class CodeCompletion {
     providers!: any[];
     opensAsYouType!: boolean;
     pageSize!: number;
+    isDrawn!: boolean;
     changed!: (() => void) | null;
     failed!: ((exception: Error) => void) | null;
     acceptedLate!: (() => void) | null;
 
     get isOpen(): boolean {
         return this._active && this._items.length > 0;
+    }
+
+    get takesKeys(): boolean {
+        return this.isOpen && this.isDrawn;
     }
 
     get isLoading(): boolean {
@@ -112,7 +128,7 @@ export class CodeCompletion {
     invoke() {
         if (this._editor.readOnly || $eq$collections$count(this.providers) === 0) return false;
         this._editor.actions.leave();
-        this.open(this.wordStart(this._editor.caret), 'invoked', null, this.providers.slice());
+        this.open(this._editor.document.wordStart(this._editor.caret), 'invoked', null, this.providers.slice());
         return true;
     }
 
@@ -128,7 +144,7 @@ export class CodeCompletion {
         }
         if (!this.opensAsYouType || !CodeDocument.isWordChar(typed)) return;
         let caret = this._editor.caret;
-        let start = this.wordStart(caret);
+        let start = this._editor.document.wordStart(caret);
         let first = this._editor.document.line(caret.line)[start.column];
         if (!(/^\p{L}$/u.test(first)) && first !== '_') return;
         if (this.inCommentOrString(caret)) return;
@@ -288,7 +304,7 @@ export class CodeCompletion {
                     $eq$mapSet(groups, key, group);
                 }
                 offer.group = group;
-                offer.sortKey = $eq$text$toLower((item.sortText ?? item.label), true);
+                offer.sortKey = CodeCompletionRank$keyOf(item);
                 $eq$collections$listAdd(this._candidates, offer);
             }
         }
@@ -305,12 +321,8 @@ export class CodeCompletion {
         for (const offer of $eq$collections$listWalk(this._candidates)) {
             if (listed[offer.group]) continue;
             let [item, answered] = [offer.item, offer.answered];
-            let typed = word;
             let asked: any; 
-            if ((asked = answered.replacing) != null) {
-                let replacing = offer.answer.carried(asked, this._edits);
-                if (replacing.start.line === caret.line && replacing.start.column !== this._start.column && replacing.start.column <= caret.column) typed = $eq$text$substring(line, replacing.start.column, caret.column - replacing.start.column | 0);
-            }
+            let typed = (asked = answered.replacing) != null ? CodeCompletionRank$typedOver(line, this._start, caret, offer.answer.carried(asked, this._edits)) : word;
             let match: any; 
             if (!((match = CodeFuzzyMatch.of(typed, offer.filter)) != null)) continue;
             offer.typed = typed;
@@ -322,11 +334,8 @@ export class CodeCompletion {
         let order: number[] = [];
         for (let i = 0; i < matches.length; i = i + 1 | 0) $eq$collections$listAdd(order, i);
         $eq$collections$listSortBy(order, (a: number, b: number) => {
-            if (matches[a].score !== matches[b].score) return matches[b].score - matches[a].score | 0;
-            let byKey = $eq$text$compare(offers[a].sortKey, offers[b].sortKey, 'ordinal');
-            if (byKey !== 0) return byKey;
-            let byLabel = $eq$text$compare(matches[a].item.label, matches[b].item.label, 'ordinal');
-            return byLabel !== 0 ? byLabel : a - b | 0;
+            let ranked = CodeCompletionRank$compare(matches[a].score, offers[a].sortKey, matches[a].item.label, matches[b].score, offers[b].sortKey, matches[b].item.label);
+            return ranked !== 0 ? ranked : a - b | 0;
         }, 'System.Comparison`1[System.Int32]');
         this._items = [];
         this._shown = [];
@@ -420,12 +429,12 @@ export class CodeCompletion {
     }
 
     acceptsOn(typed: string) {
-        if (!this.isOpen || this._selected < 0) return false;
+        if (!this.takesKeys || this._selected < 0) return false;
         let offer = this._shown[this._selected];
         let characters: any; 
         if (!((characters = offer.item.commitCharacters) != null) || !characters.includes(typed)) return false;
         if (this.isAskedFor(offer.item)) return true;
-        return offer.typed.length > 1 && $eq$query.any(offer.typed, (c: string) => (/^[\p{L}\p{Nd}]$/u.test(c))) && (CodeFuzzyMatch.of(offer.typed, offer.filter)?.isShort(offer.typed, offer.filter) ?? null) === true;
+        return offer.typed.length > 1 && $eq$query.any(offer.typed, $eq$delegates$ofStatic('bool char.IsLetterOrDigit(char)', (c: string) => (/^[\p{L}\p{Nd}]$/u.test(c)))) && (CodeFuzzyMatch.of(offer.typed, offer.filter)?.isShort(offer.typed, offer.filter) ?? null) === true;
     }
 
     isAskedFor(item: CodeCompletionItem) {
@@ -445,6 +454,7 @@ export class CodeCompletion {
         this._list = null;
         let was = this._active;
         this._active = false;
+        this.isDrawn = true;
         this._choosing = false;
         this._accepted = null;
         $eq$collections$listClear(this._edits);
@@ -502,13 +512,6 @@ export class CodeCompletion {
         let caret = this._editor.caret;
         if (caret.line !== this._start.line || caret.column < this._start.column) return '';
         return $eq$text$substring(this._editor.document.line(caret.line), this._start.column, caret.column - this._start.column | 0);
-    }
-
-    wordStart(caret: CodePosition) {
-        let line = this._editor.document.line(caret.line);
-        let column = caret.column;
-        while (column > 0 && CodeDocument.isWordChar(line[column - 1 | 0])) column = column - 1 | 0;
-        return new CodePosition(caret.line, column);
     }
 
     rangeOf(offer: CodeCompletionOffer) {

@@ -154,9 +154,11 @@ public sealed class ListItem : StatelessComponent
             }, subtitle));
         }
 
+        // As tall as the row's least height, so what it draws stands in the row's middle (B2, #3108).
         var row = new Row(gap: slot?.ItemGap ?? Space.S3)
         {
             Width = SizeValue.Fill,
+            Height = SizeValue.Fill,
             Cross = CrossAlign.Center,
             Padding = EdgeInsets.Symmetric(slot?.ItemPaddingX ?? Space.S4, slot?.ItemPaddingY ?? Space.S2),
         };

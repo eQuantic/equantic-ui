@@ -360,7 +360,9 @@ as the lookup's indexer and `ToLookup` compare them, by the key type's default c
 date by value, a float or a double NaN equal to itself, a class by its own `Equals` where it overrides one, and a
 null key a key like any other. The key SHALL be evaluated once, and a null lookup reached through `?.` SHALL answer
 null. A receiver typed as the concrete `Lookup<TKey, TElement>`, the class `ToLookup` builds, reached by a cast, an
-`as` or a type pattern, SHALL answer its `Contains(key)` and its indexer `lookup[key]` as the interface does. A LINQ
+`as` or a type pattern, SHALL answer its `Contains(key)` and its indexer `lookup[key]` as the interface does. A value of a
+class of the app's held as `ILookup<TKey, TElement>` SHALL answer `Count`, `Contains(key)` and the indexer through that
+class's own members, an explicit implementation's among them, with the receiver and the key read once each. A LINQ
 `Contains` over a lookup's groups, `Enumerable.Contains(lookup, group)`, is outside this requirement: it looks for
 a group, as it does over any sequence.
 
@@ -393,6 +395,16 @@ a group, as it does over any sequence.
 
 - **WHEN** browser-side code casts `new[] { 1, 2, 3 }.ToLookup(x => x % 2 == 0 ? "e" : "o")` to `Lookup<string, int>` and reads `l["o"]` and `l["z"].Count()`
 - **THEN** they answer the group `1, 3` and `0`, as in .NET, where the browser threw
+
+#### Scenario: A class of the app's held as the interface
+
+- **WHEN** a class of the app's implements `ILookup<string, int>` with a `Count` of 2, a `Contains` that answers `key == "a"` and an indexer that answers `1, 2` for `"a"`, and browser-side code holding it as the interface reads `held.Count`, `held.Contains("a")`, `held.Contains("z")` and `held["a"]`
+- **THEN** they answer `2`, `True`, `False` and `1, 2`, as in .NET, where the browser answered `undefined` for the count and threw for the others
+
+#### Scenario: One method over both
+
+- **WHEN** one browser-side method reads the three members of an `ILookup<string, int>` it is handed, once with what `ToLookup` made and once with a class of the app's
+- **THEN** each answers its own, as in .NET
 
 ### Requirement: A LINQ query reads its source when it is walked, one element at a time
 
@@ -490,8 +502,9 @@ holds none. A source that is a sequence of two types SHALL answer nothing, since
 An element type or a `T` that names a type parameter SHALL answer nothing: the element SHALL be asked, and a
 `T` that is one SHALL be refused with EQ2016. `source.Cast<T>()` SHALL hand each
 element on as `(T)(object)x` reads it, and SHALL refuse one that cast refuses. `OfType` of an enum or a float over a
-sequence that names no element type SHALL fail the build, since nothing says whether its elements are boxed, and so
-SHALL `OfType` of a type the browser has no test for over elements whose type does not answer.
+sequence that names no element type SHALL fail the build with EQ1004, since nothing says whether its elements are boxed, and
+`OfType` of a type the browser has no test for, over elements whose type does not answer, SHALL fail it with EQ2004, as `x is T`
+does.
 `Enum.GetValues(typeof(Tone))` SHALL be read as a sequence of boxed members. Over an array of an integer or of an enum,
 that one included, `OfType` and `Cast` of an integer of the same width, signed or not, or of an enum over one, SHALL hand
 every element on, as .NET does, and `OfType` of one over an interface, which may hold an array or a list, SHALL fail the
@@ -531,7 +544,7 @@ such another number, at any depth. A source that is null SHALL be refused by the
 #### Scenario: A type with no test
 
 - **WHEN** browser-side code runs `OfType<Guid>()` over an `object[]`
-- **THEN** the build fails with EQ1004
+- **THEN** the build fails with EQ2004, as `o is Guid` over an `object` does
 
 #### Scenario: An array of an enum
 
@@ -567,3 +580,67 @@ such another number, at any depth. A source that is null SHALL be refused by the
 
 - **WHEN** a generic method runs `items.OfType<int>()` over an `IEnumerable<T>` handed two ints
 - **THEN** it keeps both, as in .NET, and `OfType<T>()` over a `List<int>` fails the build with EQ2016
+
+### Requirement: An ordering reads each key once, in .NET's order
+
+`OrderBy`, `OrderByDescending`, `ThenBy`, `ThenByDescending`, `Order` and `OrderDescending`, and a query's `orderby`, SHALL
+read each key once an element, every element's first key before any element's second, when the ordering is walked, over
+the source as it is then. The order SHALL be stable. `First` and `Last` of an ordering SHALL read only what .NET reads to
+find them, `Count()` no key, and `Any()` no key where the source says how many it holds. What `Skip` and `Take` leave of an
+ordering SHALL count and find its first as .NET does. `MinBy` and `MaxBy` SHALL read each key once, in the source's order.
+
+#### Scenario: Two keys
+
+- **WHEN** `new[] { 3, 1, 2 }.OrderBy(a).ThenBy(b)` is walked and each selector logs what it reads
+- **THEN** the log is `a3 a1 a2 b3 b1 b2`
+
+#### Scenario: The first of an ordering
+
+- **WHEN** `First()` is asked of it
+- **THEN** the log is `a3 b3 a1 b1 a2`: the second key of an element whose first is not the least is not read
+
+### Requirement: A key orders as its type does, or by the comparer handed
+
+The key of an ordering, of a `MinBy` and of a `MaxBy` SHALL compare by its type's order, the one `Max` and a sorted
+collection take: text in the current culture, a decimal and a date by value, an enum by its members' values, a NaN before
+every number, null first, a tuple by its items in turn, and a type of the app's by the `CompareTo` it wrote. A comparer
+handed to the call SHALL be the one that compares, and null SHALL stand for the default. A key .NET cannot compare SHALL
+throw once two different ones are compared, a list held as itself, as an `object` or as an interface included, and one
+object beside itself or a null SHALL be answered, as .NET answers both before it asks either; a struct is boxed at each
+comparison, and SHALL throw beside itself too. A key whose type has no faithful order in
+the browser SHALL fail the build with EQ1004, and so SHALL a `MinBy` or a `MaxBy` over a type parameter that says neither
+`class` nor `struct`, whose answer for no element the browser cannot tell. A key held as `object`, as an `Enum`, as an
+interface or as a class with no order of its own SHALL compare by what its value shows it is, a tuple's items included: an
+object SHALL be asked only where its class is an `IComparable`, an `IComparable<T>` alone or a method of that name being
+none, and where the first of two is not one the second SHALL be asked and its answer turned round. A char held so, and an
+enum's member inside a tuple held so, are texts in the browser and SHALL compare as such.
+
+#### Scenario: Names
+
+- **WHEN** `new[] { "b", "B", "a", "C" }.Order()` is joined
+- **THEN** it is `a,b,B,C`, where by code unit it is `B,C,a,b`
+
+#### Scenario: An enum
+
+- **WHEN** rows are ordered by an enum declared `Low, High, Average`
+- **THEN** `High` comes before `Average`
+
+#### Scenario: One object at every row
+
+- **WHEN** rows are ordered by a class with no order of its own, which each of them holds one instance of, and then by a number
+- **THEN** they come in the order of the number, and nothing throws
+
+#### Scenario: A comparer
+
+- **WHEN** `new[] { 1, 2, 3 }.OrderBy(x => x, Comparer<int>.Create((a, b) => b - a))` is joined
+- **THEN** it is `3,2,1`
+
+### Requirement: An ordering is a value that ThenBy refines
+
+An ordering held in a local, a field or a parameter SHALL keep the keys it was ordered by: a `ThenBy` of it SHALL refine
+that ordering, and SHALL leave the one held as it was.
+
+#### Scenario: One held in a local
+
+- **WHEN** `var held = rows.OrderBy(r => r.N % 2);` over 1 to 4, and `held.ThenByDescending(r => r.N)` is walked
+- **THEN** the rows are `4,2,3,1`, and `held` is still `2,4,1,3`

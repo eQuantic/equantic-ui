@@ -1,13 +1,10 @@
-import { DateOnly } from "../../semantics/time";
-import { DateTime } from "../../semantics/time";
-import { TimeOnly } from "../../semantics/time";
-import { $eq$equals } from "../../semantics/core";
-import { $eq$text$format } from "../../semantics/format";
-import { $eq$delegates$bound } from "../../semantics/language";
-import { $eq$time$dateOnly, $eq$time$timeOnly } from "../../semantics/time";
 import { BuildContext, DevelopmentNotices, Flexible, Row, SizeValue, StatefulComponent, UiComponent } from "../runtime-exports";
 import { DatePicker } from "./DatePicker";
 import { TimePicker } from "./TimePicker";
+import { dateOnly as $eq$time$dateOnly, timeOnly as $eq$time$timeOnly, DateOnly, DateTime, TimeOnly } from "../../utils/datetime";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { equals as $eq$equals } from "../../utils/equals";
+import { format as $eq$text$format } from "../../utils/format";
 import { Focus } from "../focus-nodes";
 
 export class DateTimePicker extends StatefulComponent {

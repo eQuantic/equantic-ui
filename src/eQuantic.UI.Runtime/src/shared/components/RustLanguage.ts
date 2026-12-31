@@ -1,14 +1,15 @@
-import { $eq$collections$hashSetOf } from "../../semantics/core";
-import { $eq$json } from "../../semantics/language";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeStringStart } from "./CodeStringStart";
+import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
+import { held as $eq$held } from "../../utils/marks";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class RustLanguage extends CurlyBraceLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
 
     constructor() {
-        const $$$rules$RustLanguage: CodeLanguageRules = CurlyBraceLanguage.sharedRules.with({ quotes: ['"'] });
+        const $$$rules$RustLanguage: CodeLanguageRules = CurlyBraceLanguage.sharedRules.with({ quotes: $eq$held(['"'], '<>z__ReadOnlySingleElementList`1[System.Char]') });
         const $$$reservedWords$RustLanguage: Set<string> = $eq$collections$hashSetOf<string>(['as', 'async', 'await', 'break', 'const', 'continue', 'crate', 'dyn', 'else', 'enum', 'extern', 'fn', 'for', 'gen', 'if', 'impl', 'in', 'let', 'loop', 'macro_rules', 'match', 'mod', 'move', 'mut', 'pub', 'ref', 'return', 'self', 'static', 'struct', 'super', 'trait', 'type', 'unsafe', 'use', 'where', 'while', 'yield']);
         const $$$softWords$RustLanguage: Set<string> = $eq$collections$hashSetOf<string>(['raw', 'union']);
         const $$$typeWords$RustLanguage: Set<string> = $eq$collections$hashSetOf<string>(['bool', 'char', 'f32', 'f64', 'i128', 'i16', 'i32', 'i64', 'i8', 'isize', 'Self', 'str', 'String', 'u128', 'u16', 'u32', 'u64', 'u8', 'usize']);

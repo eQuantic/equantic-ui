@@ -96,8 +96,8 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
     /// <summary>Every outline drawn in a reference's tone on the grid, by tone.</summary>
     private static List<int> Outlines(RealizeResult frame) =>
         [.. Drawn(frame).Select(node => node.Source).OfType<Box>()
-            .Where(box => box.Style.BorderColor is { } colour && Tones.Contains(colour) && box.Style.BorderWidth > 0)
-            .Select(box => Tones.ToList().IndexOf((ColorToken)box.Style.BorderColor!))];
+            .Where(box => box.Style.Border.Start.Color is var colour && Tones.Contains(colour) && !box.Style.Border.IsNone)
+            .Select(box => Tones.ToList().IndexOf(box.Style.Border.Start.Color))];
 
     [Fact]
     public void ThreeReferences_AreColouredInBothViews_AndOutlinedOnTheGrid()
@@ -185,7 +185,7 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
         var surface = Drawn(frame).Single(node => node.Source is SheetSurface);
         var notes = ((SheetSurface)surface.Source!).Notes;
         notes.Should().ContainSingle();
-        notes[0].Top!.Value.Should().BeGreaterThanOrEqualTo(sheet.EditorBounds.Bottom - 0.5f, "Excel stands its ScreenTip under the cell");
+        notes[0].Top!.Value.Value.Should().BeGreaterThanOrEqualTo(sheet.EditorBounds.Bottom - 0.5f, "Excel stands its ScreenTip under the cell");
         Drawn(frame).Select(node => node.Source).OfType<Text>().Should()
             .Contain(text => text.PlainContent == "SUM(number1, [number2], ...)");
     }

@@ -106,6 +106,7 @@ public class ConsoleLayoutTests
     [InlineData("/focus/fields", "Focus", "/focus")]
     [InlineData("/focus/layers", "Focus", "/focus")]
     [InlineData("/focus/nothing", "Not found", null)]
+    [InlineData("/form/lines", "Forms", "/form")]
     [InlineData("/map", "Map", null)]
     [InlineData("/no-such-screen", "Not found", null)]
     [InlineData("/stock/bolts", "Stock", "/server-data")]

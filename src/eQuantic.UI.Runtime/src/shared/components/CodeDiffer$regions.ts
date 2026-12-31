@@ -1,7 +1,10 @@
-import { $eq$collections$dictionary, $eq$collections$listAdd, $eq$exceptions$create } from "../../semantics/core";
 import { CodeDiffer$diff } from "./CodeDiffer$diff";
 import { CodeDiffer$idsOf } from "./CodeDiffer$idsOf";
 import { CodeLineChange } from "./CodeLineChange";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { held as $eq$held } from "../../utils/marks";
 
 export function CodeDiffer$regions(original: string[], modified: string[]) {
     let ids: any = $eq$collections$dictionary<string, number>();
@@ -24,7 +27,7 @@ export function CodeDiffer$regions(original: string[], modified: string[]) {
         while (i < a.length && removed[i]) i = i + 1 | 0;
         while (j < b.length && added[j]) j = j + 1 | 0;
         if (i === fromI && j === fromJ) throw $eq$exceptions$create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'The two sides of the diff lost their alignment.');
-        $eq$collections$listAdd(changes, new CodeLineChange(fromI, i - fromI | 0, fromJ, j - fromJ | 0, []));
+        $eq$collections$listAdd(changes, new CodeLineChange(fromI, i - fromI | 0, fromJ, j - fromJ | 0, $eq$held([], 'eQuantic.UI.Code.CodeInnerChange[]')));
     }
     return changes;
 }

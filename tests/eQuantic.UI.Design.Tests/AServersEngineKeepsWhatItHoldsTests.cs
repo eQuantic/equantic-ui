@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 namespace eQuantic.UI.Design.Tests;
 
@@ -16,7 +15,7 @@ public sealed class AServersEngineKeepsWhatItHoldsTests : IDisposable
 
     private DesignSession Session()
     {
-        var session = new DesignSession(Options.Create(new DesignEngineOptions { Roots = { _probe.Directory } }));
+        var session = Sessions.Within(_probe.Directory);
         session.Initialize(_probe.Directory, _probe.RefsFile, generatedDir: null);
         return session;
     }
@@ -73,7 +72,8 @@ public sealed class AServersEngineKeepsWhatItHoldsTests : IDisposable
 
         open.Should().Throw<InvalidOperationException>().WithMessage("*references*");
         session.Compile(_probe.Page, ProbeProject.Source).Success.Should().BeTrue();
-        session.RenderNative(_probe.Page, ProbeProject.Source, 100, 100, density: null).Success.Should().BeTrue();
+        var frame = session.RenderNative(_probe.Page, ProbeProject.Source, 100, 100, density: null);
+        frame.Success.Should().BeTrue(frame.Reason);
     }
 
     [Fact]

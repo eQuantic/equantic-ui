@@ -113,14 +113,22 @@ public static class ThemeBridge
             Token(sb, onSelection);
         }
 
+        // Each level as its list of shadows, the first on top (#2482): [x, y, blur, spread, colour, inner].
         sb.Append(",\"elevations\":[");
         for (var level = 0; level <= 5; level++)
         {
             if (level > 0) sb.Append(',');
-            var e = theme.Elevation(level);
-            sb.Append('[').Append(Num(e.OffsetY)).Append(',').Append(Num(e.Blur)).Append(',')
-              .Append(Num(e.Spread)).Append(',');
-            Token(sb, e.Color);
+            var shadows = theme.Elevation(level);
+            sb.Append('[');
+            for (var i = 0; i < shadows.Count; i++)
+            {
+                if (i > 0) sb.Append(',');
+                var shadow = shadows[i];
+                sb.Append('[').Append(Num(shadow.OffsetX)).Append(',').Append(Num(shadow.OffsetY)).Append(',')
+                  .Append(Num(shadow.Blur)).Append(',').Append(Num(shadow.Spread)).Append(',');
+                Token(sb, shadow.Color);
+                sb.Append(',').Append(shadow.Inner ? "true" : "false").Append(']');
+            }
             sb.Append(']');
         }
         sb.Append(']');
@@ -148,6 +156,22 @@ public static class ThemeBridge
                 Comma(sb, ref first);
                 Key(sb, Camel(step.ToString()));
                 sb.Append(Exact(theme.Spacing.Of(step)));
+            }
+            sb.Append('}');
+        }
+
+        // The motion roles, by the rule of the spacing scale: only where the theme states its own, each as its duration and
+        // its curve's four points.
+        if (theme.MotionRoles != MotionRoles.Default)
+        {
+            sb.Append(",\"motionRoles\":{");
+            first = true;
+            foreach (var (name, role) in Roles(theme.MotionRoles))
+            {
+                Comma(sb, ref first);
+                Key(sb, name);
+                sb.Append('[').Append(role.DurationMs).Append(',').Append(Exact(role.Curve.X1)).Append(',').Append(Exact(role.Curve.Y1))
+                  .Append(',').Append(Exact(role.Curve.X2)).Append(',').Append(Exact(role.Curve.Y2)).Append(']');
             }
             sb.Append('}');
         }
@@ -307,6 +331,14 @@ public static class ThemeBridge
             .Where(slot => slot.Item2 is not null)
             .Select(slot => (slot.Item1, slot.Item2!));
 
+    /// <summary>The roles a theme states, under the name the browser reads each by: every one the record has, so a role
+    /// added to it crosses with nothing written here.</summary>
+    internal static IEnumerable<(string Name, MotionSpec Role)> Roles(MotionRoles roles) =>
+        RoleMembers.Select(member => (Camel(member.Name), (MotionSpec)member.GetValue(roles)!));
+
+    private static readonly System.Reflection.PropertyInfo[] RoleMembers = typeof(MotionRoles).GetProperties()
+        .Where(property => property.PropertyType == typeof(MotionSpec)).ToArray();
+
     /// <summary>What a slot that IS its record's default is written as: the browser reads it as that default
     /// (<c>slotDefaults</c> in <c>theme-slots.ts</c>), where a slot left out is a theme that answers none.</summary>
     internal const string DefaultMarker = "default";
@@ -392,8 +424,23 @@ public static class ThemeBridge
             case ThemeColor themeColor:
                 ThemeColorJson(sb, themeColor);
                 break;
+            // A part look's size (#2569): dp as a number, the two words by their names, the window less an inset as an object.
+            case SizeValue size:
+                sb.Append(size.Kind switch
+                {
+                    SizeKind.Fixed => Num(size.Value),
+                    SizeKind.WindowMinus => "{\"windowMinus\":" + Num(size.Value) + "}",
+                    _ => "\"" + Camel(size.Kind.ToString()) + "\"",
+                });
+                break;
             case ThemeBrush themeBrush:
                 ThemeBrushJson(sb, themeBrush, writeRecord);
+                break;
+            case IReadOnlyList<ThemeShadow> shadows:
+                ThemeShadowsJson(sb, shadows);
+                break;
+            case ThemeBorder border:
+                ThemeBorderJson(sb, border);
                 break;
             case CornerRadii corners:
                 sb.Append('[').Append(Num(corners.TopLeft)).Append(',').Append(Num(corners.TopRight)).Append(',')
@@ -408,8 +455,15 @@ public static class ThemeBridge
                   .Append('}');
                 break;
             case EdgeInsets insets:
-                sb.Append('[').Append(Num(insets.Start)).Append(',').Append(Num(insets.Top)).Append(',')
-                  .Append(Num(insets.End)).Append(',').Append(Num(insets.Bottom)).Append(']');
+                sb.Append('[');
+                Distance(sb, insets.Start);
+                sb.Append(',');
+                Distance(sb, insets.Top);
+                sb.Append(',');
+                Distance(sb, insets.End);
+                sb.Append(',');
+                Distance(sb, insets.Bottom);
+                sb.Append(']');
                 break;
             // As the type scale writes a role, its face, slant, mono flag and fluid size included: five numbers lost
             // them in the browser.
@@ -425,6 +479,15 @@ public static class ThemeBridge
                     $"A slot member of type {value.GetType().Name} has no form in the theme's JSON: a slot holds "
                     + "numbers, enums, colours and lists of them, insets, type styles and records of them.");
         }
+    }
+
+    /// <summary>A distance as the slots' reader (<c>theme-slots.ts</c>, <c>slotSpace</c>) takes it: a literal is the bare
+    /// number it is, so a theme that states no step sends what it always sent, and a step is its rung and how many times
+    /// over, <c>["s4",2]</c>, for the browser to resolve where it draws.</summary>
+    private static void Distance(StringBuilder sb, Space space)
+    {
+        if (space.IsLiteral) sb.Append(Num(space.Value));
+        else sb.Append("[\"").Append(Camel(space.Step.ToString())).Append("\",").Append(Exact(space.Value)).Append(']');
     }
 
     /// <summary>
@@ -513,6 +576,40 @@ public static class ThemeBridge
         sb.Append(']');
         if (brush.Opacity != 1f) sb.Append(",\"opacity\":").Append(Exact(brush.Opacity));
         sb.Append('}');
+    }
+
+    /// <summary>A part look's shadows (#2482), each <c>[x, y, blur, spread, colour, inner]</c>, its colour as
+    /// <see cref="ThemeColorJson"/> writes a part's. <c>theme-slots.ts</c> reads them (<c>slotThemeShadows</c>).</summary>
+    private static void ThemeShadowsJson(StringBuilder sb, IReadOnlyList<ThemeShadow> shadows)
+    {
+        sb.Append('[');
+        for (var i = 0; i < shadows.Count; i++)
+        {
+            if (i > 0) sb.Append(',');
+            var shadow = shadows[i];
+            sb.Append('[').Append(Num(shadow.OffsetX)).Append(',').Append(Num(shadow.OffsetY)).Append(',')
+              .Append(Num(shadow.Blur)).Append(',').Append(Num(shadow.Spread)).Append(',');
+            ThemeColorJson(sb, shadow.Color);
+            sb.Append(',').Append(shadow.Inner ? "true" : "false").Append(']');
+        }
+        sb.Append(']');
+    }
+
+    /// <summary>A part look's border (#712): its four sides, each <c>[width, colour, line]</c> with the colour as
+    /// <see cref="ThemeColorJson"/> writes a part's, where it sits and whether it is drawn over the box.
+    /// <c>theme-slots.ts</c> reads it (<c>slotThemeBorder</c>).</summary>
+    private static void ThemeBorderJson(StringBuilder sb, ThemeBorder border)
+    {
+        sb.Append("{\"sides\":[");
+        foreach (var side in (ReadOnlySpan<ThemeBorderSide>)[border.Start, border.Top, border.End, border.Bottom])
+        {
+            if (sb[^1] != '[') sb.Append(',');
+            sb.Append('[').Append(Num(side.Width)).Append(',');
+            ThemeColorJson(sb, side.Color);
+            sb.Append(",\"").Append(Camel(side.Line.ToString())).Append("\"]");
+        }
+        sb.Append("],\"align\":\"").Append(Camel(border.Align.ToString())).Append("\",\"overlay\":")
+          .Append(border.Overlay ? "true" : "false").Append('}');
     }
 
     private static void Comma(ref bool first, StringBuilder sb) => Comma(sb, ref first);

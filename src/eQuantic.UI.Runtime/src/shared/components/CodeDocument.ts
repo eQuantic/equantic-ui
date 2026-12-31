@@ -1,8 +1,15 @@
-import { $eq$collections$count, $eq$collections$insertRange, $eq$collections$listAdd, $eq$collections$listGetRange, $eq$collections$listRemoveRange, $eq$collections$listSet, $eq$equals, $eq$exceptions$typeInitialization, $eq$text$isWhiteSpace, $eq$text$join, $eq$withPatch } from "../../semantics/core";
-import { $eq$num$clamp } from "../../semantics/math";
-import { $eq$text$stringBuilder } from "../../semantics/text";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { equals as $eq$equals } from "../../utils/equals";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { insertRange as $eq$collections$insertRange, getRange as $eq$collections$listGetRange, removeRange as $eq$collections$listRemoveRange } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet } from "../../utils/list-version";
+import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
+import { join as $eq$text$join } from "../../utils/string-statics";
+import { isWhiteSpace as $eq$text$isWhiteSpace } from "../../utils/white-space";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeDocument {
     constructor(lines: string[]) {
@@ -66,24 +73,22 @@ export class CodeDocument {
 
     static fromText(text: string) {
         let lines: string[] = [];
-        let current = $eq$text$stringBuilder();
-        for (let i = 0; i < text.length; i = i + 1 | 0) {
-            let c = text[i];
-            if (c === '\r') {
-                if ((i + 1 | 0) < text.length && text[i + 1 | 0] === '\n') i = i + 1 | 0;
-                $eq$collections$listAdd(lines, current.toString());
-                current.clear();
-                continue;
-            }
-            if (c === '\n') {
-                $eq$collections$listAdd(lines, current.toString());
-                current.clear();
-                continue;
-            }
-            current.append(c);
+        let from = 0;
+        for (let at = CodeDocument.breakIn(text, from); at < text.length; at = CodeDocument.breakIn(text, from)) {
+            $eq$collections$listAdd(lines, text.slice(from, at));
+            from = CodeDocument.pastBreak(text, at);
         }
-        $eq$collections$listAdd(lines, current.toString());
+        $eq$collections$listAdd(lines, text.slice(from));
         return new CodeDocument(lines);
+    }
+
+    static breakIn(text: string, from: number) {
+        while (from < text.length && text[from] !== '\n' && text[from] !== '\r') from = from + 1 | 0;
+        return from;
+    }
+
+    static pastBreak(text: string, at: number) {
+        return text[at] === '\r' && (at + 1 | 0) < text.length && text[at + 1 | 0] === '\n' ? at + 2 | 0 : at + 1 | 0;
     }
 
     line(index: number) {
@@ -156,6 +161,13 @@ export class CodeDocument {
     lineEnd(position: CodePosition) {
         let here = this.clamp(position);
         return $eq$withPatch(here, { column: this._lines[here.line].length });
+    }
+
+    wordStart(position: CodePosition) {
+        let line = this.line(position.line);
+        let column = position.column;
+        while (column > 0 && CodeDocument.isWordChar(line[column - 1 | 0])) column = column - 1 | 0;
+        return new CodePosition(position.line, column);
     }
 
     wordAt(position: CodePosition) {

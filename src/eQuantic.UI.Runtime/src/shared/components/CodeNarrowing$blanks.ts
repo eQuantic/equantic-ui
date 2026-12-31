@@ -1,7 +1,9 @@
-import { $eq$collections$listAdd, $eq$text$isWhiteSpace, $eq$text$substring } from "../../semantics/core";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeTextEdit } from "./CodeTextEdit";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { substring as $eq$text$substring } from "../../utils/overflow";
+import { isWhiteSpace as $eq$text$isWhiteSpace } from "../../utils/white-space";
 
 export function CodeNarrowing$blanks(at: CodePosition, from: string, to: string, edits: CodeTextEdit[]) {
     let line = at.line;

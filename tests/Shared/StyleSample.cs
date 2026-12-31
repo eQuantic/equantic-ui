@@ -33,8 +33,8 @@ internal static class StyleSample
     private static readonly Type[] Whole =
     [
         typeof(bool), typeof(byte), typeof(int), typeof(long), typeof(float), typeof(double), typeof(string),
-        typeof(ColorToken), typeof(Color), typeof(SizeValue), typeof(TileLength), typeof(FontFamily), typeof(VectorDrawing),
-        typeof(IconGlyph), typeof(GradientLine), typeof(RadialExtent), typeof(TypeScaling),
+        typeof(ColorToken), typeof(Color), typeof(SizeValue), typeof(Space), typeof(TileLength), typeof(FontFamily), typeof(VectorDrawing),
+        typeof(IconGlyph), typeof(ImageSource), typeof(GradientLine), typeof(RadialExtent), typeof(TypeScaling),
     ];
 
     /// <summary>A gradient's line in each of its forms: toward each side and corner, at an angle and between two
@@ -116,14 +116,25 @@ internal static class StyleSample
             var at = stage is SizeValue { Kind: SizeKind.Fixed } fixedSize ? fixedSize.Value : 0;
             return [.. Numbers(at).Where(n => n > 0).Select(n => (object?)SizeValue.Fixed((float)n)), SizeValue.Fill, SizeValue.Hug];
         }
+        // A distance is one value however it is written: numbers around the stage's, then a step, which no scale of the
+        // stage's draws at the same length.
+        if (core == typeof(Space))
+            return [.. Numbers(stage is Space { IsLiteral: true } literal ? literal.Value : 0).Select(n => (object?)(Space)(float)n),
+                new Space(SpaceStep.S8, 1)];
         if (core == typeof(TileLength))
         {
             var at = stage is TileLength { IsAuto: false, IsFraction: false } length ? length.Value : 0;
             return [.. Numbers(at).Where(n => n > 0).Select(n => (object?)(TileLength)(float)n), TileLength.Fraction(0.5f)];
         }
         if (core == typeof(FontFamily)) return [new FontFamily("Sample Face"), new FontFamily("Other Face")];
+        // A part's shadow (#2482): a literal colour of the sample's own, so the census names where it lands.
+        if (core == typeof(ThemeShadow))
+            return [new ThemeShadow(0, 4, 8, 0, Colors[0]), new ThemeShadow(2, 2, 4, 1, Colors[1])];
         if (core == typeof(VectorDrawing)) return [Mark];
         if (core == typeof(IconGlyph)) return [new IconGlyph("diamond", "M2 12 L12 2 L22 12 L12 22 Z")];
+        // A picture is set whole: its address and the size it states go together (#682).
+        if (core == typeof(ImageSource))
+            return [new ImageSource("https://sample.example/photo.png", 64, 40), new ImageSource("https://sample.example/other.png", 32, 20)];
         if (StyleSurface.ElementOf(core) == typeof(Brush))
             // The layers of a layered brush: one of each other kind, which a layered brush takes apart.
             return

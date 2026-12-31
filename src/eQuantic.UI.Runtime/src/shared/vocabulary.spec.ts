@@ -2,9 +2,9 @@ import { effectiveStyle } from './style-atomizer';
 import { describe, expect, it } from 'vitest';
 import type { HtmlNode } from '../core/types';
 import { photonTheme } from './design-system.generated';
-import { Box, BoxStyle, Column, Pressable, Row, Spacer, Text, VisualNode } from './vocabulary';
+import { Border, Box, BoxStyle, Column, Pressable, Row, Spacer, Text, VisualNode } from './vocabulary';
 import { WebFrame } from './web-frame-node';
-import { ColorToken, CornerRadii, EdgeInsets, SizeValue, WebContent } from './value-types';
+import { ColorToken, CornerRadii, EdgeInsets, SizeValue, Space, WebContent } from './value-types';
 import { Avatar } from './components/Avatar';
 import { ComponentContext } from './photon-context';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
@@ -32,7 +32,8 @@ describe('vocabulary value types', () => {
   });
 
   it('EdgeInsets.symmetric maps (horizontal, vertical) like the C# factory', () => {
-    expect(EdgeInsets.symmetric(16, 4)).toMatchObject({ start: 16, top: 4, end: 16, bottom: 4 });
+    const insets = EdgeInsets.symmetric(16, 4);
+    expect([insets.start, insets.top, insets.end, insets.bottom]).toEqual([16, 4, 16, 4].map((side) => Space.fromFloat(side)));
   });
 
   it('ColorToken.withOpacity scales alpha byte-rounded on both modes', () => {
@@ -47,8 +48,8 @@ describe('vocabulary value types', () => {
   });
 
   it('Spacer.fixed is rigid, plain Spacer is flexible', () => {
-    expect(Spacer.fixed(24)).toMatchObject({ flex: 0, fixedLength: 24 });
-    expect(new Spacer()).toMatchObject({ flex: 1, fixedLength: 0 });
+    expect(Spacer.fixed(24)).toMatchObject({ flex: 0, fixedLength: Space.fromFloat(24) });
+    expect(new Spacer()).toMatchObject({ flex: 1, fixedLength: Space.fromFloat(0) });
   });
 
   it('Row cross defaults to center, Column to stretch (spec A2)', () => {
@@ -67,8 +68,7 @@ describe('vocabulary self-lowering (render)', () => {
         padding: EdgeInsets.symmetric(16, 0),
         background: photonTheme.colors('primary').base,
         cornerRadius: new CornerRadii(10),
-        borderWidth: 1,
-        borderColor: photonTheme.borderStrong,
+        border: new Border(1, photonTheme.borderStrong),
       }),
     );
 

@@ -1,7 +1,3 @@
-import { TimeSpan } from "../../semantics/time";
-import { $eq$collections$count, $eq$collections$listAdd, $eq$collections$listClear, $eq$collections$listWalk } from "../../semantics/core";
-import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
-import { $eq$time$timeSpan } from "../../semantics/time";
 import { CodeChange } from "./CodeChange";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEdit } from "./CodeEdit";
@@ -9,6 +5,10 @@ import { CodeEditorController } from "./CodeEditorController";
 import { CodeSemanticLayer } from "./CodeSemanticLayer";
 import { CodeSemanticToken } from "./CodeSemanticToken";
 import { ProviderQuestion } from "./ProviderQuestion";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { timeSpan as $eq$time$timeSpan, TimeSpan } from "../../utils/datetime";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 
 export class CodeSemanticTokens {
     constructor(editor: CodeEditorController) {
@@ -20,9 +20,7 @@ export class CodeSemanticTokens {
         this.changed = null;
         this.failed = null;
         this._editor = editor;
-        this._question = new ProviderQuestion((error) => this.failed?.(error));
-        editor.changed = $eq$delegates$combine(editor.changed, $eq$delegates$bound(this, this.edited));
-        editor.highlighter.languageChanged = $eq$delegates$combine(editor.highlighter.languageChanged, $eq$delegates$bound(this, this.check));
+        this._question = ProviderQuestion.aboutText(editor, $eq$delegates$bound(this, this.edited), $eq$delegates$bound(this, this.check), (error) => this.failed?.(error));
     }
 
     _editor!: CodeEditorController;

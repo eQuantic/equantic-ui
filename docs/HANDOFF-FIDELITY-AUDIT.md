@@ -107,8 +107,8 @@ the pill's 40 down.
   ```
   src/eQuantic.UI.Primitives/Nodes/SafeArea.cs  /// <summary>Added to whatever the host reports — a bar's own padding on top of the inset.</summary>
       public EdgeInsets Extra { get; init; }
-  MeasureVisitor.Containers.cs  var top = (safeArea.Edges.HasFlag(SafeEdges.Top) ? host.Top : 0) + safeArea.Extra.Top;
-  WebLoweringVisitor.Containers.cs  return extra == 0 ? env : $"calc({env} + {TokenCss.Px(extra)})";
+  MeasureVisitor.Containers.cs  var top = (safeArea.Edges.HasFlag(SafeEdges.Top) ? host.Top : 0) + extra.Top;
+  WebLoweringVisitor.Containers.cs  return extra.Value == 0 ? env : $"calc({env} + {TokenCss.Space(extra)})";
   ```
 
 ### A5 SafeArea · missing-feature · **unverified**
@@ -119,7 +119,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  MeasureVisitor.Containers.cs  var host = ctx.SafeAreaInsets;
+  MeasureVisitor.Containers.cs  var host = Resolve(ctx.SafeAreaInsets);
   LayoutEngine.cs  public EdgeInsets SafeAreaInsets { get; init; }
   WebLoweringVisitor.Containers.cs  var env = $"env(safe-area-inset-{name}, 0px)";
   src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  const env = `env(safe-area-inset-${name}, 0px)`;
@@ -160,7 +160,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  PhotonHost.cs  if (_tablePress is not { Active: true } && (_drag is null || kind != PointerKind.Mouse))
+  PhotonHost.cs  if (_press.Table is not { Active: true } && (surface is null || kind != PointerKind.Mouse))
           {
               var scrollRegions = _lastFrame.ScrollRegions;
               … var pan = new ScrollPan(region.Element, region.Axis, region.MaxOffset, 0,
@@ -615,13 +615,13 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Drawer.cs`
 - **Handoff**: "Panel: min(320, 85% width) · Surface · E4"
-- **Code**: The panel paints elevation 3, not 4. These are distinct rungs of the §05 ladder — E3 is ShadowSpec(6, 16, -2, 0.16α) and E4 is ShadowSpec(12, 28, -4, 0.20α) — so the drawer sits visibly flatter than specified and lower than the BottomSheet (E4), which is the surface it is meant to match.
+- **Code**: The panel paints elevation 3, not 4. These are distinct rungs of the §05 ladder — E3 is ShadowSpec(0, 6, 16, -2, 0.16α) and E4 is ShadowSpec(0, 12, 28, -4, 0.20α) — so the drawer sits visibly flatter than specified and lower than the BottomSheet (E4), which is the surface it is meant to match.
 - **Evidence**:
 
   ```
   Drawer.cs  Elevation = slot?.DrawerElevation ?? 3,
-  PhotonTheme.cs  3 => new ShadowSpec(6, 16, -2, Shadow(0.16f, 0.52f)),
-          4 => new ShadowSpec(12, 28, -4, Shadow(0.20f, 0.56f)),
+  PhotonTheme.cs  [new ShadowSpec(0, 6, 16, -2, Shadow(0.16f, 0.52f))],
+          [new ShadowSpec(0, 12, 28, -4, Shadow(0.20f, 0.56f))],
   ```
 
 ### C5 Drawer · semantics · **unverified**
@@ -661,7 +661,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  var height = ControlMetrics.Height(context, Size);
+  SegmentedControl.cs  var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
   Tokens.cs  SizeVariant.Medium => density == Density.Compact ? 32 : 40,
   Tokens.cs  SizeVariant.Large => density == Density.Compact ? 40 : 48,
   ```
@@ -674,7 +674,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  StyleOverride = theme.Type(TypeRole.Label).WithSize(Sizing.LabelSize(Size, context.Density)),
+  SegmentedControl.cs  var labelType = ControlMetrics.LabelType(context, look, size);
   Tokens.cs  SizeVariant.Medium => density == Density.Compact ? 13 : 15,
   ```
 
@@ -701,7 +701,7 @@ the pill's 40 down.
   ```
   Slider.cs  private const float ThumbSize = 24;
   Slider.cs  private const float ThumbBorder = 1;
-  Slider.cs              BorderWidth = slot?.SliderThumbBorder ?? ThumbBorder,
+  Slider.cs              Border = new Border(slot?.SliderThumbBorder ?? ThumbBorder, slot?.SliderThumbBorderColor ?? theme.Border),
   ```
 
 ### C7 Slider · metric · **CONFIRMED**
@@ -775,7 +775,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs  var height = ControlMetrics.Height(context, Size);
+  Stepper.cs  var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
   Stepper.cs  var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);
   Stepper.cs  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));
   ```
@@ -1687,7 +1687,7 @@ the pill's 40 down.
 
   ```
   Avatar.cs  public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
-  Avatar.cs  public string? ImageSource { get; }
+  Avatar.cs  public ImageSource? ImageSource { get; }
   Avatar.cs  public PresenceStatus Status { get; }
   UI.cs  public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
   ```
@@ -1959,7 +1959,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs  if (Loading) content.Add(new Spinner(iconSize, textColor));
+  Button.cs  var leading = Loading ? new Spinner(lead.IconSize ?? iconSize) : Leading;
   ```
 
 ### B16 Skeleton · behaviour · **CONFIRMED**
@@ -2257,7 +2257,7 @@ the pill's 40 down.
 
   ```
   SegmentedControl.cs  var inset = slot?.Inset ?? 3f;                    // the track's lip around the thumb
-  SegmentedControl.cs  CornerRadius = new CornerRadii(trackRadius - inset),   // 10 - 3 = 7
+  SegmentedControl.cs  CornerRadius = trackCorners.Deflate(inset),
   ```
 
 ### C6 SegmentedControl · behaviour · **unverified**
@@ -2331,8 +2331,7 @@ the pill's 40 down.
 
   ```
   Slider.cs              Background = slot?.ThumbFill ?? theme.Surface,
-  Slider.cs              BorderWidth = slot?.SliderThumbBorder ?? ThumbBorder,
-  Slider.cs              BorderColor = slot?.SliderThumbBorderColor ?? theme.Border,
+  Slider.cs              Border = new Border(slot?.SliderThumbBorder ?? ThumbBorder, slot?.SliderThumbBorderColor ?? theme.Border),
   Slider.cs              Elevation = slot?.SliderThumbElevation ?? 2,
   ```
 
@@ -2576,7 +2575,7 @@ the pill's 40 down.
 
   ```
   Tooltip.cs  Padding = slot?.TooltipPadding ?? EdgeInsets.Symmetric(Space.S2, Space.S1),
-  LayoutTypes.cs  public static EdgeInsets Symmetric(float horizontal, float vertical) =>
+  LayoutTypes.cs  public static EdgeInsets Symmetric(Space horizontal, Space vertical) =>
   Space.cs  public const float S1 = 4;
       public const float S2 = 8;
   ```
@@ -2597,7 +2596,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Tooltip.cs`
 - **Handoff**: "bubble 8dp above, no caret"
-- **Code**: Tooltip never sets Gap, so it takes Anchored.DefaultGap = 4dp — the bubble sits half the specified distance from the glyph.
+- **Code**: Tooltip never sets Gap, so it takes the Anchored constructor's own 4dp — the bubble sits half the specified distance from the glyph.
 - **Evidence**:
 
   ```
@@ -2612,9 +2611,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Select.cs  BorderColor = slot?.BorderColor ?? theme.BorderStrong,
+  Select.cs  Border = new Border(borderWidth, slot?.BorderColor ?? theme.BorderStrong),
               Opacity = Disabled ? theme.DisabledOpacity : null,
-              Hover = Disabled ? null : new StyleDiff { BorderColor = theme.Colors(Variant.Primary).Base },
+              Hover = Disabled ? null : new StyleDiff { Border = new Border(borderWidth, theme.Colors(Variant.Primary).Base) },
   ```
 
 ### C16 NavigationRail · missing-feature · **unverified**
@@ -2887,8 +2886,7 @@ the pill's 40 down.
 
   ```
   PhotonHost.cs  _lastFrame = PhotonRealizer.Realize(_root, Width, height, _theme, Mode, builder, _measurer, _typeScale, _pressed, …
-  PhotonHost.cs  if (_scrolls.ScrollTo(pan.Element, pan.FromOffset - travelled, pan.MaxOffset))
-                      NeedsRender = true;
+  PhotonHost.Pointers.cs  if (_scrolls.ScrollTo(pan.Element, pan.FromOffset - gone, pan.MaxOffset)) NeedsRender = true;
   ```
 
 ### A8 Text · missing-feature · **unverified**
@@ -3627,7 +3625,7 @@ the pill's 40 down.
   Select.cs  var height = ControlMetrics.Height(context, SizeVariant.Medium, slot?.Controls);
               Width = SizeValue.Fill,
               Padding = EdgeInsets.Symmetric(Space.S3, 0),
-  TextInput.cs  VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
+  TextInput.cs  VisualNode? leading = null, SizeVariant? size = null, VisualNode? trailing = null,
   TextInput.cs  var paddingX = _focused ? restPadding - (focusBorder - restBorder) : restPadding;
   ```
 

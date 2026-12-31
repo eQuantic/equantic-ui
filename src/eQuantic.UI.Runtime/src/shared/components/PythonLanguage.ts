@@ -7,6 +7,7 @@ import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
 import { toArray as $eq$linq$toArray } from "../../utils/linq";
 import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet } from "../../utils/list-version";
+import { held as $eq$held } from "../../utils/marks";
 import * as $eq$query from "../../utils/query";
 import { indexOf as $eq$text$indexOf } from "../../utils/string-search";
 import { withPatch as $eq$withPatch } from "../../utils/with-patch";
@@ -15,7 +16,7 @@ export class PythonLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
 
     constructor() {
-        this.rules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.lineComment = '#', $n0.indentAfter = [':', '(', '[', '{'], $n0.outdentOn = [')', ']', '}'], $n0.indentWidth = 4, $n0); })();
+        this.rules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.lineComment = '#', $n0.indentAfter = $eq$held([':', '(', '[', '{'], '<>z__ReadOnlyArray`1[System.Char]'), $n0.outdentOn = $eq$held([')', ']', '}'], '<>z__ReadOnlyArray`1[System.Char]'), $n0.indentWidth = 4, $n0); })();
     }
 
     rules!: CodeLanguageRules;

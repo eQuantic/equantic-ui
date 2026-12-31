@@ -1,10 +1,10 @@
-import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
 import { $KeyboardConventionValue, $PointerPhaseValue, Point, Rect, TextReading } from "../runtime-exports";
 import { CodeGrid } from "./CodeGrid";
 import { FocusNode } from "./FocusNode";
 import { SheetController } from "./SheetController";
 import { SheetKeymap$handle } from "./SheetKeymap$handle";
 import { SheetKeymap$isModifierKey } from "./SheetKeymap$isModifierKey";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
 
 export class SheetFormulaBar {
     constructor(sheet: SheetController) {

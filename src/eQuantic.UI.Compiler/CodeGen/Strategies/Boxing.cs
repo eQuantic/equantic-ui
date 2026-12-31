@@ -122,14 +122,153 @@ internal static class Boxing
     }
 
     /// <summary>
-    /// Whether a value of <paramref name="from"/> converted to <c>object</c> is a list or an array, marked as
-    /// compared by reference: an array, a <c>List&lt;T&gt;</c>, or a collection interface, which holds one of
-    /// them where it holds an array. A tuple implements no collection interface, so it is never marked.
+    /// <paramref name="translated"/> with its text (<see cref="HeldAsAParameter"/>), where <paramref name="value"/> is handed to code
+    /// of the app's that is generic over its type, as an argument (<see cref="ValueCopies.TakenAs"/>) or as what a field or a
+    /// property of a <c>T</c> is given, and as it is anywhere else. A variable lent by <c>ref</c> or <c>out</c> is no value
+    /// handed, and what an <c>in</c> reads is told where the reference is written (<see cref="VariableReference"/>).
     /// </summary>
-    internal static bool IsMarked(ITypeSymbol? from, ITypeSymbol? to) =>
-        to?.SpecialType == SpecialType.System_Object && IsCollection(from);
+    internal static JsExpr Handed(IOperation value, JsExpr translated, ConversionContext context) =>
+        ValueCopies.TakenAs(value) is not null || value.Parent switch
+        {
+            ISimpleAssignmentOperation given => ReferenceEquals(given.Value, value) && IsAParameters(given.Target),
+            ICoalesceAssignmentOperation given => ReferenceEquals(given.Value, value) && IsAParameters(given.Target),
+            _ => false,
+        } ? HeldAsAParameter(value.Type, translated, context) : translated;
 
-    private static bool IsCollection(ITypeSymbol? type) =>
+    /// <summary>What a deconstruction gives <paramref name="target"/>, a value of <paramref name="type"/> by then, told as an
+    /// assignment of its own tells it (<see cref="Handed(IOperation, JsExpr, ConversionContext)"/>): no operation of the bound
+    /// tree is the part a target takes.</summary>
+    internal static JsExpr Handed(IOperation? target, ITypeSymbol? type, JsExpr translated, ConversionContext context) =>
+        target is not null && IsAParameters(target) ? HeldAsAParameter(type, translated, context) : translated;
+
+    /// <summary>Whether <paramref name="target"/> is a field or a property the app declares as a <c>T</c>.</summary>
+    private static bool IsAParameters(IOperation target) =>
+        target is IMemberReferenceOperation { Member: var member }
+        && member.OriginalDefinition switch { IFieldSymbol field => field.Type, IPropertySymbol property => property.Type, _ => null } is { } type
+        && (type.UnwrapNullable() ?? type) is ITypeParameterSymbol
+        && member.Locations.Any(location => location.IsInSource);
+
+    /// <summary>A value of <paramref name="type"/> read by code that knows it as a <c>T</c>, which says no more of it than an
+    /// <c>object</c> does, with what <see cref="Held"/> tells it.</summary>
+    internal static JsExpr HeldAsAParameter(ITypeSymbol? type, JsExpr value, ConversionContext context) =>
+        Held(type, context.SemanticModel?.Compilation.ObjectType, value, context) ?? value;
+
+    /// <summary>
+    /// Whether a value of <paramref name="from"/> converted to <paramref name="to"/> may be written later by what takes it. One
+    /// handed to a comparison of .NET's is not, nor is one <c>string.Format</c> and <c>string.Concat</c> write there and then by
+    /// its type. A collection held as an interface is one where a record or a tuple keeps it, whose text writes its members, and
+    /// where a <c>T</c> takes it.
+    /// Anywhere else its text is asked of the interface by name, which nearly nothing does, and most methods that answer a list
+    /// answer one of these: it writes one text of its own there, never its items.
+    /// </summary>
+    /// <param name="from">The type the value has.</param>
+    /// <param name="to">The type it is converted to.</param>
+    /// <param name="conversion">The conversion in the bound tree, which says what takes it, or null where it shows none.</param>
+    /// <param name="printed">Whether what takes it writes its members, where no operation says so.</param>
+    internal static bool IsKept(ITypeSymbol? from, ITypeSymbol? to, IOperation? conversion, bool printed = false)
+    {
+        if (from is null || to is null) return true;
+        if (TakenBy(conversion) is { } method && !method.Locations.Any(location => location.IsInSource)
+            && (!IsCollection(from) && method.Name is nameof(Equals) or nameof(ReferenceEquals) or nameof(IComparable.CompareTo)
+                // A cast is what the argument is: the call has the type it names, which says nothing.
+                || conversion is IConversionOperation { IsImplicit: true }
+                    && method is { Name: nameof(string.Format) or nameof(string.Concat), ContainingType.SpecialType: SpecialType.System_String }
+                    && StringConversion.ReachesTheFormatterAsText(from)))
+            return false;
+        return to.TypeKind != TypeKind.Interface || !IsCollection(to) || !IsHeldByItsName(from) || printed || IsPrintedByItsOwner(conversion);
+    }
+
+    /// <summary>Whether what <paramref name="value"/> is given to is a member a record's text or a tuple's writes, through the arms
+    /// of a conditional, a switch and a <c>??</c>.</summary>
+    private static bool IsPrintedByItsOwner(IOperation? value)
+    {
+        var (given, taker) = (value, value?.Parent);
+        while (taker is IConditionalOperation or ICoalesceOperation or ISwitchExpressionArmOperation or ISwitchExpressionOperation
+               or IParenthesizedOperation or IConversionOperation { OperatorMethod: null })
+        {
+            // `(IReadOnlyList<int>)[1, 2]` on its way to an object, which is told what the value it is given says, and an
+            // interface says nothing.
+            if (taker is IConversionOperation { Type: { SpecialType: SpecialType.System_Object } or { TypeKind: TypeKind.Dynamic } }) return true;
+            (given, taker) = (taker, taker.Parent);
+        }
+        return given is not null && ValueCopies.TakenAs(given) is not null || taker switch
+        {
+            ITupleOperation => true,
+            IArgumentOperation { Parameter.ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor, ContainingType: var made } } => WritesItsMembers(made),
+            // `KeyValuePair.Create(key, value)`, whose name is a class of its own.
+            IArgumentOperation { Parameter.ContainingSymbol: IMethodSymbol { Name: "Create", IsStatic: true, ReturnType: var made } } => BoundaryShape.IsPair(made),
+            ISimpleAssignmentOperation { Target: var target } => IsPrintedOf(target),
+            ICoalesceAssignmentOperation { Target: var target } => IsPrintedOf(target),
+            IPropertyInitializerOperation initializer => initializer.InitializedProperties.Any(property => property.ContainingType.IsRecord),
+            IFieldInitializerOperation initializer => initializer.InitializedFields.Any(field => field.ContainingType.IsRecord),
+            IReturnOperation answer => IsARecordsMember(answer),
+            _ => false,
+        };
+    }
+
+    /// <summary>Whether what <paramref name="target"/> is given may be written later by its type's name: a member of what writes
+    /// its members, and one the app declares as a <c>T</c>.</summary>
+    internal static bool IsPrintedOf(IOperation? target) =>
+        target is IMemberReferenceOperation { Member.ContainingType: { } owner } && WritesItsMembers(owner) || target is not null && IsAParameters(target);
+
+    /// <summary>Whether the text of a value of <paramref name="type"/> writes its members: a record's, a tuple's, an anonymous
+    /// object's and a pair's.</summary>
+    private static bool WritesItsMembers(INamedTypeSymbol type) =>
+        type.IsRecord || type.IsTupleType || type.IsAnonymousType || BoundaryShape.IsPair(type);
+
+    /// <summary>Whether <paramref name="answer"/> is what the getter of a record's own public property hands back, which its
+    /// text writes: <c>public IReadOnlyList&lt;int&gt; Ids =&gt; _ids;</c>. What a lambda in one answers is the lambda's.</summary>
+    private static bool IsARecordsMember(IReturnOperation answer) =>
+        answer.SemanticModel?.GetEnclosingSymbol(answer.Syntax.SpanStart) is IMethodSymbol
+        {
+            MethodKind: MethodKind.PropertyGet, IsStatic: false,
+            AssociatedSymbol: IPropertySymbol { IsIndexer: false, DeclaredAccessibility: Accessibility.Public, ContainingType.IsRecord: true },
+        };
+
+    /// <summary>The method <paramref name="value"/> is an argument of, on its own or as one of the values a call lists.</summary>
+    private static IMethodSymbol? TakenBy(IOperation? value)
+    {
+        var taker = value?.Parent;
+        while (taker is IArrayInitializerOperation or IArrayCreationOperation { IsImplicit: true } or ICollectionExpressionOperation { IsImplicit: true }
+               or IConversionOperation { IsImplicit: true })
+            taker = taker.Parent;
+        return (taker as IArgumentOperation)?.Parent is IInvocationOperation { TargetMethod: var method } ? method : null;
+    }
+
+    /// <summary>Whether <paramref name="type"/> is a collection, or another class of .NET's, whose text is its type's name.</summary>
+    private static bool IsHeldByItsName(ITypeSymbol type) =>
+        type is not INamedTypeSymbol { IsTupleType: true } and not INamedTypeSymbol { IsAnonymousType: true } && type.IsReferenceType && !type.TwinIsData();
+
+    /// <summary>
+    /// A value of <paramref name="from"/> on its way into <paramref name="to"/>, where its static type stops saying what it is,
+    /// with what only that type says: a list and an array are compared by reference from then on, and either, a tuple, an
+    /// anonymous object, a value held as data and a class of .NET's own carry the text .NET writes for them
+    /// (<see cref="StringConversion.HeldText"/>), which the browser cannot read from what it holds. Null for a value that says
+    /// both itself.
+    /// </summary>
+    internal static JsExpr? Held(ITypeSymbol? from, ITypeSymbol? to, JsExpr value, ConversionContext context)
+    {
+        if (from is null || !IsABox(to) && to is not { TypeKind: TypeKind.Dynamic }) return null;
+        if (!IsCollection(from) || to!.TypeKind == TypeKind.Interface)
+            return StringConversion.HeldText(from, context) is { } text ? Call(Eq.Held, text) : null;
+        return StringConversion.HeldText(from, context) is { } name ? Call(Eq.Reference, name) : Call(Eq.Reference);
+
+        JsExpr Call(string helper, params JsExpr[] told)
+        {
+            return JsExpr.Call(JsExpr.Identifier(helper), [value, .. told]);
+        }
+    }
+
+    /// <summary>What the collection expression <paramref name="list"/> makes, told the text of the type C# makes for its interface
+    /// where that is written later (<see cref="IsPrintedByItsOwner"/>), as a conversion to one tells it: the bound tree shows none.</summary>
+    internal static JsExpr Made(ICollectionExpressionOperation list, JsExpr made, ConversionContext context)
+    {
+        if (!IsPrintedByItsOwner(list) || StringConversion.MadeText(list, context) is not { } text) return made;
+        return JsExpr.Call(JsExpr.Identifier(Eq.Held), made, text);
+    }
+
+    /// <summary>Whether a value of the type is a list, an array, or what an interface of the collections holds, which no tuple is.</summary>
+    internal static bool IsCollection(ITypeSymbol? type) =>
         type is IArrayTypeSymbol
         || type is INamedTypeSymbol { OriginalDefinition: var definition } named
         && (definition.ToDisplayString() == "System.Collections.Generic.List<T>"
@@ -143,7 +282,7 @@ internal static class Boxing
     /// or null where that is the value itself.
     /// </summary>
     internal static JsExpr? AsObject(ITypeSymbol type, JsExpr value, ConversionContext context) =>
-        Carries(type) ? Box(type, value, context) : IsCollection(type) ? Mark(value, context) : null;
+        Carries(type) ? Box(type, value, context) : Held(type, context.SemanticModel?.Compilation.ObjectType, value, context);
 
     /// <summary>
     /// Whether a type test of <paramref name="typeSyntax"/> (<c>o is Tone</c>, <c>Tone t =&gt;</c>, <c>case float f:</c>)
@@ -157,11 +296,13 @@ internal static class Boxing
     /// <summary>
     /// How a value held as <paramref name="input"/> is read once a test has said it is a <paramref name="type"/>: out of
     /// its box where that is a member or a float, in one where a member or a float is read as a type it is boxed into
-    /// (<c>tone is Enum e</c>), and as it is otherwise.
+    /// (<c>tone is Enum e</c>), with what <see cref="Held"/> tells it where that type stops saying what it is, and as it is
+    /// otherwise.
     /// </summary>
     internal static string Read(ITypeSymbol? input, ITypeSymbol? type, string access, ConversionContext context) =>
         IsABox(input) && Carries(type) ? $"{access}.value"
         : Carries(input) && IsABox(type) ? JsExprWriter.Write(Box(input!, JsExpr.Opaque(access), context))
+        : Held(input, type, JsExpr.Opaque(access), context) is { } held ? JsExprWriter.Write(held)
         : access;
 
     /// <summary>The type the value of a type test is held as, from the bound tree, or null where it shows none.</summary>
@@ -202,11 +343,5 @@ internal static class Boxing
             _ => null,
         };
         return constant?.Type is { } type && Carries(type) && !type.IsNullableValue() && IsABox(input) ? type : null;
-    }
-
-    /// <summary><c>$eq$reference(value)</c>: the list or the array, marked.</summary>
-    internal static JsExpr Mark(JsExpr value, ConversionContext context)
-    {
-        return JsExpr.Call(JsExpr.Identifier(Eq.Reference), value);
     }
 }

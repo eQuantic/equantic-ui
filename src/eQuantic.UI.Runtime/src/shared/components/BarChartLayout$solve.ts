@@ -9,6 +9,7 @@ import { ChartSeries } from "./ChartSeries";
 import { ValueAxis } from "./ValueAxis";
 import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { held as $eq$held } from "../../utils/marks";
 
 export function BarChartLayout$solve(series: ChartSeries[], visible: boolean[], categoryCount: number, layout: string, orientation: string, axis: ValueAxis, width: number, height: number) {
     let ticks = BarChartLayout$ticks(series, visible, categoryCount, layout, axis);
@@ -76,6 +77,6 @@ export function BarChartLayout$solve(series: ChartSeries[], visible: boolean[], 
             }
         }
     }
-    return new BarChartGeometry(width, height, orientation, ticks, vertical ? Math.fround(height - baseline) : baseline, bars);
+    return new BarChartGeometry(width, height, orientation, ticks, vertical ? Math.fround(height - baseline) : baseline, $eq$held(bars, 'System.Collections.Generic.List`1[eQuantic.UI.Charts.BarRect]'));
 }
 

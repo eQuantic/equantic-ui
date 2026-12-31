@@ -1,6 +1,6 @@
-import { CancellationToken } from "../../semantics/async";
 import { CodeDocument } from "./CodeDocument";
 import { CodeSemanticToken } from "./CodeSemanticToken";
+import { CancellationToken } from "../../utils/cancellation";
 
 export interface ICodeSemanticTokenProvider {
     tokensAsync(document: CodeDocument, cancellation: CancellationToken): Promise<CodeSemanticToken[] | null>;

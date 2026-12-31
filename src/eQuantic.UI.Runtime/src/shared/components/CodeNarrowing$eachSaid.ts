@@ -1,5 +1,7 @@
-import { $eq$collections$count, $eq$collections$listAdd, $eq$collections$listCapacity, $eq$collections$sequenceWalk } from "../../semantics/core";
 import { CodeNarrowing$said } from "./CodeNarrowing$said";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { listCapacity as $eq$collections$listCapacity } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export function CodeNarrowing$eachSaid(lines: string[]) {
     let said: string[] = ($eq$collections$listCapacity($eq$collections$count(lines)), []);

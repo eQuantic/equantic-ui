@@ -6,6 +6,7 @@ import { count as $eq$collections$count, item as $eq$collections$item, remove as
 import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 import { listCopy as $eq$collections$listCopy, removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { held as $eq$held } from "../../utils/marks";
 import { mapSet as $eq$mapSet } from "../../utils/overflow";
 import { stringBuilder as $eq$text$stringBuilder, StringBuilder } from "../../utils/string-builder";
 
@@ -156,7 +157,7 @@ export class CodeSnippetExpansion {
                 $eq$collections$listRemoveAt(this._enclosing, this._enclosing.length - 1 | 0);
                 $eq$collections$remove(this._writing, index);
             } else this.append(this.defaultOf(index));
-            $eq$collections$listAdd(this._places, new CodeSnippetPlace(index, start, this.end, $eq$collections$listCopy(this._enclosing), part.choices));
+            $eq$collections$listAdd(this._places, new CodeSnippetPlace(index, start, this.end, $eq$held($eq$collections$listCopy(this._enclosing), 'System.Collections.Generic.List`1[System.Int32]'), part.choices));
         }
     }
 

@@ -4,7 +4,16 @@ import { closing, sameClosure } from './closures';
 import { hydrate, type HydrationSpec, nestedSpec } from './hydrate';
 import { hydrateValue } from './hydrate-value';
 import { Decimal, dec, decimalRestorer } from './decimal';
-import { DateOnly, dateOnly, dateOnlyRestorer, DateTime, dateTime, dateTimeRestorer, TimeSpan, timeSpanRestorer } from './datetime';
+import {
+  DateOnly,
+  dateOnly,
+  dateOnlyRestorer,
+  DateTime,
+  dateTime,
+  dateTimeRestorer,
+  TimeSpan,
+  timeSpanRestorer,
+} from './datetime';
 import { Dictionary, dictionary } from './dictionary';
 import { HashSet, hashSet, hydratedSet } from './hash-set';
 import { type RectangularArray, rectangularOf } from './rectangular-array';
@@ -16,9 +25,15 @@ import {
   SortedMap,
   type SortedSet,
 } from './sorted';
-import { Rect } from '../shared/value-types';
+import { EdgeInsets, Rect, Space } from '../shared/value-types';
 import { VectorDrawing, VectorPaint, VectorShape } from '../shared/vocabulary';
-import { hydratedLinkedList, hydratedQueue, hydratedStack, type Queue, type Stack } from './collections';
+import {
+  hydratedLinkedList,
+  hydratedQueue,
+  hydratedStack,
+  type Queue,
+  type Stack,
+} from './collections';
 import { longRestorer, singleRestorer } from './hydrate-scalars';
 
 describe('typed hydration', () => {
@@ -79,14 +94,20 @@ describe('typed hydration', () => {
   });
 
   it("hydrates a dictionary's values into the dictionary class, its keys the property names", () => {
-    const result = hydrate({ a: '1', b: '2' }, { dict: longRestorer }) as Dictionary<string, bigint>;
+    const result = hydrate({ a: '1', b: '2' }, { dict: longRestorer }) as Dictionary<
+      string,
+      bigint
+    >;
     expect(result).toBeInstanceOf(Dictionary);
     expect(result.get('a')).toBe(1n);
     expect(result.get('b')).toBe(2n);
   });
 
   it('builds a sorted dictionary as its own class, and passes a dictionary through', () => {
-    const sorted = hydrate({ b: 2, a: 1 }, { dict: null, sorted: hydratedSortedDictionary }) as SortedMap<string, number>;
+    const sorted = hydrate(
+      { b: 2, a: 1 },
+      { dict: null, sorted: hydratedSortedDictionary },
+    ) as SortedMap<string, number>;
     expect(sorted).toBeInstanceOf(SortedMap);
     expect(sorted.keys()).toEqual(['a', 'b']);
     const d = dictionary<string, number>([['a', 1]]);
@@ -95,11 +116,21 @@ describe('typed hydration', () => {
   });
 
   it('keeps which sorted collection it is, so a SortedList refuses a repeated key in its own words', () => {
-    const list = hydrate({ 2: 'b' }, { dict: null, key: 'number', sorted: hydratedSortedList }) as SortedMap<number, string>;
+    const list = hydrate(
+      { 2: 'b' },
+      { dict: null, key: 'number', sorted: hydratedSortedList },
+    ) as SortedMap<number, string>;
     expect(list.kind).toBe('list');
-    expect(() => list.add(2, 'c')).toThrow("An item with the same key has already been added. Key: 2 (Parameter 'key')");
-    const index = hydrate({ 2: 'b' }, { dict: null, key: 'number', sorted: hydratedSortedDictionary }) as SortedMap<number, string>;
-    expect(() => index.add(2, 'c')).toThrow('An item with the same key has already been added. Key: [2, c]');
+    expect(() => list.add(2, 'c')).toThrow(
+      "An item with the same key has already been added. Key: 2 (Parameter 'key')",
+    );
+    const index = hydrate(
+      { 2: 'b' },
+      { dict: null, key: 'number', sorted: hydratedSortedDictionary },
+    ) as SortedMap<number, string>;
+    expect(() => index.add(2, 'c')).toThrow(
+      'An item with the same key has already been added. Key: [2, c]',
+    );
   });
 
   it("keeps how a key and a sorted one's value are written, so what crossed refuses as what was built here", () => {
@@ -120,11 +151,16 @@ describe('typed hydration', () => {
   });
 
   it('rebuilds a dictionary the witness path meets as its class, never on its prototype', () => {
-    const rebuilt = hydrateValue(dictionary<string, number>(), { b: 2, a: 1 }) as Dictionary<string, number>;
+    const rebuilt = hydrateValue(dictionary<string, number>(), { b: 2, a: 1 }) as Dictionary<
+      string,
+      number
+    >;
     expect(rebuilt).toBeInstanceOf(Dictionary);
     expect(rebuilt.keys()).toEqual(['b', 'a']);
     expect(rebuilt.get('a')).toBe(1);
-    expect(hydrateValue(sortedDictionary<string, number>(), { b: 2, a: 1 })).toBeInstanceOf(SortedMap);
+    expect(hydrateValue(sortedDictionary<string, number>(), { b: 2, a: 1 })).toBeInstanceOf(
+      SortedMap,
+    );
     const paired = hydrateValue(dictionary<number, string>(), [
       [3, 'c'],
       [1, 'a'],
@@ -155,7 +191,10 @@ describe('typed hydration', () => {
       { dict: null },
     ) as Dictionary<string, number>;
     expect(codes.keys()).toEqual(['b', '10', '9']);
-    const big = hydrate([['9007199254740993', 'x']], { dict: null, key: longRestorer }) as Dictionary<bigint, string>;
+    const big = hydrate([['9007199254740993', 'x']], {
+      dict: null,
+      key: longRestorer,
+    }) as Dictionary<bigint, string>;
     expect(big.get(9007199254740993n)).toBe('x');
     // A NaN or an infinite key arrives as its text, which no JSON number holds.
     const odd = hydrate(
@@ -246,7 +285,12 @@ describe('typed hydration', () => {
   it('rebuilds a runtime value type on its twin, with its members coerced', () => {
     const spec: HydrationSpec = {
       of: Rect,
-      members: { x: singleRestorer, y: singleRestorer, width: singleRestorer, height: singleRestorer },
+      members: {
+        x: singleRestorer,
+        y: singleRestorer,
+        width: singleRestorer,
+        height: singleRestorer,
+      },
     };
     const box = hydrate({ x: 0.1, y: 0.2, width: 10.1, height: 5 }, spec) as Rect;
 
@@ -254,6 +298,25 @@ describe('typed hydration', () => {
     expect(box.x).toBe(Math.fround(0.1));
     expect(box.width).toBe(Math.fround(10.1));
     expect(box.right).toBe(Math.fround(Math.fround(0.1) + Math.fround(10.1)));
+  });
+
+  // A literal distance crosses as the bare number its member was before it could be a step (#2468), so the spec of a
+  // member that is a Space is handed a number, and a step is handed the object the server wrote.
+  it('rebuilds a distance from the number a literal crosses as, and a step from its rung', () => {
+    const space: HydrationSpec = { of: Space, members: { value: singleRestorer } };
+    const insets: HydrationSpec = {
+      of: EdgeInsets,
+      members: { start: space, top: space, end: space, bottom: space },
+    };
+
+    expect(hydrate(12.1, space)).toEqual(Space.fromFloat(12.1));
+    expect(hydrate({ step: 's4', value: 2 }, space)).toEqual(new Space('s4', 2));
+    const revived = hydrate(
+      { start: 16, top: { step: 's2', value: 1 }, end: 0, bottom: 4 },
+      insets,
+    ) as EdgeInsets;
+    expect(revived).toBeInstanceOf(EdgeInsets);
+    expect(revived).toEqual(new EdgeInsets(16, new Space('s2', 1), 0, 4));
   });
 
   it('passes a value that is already the twin straight through', () => {
@@ -337,7 +400,9 @@ describe('a record that holds what the wire does not carry', () => {
   });
 
   it('reads the list of its own class, never one a base holds', () => {
-    expect((hydrate({ id: 1, extra: 2 }, Own as unknown as HydrationSpec) as Own).label()).toBe('#3');
+    expect((hydrate({ id: 1, extra: 2 }, Own as unknown as HydrationSpec) as Own).label()).toBe(
+      '#3',
+    );
     const derived = hydrate({ id: 1, extra: 2 }, Derived as unknown as HydrationSpec) as Derived;
     expect(derived.extra).toBe(2);
     expect(derived.label()).toBeUndefined();
@@ -358,13 +423,21 @@ describe("a plain class of the app's", () => {
       return this.seen;
     }
   }
-  const spec = { of: Basket, own: true, with: ['owner'], members: {}, stores: { lines: '_lines' } } as unknown as HydrationSpec;
+  const spec = {
+    of: Basket,
+    own: true,
+    with: ['owner'],
+    members: {},
+    stores: { lines: '_lines' },
+  } as unknown as HydrationSpec;
 
   it('is made by its constructor, and a member that answers with a field gives it to the field', () => {
     const read = hydrate({ owner: 'ada', lines: ['tea'], kind: 'weekly' }, spec) as Basket;
 
     expect(read).toBeInstanceOf(Basket);
-    expect(read.add('milk'), 'what no member shows starts as the constructor leaves it').toBe('made');
+    expect(read.add('milk'), 'what no member shows starts as the constructor leaves it').toBe(
+      'made',
+    );
     expect([read.owner, read.kind, read.lines]).toEqual(['ada', 'weekly', ['tea', 'milk']]);
     expect(hydrate(read, spec), 'one built here passes').toBe(read);
   });
@@ -376,7 +449,12 @@ describe("a plain class of the app's", () => {
         this.percent = percent / 100;
       }
     }
-    const built = { of: Discount, own: true, with: ['percent'], members: {} } as unknown as HydrationSpec;
+    const built = {
+      of: Discount,
+      own: true,
+      with: ['percent'],
+      members: {},
+    } as unknown as HydrationSpec;
 
     expect((hydrate({ percent: 0.2 }, built) as Discount).percent).toBe(0.2);
   });
@@ -392,18 +470,31 @@ describe("a plain class of the app's", () => {
     made.wrap();
     const read = hydrate({ owner: 'ada', lines: ['tea'] }, spec, made) as Gift;
 
-    expect(read, 'its class is the one the browser made, whatever the holder is declared as').toBeInstanceOf(Gift);
+    expect(
+      read,
+      'its class is the one the browser made, whatever the holder is declared as',
+    ).toBeInstanceOf(Gift);
     expect([read.owner, read.lines, read.wrap()]).toEqual(['ada', ['tea'], 2]);
-    expect([made.owner, made.lines], 'a copy: a static may hold the same object').toEqual(['nobody', []]);
+    expect([made.owner, made.lines], 'a copy: a static may hold the same object').toEqual([
+      'nobody',
+      [],
+    ]);
   });
 
   it('is the object held at its place in a list, or under its key in a dictionary, and a new one past them', () => {
     const held = [new Basket('bob')];
     held[0].kind = 'kept';
     const list = hydrate([{ owner: 'ada' }, { owner: 'eva' }], [spec], held) as Basket[];
-    const named = hydrate([['b', { owner: 'ada' }]], { dict: spec, key: undefined }, dictionary([['b', held[0]]])) as Dictionary<string, Basket>;
+    const named = hydrate(
+      [['b', { owner: 'ada' }]],
+      { dict: spec, key: undefined },
+      dictionary([['b', held[0]]]),
+    ) as Dictionary<string, Basket>;
 
-    expect(list.map((one) => [one instanceof Basket, one.owner, one.kind])).toEqual([[true, 'ada', 'kept'], [true, 'eva', undefined]]);
+    expect(list.map((one) => [one instanceof Basket, one.owner, one.kind])).toEqual([
+      [true, 'ada', 'kept'],
+      [true, 'eva', undefined],
+    ]);
     expect(named.get('b')?.kind).toBe('kept');
   });
 
@@ -415,10 +506,21 @@ describe("a plain class of the app's", () => {
         return this.total * 2n;
       }
     }
-    const read = hydrate({ total: '4', twice: '8', basket: { owner: 'ada' } }, { own: true, members: { total: longRestorer } }, new Page()) as Page;
+    const read = hydrate(
+      { total: '4', twice: '8', basket: { owner: 'ada' } },
+      { own: true, members: { total: longRestorer } },
+      new Page(),
+    ) as Page;
 
-    expect([read.twice, read.basket instanceof Basket, read.basket.owner]).toEqual([8n, true, 'ada']);
-    expect(hydrate({ total: '4' }, { own: true, members: { total: longRestorer } }), 'data where the browser holds none').toEqual({ total: 4n });
+    expect([read.twice, read.basket instanceof Basket, read.basket.owner]).toEqual([
+      8n,
+      true,
+      'ada',
+    ]);
+    expect(
+      hydrate({ total: '4' }, { own: true, members: { total: longRestorer } }),
+      'data where the browser holds none',
+    ).toEqual({ total: 4n });
   });
 
   it('is the very object where nothing of the server replaced it, and answers with what arrived where the browser runs none of its code', () => {
@@ -437,7 +539,11 @@ describe("a plain class of the app's", () => {
     const order = new Order();
     const lines = order._lines;
 
-    const read = hydrate({ lines: ['tea'], count: 5, wild: 1 }, { same: { members: {}, stores: { lines: '_lines' } } }, order) as Order;
+    const read = hydrate(
+      { lines: ['tea'], count: 5, wild: 1 },
+      { same: { members: {}, stores: { lines: '_lines' } } },
+      order,
+    ) as Order;
 
     expect(read === order, 'what it was handed to still points at it').toBe(true);
     expect([read.count, read.wild, read.lines, lines]).toEqual([5, 1, ['tea'], ['tea']]);
@@ -460,15 +566,33 @@ describe("a plain class of the app's", () => {
       }
     }
     const members = { tags: { collection: hydratedSet, of: null }, prices: { dict: null } };
-    const spec = { of: Order, own: true, with: [], members, stores: { items: '_items' } } as unknown as HydrationSpec;
+    const spec = {
+      of: Order,
+      own: true,
+      with: [],
+      members,
+      stores: { items: '_items' },
+    } as unknown as HydrationSpec;
     const [order, other] = [new Order(), new Order()];
     const { tags, prices } = order;
 
-    const kept = hydrate({ items: [12], tags: ['new'], prices: { tea: 2 } }, { same: spec } as HydrationSpec, order) as Order;
+    const kept = hydrate(
+      { items: [12], tags: ['new'], prices: { tea: 2 } },
+      { same: spec } as HydrationSpec,
+      order,
+    ) as Order;
     const copied = hydrate({ items: [12] }, spec, other) as Order;
 
-    expect([kept.totals.sum(), [...tags], prices.get('tea'), [...prices].length]).toEqual([12, ['new'], 2, 1]);
-    expect([copied.items, other.items], 'the object it is a copy of is as it was').toEqual([[12], [1]]);
+    expect([kept.totals.sum(), [...tags], prices.get('tea'), [...prices].length]).toEqual([
+      12,
+      ['new'],
+      2,
+      1,
+    ]);
+    expect([copied.items, other.items], 'the object it is a copy of is as it was').toEqual([
+      [12],
+      [1],
+    ]);
   });
 
   it('gives each object of a list what arrived for it, in the list the browser holds', () => {
@@ -493,12 +617,23 @@ describe("a plain class of the app's", () => {
     }
     const spec = nestedSpec(
       ($self, $self2) =>
-        [[$self], { of: Person, own: true, with: [], members: { team: $self2 } }, { of: Team, own: true, with: [], members: { people: [$self] } }] as unknown as HydrationSpec[],
+        [
+          [$self],
+          { of: Person, own: true, with: [], members: { team: $self2 } },
+          { of: Team, own: true, with: [], members: { people: [$self] } },
+        ] as unknown as HydrationSpec[],
     );
 
-    const read = hydrate([{ name: 'ada', team: { people: [{ name: 'bob', team: { people: [] } }] } }], spec) as Person[];
+    const read = hydrate(
+      [{ name: 'ada', team: { people: [{ name: 'bob', team: { people: [] } }] } }],
+      spec,
+    ) as Person[];
 
-    expect([read[0].in(), read[0].team!.people[0] instanceof Person, read[0].team!.people[0].in()]).toEqual([1, true, 0]);
+    expect([
+      read[0].in(),
+      read[0].team!.people[0] instanceof Person,
+      read[0].team!.people[0].in(),
+    ]).toEqual([1, true, 0]);
   });
 
   it('is on its own twin however deep it holds its own kind', () => {
@@ -509,10 +644,22 @@ describe("a plain class of the app's", () => {
         return 1 + this.replies.reduce((sum, reply) => sum + reply.count(), 0);
       }
     }
-    const spec = nestedSpec(($self) => ({ of: Comment, own: true, with: [], members: { replies: [$self] } }) as unknown as HydrationSpec);
+    const spec = nestedSpec(
+      ($self) =>
+        ({
+          of: Comment,
+          own: true,
+          with: [],
+          members: { replies: [$self] },
+        }) as unknown as HydrationSpec,
+    );
     const leaf = { text: 'c', replies: [] };
 
-    expect((hydrate({ text: 'a', replies: [{ text: 'b', replies: [leaf, leaf] }] }, spec) as Comment).count()).toBe(4);
+    expect(
+      (
+        hydrate({ text: 'a', replies: [{ text: 'b', replies: [leaf, leaf] }] }, spec) as Comment
+      ).count(),
+    ).toBe(4);
   });
 
   it('goes through a setter that does more than keep what it is given, and keeps what arrived', () => {
@@ -527,15 +674,24 @@ describe("a plain class of the app's", () => {
         this.dirty = true;
       }
     }
-    const kept = { of: Draft, own: true, with: [], members: {}, stores: { owner: '_owner' } } as unknown as HydrationSpec;
+    const kept = {
+      of: Draft,
+      own: true,
+      with: [],
+      members: {},
+      stores: { owner: '_owner' },
+    } as unknown as HydrationSpec;
     const given = hydrate({ owner: 'ada!' }, kept) as Draft;
     const same = hydrate({ owner: '' }, kept) as Draft;
 
     expect([given.owner, given.dirty]).toEqual(['ada!', true]);
-    expect([same.owner, same.dirty], 'one that holds it already is not given it again').toEqual(['', false]);
+    expect([same.owner, same.dirty], 'one that holds it already is not given it again').toEqual([
+      '',
+      false,
+    ]);
   });
 
-  it('leaves a member another one\'s setter changes with what arrived', () => {
+  it("leaves a member another one's setter changes with what arrived", () => {
     class Profile {
       private _name = '';
       dirty = false;
@@ -547,13 +703,22 @@ describe("a plain class of the app's", () => {
         this.dirty = true;
       }
     }
-    const spec = { of: Profile, own: true, with: [], members: {}, stores: { name: '_name' } } as unknown as HydrationSpec;
+    const spec = {
+      of: Profile,
+      own: true,
+      with: [],
+      members: {},
+      stores: { name: '_name' },
+    } as unknown as HydrationSpec;
     const read = hydrate({ dirty: false, name: 'ana' }, spec) as Profile;
 
-    expect([read.name, read.dirty], 'the server wrote its flag down beside the name').toEqual(['ana', false]);
+    expect([read.name, read.dirty], 'the server wrote its flag down beside the name').toEqual([
+      'ana',
+      false,
+    ]);
   });
 
-  it('is the browser\'s own inside a record, a struct and a rectangular array', () => {
+  it("is the browser's own inside a record, a struct and a rectangular array", () => {
     class Cart {
       count = 0;
       constructor(private readonly key: string = 'none') {}
@@ -570,10 +735,22 @@ describe("a plain class of the app's", () => {
     const box = new Box(new Cart('ana'));
     const wire = { cart: { count: 3 } };
 
-    expect((hydrate(wire, Box as unknown as HydrationSpec, box) as Box).cart.said(), 'by the record\'s own map').toBe('ana3');
-    expect((hydrate(wire, { of: Box, members: { cart } } as unknown as HydrationSpec, box) as Box).cart.said(), 'by one written out').toBe('ana3');
+    expect(
+      (hydrate(wire, Box as unknown as HydrationSpec, box) as Box).cart.said(),
+      "by the record's own map",
+    ).toBe('ana3');
+    expect(
+      (
+        hydrate(wire, { of: Box, members: { cart } } as unknown as HydrationSpec, box) as Box
+      ).cart.said(),
+      'by one written out',
+    ).toBe('ana3');
     const grid = rectangularOf([1, 2], [new Cart('a'), new Cart('b')]);
-    const read = hydrate({ lengths: [1, 2], items: [{ count: 1 }, { count: 2 }] }, { rectangular: cart }, grid) as RectangularArray<Cart>;
+    const read = hydrate(
+      { lengths: [1, 2], items: [{ count: 1 }, { count: 2 }] },
+      { rectangular: cart },
+      grid,
+    ) as RectangularArray<Cart>;
     expect([...read].map((one) => one.said())).toEqual(['a1', 'b2']);
   });
 
@@ -583,8 +760,14 @@ describe("a plain class of the app's", () => {
     const read = hydrate({ owner: 'ada', lines: ['tea'] }, { same: spec }, made) as Basket;
 
     expect(read).toBe(made);
-    expect([shelf.basket.owner, shelf.basket.lines], 'what the constructor handed it to sees what arrived').toEqual(['ada', ['tea']]);
-    expect(hydrate({ owner: 'eva' }, { same: spec }), 'one is made where the browser holds none').toBeInstanceOf(Basket);
+    expect(
+      [shelf.basket.owner, shelf.basket.lines],
+      'what the constructor handed it to sees what arrived',
+    ).toEqual(['ada', ['tea']]);
+    expect(
+      hydrate({ owner: 'eva' }, { same: spec }),
+      'one is made where the browser holds none',
+    ).toBeInstanceOf(Basket);
   });
 
   it('gives nothing to a member its type answers alone, over a store its base keeps (#2902)', () => {
@@ -613,14 +796,24 @@ describe("a plain class of the app's", () => {
       static $primary: string[] = [];
     }
 
-    expect((hydrate({ kind: 'round shape' }, Round as unknown as HydrationSpec) as Round).kind).toBe('round shape');
+    expect(
+      (hydrate({ kind: 'round shape' }, Round as unknown as HydrationSpec) as Round).kind,
+    ).toBe('round shape');
     expect((hydrate({ kind: 'loud' }, Loud as unknown as HydrationSpec) as Loud).kind).toBe('loud');
   });
 });
 
 describe('a drawing', () => {
   const color = { r: 1, g: 2, b: 3, a: 51 };
-  const gradient = { x1: 0, y1: 0, x2: 1, y2: 1, radius: 0.5, userSpace: false, stops: [{ offset: 0, color }] };
+  const gradient = {
+    x1: 0,
+    y1: 0,
+    x2: 1,
+    y2: 1,
+    radius: 0.5,
+    userSpace: false,
+    stops: [{ offset: 0, color }],
+  };
   const paint = { of: VectorPaint, members: {} };
   const spec = {
     of: VectorDrawing,
@@ -641,7 +834,12 @@ describe('a drawing', () => {
         minY: 0,
         width: 8,
         height: 4,
-        shapes: paints.map(([kind, run]) => ({ path: kind, fill: { kind, color, gradient: run }, stroke: { kind: 'none', color, gradient: null }, strokeWidth: 1 })),
+        shapes: paints.map(([kind, run]) => ({
+          path: kind,
+          fill: { kind, color, gradient: run },
+          stroke: { kind: 'none', color, gradient: null },
+          strokeWidth: 1,
+        })),
       },
       spec,
     ) as VectorDrawing;
@@ -650,7 +848,11 @@ describe('a drawing', () => {
     for (const [at, [, , drawn, run, alpha]] of paints.entries()) {
       const shape = read.shapes[at];
       expect(shape).toBeInstanceOf(VectorShape);
-      expect([shape.fill.paints, shape.fill.isGradient, shape.fill.alpha]).toEqual([drawn, run, alpha]);
+      expect([shape.fill.paints, shape.fill.isGradient, shape.fill.alpha]).toEqual([
+        drawn,
+        run,
+        alpha,
+      ]);
     }
   });
 });
@@ -686,7 +888,10 @@ describe('a tuple', () => {
 
 describe('a pair', () => {
   it('is the one a dictionary yields, each half hydrated by its own spec', () => {
-    const read = hydrate(['a', '9007199254740993'], { pair: [null, longRestorer] }) as { key: string; value: bigint } & unknown[];
+    const read = hydrate(['a', '9007199254740993'], { pair: [null, longRestorer] }) as {
+      key: string;
+      value: bigint;
+    } & unknown[];
 
     expect([read.key, read.value]).toEqual(['a', 9007199254740993n]);
     expect([...read]).toEqual(['a', 9007199254740993n]);
@@ -718,7 +923,12 @@ const wire = JSON.parse(readFileSync('src/utils/__fixtures__/server-payload.json
 describe('a payload the server writes', () => {
   const rectSpec: HydrationSpec = {
     of: Rect,
-    members: { x: singleRestorer, y: singleRestorer, width: singleRestorer, height: singleRestorer },
+    members: {
+      x: singleRestorer,
+      y: singleRestorer,
+      width: singleRestorer,
+      height: singleRestorer,
+    },
   };
 
   // The wire carries what a vocabulary value was built with, and the twin derives the rest (#2891). `answers` is what .NET
@@ -758,7 +968,10 @@ describe('a payload the server writes', () => {
   });
 
   it('turns each key the server wrote into a key of its type, in the order it wrote them', () => {
-    const scores = hydrate(wire.scores, { dict: null, key: 'number' }) as Dictionary<number, string>;
+    const scores = hydrate(wire.scores, { dict: null, key: 'number' }) as Dictionary<
+      number,
+      string
+    >;
     // The server wrote 3 before 1, which a JSON object would have listed ascending (#437).
     expect(scores.keys()).toEqual([3, 1]);
     expect(scores.get(3)).toBe('c');
@@ -766,15 +979,17 @@ describe('a payload the server writes', () => {
     expect(flags.keys()).toEqual([true, false]);
     const big = hydrate(wire.big, { dict: null, key: longRestorer }) as Dictionary<bigint, string>;
     expect(big.get(9007199254740993n)).toBe('x');
-    const prices = hydrate(wire.prices, { dict: null, key: decimalRestorer, byValue: true }) as Dictionary<
-      Decimal,
-      number
-    >;
+    const prices = hydrate(wire.prices, {
+      dict: null,
+      key: decimalRestorer,
+      byValue: true,
+    }) as Dictionary<Decimal, number>;
     expect(prices.get(dec('1.5'))).toBe(1);
-    const days = hydrate(wire.days, { dict: null, key: dateOnlyRestorer, byValue: true }) as Dictionary<
-      DateOnly,
-      number
-    >;
+    const days = hydrate(wire.days, {
+      dict: null,
+      key: dateOnlyRestorer,
+      byValue: true,
+    }) as Dictionary<DateOnly, number>;
     expect(days.get(dateOnly(2026, 1, 2))).toBe(1);
     const names = hydrate(wire.names, { dict: null }) as Dictionary<string, number>;
     expect(names.keys()).toEqual(['b', 'a']);
@@ -810,18 +1025,31 @@ describe('a payload the server writes', () => {
 
 describe('a collection the browser holds as its own class', () => {
   it('becomes the runtime set, its elements hydrated', () => {
-    const roles = hydrate(['admin', 'editor'], { collection: hydratedSet, of: null }) as HashSet<string>;
+    const roles = hydrate(['admin', 'editor'], {
+      collection: hydratedSet,
+      of: null,
+    }) as HashSet<string>;
     expect(roles).toBeInstanceOf(HashSet);
     expect(roles.has('admin')).toBe(true);
     expect(roles.size).toBe(2);
-    const ids = hydrate(['9007199254740993'], { collection: hydratedSet, of: longRestorer }) as HashSet<bigint>;
+    const ids = hydrate(['9007199254740993'], {
+      collection: hydratedSet,
+      of: longRestorer,
+    }) as HashSet<bigint>;
     expect(ids.has(9007199254740993n)).toBe(true);
   });
 
   it('finds a date in a set as .NET does, by value, where the spec says so (#531)', () => {
-    const days = hydrate(['2026-01-01T00:00:00'], { collection: hydratedSet, of: dateTimeRestorer, byValue: true }) as HashSet<DateTime>;
+    const days = hydrate(['2026-01-01T00:00:00'], {
+      collection: hydratedSet,
+      of: dateTimeRestorer,
+      byValue: true,
+    }) as HashSet<DateTime>;
     expect(days.has(dateTime.parse('2026-01-01T00:00:00'))).toBe(true);
-    const byIdentity = hydrate(['2026-01-01T00:00:00'], { collection: hydratedSet, of: dateTimeRestorer }) as HashSet<DateTime>;
+    const byIdentity = hydrate(['2026-01-01T00:00:00'], {
+      collection: hydratedSet,
+      of: dateTimeRestorer,
+    }) as HashSet<DateTime>;
     expect(byIdentity.has(dateTime.parse('2026-01-01T00:00:00'))).toBe(false);
   });
 
@@ -829,15 +1057,24 @@ describe('a collection the browser holds as its own class', () => {
     const { Queue, Stack, LinkedList } = await import('./collections');
     const { SortedSet } = await import('./sorted');
     // System.Text.Json writes a stack of 1, 2, 3 as [3, 2, 1]: its top first.
-    const stack = hydrate([3, 2, 1], { collection: hydratedStack, of: null }) as InstanceType<typeof Stack<number>>;
+    const stack = hydrate([3, 2, 1], { collection: hydratedStack, of: null }) as InstanceType<
+      typeof Stack<number>
+    >;
     expect(stack).toBeInstanceOf(Stack);
     expect(stack.pop()).toBe(3);
     expect(stack.pop()).toBe(2);
-    const queue = hydrate(['1', '2'], { collection: hydratedQueue, of: longRestorer }) as InstanceType<typeof Queue<bigint>>;
+    const queue = hydrate(['1', '2'], {
+      collection: hydratedQueue,
+      of: longRestorer,
+    }) as InstanceType<typeof Queue<bigint>>;
     expect(queue).toBeInstanceOf(Queue);
     expect(queue.dequeue()).toBe(1n);
-    expect(hydrate(['a', 'b'], { collection: hydratedLinkedList, of: null })).toBeInstanceOf(LinkedList);
-    const sorted = hydrate([3, 1, 2], { collection: hydratedSortedSet, of: null }) as InstanceType<typeof SortedSet<number>>;
+    expect(hydrate(['a', 'b'], { collection: hydratedLinkedList, of: null })).toBeInstanceOf(
+      LinkedList,
+    );
+    const sorted = hydrate([3, 1, 2], { collection: hydratedSortedSet, of: null }) as InstanceType<
+      typeof SortedSet<number>
+    >;
     expect(sorted).toBeInstanceOf(SortedSet);
     expect(sorted.min).toBe(1);
   });
@@ -845,7 +1082,12 @@ describe('a collection the browser holds as its own class', () => {
   it('grows a queue and a stack one element at a time, to the capacity .NET reads them at', () => {
     // Measured on .NET 10: JsonSerializer.Deserialize<Queue<int>> and <Stack<int>> of [], [1], five
     // elements and nine hold them at a capacity of 0, 4, 8 and 16. The payload carries no capacity.
-    for (const [json, capacity] of [[[], 0], [[1], 4], [[1, 2, 3, 4, 5], 8], [[1, 2, 3, 4, 5, 6, 7, 8, 9], 16]] as const) {
+    for (const [json, capacity] of [
+      [[], 0],
+      [[1], 4],
+      [[1, 2, 3, 4, 5], 8],
+      [[1, 2, 3, 4, 5, 6, 7, 8, 9], 16],
+    ] as const) {
       const queue = hydrate([...json], { collection: hydratedQueue, of: null }) as Queue<number>;
       const stack = hydrate([...json], { collection: hydratedStack, of: null }) as Stack<number>;
       expect([queue.capacity, stack.capacity]).toEqual([capacity, capacity]);
@@ -854,14 +1096,25 @@ describe('a collection the browser holds as its own class', () => {
     }
   });
 
-  it('keeps a sorted one in its element type\'s order, which `<` does not give', () => {
+  it("keeps a sorted one in its element type's order, which `<` does not give", () => {
     // Decimals compared by their text put 10 before 9 and kept 1.0 beside 1.00, which .NET finds equal.
-    const prices = hydrate(['10', '9', '1.0', '1.00'], { collection: hydratedSortedSet, of: decimalRestorer, order: 'comparable' });
+    const prices = hydrate(['10', '9', '1.0', '1.00'], {
+      collection: hydratedSortedSet,
+      of: decimalRestorer,
+      order: 'comparable',
+    });
     expect([...(prices as SortedSet<Decimal>)].map(String)).toEqual(['1.0', '9', '10']);
     // A string orders in the culture, as Comparer<string>.Default does: B after b, not before a.
-    const names = hydrate(['a', 'b', 'B'], { collection: hydratedSortedSet, of: null, order: 'text' });
+    const names = hydrate(['a', 'b', 'B'], {
+      collection: hydratedSortedSet,
+      of: null,
+      order: 'text',
+    });
     expect([...(names as SortedSet<string>)]).toEqual(['a', 'b', 'B']);
-    const index = hydrate({ a: 3, b: 1, B: 2 }, { dict: null, sorted: hydratedSortedDictionary, order: 'text' }) as SortedMap<string, number>;
+    const index = hydrate(
+      { a: 3, b: 1, B: 2 },
+      { dict: null, sorted: hydratedSortedDictionary, order: 'text' },
+    ) as SortedMap<string, number>;
     expect([...index.keys()]).toEqual(['a', 'b', 'B']);
   });
 

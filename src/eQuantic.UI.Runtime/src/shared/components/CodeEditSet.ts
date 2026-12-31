@@ -1,7 +1,9 @@
-import { $eq$collections$addRange, $eq$collections$count, $eq$collections$listAdd, $eq$collections$sequenceWalk } from "../../semantics/core";
 import { CodeDocument } from "./CodeDocument";
 import { CodeDocumentEdit } from "./CodeDocumentEdit";
 import { CodeTextEdit } from "./CodeTextEdit";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { addRange as $eq$collections$addRange } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export class CodeEditSet {
     constructor(here: CodeTextEdit[], elsewhere: CodeDocumentEdit[]) {
