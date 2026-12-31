@@ -83,10 +83,12 @@ public class AChangedWordReadsInEveryThemeTests
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder());
 
-        var runs = new List<Text>();
+        // A line of code is one text, a word a run of it with the space after it, in the text's colour where it states none.
+        var runs = new List<TextRun>();
         void Walk(Framework.LayoutNode node)
         {
-            if (node.Source is Text text) runs.Add(text);
+            if (node.Source is Text text)
+                runs.AddRange((text.Spans ?? [new TextRun(text.Content)]).Select(run => run with { Color = run.Color ?? text.Color }));
             foreach (var child in node.Children) Walk(child);
         }
         Walk(frame.Root);
@@ -96,7 +98,7 @@ public class AChangedWordReadsInEveryThemeTests
         runs.Where(run => run.Content == "7").Should().ContainSingle()
             .Which.Color.Should().Be(theme.TextPrimary, "and so is the word it replaced");
         // C#'s highlighter reads `var` as a type word (CSharpLanguage's TypeWords), a colour the primary text is not.
-        runs.Where(run => run.Content == "var").Should().HaveCount(2)
+        runs.Where(run => run.Content.TrimEnd() == "var").Should().HaveCount(2)
             .And.OnlyContain(run => run.Color == theme.Code(CodeTokenKind.Type),
                 "outside the changed words the code keeps its syntax colours");
     }
