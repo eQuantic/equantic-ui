@@ -12,7 +12,7 @@ type Around = 'a row' | 'a column' | 'a box' | 'only it, a pressable' | 'an item
 type Control =
   | 'a button' | 'a disabled button' | 'a disabled button of the library' | 'an open panel' | 'a link in a disabled item' | 'a button with nothing to run'
   | 'a link' | 'a link in a sentence' | 'a field' | 'a disabled field' | 'a dialog that stays' | 'a dialog that closes' | 'a sheet that closes' | 'a disabled button with a tooltip'
-  | 'a link with a tooltip' | 'a field in an open panel' | 'a code editor';
+  | 'a link with a tooltip' | 'a field in an open panel' | 'a code editor' | 'a spreadsheet';
 
 async function mount(page: Page, around: Around, control: Control): Promise<void> {
   await page.goto('/');
@@ -25,6 +25,8 @@ async function mount(page: Page, around: Around, control: Control): Promise<void
     const { DialogAction } = (await import('@equantic/runtime/DialogAction.js' as string)) as Record<string, any>;
     const { Tooltip } = (await import('@equantic/runtime/Tooltip.js' as string)) as Record<string, any>;
     const { CodeEditor } = (await import('@equantic/runtime/CodeEditor.js' as string)) as Record<string, any>;
+    const { Spreadsheet } = (await import('@equantic/runtime/Spreadsheet.js' as string)) as Record<string, any>;
+    const { SheetController } = (await import('@equantic/runtime/eQuantic.UI.Sheet.js' as string)) as Record<string, any>;
     const heard: string[] = ((window as any).heard = []);
     const row = () => void heard.push('row');
     const pin = (run: (() => void) | null, rest: object = {}) => Object.assign(new v.Pressable(new v.Text('Pin'), run, 'Pin'), rest);
@@ -51,6 +53,8 @@ async function mount(page: Page, around: Around, control: Control): Promise<void
       'a disabled field': () => new v.TextEntry('Pin', () => {}, 'City', null, true),
       'a code editor': () =>
         new v.Box(new v.BoxStyle({ width: 160 }), Object.assign(new CodeEditor('total = 1;', 'csharp'), { height: v.SizeValue.fixed(60) })),
+      'a spreadsheet': () =>
+        new v.Box(new v.BoxStyle({ width: 160 }), Object.assign(new Spreadsheet(new SheetController(20, 5)), { height: v.SizeValue.fixed(120) })),
     };
     // Beside other content, so that nothing around the control lends itself to it.
     const content = new v.Row(8).with(new v.Text('Report.pdf')).with(controls[inner]());
@@ -313,7 +317,7 @@ for (const around of ['a row', 'an item that may not take the keyboard', 'a link
   });
 }
 
-for (const control of ['a button', 'a link', 'a link in a sentence', 'a field', 'an open panel', 'a code editor'] as const) {
+for (const control of ['a button', 'a link', 'a link in a sentence', 'a field', 'an open panel', 'a code editor', 'a spreadsheet'] as const) {
   test(`a row has its pressed look under its own press, and none under the press of ${control} in it`, async ({ page, browserName }) => {
     await mount(page, 'a row', control);
     const surface = page.locator('#probe .eq-pressable > *').first();
@@ -332,11 +336,12 @@ for (const control of ['a button', 'a link', 'a link in a sentence', 'a field', 
       'a field': page.locator('#probe input'),
       'an open panel': page.locator('#probe').getByText('Choose one', { exact: true }),
       'a code editor': page.locator('#probe [data-eq-code]'),
+      'a spreadsheet': page.locator('#probe [data-eq-sheet]'),
     };
     const inner = inside[control] ?? page.locator('#probe').getByText('Pin', { exact: true });
     await down(inner);
-    // Firefox marks nothing as pressed where a surface or a panel refused the press's default, the row included.
-    if (browserName === 'chromium' || !['an open panel', 'a code editor'].includes(control))
+    // Chromium marks what is under a press whose default was refused, as a surface and a panel refuse it. Firefox marks nothing.
+    if (browserName === 'chromium' || !['an open panel', 'a code editor', 'a spreadsheet'].includes(control))
       expect(await inner.evaluate((pressed) => pressed.matches(':active'))).toBe(true);
     await expect(surface).toHaveCSS('opacity', '1');
   });
