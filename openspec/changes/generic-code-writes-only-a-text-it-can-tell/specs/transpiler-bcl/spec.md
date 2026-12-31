@@ -108,16 +108,20 @@ text its type says all the same, and one a cast to a type parameter gives out of
 Generic code that writes a value of its type parameter as text, itself or through generic code it hands the parameter to, SHALL fail the build
 with EQ2004 where it is closed over a type whose text nothing tells there: an enum, a float or a JSON value wherever it is written, and an
 array, a list, a delegate, an anonymous object, a value held as data or a tuple with such an item where what is written is what a function
-answered, a sequence holds, a lambda was handed or a variable lent by reference holds. The message SHALL name the type and the parameter, and
-say to hand the text or to take a `Func<T, string>` beside the value.
+answered, a sequence holds, a lambda was handed or a variable lent by reference holds. The values a `params` lists SHALL count as handed one by
+one, a loop's, an index's and those LINQ hands a lambda among them. A float written by a constant format that fixes its digits SHALL be
+written. The message SHALL name the type and the parameter, and say to hand the text or to take a `Func<T, string>` beside the value.
 
-A member that runs only where code names it SHALL be asked there, and a `ToString` where a text is written, so a type that writes its `T` in
-one of them takes any type as long as nothing calls it. Generic code that hands a value on, compares it, counts it or keeps it SHALL take any
+Generic code that takes such a function and writes the value itself only where none was handed SHALL take any type where one is handed.
+
+A member that runs only where code names it SHALL be asked there, one C# calls without a name (`Add`, `GetEnumerator`, `Deconstruct`) where the
+type is made, and a `ToString` where a text is written, so a type that writes its `T` in one that is named takes any type as long as nothing
+calls it. Generic code that hands a value on, compares it, counts it or keeps it SHALL take any
 type, and one that writes it SHALL take every type whose value says its own text.
 
 The text C# writes for a record of the app's closed over an enum, a float or a JSON value SHALL be the one .NET writes, where the static type
-names the record: by `ToString()`, in a text, inside another record and held as an `object`. Where a class of the app's derives from the record it
-SHALL fail the build with EQ2004, saying to seal it.
+names the record: by `ToString()`, in a text, inside another record and held as an `object`. Where a class of the app's derives from the record
+closed over the same type it SHALL fail the build with EQ2004, saying to seal it, and so SHALL a record that holds one of its own kind.
 
 A `dynamic` that a method gives an enum's member or a float SHALL fail the build with EQ2004 where it is written as text.
 
@@ -130,6 +134,12 @@ A `dynamic` that a method gives an enum's member or a float SHALL fail the build
 
 - **WHEN** a component calls `Of(() => new List<int> { 1 })` over `static string Of<T>(Func<T> f) => "" + f();`
 - **THEN** the build fails with EQ2004 at the call, and `Show(new List<int> { 1 })`, which hands the list as a value, answers as .NET does
+
+#### Scenario: A function handed beside the value
+
+- **WHEN** a component calls `Label(Tone.Cold, tone => "cold")` over
+  `static string Label<T>(T value, Func<T, string>? text = null) => text is null ? $"{value}" : text(value);`
+- **THEN** it builds and answers `cold`, and `Label(Tone.Cold)` fails the build with EQ2004
 
 #### Scenario: A record closed over an enum
 

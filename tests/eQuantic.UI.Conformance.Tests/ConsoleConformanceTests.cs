@@ -130,7 +130,7 @@ public class ConsoleConformanceTests
         // What C#'s flow says is never null, and is: an array starts with none.
         "Console.WriteLine((new Named[1])[0]);",
         "Console.WriteLine(new { A = 1, B = 0.1f });",
-        "Shown.Of(1.5f); Shown.Of(true); Shown.Of(new Named(\"a\")); Shown.Of<string?>(null);",
+        "Shown.Of(1.5); Shown.Of(true); Shown.Of(new Named(\"a\")); Shown.Of<string?>(null);",
         "dynamic held = true; Console.WriteLine(held);",
         // A conversion the app writes is asked before what the value is.
         "Console.WriteLine(new Failed(true));",

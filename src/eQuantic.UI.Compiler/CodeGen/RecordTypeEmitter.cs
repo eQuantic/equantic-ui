@@ -807,15 +807,18 @@ public class RecordTypeEmitter
     /// (`Derived { V = 2, V = 2, W = 3 }`). A struct prints its own the same way. Without a model, the
     /// public fields and properties of the declaration.
     /// </summary>
-    private IEnumerable<(string Name, ITypeSymbol? Type)> Printed(TypeDeclarationSyntax type)
+    /// <param name="type">The declaration of the record.</param>
+    /// <param name="closed">The record as the one that derives from it closes it, whose members have the types it gives them: the
+    /// <c>Value</c> of a <c>Boxed&lt;Tone&gt;</c> is a <c>Tone</c> in a record that derives from it (#3365).</param>
+    private IEnumerable<(string Name, ITypeSymbol? Type)> Printed(TypeDeclarationSyntax type, INamedTypeSymbol? closed = null)
     {
-        var self = ModelFor(type)?.GetDeclaredSymbol(type) as INamedTypeSymbol;
+        var self = closed ?? ModelFor(type)?.GetDeclaredSymbol(type) as INamedTypeSymbol;
         if (type is RecordDeclarationSyntax
             && self is { BaseType: { } parent }
             && parent.ReadDeclarations().Select(reference => reference.GetSyntax())
                 .OfType<TypeDeclarationSyntax>().FirstOrDefault(declaration => CanEmit(declaration, parent)) is { } baseDeclaration)
         {
-            foreach (var inherited in Printed(baseDeclaration)) yield return inherited;
+            foreach (var inherited in Printed(baseDeclaration, parent)) yield return inherited;
         }
         if (self is not null)
         {

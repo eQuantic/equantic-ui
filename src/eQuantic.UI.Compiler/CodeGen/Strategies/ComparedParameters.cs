@@ -1,9 +1,6 @@
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
-using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 
@@ -58,14 +55,15 @@ internal static class ComparedParameters
         return value is ITypeParameterSymbol || ValueOrdering.OfACollection(value) is not null ? null : value;
     }
 
-    /// <summary>Why <paramref name="closed"/> cannot be closed as <paramref name="handed"/> says, or null where it can.</summary>
-    internal static string? Unordered(ISymbol closed, IEnumerable<(ITypeParameterSymbol Parameter, ITypeSymbol Argument)> handed, ISymbol code, Compilation compilation)
+    /// <summary>Why <paramref name="closed"/> cannot be closed as <paramref name="handed"/> says, or null where it can: a <c>Comparison&lt;T&gt;</c>
+    /// it is handed beside the type is what compares them where the code asks whether it has one.</summary>
+    internal static string? Unordered(ISymbol closed, IEnumerable<(ITypeParameterSymbol Parameter, ITypeSymbol Argument)> handed, ISymbol code, string functions, Compilation compilation)
     {
         foreach (var (parameter, argument) in handed)
         {
             var (isOrdered, comparesItself) = (IsOrdered(argument), argument is ITypeParameterSymbol || ComparesItself(argument));
             if (isOrdered && comparesItself) continue;
-            var how = GenericCode.With(parameter, code, compilation) & Does.Compares;
+            var how = GenericCode.With(parameter, code, functions, compilation) & Does.Compares;
             var (by, name) = (closed.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat), GenericCode.Named(argument));
             if (how.HasFlag(Does.ComparesAlone) && !comparesItself)
                 return $"'{by}' compares two '{name}' by a cast to 'IComparable<{name}>', which a '{name}' is not: .NET throws there, and the browser, "

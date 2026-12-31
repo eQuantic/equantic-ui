@@ -29,6 +29,12 @@ public class WrittenParametersTests
     [InlineData(Every, "Every(new[] { 0.1f })", "a float")]
     [InlineData(Every, "Every(new List<List<int>>())", "that it is a")]
     [InlineData("static string Show<T>((T, int) pair) => \"\" + pair; ", "Show((new List<int> { 1 }, 1))", "that it is a")]
+    // Each value a call lists is told its text, and an array handed whole is told none of theirs.
+    [InlineData("static string Listed<T>(params T[] all) => string.Join(\";\", all); ", "Listed(new[] { new List<int> { 1 } })", "that it is a")]
+    [InlineData("static string Each<T>(IEnumerable<T> all) => string.Join(\";\", all.Select(one => \"\" + one)); ", "Each(new[] { (1, 0.1f) })", "what each of its items is")]
+    [InlineData("static string Listed<T>(params T[] all) => \"\" + all[0]; static string Twice<T>(Func<T> f) => Listed(f()); ", "Twice(() => new List<int> { 1 })", "that it is a")]
+    // In an object the same value is written, which nothing told.
+    [InlineData("static string Held<T>(T value) => $\"{(object?)value}\"; ", "Held(Status.Active)", "an enum's member")]
     public void AValueNothingTellsTheTextOf_IsRefusedWhereItsTypeIsNamed(string generic, string call, string why) =>
         TestHelper.DiagnosticsForBlock($"{generic} var text = {call};")
             .Should().ContainSingle(told => told.Code == "EQ2004").Which.Message.Should().Contain(why).And.Contain("Func<T, string>");
@@ -68,6 +74,18 @@ public class WrittenParametersTests
         TestHelper.DiagnosticsForBlock("static Func<T, string> Of<T>() => value => $\"{value}\"; var text = Of<Status>()(Status.Active);")
             .Should().ContainSingle(told => told.Code == "EQ2004");
 
+    /// <summary>A format of digits is one a float answers here too. Any other writes as many digits as the type has, and a tuple and a member
+    /// take none.</summary>
+    [Theory]
+    [InlineData("$\"{value:R}\"", "0.1f")]
+    [InlineData("$\"{value:0.##########}\"", "0.1f")]
+    [InlineData("value.ToString(value.GetHashCode() > 3 ? null : \"N2\", null)", "0.1f")]
+    [InlineData("$\"{(value, 1):N2}\"", "0.1f")]
+    [InlineData("$\"{value:N2}\"", "Status.Active")]
+    public void AFormatThatWritesByTheType_IsRefused(string written, string argument) =>
+        TestHelper.DiagnosticsForBlock($"static string Show<T>(T value) where T : IFormattable => {written}; var text = Show({argument});")
+            .Should().ContainSingle(told => told.Code == "EQ2004");
+
     [Fact]
     public void AVariableLentByReference_IsToldByNothing() =>
         TestHelper.DiagnosticsForBlock($"{Lent} var t = (1, 0.1f); var text = Lent(ref t);")
@@ -83,6 +101,19 @@ public class WrittenParametersTests
     [InlineData("static string Show<T>(T value) { return Again(value); static string Again<U>(U other) => \"\" + other; } ", "Show(new List<int> { 1 })")]
     [InlineData("static T Same<T>(T value) => value; static string Show<T>(T value) => \"\" + Same(value); ", "Show(new List<int> { 1 })")]
     [InlineData("static string Show<T>(T value) { var pair = (value, 1); return \"\" + pair; } ", "Show(new List<int> { 1 })")]
+    // Out of an object, where it went in with its text.
+    [InlineData("static T Get<T>(object held) => (T)held; static string Read<T>(object held) => \"\" + Get<T>(held); ", "Read<(int, float)>((1, 0.1f))")]
+    [InlineData("static string Lent<T>(T value, out T same) { same = value; return \"\" + same; } ", "Lent(new List<int> { 1 }, out _)")]
+    [InlineData("static bool Try<T>(T value, out T same) { same = value; return true; } static string Show<T>(T value) => Try(value, out var same) ? $\"{same}\" : \"\"; ", "Show(new List<int> { 1 })")]
+    [InlineData("static string Listed<T>(params T[] all) => string.Join(\";\", all); ", "Listed(new List<int> { 1 }, new List<int> { 2 })")]
+    [InlineData("static string Listed<T>(params List<T> all) => string.Join(\";\", all.Select(one => \"\" + one)); ", "Listed((1, 0.1f), (2, 0.2f))")]
+    [InlineData("static string Listed<T>(params T[] all) { var text = \"\"; foreach (var one in all) text += one; return text + all[0]; } static string Twice<T>(T one) => Listed(one, one); ", "Twice((1, 0.1f))")]
+    // What answers no value at all, and what is read off one that may be none.
+    [InlineData("static string Show<T>(T? value) { var held = value ?? throw new ArgumentNullException(nameof(value)); return $\"{held}\"; } ", "Show(new List<int> { 1 })")]
+    [InlineData("static string Show<T>(T value, bool all) => $\"{(all ? value : throw new InvalidOperationException())}\"; ", "Show(new List<int> { 1 }, true)")]
+    // A cast to a text writes that text, or nothing.
+    [InlineData("static string Show<T>(T value) => $\"{value as string}\"; ", "Show(Status.Active)")]
+    [InlineData("static string Show<T>(T value) where T : IFormattable => $\"{value:N2}{value:F0}\" + value.ToString(\"P1\", null); ", "Show(0.1f)")]
     // What is written says its own text, however it came.
     [InlineData(Of, "Of(() => 1)")]
     [InlineData(Of, "Of(() => \"a\")")]
@@ -99,9 +130,42 @@ public class WrittenParametersTests
     public void AnyOther_Builds(string generic, string call) =>
         TestHelper.DiagnosticsForBlock($"{generic} var text = {call};").Should().BeEmpty();
 
+    /// <summary>What a code writes only where it was handed no function to write by, in each way C# has of asking.</summary>
+    [Theory]
+    [InlineData("label is null ? $\"{value}\" : label(value)")]
+    [InlineData("label == null ? $\"{value}\" : label(value)")]
+    [InlineData("label is not null ? label(value) : $\"{value}\"")]
+    [InlineData("!(label is null) ? label(value) : $\"{value}\"")]
+    [InlineData("label is { } own ? own(value) : $\"{value}\"")]
+    [InlineData("label?.Invoke(value) ?? $\"{value}\"")]
+    [InlineData("(label ?? (one => $\"{one}\"))(value)")]
+    [InlineData("Again(value, label)")]
+    [InlineData("Inside()")]
+    public void AFunctionHandedBesideTheValue_WritesIt(string written)
+    {
+        var show = $$"""
+            static string Again<U>(U other, Func<U, string>? by) { if (by is not null) return by(other); return "" + other; }
+            static string Show<T>(T value, Func<T, string>? label = null)
+            {
+                return {{written}};
+                string Inside() => label is null ? $"{value}" : label(value);
+            }
+            """;
+        TestHelper.DiagnosticsForBlock($"{show} var text = Show(Status.Active, one => one.ToString());").Should().BeEmpty();
+        foreach (var none in new[] { "", ", null", ", label: default" })
+            TestHelper.DiagnosticsForBlock($"{show} var text = Show(Status.Active{none});").Should().ContainSingle(told => told.Code == "EQ2004", none);
+    }
+
+    /// <summary>One that may answer none leaves the value to be written all the same.</summary>
+    [Fact]
+    public void AFunctionThatMayAnswerNone_LeavesTheValueToBeWritten() =>
+        TestHelper.DiagnosticsForBlock("static string Show<T>(T value, Func<T, string?>? label = null) => label?.Invoke(value) ?? $\"{value}\"; var text = Show(Status.Active, one => null);")
+            .Should().ContainSingle(told => told.Code == "EQ2004");
+
     /// <summary>A <c>dynamic</c> says no more of what it holds than a type parameter does.</summary>
     [Theory]
     [InlineData("dynamic d = Status.Active; var text = d + \"a\";", "an enum's member")]
+    [InlineData("dynamic d = Status.Active; d += \"a\";", "an enum's member")]
     [InlineData("dynamic d = 0.1f; var text = d + \"a\";", "a float")]
     [InlineData("dynamic d = 1; d = 0.1f; var text = $\"{d}\";", "a float")]
     [InlineData("dynamic d = \"a\" == \"b\" ? 1 : (object)0.1f; var text = $\"{d}\";", null)]

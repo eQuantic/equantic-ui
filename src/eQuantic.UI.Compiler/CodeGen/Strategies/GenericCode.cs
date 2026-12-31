@@ -15,13 +15,14 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// </summary>
 internal static class GenericCode
 {
-    /// <summary>What <paramref name="Code"/>, a member or the whole of a type, does with the values of <paramref name="Parameter"/>.</summary>
-    private readonly record struct Question(ITypeParameterSymbol Parameter, ISymbol Code)
+    /// <summary>What <paramref name="Code"/>, a member or the whole of a type, does with the values of <paramref name="Parameter"/> where it is
+    /// handed <paramref name="Functions"/> (<see cref="HandedFunctions"/>).</summary>
+    private readonly record struct Question(ITypeParameterSymbol Parameter, ISymbol Code, string Functions)
     {
-        public bool Equals(Question other) => Same(Parameter, other.Parameter) && SymbolEqualityComparer.Default.Equals(Code, other.Code);
+        public bool Equals(Question other) => Same(Parameter, other.Parameter) && SymbolEqualityComparer.Default.Equals(Code, other.Code) && Functions == other.Functions;
 
         public override int GetHashCode() => HashCode.Combine(Parameter.Ordinal,
-            SymbolEqualityComparer.Default.GetHashCode(Parameter.ContainingSymbol), SymbolEqualityComparer.Default.GetHashCode(Code));
+            SymbolEqualityComparer.Default.GetHashCode(Parameter.ContainingSymbol), SymbolEqualityComparer.Default.GetHashCode(Code), Functions);
     }
 
     /// <summary>How a code hands the type on: as it is, as an item of a tuple, with a value nothing told the text of, and from a member
@@ -45,28 +46,30 @@ internal static class GenericCode
         // The app's compilation sees every type that may answer a library's interface, and the library's own does not.
         if ((context.ProjectCompilation ?? context.SemanticModel?.Compilation) is not { } compilation) return;
         // A type's name hands nothing on: its constructions are asked, and its members.
-        var named = NamesAMember(expression) && !IsAskedAsAWhole(expression, context) ? context.SemanticHelper.GetSymbol(expression) : null;
+        var named = NamesAMember(expression) && !IsAskedAsAWhole(expression, context.SemanticHelper.GetSymbol) ? context.SemanticHelper.GetSymbol(expression) : null;
         var operation = context.SemanticHelper.GetOperation(expression);
         var conversion = (operation?.Parent as IConversionOperation) is { IsImplicit: true, OperatorMethod: { } converts } ? converts : null;
         var refused = new[] { named, conversion }.Where(used => used is not (null or INamedTypeSymbol))
-            .Select(used => Refused(used!, HandedBy(used!), compilation)).FirstOrDefault(message => message is not null)
+            .Select(used => Refused(used!, HandedBy(used!), ReferenceEquals(used, named) ? HandedOver.At(operation) : HandedOver.Nothing, compilation)).FirstOrDefault(message => message is not null)
             ?? WrittenParameters.Unwritten(operation, compilation);
         if (refused is not null) context.Report(context.SemanticHelper.Original(expression), ConversionSeverity.Error, "EQ2004", refused);
     }
 
     /// <summary>Why <paramref name="closed"/> cannot be closed as <paramref name="handed"/> says, or null where it can.</summary>
-    internal static string? Refused(ISymbol closed, IEnumerable<(ITypeParameterSymbol Parameter, ITypeSymbol Argument)> handed, Compilation compilation) =>
+    internal static string? Refused(ISymbol closed, IEnumerable<(ITypeParameterSymbol Parameter, ITypeSymbol Argument)> handed, HandedOver use, Compilation compilation) =>
         CodeOf(closed) is not { } code || !IsInSource(code) ? null
-        : ComparedParameters.Unordered(closed, handed, code, compilation) ?? WrittenParameters.Unwritten(closed, handed, code, compilation);
+        : ComparedParameters.Unordered(closed, handed, code, use.Functions, compilation) ?? WrittenParameters.Unwritten(closed, handed, code, use, compilation);
 
     /// <summary>The same for a type whose base is closed so, or that takes a default member of an interface closed so.</summary>
     internal static void RefuseABase(TypeDeclarationSyntax type, SemanticModel? model, CSharpToJsConverter converter)
     {
         if (model?.SyntaxTree != type.SyntaxTree || model.GetDeclaredSymbol(type) is not INamedTypeSymbol declared) return;
         var said = new HashSet<SyntaxNode>();
+        var compilation = converter.ProjectCompilation ?? model.Compilation;
         foreach (var taken in TakenBy(declared, model.Compilation))
         {
-            if (Refused(taken, ClosedBy(taken), converter.ProjectCompilation ?? model.Compilation) is not { } message) continue;
+            var use = taken is INamedTypeSymbol ? new HandedOver(false, HandedFunctions.ToTheBase(declared, "", compilation)) : HandedOver.Nothing;
+            if (Refused(taken, ClosedBy(taken), use, compilation) is not { } message) continue;
             var holder = taken as INamedTypeSymbol ?? taken.ContainingType;
             // The rest of a partial type's bases are listed in another of its files.
             SyntaxNode at = type.BaseList?.Types.FirstOrDefault(entry => model.GetSymbolInfo(entry.Type).Symbol is INamedTypeSymbol listed
@@ -122,11 +125,15 @@ internal static class GenericCode
     /// parameter on to. Each question is read once, whatever leads to it, so code that calls itself ends, and answers the same whichever
     /// way it is reached.
     /// </summary>
-    internal static Does With(ITypeParameterSymbol parameter, ISymbol code, Compilation compilation)
+    /// <param name="parameter">The type parameter.</param>
+    /// <param name="code">The code.</param>
+    /// <param name="functions">The functions it is handed (<see cref="HandedFunctions.At"/>).</param>
+    /// <param name="compilation">The app's compilation.</param>
+    internal static Does With(ITypeParameterSymbol parameter, ISymbol code, string functions, Compilation compilation)
     {
         var does = Does.Nothing;
         var seen = new HashSet<(Question, Through)>();
-        var waiting = new Stack<(Question To, Through Through)>([(new Question(parameter, code), Through.AsItIs)]);
+        var waiting = new Stack<(Question To, Through Through)>([(new Question(parameter, code, functions), Through.AsItIs)]);
         while (waiting.TryPop(out var next))
         {
             if (!seen.Add(next)) continue;
@@ -144,19 +151,23 @@ internal static class GenericCode
         if (through.HasFlag(Through.InATuple) && (itself & Does.Compares) != Does.Nothing) itself = itself & ~Does.Compares | Does.ComparesInATuple;
         if (through.HasFlag(Through.OnlyCompared)) itself &= Does.Compares;
         if (through.HasFlag(Through.OnlyWritten)) itself &= Does.Writes;
-        return through.HasFlag(Through.Untold) && itself.HasFlag(Does.WritesOneTold) ? itself & ~Does.WritesOneTold | Does.WritesOneUntold : itself;
+        if (!through.HasFlag(Through.Untold)) return itself;
+        if (itself.HasFlag(Does.WritesOneTold)) itself |= Does.WritesOneUntold;
+        if (itself.HasFlag(Does.WritesFormattedTold)) itself |= Does.WritesFormattedUntold;
+        return itself & ~Does.WritesTold;
     }
 
     private static Use Read(Question asked, Compilation compilation)
     {
         var does = Does.Nothing;
         var handed = new HashSet<(Question, Through)>();
+        var models = new Dictionary<SyntaxTree, SemanticModel?>();
         foreach (var (code, own) in AnsweredBy(asked, compilation))
         {
             var isAComponents = (code as INamedTypeSymbol ?? code.ContainingType)?.IsUiComponent() == true;
             foreach (var declaration in code.ReadDeclarations().Select(reference => reference.GetSyntax()))
             {
-                if (compilation.ModelOf(declaration.SyntaxTree) is not { } model) continue;
+                if (ModelOf(declaration.SyntaxTree) is not { } model) continue;
                 // A type declared inside this one is asked where it is made.
                 var nodes = declaration.DescendantNodes(child => (child == declaration || child is not BaseTypeDeclarationSyntax)
                     && !Parser.ComponentParser.StaysOnTheServer(child, isAComponents, model));
@@ -164,43 +175,58 @@ internal static class GenericCode
                 {
                     if (ComparedParameters.KeptInOrder(node, model) is { } kept)
                         does |= HeldIn(kept, own) is Does.ComparesAlone ? Does.ComparesByDefault : HeldIn(kept, own);
-                    foreach (var used in UsedBy(node, model)) Ask(used, node);
+                    foreach (var used in UsedBy(node, model)) Ask(used, node, model);
                     foreach (var text in WrittenParameters.TextsAt(node, model, compilation))
                     {
-                        var through = From(node, text.IsTold);
-                        if (text.Of is IMethodSymbol writes) Hand(writes, ClosedBy(writes), own, through);
+                        if (From(node, text.Value, text.IsTold, model) is not { } through) continue;
+                        if (text.Of is IMethodSymbol writes) Hand(writes, ClosedBy(writes), own, through, "");
                         else if (text.Of is ITypeParameterSymbol written && Same(written, own))
-                            does |= Seen(text.IsFormatted ? Does.WritesFormatted : Does.WritesOneTold, through);
+                            does |= Seen(text.IsFormatted ? Does.WritesFormattedTold : Does.WritesOneTold, through);
                     }
                 }
             }
 
             if (code is INamedTypeSymbol type)
-                foreach (var taken in TakenBy(type, compilation)) Hand(taken, ClosedBy(taken), own, Through.AsItIs);
+                foreach (var taken in TakenBy(type, compilation))
+                    Hand(taken, ClosedBy(taken), own, Through.AsItIs, taken is INamedTypeSymbol ? HandedFunctions.ToTheBase(type, asked.Functions, compilation) : "");
 
             // What compares may be a value held as the interface, which says its type where it was made so outside, and not where this
             // code made it so of its own `T`: nothing here tells the two, so both are asked.
-            void Ask(ISymbol used, SyntaxNode node)
+            void Ask(ISymbol used, SyntaxNode node, SemanticModel model)
             {
-                if (used is IMethodSymbol method && ComparedParameters.IsCompareTo(method)) does |= HeldIn(method.ContainingType.TypeArguments[0], own);
-                else if (CodeOf(used) is { } reached && IsInSource(reached) && HandedBy(used).Any(closed => IsHeldIn(closed.Argument, own)))
-                    Hand(used, HandedBy(used), own, From(node, compilation.ModelOf(node.SyntaxTree) is { } model
-                        && ToldValues.AreHanded(model.GetOperation(node), used, compilation)));
+                if (used is IMethodSymbol method && ComparedParameters.IsCompareTo(method))
+                {
+                    if (model.GetOperation(node) is var compares && From(node, compares, isTold: true, model) is not null) does |= HeldIn(method.ContainingType.TypeArguments[0], own);
+                }
+                else if (CodeOf(used) is { } reached && IsInSource(reached) && HandedBy(used).Any(closed => IsHeldIn(closed.Argument, own, compilation))
+                    && model.GetOperation(node) is var use && From(node, use, ToldValues.AreHanded(use, used, compilation), model) is { } through)
+                    Hand(used, HandedBy(used), own, through, HandedFunctions.At(use, asked.Functions));
             }
 
-            Through From(SyntaxNode node, bool isTold) => (isTold ? Through.AsItIs : Through.Untold)
-                | (code is INamedTypeSymbol && compilation.ModelOf(node.SyntaxTree) is { } model && WrittenParameters.RunsWhereNamed(node, model)
-                    ? Through.OnlyCompared : Through.AsItIs);
+            // Null where it does not run for the functions this code was handed. What stands for one the object holds is asked where the object
+            // is made, whichever member it is in.
+            Through? From(SyntaxNode node, IOperation? at, bool isTold, SemanticModel model)
+            {
+                var told = isTold ? Through.AsItIs : Through.Untold;
+                return (at is null ? HandedFunctions.Runs.WhereItIs : HandedFunctions.Where(at, code, asked.Functions, compilation)) switch
+                {
+                    HandedFunctions.Runs.WhereItIs => code is INamedTypeSymbol && WrittenParameters.RunsWhereNamed(node, model) ? told | Through.OnlyCompared : told,
+                    HandedFunctions.Runs.WhereItsObjectIsMade => told,
+                    _ => null,
+                };
+            }
         }
 
         return new Use(does, [.. handed]);
 
-        void Hand(ISymbol used, IEnumerable<(ITypeParameterSymbol Parameter, ITypeSymbol Argument)> closed, ITypeParameterSymbol own, Through through)
+        SemanticModel? ModelOf(SyntaxTree tree) => models.TryGetValue(tree, out var known) ? known : models[tree] = compilation.ModelOf(tree);
+
+        void Hand(ISymbol used, IEnumerable<(ITypeParameterSymbol Parameter, ITypeSymbol Argument)> closed, ITypeParameterSymbol own, Through through, string functions)
         {
             if (CodeOf(used) is not { } code || !IsInSource(code)) return;
             foreach (var (theirs, argument) in closed)
-                if (IsHeldIn(argument, own))
-                    handed.Add((new Question(theirs, code), through | HeldIn(argument, own) switch
+                if (IsHeldIn(argument, own, compilation))
+                    handed.Add((new Question(theirs, code, functions), through | HeldIn(argument, own) switch
                     {
                         Does.ComparesInATuple => Through.InATuple,
                         Does.Nothing => Through.OnlyWritten,
@@ -212,7 +238,7 @@ internal static class GenericCode
     /// <summary>What a node uses: the member it names, a type's name naming none, and the conversion C# applies to it.</summary>
     private static IEnumerable<ISymbol> UsedBy(SyntaxNode node, SemanticModel model)
     {
-        if (NamesAMember(node) && model.GetSymbolInfo(node).Symbol is { } named and not INamedTypeSymbol) yield return named;
+        if (NamesAMember(node) && !IsAskedAsAWhole((ExpressionSyntax)node, each => model.GetSymbolInfo(each).Symbol) && model.GetSymbolInfo(node).Symbol is { } named and not INamedTypeSymbol) yield return named;
         if (node is ExpressionSyntax expression && model.GetConversion(expression) is { IsUserDefined: true, MethodSymbol: { } conversion }) yield return conversion;
     }
 
@@ -221,7 +247,7 @@ internal static class GenericCode
     /// one of them where a type takes it. What a class closes for its base or its interface is asked where the class is made.</summary>
     private static IEnumerable<(ISymbol Code, ITypeParameterSymbol Parameter)> AnsweredBy(Question asked, Compilation compilation)
     {
-        var (parameter, code) = asked;
+        var (parameter, code, _) = asked;
         var method = parameter.ContainingSymbol is IMethodSymbol && IsAnswered(code) ? code as IMethodSymbol : null;
         var isAnInterfaces = method?.ContainingType.TypeKind == TypeKind.Interface;
         if (!isAnInterfaces) yield return (code, parameter);
@@ -247,8 +273,9 @@ internal static class GenericCode
     }
 
     /// <summary>Whether a value of <paramref name="type"/> holds one of the parameter's that is compared or written with it.</summary>
-    private static bool IsHeldIn(ITypeSymbol type, ITypeParameterSymbol parameter) =>
-        HeldIn(type, parameter) != Does.Nothing || type.MentionsTypeParameter() && WrittenParameters.PartsOf(type).OfType<ITypeParameterSymbol>().Any(part => Same(part, parameter));
+    private static bool IsHeldIn(ITypeSymbol type, ITypeParameterSymbol parameter, Compilation compilation) =>
+        HeldIn(type, parameter) != Does.Nothing || type.MentionsTypeParameter()
+            && WrittenParameters.PartsOf(type, compilation).Any(part => part.Of is ITypeParameterSymbol written && Same(written, parameter));
 
     /// <summary>One type parameter, whichever model of its file answered it: a local function's are made again by each.</summary>
     private static bool Same(ITypeParameterSymbol one, ITypeParameterSymbol other) =>
@@ -263,16 +290,16 @@ internal static class GenericCode
             ? Does.ComparesInATuple : Does.Nothing;
     }
 
-    private static bool NamesAMember(SyntaxNode node) => node is SimpleNameSyntax or MemberAccessExpressionSyntax or InvocationExpressionSyntax
+    private static bool NamesAMember(SyntaxNode node) => node is SimpleNameSyntax or MemberAccessExpressionSyntax or MemberBindingExpressionSyntax or InvocationExpressionSyntax
         or BaseObjectCreationExpressionSyntax or ElementAccessExpressionSyntax or ElementBindingExpressionSyntax or BinaryExpressionSyntax
         or PrefixUnaryExpressionSyntax or PostfixUnaryExpressionSyntax or CastExpressionSyntax or AssignmentExpressionSyntax;
 
     /// <summary>Whether the expression around this one names the same member and is asked for it: a call of a method, or the read a name
     /// ends. A call of the function a member holds, or another call answers, names that function.</summary>
-    private static bool IsAskedAsAWhole(ExpressionSyntax expression, ConversionContext context) => expression.Parent switch
+    private static bool IsAskedAsAWhole(ExpressionSyntax expression, Func<ExpressionSyntax, ISymbol?> named) => expression.Parent switch
     {
-        InvocationExpressionSyntax call => call.Expression == expression && expression is SimpleNameSyntax or MemberAccessExpressionSyntax
-            && context.SemanticHelper.GetSymbol(expression) is IMethodSymbol,
+        InvocationExpressionSyntax call => call.Expression == expression && expression is SimpleNameSyntax or MemberAccessExpressionSyntax or MemberBindingExpressionSyntax
+            && named(expression) is IMethodSymbol,
         MemberAccessExpressionSyntax access => access.Name == expression,
         MemberBindingExpressionSyntax => true,
         _ => false,
