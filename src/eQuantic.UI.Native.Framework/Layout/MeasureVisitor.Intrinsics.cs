@@ -32,19 +32,19 @@ internal sealed partial class MeasureVisitor
     private float MinContentWidth(VisualNode node, Element? element, LayoutContext ctx) => node switch
     {
         Text text => LongestWordWidth(text, ctx),
-        Box box => box.Style.Width.Kind == SizeKind.Fixed
-            ? box.Style.Width.Value
-            : BoxMinContent(box, element, ctx),
-        Row row => RowMinContent(row, element, ctx),
-        Column column => ColumnMinContent(column, element, ctx),
+        Box box => Stated(box.Style.Width, ctx.WindowWidth) ?? BoxMinContent(box, element, ctx),
+        Row row => Stated(row.Width, ctx.WindowWidth) ?? RowMinContent(row, element, ctx),
+        Column column => Stated(column.Width, ctx.WindowWidth) ?? ColumnMinContent(column, element, ctx),
+        Stack stack => Stated(stack.Width, ctx.WindowWidth) ?? WidestMinContent(stack.Children, element, ctx),
+        Grid grid => Stated(grid.Width, ctx.WindowWidth) ?? GridMinContent(grid, element, ctx),
         // An image's floor is its width when that is a number, nothing when it fills, and the derived one otherwise.
         Image image => ImageFloor(image, ctx),
         Icon icon => icon.SizeUnder(_content),
         Vector vector => vector.Size,
         // A drawing's floor is its dp width, or nothing when it fills — a canvas's rule.
-        Drawing drawing => drawing.Width.Kind == SizeKind.Fixed ? drawing.Width.Value : 0,
+        Drawing drawing => Stated(drawing.Width, ctx.WindowWidth) ?? 0,
         // A canvas's floor is whatever it was told to be, or nothing when it fills.
-        Canvas canvas => canvas.Width.Kind == SizeKind.Fixed ? canvas.Width.Value : 0,
+        Canvas canvas => Stated(canvas.Width, ctx.WindowWidth) ?? 0,
         // A builder's floor is nothing, as a filling canvas's is, and not what it built: a floor at its
         // child's would keep it as wide as the child it built for a wider room, and the builder would
         // never be told the narrower room it is in, which is the one thing it exists to hear.
@@ -112,20 +112,43 @@ internal sealed partial class MeasureVisitor
 
     private float RowMinContent(Row row, Element? element, LayoutContext ctx)
     {
-        if (row.Width.Kind == SizeKind.Fixed) return row.Width.Value;
         var total = Resolve(row.Padding).Horizontal + Resolve(row.Gap) * MathF.Max(0, row.Children.Count - 1);
         for (var i = 0; i < row.Children.Count; i++)
             total += MinContentWidth(row.Children[i], element?.ChildAt(i), ctx);
         return total;
     }
 
-    private float ColumnMinContent(Column column, Element? element, LayoutContext ctx)
+    private float ColumnMinContent(Column column, Element? element, LayoutContext ctx) =>
+        WidestMinContent(column.Children, element, ctx) + Resolve(column.Padding).Horizontal;
+
+    /// <summary>The floor of what lays its children one over the other or one under the other: the widest of theirs. An
+    /// anchored child of a stack is no part of its size, and says nothing here (<see cref="LayoutTransparency"/>).</summary>
+    private float WidestMinContent(IReadOnlyList<VisualNode> children, Element? element, LayoutContext ctx)
     {
-        if (column.Width.Kind == SizeKind.Fixed) return column.Width.Value;
         var widest = 0f;
-        for (var i = 0; i < column.Children.Count; i++)
-            widest = MathF.Max(widest, MinContentWidth(column.Children[i], element?.ChildAt(i), ctx));
-        return widest + Resolve(column.Padding).Horizontal;
+        for (var i = 0; i < children.Count; i++)
+            widest = MathF.Max(widest, MinContentWidth(children[i], element?.ChildAt(i), ctx));
+        return widest;
+    }
+
+    /// <summary>A grid's floor: its columns' and the gaps between them. A column of a number is that number, one that
+    /// shares the room is its minimum, and one that hugs is the widest floor of what stands in it alone.</summary>
+    private float GridMinContent(Grid grid, Element? element, LayoutContext ctx)
+    {
+        var columns = AutoFilled(grid.Columns, 0, Resolve(grid.Gap));
+        var widths = new float[columns.Count];
+        for (var c = 0; c < widths.Length; c++)
+            widths[c] = columns[c].Kind switch { SizeKind.Fixed => columns[c].Value, SizeKind.Fill => columns[c].Min, _ => 0 };
+        var column = 0;
+        for (var i = 0; i < grid.Children.Count && widths.Length > 0; i++)
+        {
+            var span = Math.Clamp(grid.Children[i].GridSpan, 1, widths.Length);
+            if (column + span > widths.Length) column = 0;
+            if (span == 1 && columns[column].Kind == SizeKind.Hug)
+                widths[column] = MathF.Max(widths[column], MinContentWidth(grid.Children[i], element?.ChildAt(i), ctx));
+            column = (column + span) % widths.Length;
+        }
+        return widths.Sum() + Resolve(grid.Gap) * MathF.Max(0, widths.Length - 1) + Resolve(grid.Padding).Horizontal;
     }
 
     /// <summary>The widest single word — text wraps between words and never inside one.</summary>
@@ -156,11 +179,14 @@ internal sealed partial class MeasureVisitor
         // content (#680), a weighted one from its basis, and a weighted one without a basis starts
         // from nothing, so it has nothing to give.
         Flexible flexible => flexible.Shrink > 0,
-        Box box => box.Style.Width.Kind != SizeKind.Fixed,
-        FlexNode flex => flex.Width.Kind != SizeKind.Fixed,
-        // A scroller is fixed on the axis it fixed, as the web writes its `flex-shrink: 0` only for the
-        // line's axis: one fixed across a column still shrinks down it.
-        ScrollView scroll => (horizontal ? scroll.Width : scroll.Height).Kind != SizeKind.Fixed,
+        // A size stated along the line stands, as the web writes its `flex-shrink: 0`. One stated across it says
+        // nothing of what the line may take (#3006).
+        Box box => !IsStated(horizontal ? box.Style.Width : box.Style.Height),
+        FlexNode flex => !IsStated(horizontal ? flex.Width : flex.Height),
+        Stack stack => !IsStated(horizontal ? stack.Width : stack.Height),
+        Grid grid => !IsStated(horizontal ? grid.Width : grid.Height),
+        ScrollView scroll => !IsStated(horizontal ? scroll.Width : scroll.Height),
+        TableViewport table => !IsStated(horizontal ? table.Width : table.Height),
         // NO WRAPPER ARM, and that is measured rather than left out. #225 assumed four readers
         // needed the transparency statement; this is the one that does not, twice over.
         //
@@ -180,34 +206,59 @@ internal sealed partial class MeasureVisitor
     };
 
     /// <summary>
-    /// What an item of a single-line column may shrink to, or null when it keeps the height it
-    /// measured. That height is its min-content height (<c>min-height: auto</c>) unless the web
-    /// writes the minimum itself: <c>min-height: 0</c> (or the box's own <c>MinHeight</c>) on a box or
-    /// a flex container that fills the column, and on a scroller or a table viewport, which take the
-    /// room they are given. A fixed-height one is a size re-measuring cannot move (#1186), and a fixed
-    /// width is the web's <c>flex-shrink: 0</c>. Its padding and border are never given back, so they
-    /// are part of the floor, and <c>Insets</c> says what to leave out of the size it is asked by.
-    /// Asked of what the item measured to, through whatever adds no box on the web: a component, which
-    /// is what it builds, and the wrappers that lower to their child or to <c>display: contents</c>.
+    /// What an item that fills a row may shrink to, or null when it is what it holds that says
+    /// (<see cref="MinContentWidth"/>). The web writes <c>min-width: 0</c>, or the box's own <c>MinWidth</c>, on what fills
+    /// the row, so what it holds never keeps the row's room from what stands beside it (#3006), and only its padding and
+    /// its border are never given back.
     /// </summary>
-    private static (float Floor, float Insets)? ColumnFloor(LayoutNode item)
+    private static float? RowFloor(LayoutNode item)
+    {
+        var node = Drawn(item);
+        return node.Source switch
+        {
+            Box { Style.Width.Kind: SizeKind.Fill } box => MathF.Max(box.Style.MinWidth, InsetsOf(box.Style, node.Padding).Horizontal),
+            FlexNode { Width.Kind: SizeKind.Fill } or Grid { Width.Kind: SizeKind.Fill } => node.Padding.Horizontal,
+            Stack { Width.Kind: SizeKind.Fill } => 0,
+            _ => null,
+        };
+    }
+
+    /// <summary>What an item draws, through whatever adds no box on the web: a component, which is what it builds, and the
+    /// wrappers that lower to their child or to <c>display: contents</c>.</summary>
+    private static LayoutNode Drawn(LayoutNode item)
     {
         var node = item;
         while (node.Source is UiComponent or AnimatedBuilder or Hero or InView or InFlow or Presence or Shortcut or Simulated
                && node.Children.Count > 0)
             node = node.Children[0];
+        return node;
+    }
+
+    /// <summary>
+    /// What an item of a single-line column may shrink to, or null when it keeps the height it
+    /// measured. That height is its min-content height (<c>min-height: auto</c>) unless the web
+    /// writes the minimum itself: <c>min-height: 0</c> (or the box's own <c>MinHeight</c>) on what
+    /// fills the column, and on a scroller or a table viewport, which take the
+    /// room they are given. A fixed-height one is a size re-measuring cannot move (#1186), and a width says
+    /// nothing of the height it may give (#3006). Its padding and border are never given back, so they
+    /// are part of the floor, and <c>Insets</c> says what to leave out of the size it is asked by.
+    /// Asked of what the item measured to, through whatever adds no box on the web (<see cref="Drawn"/>).
+    /// </summary>
+    private static (float Floor, float Insets)? ColumnFloor(LayoutNode item)
+    {
+        var node = Drawn(item);
         return node.Source switch
         {
-            Box { Style.Height.Kind: SizeKind.Fill, Style.Width.Kind: not SizeKind.Fixed } box =>
+            Box { Style.Height.Kind: SizeKind.Fill } box =>
                 (MathF.Max(box.Style.MinHeight, InsetsOf(box.Style, node.Padding).Vertical), InsetsOf(box.Style, node.Padding).Vertical),
-            FlexNode { Height.Kind: SizeKind.Fill, Width.Kind: not SizeKind.Fixed } =>
-                (node.Padding.Vertical, node.Padding.Vertical),
+            FlexNode { Height.Kind: SizeKind.Fill } or Grid { Height.Kind: SizeKind.Fill } => (node.Padding.Vertical, node.Padding.Vertical),
+            Stack { Height.Kind: SizeKind.Fill } => (0, 0),
             LayoutBuilder => (0, 0),
             CustomMultiChildLayout or CustomSingleChildLayout => (0, 0),
             // A filling image writes `min-height: 0` on the web, as a filling box does.
             Image { Height.Kind: SizeKind.Fill } => (0, 0),
-            ScrollView { Height.Kind: not (SizeKind.Fixed or SizeKind.WindowMinus) } => (0, 0),
-            TableViewport { Height.Kind: not (SizeKind.Fixed or SizeKind.WindowMinus) } => (0, 0),
+            ScrollView { Height.Kind: SizeKind.Hug or SizeKind.Fill } => (0, 0),
+            TableViewport { Height.Kind: SizeKind.Hug or SizeKind.Fill } => (0, 0),
             _ => null,
         };
     }
@@ -411,6 +462,18 @@ internal sealed partial class MeasureVisitor
     /// BE the window less an inset rather than to be capped by it. Without this the kind resolved
     /// only as a cap, and `Width = WindowMinus(24)` hugged natively while the web sized it.</summary>
     private float WindowSize(SizeValue size, float window) => MathF.Max(0, window - size.Value);
+
+    /// <summary>Whether a size is a number of points once the window is known: a number, or the window less an inset, which
+    /// the web writes <c>calc(100vw - 24px)</c>.</summary>
+    private static bool IsStated(SizeValue size) => size.Kind is SizeKind.Fixed or SizeKind.WindowMinus;
+
+    /// <summary>The number a size states (<see cref="IsStated"/>), or null when the room or the content decides.</summary>
+    private float? Stated(SizeValue size, float window) => IsStated(size) ? Settled(size, window).Value : null;
+
+    /// <summary>A size with the window in hand: one the window states is the number it comes to, so whoever asks for a number
+    /// finds it. A stack, a row, a column, a grid and a scroller hugged what they held where the web sized them (#3007).</summary>
+    private SizeValue Settled(SizeValue size, float window) =>
+        size.Kind == SizeKind.WindowMinus ? SizeValue.Fixed(WindowSize(size, window)) : size;
 
     /// <summary>The size a node asks to BE, with the window in hand — the window-relative kind is
     /// the one that cannot be answered from the available space alone.</summary>

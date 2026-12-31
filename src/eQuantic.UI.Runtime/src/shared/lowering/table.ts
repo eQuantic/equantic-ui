@@ -7,7 +7,7 @@ import type { TableViewCellNode, TableViewportNode, VisualNodeValue } from '../n
 import { declareTableViewport, tableCellPlace } from '../table-viewports';
 import { positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
-import { element, px, sizeValue } from './styles';
+import { element, px, rigid, sizeValue } from './styles';
 import { decorate, lowerNode, pathScope } from './walk';
 
 /**
@@ -18,7 +18,12 @@ import { decorate, lowerNode, pathScope } from './walk';
  * the marks, which take no pointer; a scrollbar on each axis, hidden until the window is measured. The
  * browser scrolls nothing here: the model owns the offset (see table-viewports.ts).
  */
-export function lowerTableViewport(node: TableViewportNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerTableViewport(
+  node: TableViewportNode,
+  context: LoweringContext,
+  horizontalAxis: boolean | null,
+  path: string,
+): HtmlNode {
   const pinnedRows = Math.min(Math.max(node.pinnedRows ?? 0, 0), node.rows.count);
   const pinnedColumns = Math.min(Math.max(node.pinnedColumns ?? 0, 0), node.columns.count);
   // The C# twin casts these to float before it spells them, so the spelling rounds the same here.
@@ -53,6 +58,8 @@ export function lowerTableViewport(node: TableViewportNode, context: LoweringCon
       'min-width': '0',
       'min-height': '0',
       'max-width': '100%',
+      // A size the app stated on the line's axis is not squeezed, as a scroller's is not (C# twin).
+      'flex-shrink': horizontalAxis === null ? undefined : rigid(node.width, node.height, horizontalAxis),
       // It takes the wheel, a press and a finger itself, so it declares itself a target, and the
       // browser pans and zooms nothing under it.
       'pointer-events': 'auto',
@@ -278,7 +285,7 @@ function lowerTableScrollbar(inTable: boolean): HtmlNode {
 /**
  * C# twin: `WebLoweringVisitor.Table.cs`, `LowerTableViewport`.
  */
-const tableViewportStrategy: LoweringStrategy<'tableViewport'> = { lower: (node, context, _horizontalAxis, path) => lowerTableViewport(node, context, path) };
+const tableViewportStrategy: LoweringStrategy<'tableViewport'> = { lower: (node, context, horizontalAxis, path) => lowerTableViewport(node, context, horizontalAxis, path) };
 
 /**
  * Outside a viewport a cell has nothing to be placed against: it is its child (C# twin).

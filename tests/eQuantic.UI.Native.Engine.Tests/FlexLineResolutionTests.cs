@@ -292,16 +292,20 @@ public class FlexLineResolutionTests
     }
 
     /// <summary>The box's own minimum is the web's <c>min-height</c>, so it stops there and the
-    /// Flexible gives the rest (300 | 100 in Chrome 152). A fixed WIDTH is the web's
-    /// <c>flex-shrink: 0</c>, so that box gives nothing however it fills (400 | 0).</summary>
+    /// Flexible gives the rest (300 | 100 in Chrome 152). A WIDTH says nothing of the height the box may give, so one
+    /// that states its width shares as one that does not (#3006), and one that states its height gives nothing.</summary>
     [Fact]
-    public void AColumn_StopsAtAFloorTheWebWrites_AndTakesNothingFromARigidItem()
+    public void AColumn_StopsAtAFloorTheWebWrites_AndTakesNothingFromAHeightThatIsStated()
     {
         var floored = Layout(ColumnOf(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill, MinHeight = 300 })));
         floored.Children[0].Bounds.Height.Should().BeApproximately(300, 0.01f);
         floored.Children[1].Bounds.Height.Should().BeApproximately(100, 0.01f);
 
-        var rigid = Layout(ColumnOf(new Box(new BoxStyle { Width = 200, Height = SizeValue.Fill })));
+        var across = Layout(ColumnOf(new Box(new BoxStyle { Width = 200, Height = SizeValue.Fill })));
+        across.Children[0].Bounds.Height.Should().BeApproximately(170.21f, 0.01f);
+        across.Children[1].Bounds.Height.Should().BeApproximately(229.79f, 0.01f);
+
+        var rigid = Layout(ColumnOf(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 400 })));
         rigid.Children[0].Bounds.Height.Should().BeApproximately(400, 0.01f);
         rigid.Children[1].Bounds.Height.Should().BeApproximately(0, 0.01f);
     }
@@ -319,7 +323,7 @@ public class FlexLineResolutionTests
     }
 
     /// <summary>A component is what it builds: a box that fills out of a component shares the
-    /// overflow as a written one does, and one at a fixed width still gives nothing.</summary>
+    /// overflow as a written one does, and one of a stated height still gives nothing.</summary>
     [Fact]
     public void AColumn_SharesItsOverflow_WithWhatAComponentBuilds()
     {
@@ -330,7 +334,7 @@ public class FlexLineResolutionTests
         filling.Children[0].Bounds.Height.Should().BeApproximately(170.21f, 0.01f);
         filling.Children[1].Bounds.Height.Should().BeApproximately(229.79f, 0.01f);
 
-        var rigid = Laid(new Builds(new Box(new BoxStyle { Width = 200, Height = SizeValue.Fill })));
+        var rigid = Laid(new Builds(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 400 })));
         rigid.Children[0].Bounds.Height.Should().BeApproximately(400, 0.01f);
         rigid.Children[1].Bounds.Height.Should().BeApproximately(0, 0.01f);
     }

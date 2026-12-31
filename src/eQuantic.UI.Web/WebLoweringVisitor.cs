@@ -293,18 +293,18 @@ internal sealed partial class WebLoweringVisitor(
 
     // ---- containers and layout ----------------------------------------------------------------
 
-    public HtmlElement? Visit(Box box, bool? horizontalAxis) => LowerBox(box);
+    public HtmlElement? Visit(Box box, bool? horizontalAxis) => LowerBox(box, horizontalAxis);
 
     // Row and Column were ONE arm (`FlexNode flex =>`), because a flex container is a flex
     // container whichever way it runs. They are two methods and one helper now: the vocabulary has
     // two words, so the visitor has two doors, and what they mean is still written once.
-    public HtmlElement? Visit(Row row, bool? horizontalAxis) => LowerFlex(row);
+    public HtmlElement? Visit(Row row, bool? horizontalAxis) => LowerFlex(row, horizontalAxis);
 
-    public HtmlElement? Visit(Column column, bool? horizontalAxis) => LowerFlex(column);
+    public HtmlElement? Visit(Column column, bool? horizontalAxis) => LowerFlex(column, horizontalAxis);
 
-    public HtmlElement? Visit(Stack stack, bool? horizontalAxis) => LowerStack(stack);
+    public HtmlElement? Visit(Stack stack, bool? horizontalAxis) => LowerStack(stack, horizontalAxis);
 
-    public HtmlElement? Visit(Grid grid, bool? horizontalAxis) => LowerGrid(grid);
+    public HtmlElement? Visit(Grid grid, bool? horizontalAxis) => LowerGrid(grid, horizontalAxis);
 
     // Reached from a parent with no rule of its own for a direct child — its arms are lowered as it
     // was asked to be, on the same axis. A flex, a grid and a stack place the arms themselves.
@@ -364,7 +364,7 @@ internal sealed partial class WebLoweringVisitor(
     /// the browser then replaces. The browser's first lowering writes the same box, so hydration adopts
     /// it; the browser then measures the room the box is given and builds the child into it.
     /// </summary>
-    public HtmlElement? Visit(LayoutBuilder builder, bool? horizontalAxis) => LowerBox(UnbuiltBuilder);
+    public HtmlElement? Visit(LayoutBuilder builder, bool? horizontalAxis) => LowerBox(UnbuiltBuilder, horizontalAxis);
 
     /// <summary>
     /// A value that moves (#1559): the server draws the child built for the value the node appears at, in a
@@ -400,7 +400,7 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(CameraPreview camera, bool? horizontalAxis) => LowerCameraPreview(camera);
 
-    public HtmlElement? Visit(WebFrame frame, bool? horizontalAxis) => LowerWebFrame(frame);
+    public HtmlElement? Visit(WebFrame frame, bool? horizontalAxis) => LowerWebFrame(frame, horizontalAxis);
 
     // ---- interaction and motion -------------------------------------------------------------------
 

@@ -74,18 +74,43 @@ export function radiusValue(radii: CornerRadiiValue): string {
 }
 
 /**
- * A FIXED size does not shrink — the C# `WebRealizer.Rigid` twin. CSS disagrees by default: a flex
+ * A size stated along the line does not shrink — the C# `Rigid` twin. CSS disagrees by default: a flex
  * item's `flex-shrink` is 1, so a box with `width: 68px` beside an overflowing sibling is quietly
  * squeezed and everything inside it moves. Photon never does that, so neither does the web.
  * (The code editor's gutter was the symptom: line numbers slid left on exactly the lines whose code
  * ran past the viewport, and slid back when a scroll took those lines out of the window.)
+ * One across the line says nothing of what the line may take (#3006). With no line known a number of either side stands,
+ * and one the window states gives way to the cap of what holds it (#3108).
  */
 export function rigid(
   width: SizeValueValue | undefined,
   height: SizeValueValue | undefined,
+  horizontalAxis: boolean | null,
 ): string | undefined {
-  return width?.kind === 'fixed' || height?.kind === 'fixed' ? '0' : undefined;
+  const stands =
+    horizontalAxis === null
+      ? width?.kind === 'fixed' || height?.kind === 'fixed'
+      : isANumber(horizontalAxis ? width : height);
+  return stands ? '0' : undefined;
 }
+
+/** A box's `rigid` (C# twin): one that cuts what it holds, or says a least size, has no floor of its own in CSS, so where it
+ * hugs the line a number across it still holds it (#3334). */
+export function rigidBox(style: BoxStyleValue, horizontalAxis: boolean | null): string | undefined {
+  const along = horizontalAxis ? style.width : style.height;
+  const least = horizontalAxis ? style.minWidth : style.minHeight;
+  const hasNoFloor = horizontalAxis !== null && (along?.kind ?? 'hug') === 'hug' && (!!style.clip || (least ?? 0) > 0);
+  if (hasNoFloor && (isANumber(style.width) || isANumber(style.height))) return '0';
+  return rigid(style.width, style.height, horizontalAxis);
+}
+
+/** Whether a size is a number of points once the window is known, the window less an inset included (C# twin, #3007). */
+const isANumber = (size: SizeValueValue | undefined): boolean => size?.kind === 'fixed' || size?.kind === 'windowMinus';
+
+/** The least size of what fills the line it stands in: none, so what it holds never keeps the line's room from what stands
+ * beside it (C# twin). */
+export const givesBackAll = (size: SizeValueValue | undefined, alongTheLine: boolean): string | undefined =>
+  alongTheLine && size?.kind === 'fill' ? '0' : undefined;
 
 /** A cap as a SizeValue, whichever shape the payload used. */
 export function asSize(cap: SizeValueValue | number | undefined): SizeValueValue | undefined {

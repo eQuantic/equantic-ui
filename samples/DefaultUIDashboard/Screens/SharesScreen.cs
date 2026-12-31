@@ -10,7 +10,8 @@ namespace eQuantic.Console;
 /// measured in it is its painted boxes, the ones filled with <see cref="IAppTheme.TextPrimary"/>. Their places are
 /// written once, in <c>tests/e2e/fixtures/flexible-shares.json</c>: the browser reads them over this page
 /// (<c>flexible-shares.spec.ts</c>) and Photon over the same file compiled into its suite
-/// (<c>AFlexiblesChildFillsItsShareTests</c>).
+/// (<c>AFlexiblesChildFillsItsShareTests</c>). The last ones hold no share: what fills the line and states its size across
+/// it gives the line's room back (#3006), whatever it holds, and what is as long as the line does not.
 /// </summary>
 [Page("/shares", Title = "Shares — eQuantic Console")]
 public sealed class SharesScreen : StatelessComponent
@@ -36,6 +37,12 @@ public sealed class SharesScreen : StatelessComponent
         "row: a control", "row: a control around a fixed box", "row: a box whose press is larger",
         "row: a pressable around a box whose press is larger",
         "panes",
+        "row: a filling box of a height", "row: a filling row of a height", "row: a filling column of a height",
+        "row: a filling stack of a height", "row: a filling grid of a height",
+        "row: a box as long as the line", "row: a cutting box of a height",
+        "column: a filling box of a width", "column: a filling row of a width", "column: a filling column of a width",
+        "column: a filling stack of a width", "column: a filling grid of a width",
+        "column: a box as long as the line", "column: a cutting box of a width",
     ];
 
     public override VisualNode Build(ComponentContext context) => Column(gap: Space.S4, children:
@@ -68,6 +75,7 @@ public sealed class SharesScreen : StatelessComponent
         var separator = name.IndexOf(": ", StringComparison.Ordinal);
         var child = Child(context, name[(separator + 2)..]);
         var column = name[..separator] == "column";
+        if (InTheLine(context, name[(separator + 2)..], column) is { } item) return Short(context, item, column);
         var head = Box(new BoxStyle { Width = 40, Height = 40, Background = context.Theme.Border });
         var share = name.EndsWith("and no share", StringComparison.Ordinal) ? child : Flexible(child);
         return column
@@ -75,6 +83,36 @@ public sealed class SharesScreen : StatelessComponent
                 width: SizeValue.Fill, height: SizeValue.Fill, children: [head, share])
             : Row(cross: name == "row: at the centre" ? CrossAlign.Center : CrossAlign.Stretch,
                 width: SizeValue.Fill, height: SizeValue.Fill, children: [head, share]);
+    }
+
+    /// <summary>A line with no room for what it holds: a fixed head of 40, the item, and a painted tail of 20 whose place
+    /// says how much of the line the item kept.</summary>
+    private static VisualNode Short(ComponentContext context, VisualNode item, bool column)
+    {
+        VisualNode[] children = [Box(new BoxStyle { Width = 40, Height = 40, Background = context.Theme.Border }), item, Painted(context, 20, 20)];
+        return column
+            ? Column(cross: CrossAlign.Start, width: SizeValue.Fill, height: SizeValue.Fill, children: children)
+            : Row(cross: CrossAlign.Start, width: SizeValue.Fill, height: SizeValue.Fill, children: children);
+    }
+
+    /// <summary>The item of a line that is short of room, 30 across it, holding a painted box longer than the line; null
+    /// for a case about a share.</summary>
+    private static VisualNode? InTheLine(ComponentContext context, string what, bool column)
+    {
+        var (width, height) = column ? ((SizeValue)30, SizeValue.Fill) : (SizeValue.Fill, (SizeValue)30);
+        var held = column ? Painted(context, 10, 300) : Painted(context, 300, 10);
+        return what switch
+        {
+            "a filling box of a height" or "a filling box of a width" => Box(new BoxStyle { Width = width, Height = height }, held),
+            "a filling row of a height" or "a filling row of a width" => Row(cross: CrossAlign.Start, width: width, height: height, children: [held]),
+            "a filling column of a height" or "a filling column of a width" => Column(cross: CrossAlign.Start, width: width, height: height, children: [held]),
+            "a filling stack of a height" or "a filling stack of a width" => Stack(width: width, height: height, children: [held]),
+            "a filling grid of a height" or "a filling grid of a width" => Grid([GridTrack.Flex(1)], width: width, height: height, children: [held]),
+            "a box as long as the line" => column ? Painted(context, 30, FrameHeight) : Painted(context, FrameWidth, 30),
+            "a cutting box of a height" => Box(new BoxStyle { Height = height, Clip = true }, held),
+            "a cutting box of a width" => Box(new BoxStyle { Width = width, Clip = true }, held),
+            _ => null,
+        };
     }
 
     private static VisualNode Child(ComponentContext context, string what) => what switch

@@ -62,7 +62,7 @@ function imageBox(node: ImageNode, horizontalAxis: boolean | null): { box: Style
       // of what the line may take (C# twin). With no line known it is as a box.
       'flex-shrink':
         horizontalAxis === null
-          ? rigid(width, height)
+          ? rigid(width, height, horizontalAxis)
           : (horizontalAxis ? stated(width) || fitWidth : stated(height) || fitHeight)
             ? '0'
             : undefined,

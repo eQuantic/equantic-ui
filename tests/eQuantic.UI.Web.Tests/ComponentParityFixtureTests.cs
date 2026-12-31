@@ -102,6 +102,9 @@ public class ComponentParityFixtureTests
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
         ("capped-box-that-is-filled", new Box(new BoxStyle { MaxHeight = 120 }, new Box(new BoxStyle { Height = SizeValue.Fill },
             new ScrollView(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        // A size on the line's axis is what holds an item in it, whatever it states across (#3006, #3007).
+        ("sizes-in-a-row", InALine(new Row(gap: 0), across: false), NoPresses),
+        ("sizes-in-a-column", InALine(new Column(gap: 0), across: true), NoPresses),
         // Content that FILLS its viewport (#1143), sideways inside a vertical one as a bounded code editor
         // nests them: each scroller is a flex line on its axis and its child grows and never shrinks. The
         // inner child is rigid, so its own `flex-shrink: 0` must stay one declaration on both sides.
@@ -1298,6 +1301,28 @@ public class ComponentParityFixtureTests
     private static VisualNode OnSix(VisualNode section) => new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), section);
 
     private static VisualNode Leaf() => new Box(new BoxStyle { Width = 40, Height = 40 });
+
+    /// <summary>A line holding each node that states a size: filling it with a number across, and stating it as a number and as
+    /// the window less an inset (#3006, #3007). Two boxes that cut what they hold, or say a least size, close it.</summary>
+    private static FlexNode InALine(FlexNode line, bool across)
+    {
+        foreach (var (along, other) in ((SizeValue, SizeValue)[])
+            [(SizeValue.Fill, 30), (240, SizeValue.Hug), (SizeValue.WindowMinus(100), SizeValue.Fill), (SizeValue.Hug, SizeValue.WindowMinus(40))])
+        {
+            var (width, height) = across ? (other, along) : (along, other);
+            line.Add(new Box(new BoxStyle { Width = width, Height = height }));
+            line.Add(new Row(gap: 0) { Width = width, Height = height });
+            line.Add(new Column(gap: 0) { Width = width, Height = height });
+            line.Add(new Stack { Width = width, Height = height });
+            line.Add(new Grid([GridTrack.Flex(1)]) { Width = width, Height = height });
+            line.Add(new ScrollView(Leaf()) { Width = width, Height = height });
+            line.Add(new WebFrame(WebContent.Url("https://example.com"), "Example", width: width, height: height));
+            line.Add(new TableViewport(new UniformTableSpans(1, 20), new UniformTableSpans(1, 20), new TableScroll()) { Width = width, Height = height });
+        }
+        line.Add(new Box(new BoxStyle { Width = across ? 30 : default(SizeValue), Height = across ? default(SizeValue) : 30, Clip = true }));
+        line.Add(new Box(new BoxStyle { Width = SizeValue.WindowMinus(100), Height = SizeValue.WindowMinus(100), MinWidth = 44, MinHeight = 44 }));
+        return line;
+    }
 
     private static Grid Cells(Grid grid, params VisualNode[] children)
     {

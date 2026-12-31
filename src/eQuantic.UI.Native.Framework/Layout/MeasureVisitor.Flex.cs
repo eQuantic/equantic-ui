@@ -16,8 +16,8 @@ internal sealed partial class MeasureVisitor
         var horizontal = flex is Row;
 
         var (mainMax, crossMax) = horizontal ? (constraints.MaxWidth, constraints.MaxHeight) : (constraints.MaxHeight, constraints.MaxWidth);
-        var mainSize = horizontal ? flex.Width : flex.Height;
-        var crossSize = horizontal ? flex.Height : flex.Width;
+        var (ownW, ownH) = (Settled(flex.Width, ctx.WindowWidth), Settled(flex.Height, ctx.WindowHeight));
+        var (mainSize, crossSize) = horizontal ? (ownW, ownH) : (ownH, ownW);
         var padding = result.Padding = Resolve(flex.Padding);
         var gap = Resolve(flex.Gap);
         var padMain = horizontal ? padding.Horizontal : padding.Vertical;
@@ -292,7 +292,8 @@ internal sealed partial class MeasureVisitor
             if (deficit > 0.5f)
             {
                 // What each item may give, and how hard it is asked. An item that is not a Flexible
-                // stops at its min-content floor (`min-width: auto` on the web) and is asked in
+                // stops at its min-content floor (`min-width: auto` on the web), or at nothing when it fills the
+                // row (see RowFloor), and is asked in
                 // proportion to the ROOM it has above it: a floor one item refuses to cross is width
                 // the others have to give, which is what makes a hugging button keep its word while
                 // the stretchy one beside it absorbs the overflow. In a column that floor is the
@@ -316,7 +317,7 @@ internal sealed partial class MeasureVisitor
                     }
                     else if (horizontal)
                     {
-                        floors[i] = MathF.Min(mains[i], MinContentWidth(children[i], children.At(i), ctx));
+                        floors[i] = MathF.Min(mains[i], RowFloor(laid[i]!) ?? MinContentWidth(children[i], children.At(i), ctx));
                         weights[i] = mains[i] - floors[i];
                     }
                     else if (ColumnFloor(laid[i]!) is { } column)
@@ -606,8 +607,8 @@ internal sealed partial class MeasureVisitor
         var horizontal = flex is Row;
 
         var (mainMax, crossMax) = horizontal ? (constraints.MaxWidth, constraints.MaxHeight) : (constraints.MaxHeight, constraints.MaxWidth);
-        var mainSize = horizontal ? flex.Width : flex.Height;
-        var crossSize = horizontal ? flex.Height : flex.Width;
+        var (ownW, ownH) = (Settled(flex.Width, ctx.WindowWidth), Settled(flex.Height, ctx.WindowHeight));
+        var (mainSize, crossSize) = horizontal ? (ownW, ownH) : (ownH, ownW);
         var padding = result.Padding = Resolve(flex.Padding);
         var gap = Resolve(flex.Gap);
         var padMain = horizontal ? padding.Horizontal : padding.Vertical;

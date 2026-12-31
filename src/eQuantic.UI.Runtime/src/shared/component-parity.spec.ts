@@ -96,8 +96,10 @@ import { Listener } from './listener-node';
 import { Measured } from './measured-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
-import { TableViewCell } from './table-nodes';
-import { Color, ColorToken, CornerRadii, EdgeInsets, FontFamily, Point, SizeValue, ImageSource, SortAnnouncements, Space, SpaceScale, StyleChannels, TableRange, Transform2D, TreePlace, type AppTheme, TypeScale } from './value-types';
+import { TableViewCell, TableViewport } from './table-nodes';
+import { TableScroll } from './components/TableScroll';
+import { WebFrame } from './web-frame-node';
+import { Color, ColorToken, CornerRadii, EdgeInsets, FontFamily, Point, SizeValue, ImageSource, SortAnnouncements, Space, SpaceScale, StyleChannels, TableRange, Transform2D, TreePlace, type AppTheme, TypeScale, WebContent } from './value-types';
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
 import { ContextMenu } from './components/ContextMenu';
@@ -274,6 +276,34 @@ function tableAs(role: 'table' | 'grid'): unknown {
       current: new TableRange(3, 2),
     },
   );
+}
+
+/** A line holding each node that states a size (C# `InALine`). */
+function inALine(line: Row | Column, across: boolean): Row | Column {
+  const fill = SizeValue.fill;
+  for (const [along, other] of [
+    [fill, SizeValue.fixed(30)],
+    [SizeValue.fixed(240), SizeValue.hug],
+    [SizeValue.windowMinus(100), fill],
+    [SizeValue.hug, SizeValue.windowMinus(40)],
+  ]) {
+    const size = across ? { width: other, height: along } : { width: along, height: other };
+    for (const node of [
+      new Box(new BoxStyle(size)),
+      new Row(0, undefined, undefined, undefined, undefined, undefined, size),
+      new Column(0, undefined, undefined, undefined, undefined, undefined, size),
+      new Stack('topStart', size),
+      new Grid([GridTrack.flex(1)], 0, null, size),
+      new ScrollView(new Box(new BoxStyle({ width: 40, height: 40 })), 'vertical', size),
+      new WebFrame(WebContent.url('https://example.com'), 'Example', 1, undefined, null, null, size.width, size.height),
+      new TableViewport(new UniformTableSpans(1, 20), new UniformTableSpans(1, 20), new TableScroll(), size),
+    ])
+      line.add(node);
+  }
+  const least = SizeValue.windowMinus(100);
+  line.add(new Box(new BoxStyle({ ...(across ? { width: 30 } : { height: 30 }), clip: true })));
+  line.add(new Box(new BoxStyle({ width: least, height: least, minWidth: 44, minHeight: 44 })));
+  return line;
 }
 
 function cases(): Record<string, { node: unknown; presses: number[] }> {
@@ -602,6 +632,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new Box(new BoxStyle({ height: SizeValue.fill }), new ScrollView(new Text('one', 'bodyM', photonTheme.textPrimary))),
       ),
     ),
+    // A size on the line's axis is what holds an item in it, whatever it states across (#3006, #3007).
+    'sizes-in-a-row': still(inALine(new Row(0), false)),
+    'sizes-in-a-column': still(inALine(new Column(0), true)),
     'filled-scrollers': still(
       new ScrollView(
         new ScrollView(new Box(new BoxStyle({ width: 40 })), 'horizontal', { fillViewport: true }),

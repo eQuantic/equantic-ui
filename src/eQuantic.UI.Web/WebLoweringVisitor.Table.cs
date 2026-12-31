@@ -17,12 +17,12 @@ internal sealed partial class WebLoweringVisitor
     /// rows, the corner.</summary>
     private const int TableBands = 4;
 
-    public HtmlElement? Visit(TableViewport viewport, bool? horizontalAxis) => LowerTableViewport(viewport);
+    public HtmlElement? Visit(TableViewport viewport, bool? horizontalAxis) => LowerTableViewport(viewport, horizontalAxis);
 
     /// <summary>A cell outside a viewport has nothing to be placed against: it is its child.</summary>
     public HtmlElement? Visit(TableViewCell cell, bool? horizontalAxis) => Lower(cell.Child, horizontalAxis, LoweringPath.Child);
 
-    private HtmlElement LowerTableViewport(TableViewport viewport)
+    private HtmlElement LowerTableViewport(TableViewport viewport, bool? horizontalAxis)
     {
         // The host writes dir="ltr" on itself below, so everything it holds is read left to right.
         using var reading = ReadAs(TextDirection.LeftToRight);
@@ -44,6 +44,8 @@ internal sealed partial class WebLoweringVisitor
                 MinWidth = "0",
                 MinHeight = "0",
                 MaxWidth = "100%",
+                // A size the app stated on the line's axis is not squeezed, as a scroller's is not.
+                FlexShrink = horizontalAxis is null ? null : Rigid(viewport.Width, viewport.Height, horizontalAxis),
                 // It takes the wheel, a press and a finger itself, so it declares itself a target, and
                 // the browser pans and zooms nothing under it.
                 PointerEvents = "auto",

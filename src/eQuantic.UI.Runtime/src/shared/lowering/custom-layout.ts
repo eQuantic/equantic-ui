@@ -30,13 +30,13 @@ export function lowerCustomLayout(
     delegate,
     children.map((child) => child.id),
   );
-  const box = lowerBox({ nodeKind: 'box', style: BUILDER_BOX_STYLE, child: null }, context, path, {
+  const box = lowerBox({ nodeKind: 'box', style: BUILDER_BOX_STYLE, child: null }, context, null, path, {
     position: 'relative',
     visibility: 'hidden',
   });
   children.forEach((child, i) => {
     const at = `${path}/${i}`;
-    const content = lowerBox({ nodeKind: 'box', style: {} as BoxStyleValue, child: child.child }, context, at, {
+    const content = lowerBox({ nodeKind: 'box', style: {} as BoxStyleValue, child: child.child }, context, null, at, {
       'pointer-events': 'auto',
     });
     const wrapper = element(

@@ -21,7 +21,7 @@ export function lowerLayoutBuilder(node: LayoutBuilderValue, context: LoweringCo
   const { id, state } = declareLayoutBuilder(positionOf(frameOf(context), node));
   const built = state.childFor(node, node.builder);
   const child = built ? showLayer(node, built, context) : null;
-  const box = lowerBox({ nodeKind: 'box', style: BUILDER_BOX_STYLE, child }, context, path);
+  const box = lowerBox({ nodeKind: 'box', style: BUILDER_BOX_STYLE, child }, context, null, path);
   box.attributes['data-eq-layout-builder'] = id;
   return box;
 }

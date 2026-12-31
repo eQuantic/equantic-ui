@@ -7,7 +7,7 @@ import type { WebFrameNode } from '../nodes';
 import { declareFrameChannel, releaseFrameChannel } from '../frame-channels';
 import { positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
-import { atomicAttrs, radiusValue, rigid, sizeValue } from './styles';
+import { atomicAttrs, givesBackAll, radiusValue, rigid, sizeValue } from './styles';
 
 /** What a WebSandbox flag loosens of the frame's isolation: its `sandbox` token, in declaration order. */
 /** WebSandbox.SameOrigin: the flag a frame that talks needs, so its document keeps its origin. */
@@ -46,7 +46,11 @@ const DELEGATED_FEATURES: ReadonlyArray<readonly [number, string]> = [
  * both. This doc used to say "inline document wins over source", which is what the node's two
  * nullable strings needed and what the type now makes unrepresentable.
  */
-export function lowerWebFrame(node: WebFrameNode, context: LoweringContext): HtmlNode {
+export function lowerWebFrame(
+  node: WebFrameNode,
+  context: LoweringContext,
+  horizontalAxis: boolean | null,
+): HtmlNode {
   // A frame that talks to a document without an origin of its own is refused, naming the fix, in the
   // words the server's half uses (C# twin, pinned by web-frame-channel.fixture.json, #2078): no
   // message could be traced to it or addressed to it, and the channel would be silent.
@@ -83,7 +87,9 @@ export function lowerWebFrame(node: WebFrameNode, context: LoweringContext): Htm
       'pointer-events': 'auto',
       width: sizeValue(node.width),
       height: sizeValue(node.height, true),
-      'flex-shrink': rigid(node.width, node.height),
+      'flex-shrink': rigid(node.width, node.height, horizontalAxis),
+      'min-width': givesBackAll(node.width, horizontalAxis === true),
+      'min-height': givesBackAll(node.height, horizontalAxis === false),
       border: '0',
       display: 'block',
       'border-radius': hasRadius && radius ? radiusValue(radius) : undefined,
@@ -118,6 +124,6 @@ export function lowerWebFrame(node: WebFrameNode, context: LoweringContext): Htm
 /**
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerWebFrame`.
  */
-const webFrameStrategy: LoweringStrategy<'webFrame'> = { lower: (node, context) => lowerWebFrame(node, context) };
+const webFrameStrategy: LoweringStrategy<'webFrame'> = { lower: (node, context, horizontalAxis) => lowerWebFrame(node, context, horizontalAxis) };
 
 registerLowering('webFrame', webFrameStrategy);

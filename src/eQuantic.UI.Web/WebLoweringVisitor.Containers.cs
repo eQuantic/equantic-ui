@@ -56,7 +56,7 @@ internal sealed partial class WebLoweringVisitor
     /// Positioned children wrap in <c>position:absolute</c> against the stack's
     /// <c>position:relative</c> frame, with signed offsets (End→right, Start→left).
     /// </summary>
-    private HtmlElement LowerStack(Stack stack)
+    private HtmlElement LowerStack(Stack stack, bool? horizontalAxis)
     {
         var element = new RealizedElement("div")
         {
@@ -66,7 +66,9 @@ internal sealed partial class WebLoweringVisitor
                 Position = Position.Relative,
                 Width = Size(stack.Width),
                 Height = Size(stack.Height, vertical: true),
-                FlexShrink = Rigid(stack.Width, stack.Height),
+                FlexShrink = Rigid(stack.Width, stack.Height, horizontalAxis),
+                MinWidth = GivesBackAll(stack.Width, horizontalAxis is true),
+                MinHeight = GivesBackAll(stack.Height, horizontalAxis is false),
             },
         };
 
@@ -797,8 +799,7 @@ internal sealed partial class WebLoweringVisitor
                 // That lets a line squeeze it, and a size the app fixed on the line's axis is not
                 // squeezed: fixed is fixed, on both targets (see Rigid, #1186). On the other axis the
                 // line has nothing to take, and a hugging scroller still gives way.
-                FlexShrink = (horizontalAxis is true && scroll.Width.Kind == SizeKind.Fixed)
-                    || (horizontalAxis is false && scroll.Height.Kind == SizeKind.Fixed) ? "0" : null,
+                FlexShrink = horizontalAxis is null ? null : Rigid(scroll.Width, scroll.Height, horizontalAxis),
                 // The offset is the app's and the reader's, never the browser's guess. Scroll
                 // anchoring moved it whenever a windowed list swapped the rows above what was on
                 // screen, and a match the code editor's find had brought into view slid back out.
@@ -993,7 +994,7 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerCustomLayout(IReadOnlyList<LayoutId> children)
     {
-        var element = LowerBox(UnbuiltBuilder);
+        var element = LowerBox(UnbuiltBuilder, horizontalAxis: null);
         var style = element.Style ??= new HtmlStyle();
         style.Position = Position.Relative;
         style.Visibility = "hidden";
@@ -1011,7 +1012,7 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement? LowerLaidOutChild(LayoutId child)
     {
-        var box = LowerBox(new Box(default, child.Child));
+        var box = LowerBox(new Box(default, child.Child), horizontalAxis: null);
         (box.Style ??= new HtmlStyle()).PointerEvents = "auto";
         var wrapper = new RealizedElement("div")
         {
@@ -1046,7 +1047,7 @@ internal sealed partial class WebLoweringVisitor
     /// holds speaks for itself. TS twin: <c>LAYER</c>.</summary>
     internal const string Layer = "eq-layer";
 
-    private HtmlElement LowerBox(Box box)
+    private HtmlElement LowerBox(Box box, bool? horizontalAxis)
     {
         var style = box.Style;
         // A state's size needs both of the box's own (#2569): the box then stands in a slot of its resting size.
@@ -1074,7 +1075,7 @@ internal sealed partial class WebLoweringVisitor
                 // box, and a state's rule states its own (#2569).
                 Width = sized ? "100%" : Size(style.Width),
                 Height = sized ? "100%" : Size(style.Height, vertical: true),
-                FlexShrink = Rigid(style.Width, style.Height),
+                FlexShrink = Rigid(style, horizontalAxis),
                 // FILL is a CEILING: a flex/grid item's automatic minimum size overrides width,
                 // so a Fill box grew past its parent to fit its longest content. An explicit
                 // MinWidth still wins — the author asked for it.
@@ -1240,7 +1241,7 @@ internal sealed partial class WebLoweringVisitor
             }
             element.Children.Add(child);
         }
-        return sized ? Slot(element, style) : element;
+        return sized ? Slot(element, style, horizontalAxis) : element;
     }
 
     /// <summary>The class of the room a box a state resizes stands in (<see cref="Slot"/>). Its rules, and the control's
@@ -1252,7 +1253,7 @@ internal sealed partial class WebLoweringVisitor
     /// layout and whatever a parent sets on its child, holding the box centred on it, so a state's size moves nothing around
     /// it. The box keeps its classes, its states and its children. The TypeScript twin is <c>sizedSlot</c>.
     /// </summary>
-    private RealizedElement Slot(HtmlElement box, BoxStyle style)
+    private RealizedElement Slot(HtmlElement box, BoxStyle style, bool? horizontalAxis)
     {
         var slot = new RealizedElement("div")
         {
@@ -1261,7 +1262,7 @@ internal sealed partial class WebLoweringVisitor
             {
                 Width = Size(style.Width),
                 Height = Size(style.Height, vertical: true),
-                FlexShrink = Rigid(style.Width, style.Height),
+                FlexShrink = Rigid(style, horizontalAxis),
                 MinWidth = style.MinWidth > 0 ? TokenCss.Px(style.MinWidth) : null,
                 MinHeight = style.MinHeight > 0 ? TokenCss.Px(style.MinHeight) : null,
                 MaxWidth = Size(style.MaxWidth),
@@ -1647,7 +1648,7 @@ internal sealed partial class WebLoweringVisitor
         _ when pseudo.StartsWith(StyleSink.NodePopulated, StringComparison.Ordinal) => "p",
         _ => "h",
     };
-    private HtmlElement LowerFlex(FlexNode flex)
+    private HtmlElement LowerFlex(FlexNode flex, bool? horizontalAxis)
     {
         var horizontal = flex is Row;
         var element = new RealizedElement("div")
@@ -1680,7 +1681,7 @@ internal sealed partial class WebLoweringVisitor
                 },
                 Width = Size(flex.Width),
                 Height = Size(flex.Height, vertical: true),
-                FlexShrink = Rigid(flex.Width, flex.Height),
+                FlexShrink = Rigid(flex.Width, flex.Height, horizontalAxis),
                 // FILL means "the parent's extent, never more" — and a flex ITEM's automatic
                 // minimum size OVERRIDES width, so one long line of content grew a Fill row past
                 // its parent (the playground's panes laid out at 3134px inside a 1440px page).
@@ -1812,7 +1813,7 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(min, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
     /// per child.</summary>
-    private HtmlElement LowerGrid(Grid grid)
+    private HtmlElement LowerGrid(Grid grid, bool? horizontalAxis)
     {
         var unit = WeightUnit(grid.Columns);
         var tracks = string.Join(" ", grid.Columns.Select(t => t.Kind switch
@@ -1839,7 +1840,9 @@ internal sealed partial class WebLoweringVisitor
                     : grid.Gap.Value > 0 ? TokenCss.Space(grid.Gap) : null,
                 Width = Size(grid.Width),
                 Height = Size(grid.Height, vertical: true),
-                FlexShrink = Rigid(grid.Width, grid.Height),
+                FlexShrink = Rigid(grid.Width, grid.Height, horizontalAxis),
+                MinWidth = GivesBackAll(grid.Width, horizontalAxis is true),
+                MinHeight = GivesBackAll(grid.Height, horizontalAxis is false),
                 // Physical when the start and the end are equal, logical when they differ, so it mirrors (#1568).
                 Padding = TokenCss.Padding(grid.Padding),
                 PaddingBlock = TokenCss.PaddingBlock(grid.Padding),
@@ -1957,14 +1960,45 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>
-    /// A FIXED size does not shrink. CSS disagrees by default — a flex item's `flex-shrink` is 1,
+    /// A size stated along the line does not shrink. CSS disagrees by default — a flex item's `flex-shrink` is 1,
     /// so a box with `width: 68px` next to an overflowing sibling is quietly squeezed, and
     /// everything inside it moves. Photon never does that: fixed is fixed, on both targets.
     /// (The code editor's gutter was the symptom — line numbers slid left on exactly the lines whose
     /// code ran past the viewport, and slid back when a scroll took those lines out of the window.)
+    /// One across the line says nothing of what the line may take: a box that fills a row and states its height gives the
+    /// row back its room (#3006). With no line known a number of either side stands, and one the window states gives way:
+    /// what holds it may be a box with a cap, which holds it to that (#3108). TS twin: <c>rigid</c>.
     /// </summary>
-    private string? Rigid(SizeValue width, SizeValue height) =>
-        width.Kind == SizeKind.Fixed || height.Kind == SizeKind.Fixed ? "0" : null;
+    private static string? Rigid(SizeValue width, SizeValue height, bool? horizontalAxis) => horizontalAxis switch
+    {
+        true => IsANumber(width),
+        false => IsANumber(height),
+        null => width.Kind == SizeKind.Fixed || height.Kind == SizeKind.Fixed,
+    } ? "0" : null;
+
+    /// <summary>
+    /// A box's <see cref="Rigid(SizeValue, SizeValue, bool?)"/>. CSS stops an item at what it holds, save one that cuts what
+    /// it holds or says a least size: hugging the line, such a box would be squeezed under its own words (#3334), so a number
+    /// across the line still holds it. TS twin: <c>rigidBox</c>.
+    /// </summary>
+    private static string? Rigid(in BoxStyle style, bool? horizontalAxis)
+    {
+        var hasNoFloor = horizontalAxis switch
+        {
+            true => style.Width.Kind == SizeKind.Hug && (style.Clip || style.MinWidth > 0),
+            false => style.Height.Kind == SizeKind.Hug && (style.Clip || style.MinHeight > 0),
+            null => false,
+        };
+        return hasNoFloor && (IsANumber(style.Width) || IsANumber(style.Height)) ? "0" : Rigid(style.Width, style.Height, horizontalAxis);
+    }
+
+    /// <summary>Whether a size is a number of points once the window is known, the window less an inset included (#3007).</summary>
+    private static bool IsANumber(SizeValue size) => size.Kind is SizeKind.Fixed or SizeKind.WindowMinus;
+
+    /// <summary>The least size of what fills the line it stands in: none, so what it holds never keeps the line's room from
+    /// what stands beside it. TS twin: <c>givesBackAll</c>.</summary>
+    private static string? GivesBackAll(SizeValue size, bool alongTheLine) =>
+        alongTheLine && size.Kind == SizeKind.Fill ? "0" : null;
 
     /// <summary>The control a pressable around it lent its name and its state to (TS twin: <c>lentControlOf</c>, #2319): the
     /// anchor's own control when the anchor is a pressable that wraps one and took no role, the element the keyboard is in

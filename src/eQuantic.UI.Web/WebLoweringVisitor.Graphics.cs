@@ -429,7 +429,7 @@ internal sealed partial class WebLoweringVisitor
     /// that would loosen the isolation the developer chose.
     /// </para>
     /// </summary>
-    private HtmlElement LowerWebFrame(WebFrame frame)
+    private HtmlElement LowerWebFrame(WebFrame frame, bool? horizontalAxis)
     {
         if (frame.OnMessage is not null || frame.Post is not null)
         {
@@ -470,7 +470,9 @@ internal sealed partial class WebLoweringVisitor
                 // left out was drawn by the browser alone, and the page did not hydrate as it was served (#2097).
                 Width = Size(frame.Width),
                 Height = Size(frame.Height, vertical: true),
-                FlexShrink = Rigid(frame.Width, frame.Height),
+                FlexShrink = Rigid(frame.Width, frame.Height, horizontalAxis),
+                MinWidth = GivesBackAll(frame.Width, horizontalAxis is true),
+                MinHeight = GivesBackAll(frame.Height, horizontalAxis is false),
                 Border = "0",
                 Display = Display.Block,
                 BorderRadius = frame.CornerRadius.IsZero ? null : TokenCss.Radius(frame.CornerRadius),
@@ -597,12 +599,12 @@ internal sealed partial class WebLoweringVisitor
             // A size along the line that is stated (a number, or the window less an inset) or that the ratio derives is
             // not squeezed, as Photon holds it: a browser squeezed one before its file arrived and not after. One across
             // the line says nothing of what the line may take, so a filling image beside a stated height gives room back
-            // (#682; a box's `Rigid` reads either side, which is #3006). With no line known it is as a box.
+            // (#682), as every box does (`Rigid`, #3006). With no line known it is as a box.
             FlexShrink = horizontalAxis switch
             {
                 true => Stated(width) || fitWidth ? "0" : null,
                 false => Stated(height) || fitHeight ? "0" : null,
-                null => Rigid(width, height),
+                null => Rigid(width, height, horizontalAxis),
             },
         }, inPixels);
     }

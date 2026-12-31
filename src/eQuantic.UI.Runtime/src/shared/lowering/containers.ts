@@ -27,7 +27,7 @@ import { LAYOUT_BOX, STATE_SLOT } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto, writesBelow, writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, gapValue, handsItsInk, isZeroRadii, laidOver, lentControlOf, motionTransition, prependClass, px, radiusValue, rigid, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, variantsOf, type StyleEntries, borderSlotEntry, changesType, outlineColorTransition, typeEntries, typeTransition } from './styles';
+import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, gapValue, givesBackAll, handsItsInk, isZeroRadii, laidOver, lentControlOf, motionTransition, prependClass, px, radiusValue, rigid, rigidBox, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, variantsOf, type StyleEntries, borderSlotEntry, changesType, outlineColorTransition, typeEntries, typeTransition } from './styles';
 import { CELL, lowerArm, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
 import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
@@ -113,11 +113,7 @@ export function lowerScrollView(
       'min-height': '0',
       'max-width': '100%',
       // A size the app fixed on the line's axis is not squeezed (C# twin, #1186).
-      'flex-shrink':
-        (horizontalAxis === true && node.width?.kind === 'fixed') ||
-        (horizontalAxis === false && node.height?.kind === 'fixed')
-          ? '0'
-          : undefined,
+      'flex-shrink': horizontalAxis === null ? undefined : rigid(node.width, node.height, horizontalAxis),
       'overflow-y': horizontal ? 'hidden' : 'auto',
       'overflow-x': node.axis === 'vertical' ? 'hidden' : 'auto',
       // The offset is the app's and the reader's, never the browser's guess: scroll anchoring moved
@@ -160,7 +156,12 @@ export function lowerScrollView(
 }
 
 /** Spec A3 mirror of the C# WebRealizer: single-cell grid stack + absolute Positioned anchors. */
-export function lowerStack(node: StackNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerStack(
+  node: StackNode,
+  context: LoweringContext,
+  horizontalAxis: boolean | null,
+  path: string,
+): HtmlNode {
   const alignIndex: Record<string, number> = {
     topStart: 0,
     topCenter: 1,
@@ -200,7 +201,9 @@ export function lowerStack(node: StackNode, context: LoweringContext, path: stri
       top: undefined,
       width: sizeValue(node.width),
       height: sizeValue(node.height, true),
-      'flex-shrink': rigid(node.width, node.height),
+      'flex-shrink': rigid(node.width, node.height, horizontalAxis),
+      'min-width': givesBackAll(node.width, horizontalAxis === true),
+      'min-height': givesBackAll(node.height, horizontalAxis === false),
     },
     children,
   );
@@ -455,7 +458,13 @@ export const BUILDER_BOX_STYLE = { width: { kind: 'fill', value: 0 }, height: { 
  * target beside what the layer holds (#2865); the C# twin is `WebLoweringVisitor.Layer`. */
 const LAYER = 'eq-layer';
 
-export function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: StyleEntries): HtmlNode {
+export function lowerBox(
+  box: BoxNode,
+  context: LoweringContext,
+  horizontalAxis: boolean | null,
+  path: string,
+  extra?: StyleEntries,
+): HtmlNode {
   const style = box.style ?? ({} as BoxStyleValue);
   // A box inside a disabled control shows none of its control's states (C# twin, #508, #2602).
   const hover = walkState.inDisabledControl ? null : style.hover;
@@ -493,7 +502,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     // A box in a slot takes the slot's size at rest, so whatever the parent does to the slot it does to the box.
     width: sized ? '100%' : sizeValue(style.width),
     height: sized ? '100%' : sizeValue(style.height, true),
-    'flex-shrink': rigid(style.width, style.height),
+    'flex-shrink': rigidBox(style, horizontalAxis),
     // FILL is a CEILING (C# twin): an item's automatic minimum size overrides width, so a Fill
     // box grew past its parent to fit its longest content. An explicit minWidth still wins.
     'min-width':
@@ -642,16 +651,16 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     if (stretchesChildHeight(box)) appendAtomic(child, { height: '100%' });
     result.children.push(child);
   }
-  return sized ? sizedSlot(result, style) : result;
+  return sized ? sizedSlot(result, style, horizontalAxis) : result;
 }
 
 /** C# `Slot`: a slot of the box's resting size, which takes its place in layout and what a parent sets on its child,
  * holding the box centred on it, so a state's size moves nothing around it (#2569). */
-function sizedSlot(box: HtmlNode, style: BoxStyleValue): HtmlNode {
+function sizedSlot(box: HtmlNode, style: BoxStyleValue, horizontalAxis: boolean | null): HtmlNode {
   const slot = element('div', {
     width: sizeValue(style.width),
     height: sizeValue(style.height, true),
-    'flex-shrink': rigid(style.width, style.height),
+    'flex-shrink': rigidBox(style, horizontalAxis),
     'min-width': style.minWidth && style.minWidth > 0 ? px(style.minWidth) : undefined,
     'min-height': style.minHeight && style.minHeight > 0 ? px(style.minHeight) : undefined,
     'max-width': sizeValue(asSize(style.maxWidth)),
@@ -761,7 +770,12 @@ function stretchesChildHeight(box: BoxNode): boolean {
   return false;
 }
 
-export function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: string): HtmlNode {
+export function lowerFlex(
+  flex: FlexNodeValue,
+  context: LoweringContext,
+  horizontalAxis: boolean | null,
+  path: string,
+): HtmlNode {
   const horizontal = flex.nodeKind === 'row';
   const result = element('div', {
     display: 'flex',
@@ -773,7 +787,7 @@ export function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: s
     'align-items': crossAlign(flex.cross),
     width: sizeValue(flex.width),
     height: sizeValue(flex.height, true),
-    'flex-shrink': rigid(flex.width, flex.height),
+    'flex-shrink': rigid(flex.width, flex.height, horizontalAxis),
     // FILL means "the parent's extent, never more" — and a flex item's automatic minimum size
     // OVERRIDES width, so long content grew a Fill row past its parent (C# twin).
     'min-width': flex.width?.kind === 'fill' ? '0' : undefined,
@@ -1625,7 +1639,12 @@ function weightUnit(tracks: GridNode['columns']): number {
 }
 
 /** Spec S4 mirror: CSS Grid — identical track/gap/span strings to the C# LowerGrid. */
-export function lowerGrid(grid: GridNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerGrid(
+  grid: GridNode,
+  context: LoweringContext,
+  horizontalAxis: boolean | null,
+  path: string,
+): HtmlNode {
   const unit = weightUnit(grid.columns);
   const tracks = grid.columns
     .map((t) =>
@@ -1645,7 +1664,9 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
     gap: gapValue(grid.rowGap ?? grid.gap, grid.gap),
     width: sizeValue(grid.width),
     height: sizeValue(grid.height, true),
-    'flex-shrink': rigid(grid.width, grid.height),
+    'flex-shrink': rigid(grid.width, grid.height, horizontalAxis),
+    'min-width': givesBackAll(grid.width, horizontalAxis === true),
+    'min-height': givesBackAll(grid.height, horizontalAxis === false),
     ...paddingEntries(grid.padding),
   });
   const item = (child: VisualNodeValue, childPath: string) =>
@@ -1693,23 +1714,23 @@ export function lowerSpacer(spacer: SpacerNode, horizontalAxis: boolean | null):
 /** One strategy for both kinds of flex node: a row and a column differ only in the node's own `nodeKind`. */
 export const flexStrategy: LoweringStrategy<'row' | 'column'> = {
   stands: true,
-  lower: (node, context, _horizontalAxis, path) => lowerFlex(node, context, path),
+  lower: (node, context, horizontalAxis, path) => lowerFlex(node, context, horizontalAxis, path),
 };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerBox`.
  */
-export const boxStrategy: LoweringStrategy<'box'> = { stands: true, lower: (node, context, _horizontalAxis, path) => lowerBox(node, context, path) };
+export const boxStrategy: LoweringStrategy<'box'> = { stands: true, lower: (node, context, horizontalAxis, path) => lowerBox(node, context, horizontalAxis, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerStack`.
  */
-export const stackStrategy: LoweringStrategy<'stack'> = { stands: true, lower: (node, context, _horizontalAxis, path) => lowerStack(node, context, path) };
+export const stackStrategy: LoweringStrategy<'stack'> = { stands: true, lower: (node, context, horizontalAxis, path) => lowerStack(node, context, horizontalAxis, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerGrid`.
  */
-export const gridStrategy: LoweringStrategy<'grid'> = { stands: true, lower: (node, context, _horizontalAxis, path) => lowerGrid(node, context, path) };
+export const gridStrategy: LoweringStrategy<'grid'> = { stands: true, lower: (node, context, horizontalAxis, path) => lowerGrid(node, context, horizontalAxis, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerAdaptive`.

@@ -49,6 +49,7 @@ internal sealed partial class MeasureVisitor
     private LayoutNode MeasureStack(Stack stack, LayoutConstraints constraints, LayoutContext ctx, Element? at)
     {
         var (maxW, maxH) = (constraints.MaxWidth, constraints.MaxHeight);
+        var (ownW, ownH) = (Settled(stack.Width, ctx.WindowWidth), Settled(stack.Height, ctx.WindowHeight));
         var result = ctx.Node(stack);
         // The cell IS the stack's available space — the contract the web's grid keeps (LowerStack):
         // a Fill child covers a stack that has a size of its own. Measured against the INCOMING
@@ -56,29 +57,29 @@ internal sealed partial class MeasureVisitor
         // inside a stack standing 240dp tall — the first chart drew nothing on Photon while the
         // browser drew it. An explicit axis decides for the children, and is determinate for them
         // whatever the parent said; the other axes pass the question through unchanged.
-        var childMaxW = stack.Width.Kind == SizeKind.Fixed ? stack.Width.Value : maxW;
-        var childMaxH = stack.Height.Kind == SizeKind.Fixed ? stack.Height.Value : maxH;
+        var childMaxW = ownW.Kind == SizeKind.Fixed ? ownW.Value : maxW;
+        var childMaxH = ownH.Kind == SizeKind.Fixed ? ownH.Value : maxH;
         var outerIndeterminateW = constraints.Width.Indeterminate;
         var outerIndeterminateH = constraints.Height.Indeterminate;
         // An explicit axis DECIDES for the children and is determinate for them whatever the parent
         // said; the other axes pass the question through unchanged. Computed for the child's own
         // constraint rather than written onto the context and undone afterwards.
-        var stackIndetW = stack.Width.Kind != SizeKind.Fixed && outerIndeterminateW;
-        var stackIndetH = stack.Height.Kind != SizeKind.Fixed && outerIndeterminateH;
+        var stackIndetW = ownW.Kind != SizeKind.Fixed && outerIndeterminateW;
+        var stackIndetH = ownH.Kind != SizeKind.Fixed && outerIndeterminateH;
         var contentW = 0f;
         var contentH = 0f;
         // A hugging axis a FLEX line stretches is the line's, as the web's grid is when its flex item
         // stretches (#1158): it was the content's, and the line moved the bounds after the children had
         // been aligned in the smaller box, so a centred child stood at the corner. A block stretch stays
         // the content's, as a box's stretch reaches no grid on the web.
-        var stretchedW = stack.Width.Kind == SizeKind.Hug && FlexStretched(constraints.Width);
-        var stretchedH = stack.Height.Kind == SizeKind.Hug && FlexStretched(constraints.Height);
+        var stretchedW = ownW.Kind == SizeKind.Hug && FlexStretched(constraints.Width);
+        var stretchedH = ownH.Kind == SizeKind.Hug && FlexStretched(constraints.Height);
         // The stack's own extent where it is known before its children are: the box a positioned
         // child's fractions are of, and the room a filling one is measured against.
-        float? knownW = stack.Width.Kind == SizeKind.Fixed ? stack.Width.Value
-            : (stack.Width.Kind == SizeKind.Fill || stretchedW) && !float.IsPositiveInfinity(maxW) ? maxW : null;
-        float? knownH = stack.Height.Kind == SizeKind.Fixed ? stack.Height.Value
-            : (stack.Height.Kind == SizeKind.Fill || stretchedH) && !float.IsPositiveInfinity(maxH) ? maxH : null;
+        float? knownW = ownW.Kind == SizeKind.Fixed ? ownW.Value
+            : (ownW.Kind == SizeKind.Fill || stretchedW) && !float.IsPositiveInfinity(maxW) ? maxW : null;
+        float? knownH = ownH.Kind == SizeKind.Fixed ? ownH.Value
+            : (ownH.Kind == SizeKind.Fill || stretchedH) && !float.IsPositiveInfinity(maxH) ? maxH : null;
 
         // The children in the flow first: they decide the stack's size, and a positioned child is
         // measured against that size, as the web's absolute box is against its grid and Flutter's
@@ -109,8 +110,8 @@ internal sealed partial class MeasureVisitor
             contentH = MathF.Max(contentH, measured.Bounds.Height);
         }
 
-        var width = ResolveSelf(stack.Width, maxW, contentW, stretched: stretchedW);
-        var height = ResolveSelf(stack.Height, maxH, contentH, stretched: stretchedH);
+        var width = ResolveSelf(ownW, maxW, contentW, stretched: stretchedW);
+        var height = ResolveSelf(ownH, maxH, contentH, stretched: stretchedH);
         result.Bounds = new Rect(0, 0, width, height);
 
         // The stack's extent is known now, whatever decided it, and a positioned child is offered the
@@ -215,17 +216,25 @@ internal sealed partial class MeasureVisitor
     private LayoutNode MeasureScrollView(ScrollView scroll, LayoutConstraints constraints, LayoutContext ctx, Element? at)
     {
         var (maxW, maxH) = (constraints.MaxWidth, constraints.MaxHeight);
+        var (ownW, ownH) = (Settled(scroll.Width, ctx.WindowWidth), Settled(scroll.Height, ctx.WindowHeight));
         var result = ctx.Node(scroll);
         var horizontal = scroll.Axis == ScrollAxis.Horizontal;
 
+        // Across the way it scrolls, the content's room is the size the view states, where it states one: in the room
+        // around the view, what a view narrower than its place holds ran past an edge no scroll reaches.
+        float? across = horizontal ? (ownH.Kind == SizeKind.Fixed ? ownH.Value : null) : ownW.Kind == SizeKind.Fixed ? WidthOver(0) : null;
         var forChild = constraints.ForChild(
-            horizontal ? float.PositiveInfinity : maxW,
-            horizontal ? maxH : float.PositiveInfinity);
+            horizontal ? float.PositiveInfinity : across ?? maxW,
+            horizontal ? across ?? maxH : float.PositiveInfinity);
+        if (across is not null)
+            forChild = horizontal
+                ? forChild with { Height = forChild.Height.DecidedByContent(false) }
+                : forChild with { Width = forChild.Width.DecidedByContent(false) };
         // What the scroller shows of its axis, for a table inside that fills an axis it left
         // unbounded: its own fixed extent, or the room it has. Unbounded too, it passes on the
         // extent the scroller around IT showed.
         var shown = horizontal ? maxW : maxH;
-        var declared = horizontal ? scroll.Width : scroll.Height;
+        var declared = horizontal ? ownW : ownH;
         if (declared.Kind == SizeKind.Fixed) shown = MathF.Min(declared.Value, shown);
         if (float.IsFinite(shown))
             forChild = horizontal
@@ -294,7 +303,7 @@ internal sealed partial class MeasureVisitor
         // bound first, every text of a table with room to spare was measured twice, in every frame (#2722).
         float? StatedWidth() =>
             horizontal && scroll.FillViewport && !constraints.Width.IsUnbounded
-            && (scroll.Width.Kind != SizeKind.Hug || constraints.Width.IsStretched)
+            && (ownW.Kind != SizeKind.Hug || constraints.Width.IsStretched)
             && scroll.Child is Box { Style: { Width.Kind: SizeKind.Fill, MinWidth: > 0 } box }
                 ? MathF.Max(WidthOver(0), box.MinWidth)
                 : null;
@@ -304,7 +313,7 @@ internal sealed partial class MeasureVisitor
         // measured its content against its own height, so nothing inside could fill the row.
         float WidthOver(float content)
         {
-            var own = ResolveSelf(scroll.Width, maxW, MathF.Min(content, maxW), stretched: constraints.Width.IsStretched);
+            var own = ResolveSelf(ownW, maxW, MathF.Min(content, maxW), stretched: constraints.Width.IsStretched);
             // A Flexible's slot caps a scroller's declared width at the slot, the web's `max-width:
             // 100%` (LayoutConstraints.WidthIsACeiling): capped HERE, before the scroll range above is
             // taken from it, so a horizontal scroller scrolls as far as its capped viewport needs.
@@ -314,7 +323,7 @@ internal sealed partial class MeasureVisitor
         // A view that states no height is as tall as its content, and no taller than its room. One that scrolls
         // sideways cannot show what that room cuts, so in a parent that takes its height from its content it is as
         // tall as the content whatever the room is, which is what the web's `height: 100%` is there (#2722).
-        float HeightOver(LayoutNode content) => ResolveSelf(scroll.Height, maxH,
+        float HeightOver(LayoutNode content) => ResolveSelf(ownH, maxH,
             horizontal && constraints.Height.Indeterminate ? content.Bounds.Height : MathF.Min(content.Bounds.Height, maxH),
             stretched: constraints.Height.IsStretched);
     }
@@ -840,13 +849,14 @@ internal sealed partial class MeasureVisitor
     private LayoutNode MeasureGrid(Grid grid, LayoutConstraints constraints, LayoutContext ctx, Element? at)
     {
         var (maxW, maxH) = (constraints.MaxWidth, constraints.MaxHeight);
+        var (ownW, ownH) = (Settled(grid.Width, ctx.WindowWidth), Settled(grid.Height, ctx.WindowHeight));
         var result = ctx.Node(grid);
         var gap = Resolve(grid.Gap);
         var rowGap = grid.RowGap is { } between ? Resolve(between) : gap;
         var padding = result.Padding = Resolve(grid.Padding);
         var padH = padding.Horizontal;
 
-        var avail = grid.Width.Kind == SizeKind.Fixed ? grid.Width.Value - padH
+        var avail = ownW.Kind == SizeKind.Fixed ? ownW.Value - padH
             : !float.IsPositiveInfinity(maxW) ? maxW - padH
             : float.PositiveInfinity;
         var columns = AutoFilled(grid.Columns, avail, gap);
@@ -932,16 +942,16 @@ internal sealed partial class MeasureVisitor
         foreach (var w in widths) contentW += w;
         // A hugging axis a FLEX line stretches is the line's, as a stack's is and as the web's grid is in
         // its flex item (#1158); its tracks stay where they were laid.
-        var width = grid.Width.Kind switch
+        var width = ownW.Kind switch
         {
-            SizeKind.Fixed => grid.Width.Value,
+            SizeKind.Fixed => ownW.Value,
             SizeKind.Fill when !float.IsPositiveInfinity(maxW) => maxW,
             SizeKind.Hug when FlexStretched(constraints.Width) => maxW,
             _ => contentW,
         };
-        var height = grid.Height.Kind switch
+        var height = ownH.Kind switch
         {
-            SizeKind.Fixed => grid.Height.Value,
+            SizeKind.Fixed => ownH.Value,
             SizeKind.Fill when !float.IsPositiveInfinity(maxH) => maxH,
             SizeKind.Hug when FlexStretched(constraints.Height) => maxH,
             _ => (rowCount > 0 ? y - rowGap : y) + padding.Bottom,
