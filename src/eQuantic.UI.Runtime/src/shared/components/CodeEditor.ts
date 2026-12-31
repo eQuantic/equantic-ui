@@ -36,6 +36,7 @@ export class CodeEditor extends StatefulComponent {
     _viewportStands: boolean = false;
     _viewportWidth: number = 0;
     _scrollX: number = 0;
+    _slideStands: boolean = false;
     _offers!: CodeOffers;
     _fromBulb: boolean = false;
     _goToTop: number = 0;
@@ -176,7 +177,7 @@ export class CodeEditor extends StatefulComponent {
             this.forgetViewport();
         } else { let asked: any; if (!this._viewportStands && (asked = editor.verticalScroll) != null) this._offset = asked.offset; }
         let across: any; 
-        if (this._viewportWidth <= 0 && (across = editor.horizontalScroll) != null) this._scrollX = across.offset;
+        if (!this._slideStands && (across = editor.horizontalScroll) != null) this._scrollX = across.offset;
         let shown = editor.grid.rows;
         let rowCount = shown?.rowCount ?? editor.document.lineCount;
         let viewportHeight = windowed ? CodeBlock.viewportOf(this._viewport, this.height, this.maxHeight) : 0;
@@ -198,6 +199,7 @@ export class CodeEditor extends StatefulComponent {
             if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
             this.setState(() => this._viewportWidth = viewport.width);
         }, onScrolled: (offset: number) => {
+            this._slideStands = true;
             if (Math.abs(Math.fround(offset - this._scrollX)) < 1) return;
             if (CodeEditor.offers(editor) || editor.rename.isOpen || editor.actions.isOffering || CodeBlock.showsOtherColumns(editor.widestLine, this._scrollX, offset, metrics.columnWidth)) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
             this.reportView(editor, windowed);
@@ -660,6 +662,7 @@ export class CodeEditor extends StatefulComponent {
         this.forgetViewport();
         this._viewportWidth = 0;
         this._scrollX = 0;
+        this._slideStands = false;
     }
 
     forgetViewport() {

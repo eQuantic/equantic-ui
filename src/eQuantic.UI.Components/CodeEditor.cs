@@ -37,6 +37,8 @@ public sealed class CodeEditor : StatefulComponent
     // How far the code has scrolled sideways: where the completion list's and the card's right edges
     // have to stop.
     private float _scrollX;
+    // Whether the sideways view has said where it stands since it was mounted: one closed to no width at all has too.
+    private bool _slideStands;
 
     // What the editor offers and explains at its caret, with the list's state across builds.
     private readonly CodeOffers _offers = new CodeOffers();
@@ -925,7 +927,7 @@ public sealed class CodeEditor : StatefulComponent
         // stands, so its first window is there: at the top, the frame a person sees had no line in it (#2808).
         else if (!_viewportStands && editor.VerticalScroll is { } asked) _offset = asked.Offset;
         // And across, for the columns of a long line in view (#3144).
-        if (_viewportWidth <= 0 && editor.HorizontalScroll is { } across) _scrollX = across.Offset;
+        if (!_slideStands && editor.HorizontalScroll is { } across) _scrollX = across.Offset;
         // The lines this build draws, and the only ones anything is measured on: the selection's
         // bands and the matches are asked for between these two, not over the whole file.
         // Counted in ROWS: a folded region's lines have none (#1119), as a diff's hidden runs have one.
@@ -1047,6 +1049,7 @@ public sealed class CodeEditor : StatefulComponent
             // other columns come into view, and otherwise a number kept for when one opens.
             OnScrolled = offset =>
             {
+                _slideStands = true;
                 if (MathF.Abs(offset - _scrollX) < 1) return;
                 if (Offers(editor) || editor.Rename.IsOpen || editor.Actions.IsOffering
                     || CodeBlock.ShowsOtherColumns(editor.WidestLine, _scrollX, offset, metrics.ColumnWidth))
@@ -1239,6 +1242,7 @@ public sealed class CodeEditor : StatefulComponent
         ForgetViewport();
         _viewportWidth = 0;
         _scrollX = 0;
+        _slideStands = false;
     }
 
     private void ForgetViewport()

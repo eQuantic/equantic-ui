@@ -162,6 +162,59 @@ public class CodeLongLineTests
         View(root).ScrollRange.Should().Be(range, "the code is as wide as it was");
     }
 
+    /// <summary>A pane an app closes to no width at all, and opens again.</summary>
+    private sealed class Pane(CodeEditor code) : StatefulComponent
+    {
+        private float _width = 700;
+
+        public void To(float width) => SetState(() => _width = width);
+
+        public override VisualNode Build(ComponentContext context) =>
+            new Box(new BoxStyle { Width = _width, Height = 300, Clip = true }, code);
+    }
+
+    /// <summary>
+    /// The place an editor was asked to go to is where its view opens, and no place of a view that was slid on from there:
+    /// in a pane closed to no width each build went back to it, each frame said where the view stands, and the host drew one
+    /// frame after another for as long as the pane was closed.
+    /// </summary>
+    [Fact]
+    public void AVeryLongLine_InAPaneClosedToNoWidth_ComesToRest()
+    {
+        var editor = new CodeEditor(VeryLong, "csharp") { Height = SizeValue.Fill, ShowLineNumbers = false };
+        var pane = new Pane(editor);
+        var host = new PhotonHost(pane, PhotonTheme.Instance, TestSettings.Light, 700, 300, new Monospaced())
+        {
+            TextRasterizer = new FixedWidthRasterizer(),
+            Density = Density.Compact,
+            SmoothScroll = false,
+        };
+        void Settle(string when)
+        {
+            var frames = 0;
+            do host.RenderFrame(new DisplayListBuilder());
+            while (host.NeedsRender && ++frames < 20);
+            frames.Should().BeLessThan(20, "the host rests {0}", when);
+        }
+        float Slid() => All(host.LastFrame!.Root).Single(node => node.Source is ScrollView { Axis: ScrollAxis.Horizontal }).ScrollOffset;
+        Settle("once it is open");
+        editor.Editor.RevealInCenter(new CodePosition(0, 3_000));
+        Settle("where it was asked to go");
+        editor.Editor.HorizontalScroll.Should().NotBeNull("the position was out of view, across");
+        host.ScrollBy(100, 100, 6_000, 0).Should().BeTrue();
+        Settle("where it was slid on to");
+        var stood = Slid();
+        stood.Should().BeGreaterThan(editor.Editor.HorizontalScroll!.Offset);
+
+        pane.To(0);
+        Settle("while the pane is closed");
+        pane.To(700);
+        Settle("once it is open again");
+
+        Slid().Should().Be(stood, "a pane that opens again shows what it showed");
+        Runs(host.LastFrame!.Root).Should().NotBeEmpty();
+    }
+
     /// <summary>A line of many characters on few cells is no long line: a slide builds the code again by the cells it is
     /// wide, so one cut by its characters never showed its end.</summary>
     [Fact]
