@@ -26,7 +26,8 @@ public class NullCoalescingStrategy : IExpressionIrStrategy
         var (left, right) = (context.Converter.ConvertIr(binary.Left), context.Converter.ConvertIr(binary.Right));
         // `email ?? "none"`: the value alone is converted, and what a type's own conversion answers is the answer, a null
         // included. The bound tree holds the conversion on the operation, where no expression of the source stands for it
-        // (#2665): a list on its way into an object was told nothing there (#2883).
+        // (#2665): a list on its way into an object was told nothing there (#2883), and a char into no box and a wider number not made
+        // one, `letter ?? (object)"none"` and `count ?? 5L` (#3169).
         if (context.SemanticHelper.GetOperation(binary) is ICoalesceOperation { Value: { Type: { } from } value, Type: { } to }
             && context.SemanticModel?.Compilation is CSharpCompilation compilation)
         {
