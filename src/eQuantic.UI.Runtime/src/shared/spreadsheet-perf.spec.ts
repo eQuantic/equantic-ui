@@ -50,7 +50,7 @@ async function open(): Promise<{ grid: HTMLElement; view: HTMLElement; sheet: Sh
   sheet.selection = new SheetRange(new CellRef(DEEP + 20, 0));
   const container = document.createElement('div');
   document.body.appendChild(container);
-  new Spreadsheet(sheet, { width: SizeValue.fill, height: SizeValue.fill }).mount(container);
+  new Spreadsheet(sheet, SizeValue.fill, SizeValue.fill).mount(container);
   const view = container.querySelector('[data-eq-table]') as HTMLElement;
   Object.defineProperty(view, 'clientWidth', { value: 1440, configurable: true });
   Object.defineProperty(view, 'clientHeight', { value: 900, configurable: true });

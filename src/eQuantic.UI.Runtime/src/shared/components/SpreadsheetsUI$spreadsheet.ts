@@ -3,6 +3,6 @@ import { SheetController } from "./SheetController";
 import { Spreadsheet } from "./Spreadsheet";
 
 export function SpreadsheetsUI$spreadsheet(controller: SheetController, width?: SizeValue, height?: SizeValue, overscan: number = 3, key: string | null = null) {
-    return new Spreadsheet(controller, { width: width, height: height, overscan: overscan, key: key });
+    return new Spreadsheet(controller, width, height, overscan, { key: key });
 }
 

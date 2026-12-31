@@ -21,18 +21,16 @@ public class TableSemanticsTests
     private static PhotonHost Open(TableRole role)
     {
         var table = new TableView(new UniformTableSpans(1_048_577, 28), new UniformTableSpans(16_385, 96),
-            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM))
-        {
-            PinnedRows = 1,
-            PinnedColumns = 1,
-            Label = "Ledger",
-            Role = role,
-            CellRole = (row, column) => row == 0 ? TableCellRole.ColumnHeader
+            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM),
+            pinnedRows: 1,
+            pinnedColumns: 1,
+            label: "Ledger",
+            role: role,
+            cellRole: (row, column) => row == 0 ? TableCellRole.ColumnHeader
                 : column == 0 ? TableCellRole.RowHeader
                 : TableCellRole.Cell,
-            Selected = (row, column) => column == 2 && row >= 2 && row <= 4,
-            Current = new TableRange(3, 2),
-        };
+            selected: (row, column) => column == 2 && row >= 2 && row <= 4,
+            current: new TableRange(3, 2));
         var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light, 900, 600) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -67,11 +65,9 @@ public class TableSemanticsTests
         // The web keeps it so that no cell after it in its row moves onto the column before (TableCellRole);
         // Photon holds the same cell, so a reader meets a blank cell on both.
         var table = new TableView(new UniformTableSpans(4, 28), new UniformTableSpans(4, 96),
-            (row, column) => row == 2 && column == 1 ? null : new Text($"{row}:{column}", TypeRole.BodyM))
-        {
-            Label = "Ledger",
-            Role = TableRole.Table,
-        };
+            (row, column) => row == 2 && column == 1 ? null : new Text($"{row}:{column}", TypeRole.BodyM),
+            label: "Ledger",
+            role: TableRole.Table);
         var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light, 900, 600) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -86,15 +82,13 @@ public class TableSemanticsTests
         var table = new TableView(new UniformTableSpans(3, 28), new UniformTableSpans(3, 96),
             (row, column) => row == 1 && column == 1
                 ? new Text("Totals", TypeRole.BodyM) { HeadingLevel = 2 }
-                : new Text($"{row}:{column}", TypeRole.BodyM))
-        {
-            Label = "Ledger",
-            Role = TableRole.Grid,
-            CellRole = (row, column) => row == 0 ? TableCellRole.ColumnHeader
+                : new Text($"{row}:{column}", TypeRole.BodyM),
+            label: "Ledger",
+            role: TableRole.Grid,
+            cellRole: (row, column) => row == 0 ? TableCellRole.ColumnHeader
                 : column == 0 ? TableCellRole.RowHeader
                 : TableCellRole.Cell,
-            Selected = (row, column) => column == 2 || row == 2,
-        };
+            selected: (row, column) => column == 2 || row == 2);
         var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light, 900, 600) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);

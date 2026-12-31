@@ -326,7 +326,7 @@ email realizer SHALL draw its child as it stands.
 
 #### Scenario: A part the fields beside it left to a container
 
-- **WHEN** a `Column` holds a `Column` of `LabelPart(Text("Contact"))` and `TextEntry { Label = "Name" }`, followed by a
+- **WHEN** a `Column` holds a `Column` of `LabelPart(Text("Contact"))` and `TextEntry(label: "Name")`, followed by a
   checkbox `Pressable` with no label, and the same column is held by a modal `Overlay`
 - **THEN** the checkbox is named by nothing on either target, and the dialog around the second is named `Contact`
 
@@ -387,14 +387,14 @@ be read as if it were not there, with no role on its web host. It SHALL add no g
 
 #### Scenario: A glyph and a decoration
 
-- **WHEN** `Row[Semantics(Row[Icon(Mail), Box(8×8)]) { Label = "Home" }, Text("Shown")]` is read on Photon through
+- **WHEN** `Row[Semantics(Row[Icon(Mail), Box(8×8)], label: "Home"), Text("Shown")]` is read on Photon through
   `PhotonHost.Semantics()` and on the web through `ComponentTester`
 - **THEN** both readings are `Image "Home"` and then `StaticText "Shown"`, the image wider than the glyph alone, and
   the web's markup names the part on a host with `role="img"`
 
 #### Scenario: What the part draws is not heard besides its name
 
-- **WHEN** `Semantics(Row[Text("★★★★☆"), Icon(Info, label: "More")]) { Label = "Four of five" }` is read on both targets
+- **WHEN** `Semantics(Row[Text("★★★★☆"), Icon(Info, label: "More")], label: "Four of five")` is read on both targets
 - **THEN** both readings are one stop, `Image "Four of five"`
 
 #### Scenario: An empty label
@@ -404,7 +404,7 @@ be read as if it were not there, with no role on its web host. It SHALL add no g
 
 #### Scenario: Inside a merge
 
-- **WHEN** `MergeSemantics(Row[Semantics(Row[Icon(Warning), Box(8×8)]) { Label = "Warning" }, Text("Disk almost
+- **WHEN** `MergeSemantics(Row[Semantics(Row[Icon(Warning), Box(8×8)], label: "Warning"), Text("Disk almost
   full")])` is read on both targets
 - **THEN** both readings are one stop, `Group "Warning Disk almost full"`
 
@@ -470,13 +470,13 @@ control inside a part its author named makes no such control, since Photon hears
 
 #### Scenario: A title its author named over a control
 
-- **WHEN** `AppBar(Semantics(Link("/", Image(logo))) { Label = "Acme" })`, or the same with a `Group`, is read on both
+- **WHEN** `AppBar(Semantics(Link("/", Image(logo)), label: "Acme"))`, or the same with a `Group`, is read on both
   targets
 - **THEN** both readings start with `StaticText "Acme" (level 1)`, and the web does not hide the part
 
 #### Scenario: A named group with no control in it
 
-- **WHEN** `AppBar(Group(Image(logo)) { Label = "Acme" })` is read on both targets
+- **WHEN** `AppBar(Group(Image(logo), label: "Acme"))` is read on both targets
 - **THEN** both readings are `StaticText "Acme" (level 1)` alone
 
 #### Scenario: A picture named with spaces
@@ -489,7 +489,7 @@ control inside a part its author named makes no such control, since Photon hears
 - **WHEN** a heading merge holds a merge with no level around `Text("", spans: ["Welcome to ", link "Acme"])`
 - **THEN** both targets read the link and no heading, and the web names the link "Welcome to Acme"
 - **AND** a merge with no level around a named group over a button gives the heading around it no name either
-- **AND** a merge with no level around `Semantics(Link("/", Image(logo))) { Label = "Acme" }` leaves the heading around it
+- **AND** a merge with no level around `Semantics(Link("/", Image(logo)), label: "Acme")` leaves the heading around it
   named "Acme"
 
 #### Scenario: A level outside the six is refused
@@ -561,13 +561,13 @@ target, as a browser takes a child's `aria-label` or an image's `alt`: a `Semant
 
 #### Scenario: A button that holds a named part
 
-- **WHEN** `Pressable(Semantics(Text("x")) { Label = "Close" })` with no label is read on both targets
+- **WHEN** `Pressable(Semantics(Text("x"), label: "Close"))` with no label is read on both targets
 - **THEN** both read a button named "Close", and the "x" the part hides is not in its name
 
 #### Scenario: A dialog named by a part that holds a named part
 
 - **WHEN** a modal `Overlay`'s `LabelPart` holds `Icon(Icons.Search, label: "Rename")` or
-  `Semantics(Text("x")) { Label = "Rename" }`, and its `DescriptionPart` holds a part named "Letters only"
+  `Semantics(Text("x"), label: "Rename")`, and its `DescriptionPart` holds a part named "Letters only"
 - **THEN** both targets read a dialog named "Rename" and described as "Letters only"
 
 #### Scenario: Words beside a part a reader passes over

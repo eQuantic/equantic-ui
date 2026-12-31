@@ -22,7 +22,7 @@ public class PartNamedByItsAuthorTests
     public void AGlyphAndADecoration_AreOnePictureNamedByTheLabel_OnBothTargets()
     {
         VisualNode Build() => Line(
-            new Semantics(Line(new Icon(Icons.Mail, IconSize.Sm), Dot())) { Label = "Home" },
+            new Semantics(Line(new Icon(Icons.Mail, IconSize.Sm), Dot()), label: "Home"),
             new Text("Shown", TypeRole.BodyM));
 
         var photon = Photon(Build()).Semantics();
@@ -42,7 +42,8 @@ public class PartNamedByItsAuthorTests
     public void WhatThePartDraws_IsNotHeardBesidesItsName()
     {
         VisualNode Build() => new Semantics(Line(
-            new Text("★★★★☆", TypeRole.BodyM), new Icon(Icons.Info, IconSize.Sm, label: "More"))) { Label = "Four of five" };
+            new Text("★★★★☆", TypeRole.BodyM), new Icon(Icons.Info, IconSize.Sm, label: "More")),
+            label: "Four of five");
 
         Photon(Build()).Semantics().Select(stop => (stop.Role, stop.Label)).Should().Equal(
             (SemanticRole.Image, "Four of five"));
@@ -69,7 +70,7 @@ public class PartNamedByItsAuthorTests
     public void InsideAMerge_ThePartIsOneOfTheWordsTheMergeJoins()
     {
         VisualNode Build() => new MergeSemantics(Line(
-            new Semantics(Line(new Icon(Icons.Warning, IconSize.Sm), Dot())) { Label = "Warning" },
+            new Semantics(Line(new Icon(Icons.Warning, IconSize.Sm), Dot()), label: "Warning"),
             new Text("Disk almost full", TypeRole.BodyM)));
 
         Photon(Build()).Semantics().Select(stop => (stop.Role, stop.Label)).Should().Equal(

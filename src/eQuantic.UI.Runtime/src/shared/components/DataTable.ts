@@ -155,7 +155,8 @@ export class DataTable extends StatefulComponent {
             }
             grid.add(cell);
         }
-        let row = !this.reorders ? grid : new Sortable(grid, DataTable.headerListId, $eq.delegates.bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'horizontal', label: SdkStrings.tableColumns, onHovered: $eq.delegates.bound(this, this.hovered) });
+        let $n12: any; let $n13: any; let $n14: any; let $n15: any; let $n16: any; 
+        let row = !this.reorders ? grid : new Sortable(($n12 = grid, $n13 = $eq.delegates.bound(this, this.dropped), $n14 = SdkStrings.sorting, $n15 = SdkStrings.tableColumns, $n16 = $eq.delegates.bound(this, this.hovered), $n12), DataTable.headerListId, $n13, $n14, null, '', 'horizontal', false, $n16, null, true, $n15);
         return new Box(new BoxStyle({ width: SizeValue.fill, background: slot?.headerFill ?? theme.surfaceSubtle, border: new Border(slot?.borderWidth ?? 1, slot?.borderColor ?? theme.border) }), row);
     }
 
@@ -172,7 +173,7 @@ export class DataTable extends StatefulComponent {
         }
         let onSort = this._config.onSort;
         let heading = column.sortable && !(onSort == null) ? new Pressable(DataTable.cell(label, column.align, slot), () => onSort(index), SdkStrings.sortByColumn(column.header)) : DataTable.cell(label, column.align, slot);
-        return this.reorders ? new SortableItem(heading, DataTable.columnId(index), { name: column.header }) : heading;
+        return this.reorders ? new SortableItem(heading, DataTable.columnId(index), true, column.header) : heading;
     }
 
     resizes(column: DataColumn) {
@@ -254,8 +255,8 @@ export class DataTable extends StatefulComponent {
     }
 
     body(theme: any, tracks: GridTrack[], order: number[], row: DataRow, rowIndex: number) {
-        let $n13: any; 
-        let selected = (($n13 = this._config.selection) == null ? null : $eq.collections.contains($n13, row.key)) === true;
+        let $n18: any; 
+        let selected = (($n18 = this._config.selection) == null ? null : $eq.collections.contains($n18, row.key)) === true;
         let slot = this.slot(theme);
         let height = DataTable.cellHeight(slot);
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });

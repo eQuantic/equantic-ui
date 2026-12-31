@@ -26,6 +26,7 @@ public class CatalogContentTextTests
         ["FocusScope"] = "its scope's node",
         ["FormInput"] = "its form's controller",
         ["FormSubmit"] = "its form's controller",
+        ["TableView"] = "its scroll",
         ["Theme"] = "its theme",
         ["CookieConsent"] = "it holds itself, the instance its page made last",
         ["FileUpload"] = "it holds itself, the instance its page made last",

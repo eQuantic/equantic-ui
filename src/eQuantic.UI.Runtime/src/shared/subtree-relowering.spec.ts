@@ -149,7 +149,7 @@ class Sized extends StatefulComponent {
 
 describe('a component in a share, inside a wrapper that takes its size (#2590)', () => {
   it('is not lowered without the wrapper, whose element fills the axes the component leaves free', async () => {
-    const page = new Page(() => row(new Flexible(new Group(new Resizing() as never, { label: 'group' }) as never)));
+    const page = new Page(() => row(new Flexible(new Group(new Resizing() as never, 'group') as never)));
     const container = mount(page);
     const { patched, whole } = await pressAndCompare(page, container, 'resize');
     expect(patched).toBe(whole);
@@ -164,7 +164,7 @@ describe('a component in a share, inside a wrapper that takes its size (#2590)',
     ['a component', (resizing) => new Page(() => resizing as unknown as VisualNodeValue)],
   ])('nor when %s stands between the two', async (_, around) => {
     const resizing = new Resizing();
-    const page = new Page(() => row(new Flexible(new Group(around(resizing) as never, { label: 'group' }) as never)));
+    const page = new Page(() => row(new Flexible(new Group(around(resizing) as never, 'group') as never)));
     const container = mount(page);
     const { patched, whole } = await pressAndCompare(page, container, 'resize');
     expect(patched).toBe(whole);
@@ -189,7 +189,7 @@ describe('a component in a share, inside a wrapper that takes its size (#2590)',
 class Shares extends StatefulComponent {
   order = ['a', 'b', 'c'];
 
-  constructor(private readonly held: (counting: Sized) => unknown = (counting) => new Group(counting as never, { label: 'group' })) {
+  constructor(private readonly held: (counting: Sized) => unknown = (counting) => new Group(counting as never, 'group')) {
     super();
   }
 
@@ -252,8 +252,8 @@ describe('keyed shares of a line that reorders', () => {
   it.each<[string, string, (counting: Sized) => unknown, boolean]>([
     ['a', 'on its own', (counting) => counting, true],
     ['b', 'on its own', (counting) => counting, true],
-    ['a', 'inside a group', (counting) => new Group(counting as never, { label: 'group' }), false],
-    ['b', 'inside a group', (counting) => new Group(counting as never, { label: 'group' }), false],
+    ['a', 'inside a group', (counting) => new Group(counting as never, 'group'), false],
+    ['b', 'inside a group', (counting) => new Group(counting as never, 'group'), false],
   ])('and draws %s again where it stands now, %s', async (id, _, held, alone) => {
     const page = new Shares(held);
     const container = mount(page as never);

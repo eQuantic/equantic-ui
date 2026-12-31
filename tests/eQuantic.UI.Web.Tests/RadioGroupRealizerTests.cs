@@ -60,10 +60,7 @@ public class RadioGroupRealizerTests
     [Fact]
     public void RadioGroup_Disabled_HasNoTabStopAtAll_ButKeepsItsSemantics()
     {
-        var node = Render(new RadioGroup(["A", "B"], selected: 0, onChanged: _ => { })
-        {
-            Disabled = true,
-        });
+        var node = Render(new RadioGroup(["A", "B"], selected: 0, onChanged: _ => { }, disabled: true));
 
         All(node, n => n.Attributes.GetValueOrDefault("role") == "radiogroup").Should().BeEmpty(
             "a disabled group takes no keyboard, so it mounts no Adjustable");
@@ -111,10 +108,8 @@ public class RadioGroupRealizerTests
         {
             var sink = new StyleSink();
             var node = WebRealizer.Lower(new RadioGroup(["Standard", "Express"], selected: 1, onChanged: _ => { },
-                optionBuilder: index => new Text(shown[index]))
-            {
-                Disabled = disabled,
-            }, Theme, TypeScale.None, sink).Render();
+                optionBuilder: index => new Text(shown[index]),
+                disabled: disabled), Theme, TypeScale.None, sink).Render();
 
             var radios = All(node, n => n.Attributes.GetValueOrDefault("role") == "radio");
             radios.Select(r => r.Attributes["aria-label"]).Should().Equal(["Standard", "Express"],

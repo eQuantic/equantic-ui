@@ -79,7 +79,7 @@ public class CheckStateSemanticsTests
     [Fact]
     public void ASwitchIsASwitch_AndNeverMixed()
     {
-        var stop = Announced(new Switch(true, () => { }) { Label = "Dark mode" });
+        var stop = Announced(new Switch(true, () => { }, label: "Dark mode"));
 
         stop.Role.Should().Be(SemanticRole.Switch);
         stop.Checked.Should().Be(SemanticCheck.On);
@@ -93,7 +93,7 @@ public class CheckStateSemanticsTests
     public void ACheckKeepsItsOwnTabStop()
     {
         var checkbox = ControlOf(new Checkbox(false, () => { }, "Terms"));
-        var toggle = ControlOf(new Switch(false, () => { }) { Label = "Dark mode" });
+        var toggle = ControlOf(new Switch(false, () => { }, label: "Dark mode"));
 
         checkbox.Attributes.GetValueOrDefault("tabindex").Should().NotBe("-1");
         toggle.Attributes.GetValueOrDefault("tabindex").Should().NotBe("-1");

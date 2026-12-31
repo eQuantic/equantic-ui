@@ -95,10 +95,11 @@ public class EveryFingerHoldsItsOwnTests
     {
         var heard = new List<(PointerPhase Phase, int Pointer, Point Delta)>();
         void Hear(PointerEvent e) => heard.Add((e.Phase, e.Pointer, e.Delta));
-        var host = Open(new Listener(Tall(200))
-        {
-            OnPointerDown = Hear, OnPointerMove = Hear, OnPointerUp = Hear, OnPointerCancel = Hear,
-        });
+        var host = Open(new Listener(Tall(200),
+            onPointerDown: Hear,
+            onPointerMove: Hear,
+            onPointerUp: Hear,
+            onPointerCancel: Hear));
 
         Down(host, 5, 10, 10);
         Down(host, 9, 100, 100);
@@ -215,14 +216,11 @@ public class EveryFingerHoldsItsOwnTests
     [Fact]
     public void ACanvasHearsEachFinger_AndThatItLeft_AsItLifts()
     {
-        Canvas Pad(string name) => new(_ => { })
-        {
-            Width = 200, Height = 200,
-            OnPointerDown = _ => _said.Add($"{name} down"),
-            OnPointerMove = _ => _said.Add($"{name} move"),
-            OnPointerUp = _ => _said.Add($"{name} up"),
-            OnPointerLeave = () => _said.Add($"{name} leave"),
-        };
+        Canvas Pad(string name) => new(_ => { }, width: 200, height: 200,
+            onPointerDown: _ => _said.Add($"{name} down"),
+            onPointerMove: _ => _said.Add($"{name} move"),
+            onPointerUp: _ => _said.Add($"{name} up"),
+            onPointerLeave: () => _said.Add($"{name} leave"));
         var host = Open(new Row { Pad("left"), Pad("right") });
 
         Down(host, 11, 50, 100);
@@ -408,7 +406,7 @@ public class EveryFingerHoldsItsOwnTests
     [Fact]
     public void AFingerThatLands_LeavesTheMouseOverItsCanvas_UntilItLifts()
     {
-        var pad = new Canvas(_ => { }) { Width = 200, Height = 200, OnPointerLeave = () => _said.Add("left the canvas") };
+        var pad = new Canvas(_ => { }, width: 200, height: 200, onPointerLeave: () => _said.Add("left the canvas"));
         var host = Open(new Row { new Hoverable(pad, over => _said.Add(over ? "over" : "out")), Key("beside") });
         host.PointerMove(50, 100);
 
@@ -426,7 +424,7 @@ public class EveryFingerHoldsItsOwnTests
     [InlineData(PointerKind.Stylus)]
     public void APointerThatLeaves_TakesNothingFromTheMousesDrag(PointerKind kind)
     {
-        var pad = new Canvas(_ => { }) { Width = 200, Height = 200, OnPointerLeave = () => _said.Add("left the canvas") };
+        var pad = new Canvas(_ => { }, width: 200, height: 200, onPointerLeave: () => _said.Add("left the canvas"));
         var host = Open(new Row { new Hoverable(pad, over => _said.Add(over ? "over" : "out")), Tall(200) });
         host.PointerMove(50, 100);
         host.PressDown(50, 100);

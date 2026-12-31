@@ -23,31 +23,41 @@ public sealed class DropZone : SingleChildNode
 {
     public override string NodeKind => "dropZone";
 
-    public DropZone(VisualNode child, string id, Action<ZoneDrop> onDropped, ZoneAnnouncements? announcements = null)
+    public DropZone(VisualNode child, string id, Action<ZoneDrop> onDropped, ZoneAnnouncements? announcements = null,
+        string group = "", Size step = default, Action<ZoneDrop?>? onHovered = null,
+        Func<ZoneDrop, bool>? accepts = null, Func<ZoneDrop, string>? describes = null, bool enabled = true,
+        string label = "")
         : base(child)
     {
         Id = id;
         OnDropped = onDropped;
         Announcements = announcements;
+        Group = group;
+        Step = step;
+        OnHovered = onHovered;
+        Accepts = accepts;
+        Describes = describes;
+        Enabled = enabled;
+        Label = label;
     }
 
     /// <summary>The zone's name in what it reports, <see cref="ZoneDrop.From"/> and <see cref="ZoneDrop.To"/>: a day,
     /// say. Unique among the zones of its group.</summary>
-    public string Id { get; init; }
+    public string Id { get; }
 
     /// <summary>An item dropped here, in this zone's coordinates. Never called for a place <see cref="Accepts"/>
     /// refused.</summary>
-    public Action<ZoneDrop> OnDropped { get; init; }
+    public Action<ZoneDrop> OnDropped { get; }
 
     /// <summary>What a reader hears while an item of this zone is carried by the keyboard: how to, and each step, on
     /// every target, in the words of the zone the item was picked up from. <c>UI.DropZone</c> gives the SDK's in the
     /// reader's culture unless the app gives its own; null says nothing, since no realizer has words of its own to
     /// fall back on.</summary>
-    public ZoneAnnouncements? Announcements { get; init; }
+    public ZoneAnnouncements? Announcements { get; }
 
     /// <summary>The zones that take each other's items share it: a week's days. Empty, the default, is a group of its
     /// own: the zone takes only what it holds.</summary>
-    public string Group { get; init; } = "";
+    public string Group { get; }
 
     /// <summary>
     /// The app's steps, in logical pixels: <see cref="Size.Width"/> across, toward the reading end, and
@@ -57,27 +67,27 @@ public sealed class DropZone : SingleChildNode
     /// axis whose step is 0, or past the zone's edge, to the nearest zone of its group that way: a week of one zone a
     /// day steps its days with the cross arrows and its half hours with the others.
     /// </summary>
-    public Size Step { get; init; }
+    public Size Step { get; }
 
     /// <summary>Where a carried item would land while it is over this zone, each time that changes, and <c>null</c>
     /// once it leaves or the carry ends. Opt-in, because each report builds the component again.</summary>
-    public Action<ZoneDrop?>? OnHovered { get; init; }
+    public Action<ZoneDrop?>? OnHovered { get; }
 
     /// <summary>The app's guard, asked before a place is offered: a place it refuses is neither reported nor dropped
     /// on. Null takes every place.</summary>
-    public Func<ZoneDrop, bool>? Accepts { get; init; }
+    public Func<ZoneDrop, bool>? Accepts { get; }
 
     /// <summary>The app's words for a place, which a reader hears while the keyboard carries an item ("Tuesday,
     /// 10:30"): the <c>{1}</c> of each step's words. Null names the place by the zone's <see cref="Label"/>.</summary>
-    public Func<ZoneDrop, string>? Describes { get; init; }
+    public Func<ZoneDrop, string>? Describes { get; }
 
     /// <summary>The zone's name to a reader: a labelled group on every target, and the place's name in what is said
     /// while an item is carried by the keyboard when the zone does not <see cref="Describes"/> its places. Empty, the
     /// zone is no group of its own, and the keyboard names it by its <see cref="Id"/>.</summary>
-    public string Label { get; init; } = "";
+    public string Label { get; }
 
     /// <summary>Whether the zone takes items at all. A disabled zone neither starts nor takes a carry.</summary>
-    public bool Enabled { get; init; } = true;
+    public bool Enabled { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

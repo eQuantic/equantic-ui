@@ -106,7 +106,7 @@ public class LayerEscapeTests
     {
         var log = new List<string>();
         var sheet = new SheetController(rows: 40, cols: 6);
-        var host = Host(new Shortcut(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        var host = Host(new Shortcut(new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill),
             KeyChord.Escape, () => log.Add("dialog")));
         Settle(host);
         var grid = sheet.Grid;

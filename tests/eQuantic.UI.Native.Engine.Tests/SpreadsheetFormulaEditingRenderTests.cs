@@ -40,7 +40,7 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
         if (barWidth > 0) bars.Add(new FormulaBar(sheet) { Width = SizeValue.Fixed(barWidth) });
         else bars.Add(new Flexible(new FormulaBar(sheet), 1));
         page.Add(bars);
-        page.Add(new Flexible(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill }, 1));
+        page.Add(new Flexible(new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill), 1));
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, page),
             PhotonTheme.Instance, TestSettings.Light, 900, 600)
         {

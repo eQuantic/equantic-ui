@@ -1117,7 +1117,8 @@ record of anything (`EqConfig`) takes every member.
 
 #### Scenario: A node's config written in place
 
-- **WHEN** a module eqc writes builds `new Group(child) { Label = "Totals", Bookmark = "totals", AlignSelf = CrossAlign.Center, GridSpan = 2 }`
+- **WHEN** a module eqc writes builds
+  `new Group(child, "Totals") { Bookmark = "totals", AlignSelf = CrossAlign.Center, GridSpan = 2 }`
 - **THEN** the runtime's `tsc` takes it, and the twin holds `bookmark` `totals`, `alignSelf` `center` and
   `gridSpan` `2`
 

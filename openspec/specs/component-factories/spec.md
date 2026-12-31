@@ -205,6 +205,25 @@ shrink, each with its reason, and a knob not on it SHALL fail the factory contra
 - **THEN** it fills the room it is given, from the factory as from the constructor, on the server as in the browser, and
   `width: SizeValue.Hug` is a hug
 
+#### Scenario: A canvas, a sorted list and a table view
+
+- **WHEN** a screen follows a press over a chart, lets a board's lists exchange cards, or pins a table's header
+- **THEN** it writes `Canvas(Draw, onPointerDown: Start, label: "Spend by month")`,
+  `Sortable(list, "todo", Move, group: "board", label: "To do")` and `TableView(rows, columns, Cell, pinnedRows: 1)`, and
+  so for every knob of `Canvas`, `CameraPreview`, `TableViewport`, `TableView`, `Sortable`, `SortableItem`, `DropZone`,
+  `DragItem`, `DropTarget`, `ContextTarget`, `Listener` and `RawGestureDetector`, and an initializer that sets one does
+  not compile
+
+#### Scenario: A control, a menu and what a reader hears
+
+- **WHEN** a screen names a switch, bounds a slider, says how far an upload is, opens a menu above its trigger, or
+  announces a region
+- **THEN** it writes `Switch(on, Set, label: "Wi-Fi")`, `Slider(limit, Set, min: 0, max: 900, step: 50)`,
+  `ProgressBar(ratio, label: "Uploading")`, `Menu(trigger, items, placement: AnchorPlacement.TopStart)` and
+  `LiveRegion(status, label: "Upload status")`, and so for every knob of `Switch`, `Slider`, `RadioGroup`, `ProgressBar`,
+  `TextInput`, `Menu`, `ContextMenu`, `Progress`, `LiveRegion`, `Group`, `Semantics` and `ExcludeSemantics`, and an
+  initializer that sets one does not compile
+
 ### Requirement: A text field takes every knob as an argument
 
 `TextEntry`, `TextInput`, `NumberInput` and `MoneyInput` SHALL take every knob as a constructor parameter that their
@@ -414,3 +433,20 @@ factory marked the same, so a call of it is told what `new` would tell.
 
 - **WHEN** an app with `TreatWarningsAsErrors` declares `Old`, marked `[Obsolete("Use Tile.")]`, and composes it nowhere
 - **THEN** the app builds, and a screen that composes `Old()` gets the warning `new Old()` would
+
+### Requirement: An argument sets the knob it is named for
+
+Every argument a factory takes for its type's constructor SHALL land on the property it is named for, or on the field of
+its name where a component keeps it to itself, and change no other argument's. A parameter the type holds under another
+name SHALL be listed with where it is held. The runtime's hand-written twin of a node SHALL take its C# constructor's parameters by the same
+names and in the same order, its config after them, since a transpiled creation hands its arguments on by position.
+
+#### Scenario: A constructor that crosses two knobs
+
+- **WHEN** a constructor assigns its `enabled` to `Nests`, or a factory hands `nests` and `enabled` on in the other order
+- **THEN** the factory contract's test fails, naming the argument and the property it moved
+
+#### Scenario: A twin in another order
+
+- **WHEN** the runtime's `Sortable` takes `enabled` before `nests`, two booleans no type check tells apart
+- **THEN** the suite fails naming both lists, before a page sets one from the other

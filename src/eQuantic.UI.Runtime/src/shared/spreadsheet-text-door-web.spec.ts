@@ -497,7 +497,7 @@ describe('the formula bar and the name box beside a sheet', () => {
     document.body.append(box, bar, grid);
     new NameBox(sheet).mount(box);
     new FormulaBar(sheet).mount(bar);
-    new Spreadsheet(sheet, { width: SizeValue.fill, height: SizeValue.fill }).mount(grid);
+    new Spreadsheet(sheet, SizeValue.fill, SizeValue.fill).mount(grid);
     await settle();
     const textarea = grid.querySelector('.eq-sheet-surface textarea.eq-code-input') as HTMLTextAreaElement;
     return { sheet, box, bar, grid, textarea };

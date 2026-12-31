@@ -389,11 +389,19 @@ describe('a Listener through the real lowering', () => {
     const events: string[] = [];
     const host = document.createElement('div');
     document.body.appendChild(host);
-    const node = new Listener(new Box(new BoxStyle({ width: 100, height: 40 })), {
-      onPointerDown: (e: HeardPointer) => events.push(`down ${e.position.x},${e.position.y}`),
-      onPointerUp: (e: HeardPointer) => events.push(`up ${e.buttons}`),
-      behavior: 'opaque',
-    });
+    const node = new Listener(
+      new Box(new BoxStyle({ width: 100, height: 40 })),
+      (e: HeardPointer) => events.push(`down ${e.position.x},${e.position.y}`),
+      null,
+      (e: HeardPointer) => events.push(`up ${e.buttons}`),
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      'opaque',
+    );
     new Page(node).mount(host);
     const element = host.querySelector('[data-eq-listener]') as HTMLElement;
     placeAt(element, 10, 20);
@@ -412,12 +420,19 @@ describe('a Listener through the real lowering', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const hears = (e: HeardPointer) => events.push(`${e.phase} ${e.panZoom.scale.toFixed(2)}`);
-    const node = new Listener(new Box(new BoxStyle({ width: 100, height: 40 })), {
-      onPointerPanZoomStart: hears,
-      onPointerPanZoomUpdate: hears,
-      onPointerPanZoomEnd: hears,
-      behavior: 'opaque',
-    });
+    const node = new Listener(
+      new Box(new BoxStyle({ width: 100, height: 40 })),
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      hears,
+      hears,
+      hears,
+      'opaque',
+    );
     new Page(node).mount(host);
     const element = host.querySelector('[data-eq-listener]') as HTMLElement;
     placeAt(element, 0, 0);

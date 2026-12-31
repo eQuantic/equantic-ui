@@ -1,0 +1,6 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Spreadsheets.Spreadsheet.Height.init -> void
+*REMOVED*eQuantic.UI.Spreadsheets.Spreadsheet.Overscan.init -> void
+*REMOVED*eQuantic.UI.Spreadsheets.Spreadsheet.Spreadsheet(eQuantic.UI.Sheet.SheetController! controller) -> void
+*REMOVED*eQuantic.UI.Spreadsheets.Spreadsheet.Width.init -> void
+eQuantic.UI.Spreadsheets.Spreadsheet.Spreadsheet(eQuantic.UI.Sheet.SheetController! controller, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), int overscan = 3) -> void
