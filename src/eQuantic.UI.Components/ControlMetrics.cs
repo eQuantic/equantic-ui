@@ -41,14 +41,14 @@ internal static class ControlMetrics
         ?? floor?.Height?.Of(size, context.Density)
         ?? Sizing.Height(size, context.Density);
 
-    public static float PaddingX(ComponentContext context, SizeVariant size, ControlsTheme? family = null,
+    public static Space PaddingX(ComponentContext context, SizeVariant size, ControlsTheme? family = null,
         ControlsTheme? floor = null) =>
         family?.PaddingX?.Of(size, context.Density)
         ?? context.Theme.Controls?.PaddingX?.Of(size, context.Density)
         ?? floor?.PaddingX?.Of(size, context.Density)
         ?? Sizing.PaddingX(size, context.Density);
 
-    public static float Gap(ComponentContext context, SizeVariant size, ControlsTheme? family = null,
+    public static Space Gap(ComponentContext context, SizeVariant size, ControlsTheme? family = null,
         ControlsTheme? floor = null) =>
         family?.Gap?.Of(size) ?? context.Theme.Controls?.Gap?.Of(size) ?? floor?.Gap?.Of(size) ?? Sizing.Gap(size);
 

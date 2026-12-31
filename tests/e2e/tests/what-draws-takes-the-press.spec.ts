@@ -197,7 +197,7 @@ test("a button's words press it past its edge, and a card's press the card over 
   for (const layer of ['a word over a button in a card', 'the same card in a layer the page is used through'] as Layer[]) {
     await mount(page, layer);
     expect(await click(page, 12, 12), `on the word: ${layer}`).toEqual(['card']);
-    expect(await click(page, 80, 40), `beside it: ${layer}`).toEqual(['inner', 'card']);
+    expect(await click(page, 80, 40), `beside it: ${layer}`).toEqual(['inner']);
   }
 });
 

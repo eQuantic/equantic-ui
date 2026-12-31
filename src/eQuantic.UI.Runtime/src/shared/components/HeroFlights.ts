@@ -59,7 +59,7 @@ export class HeroFlights {
 
     static tell(tag: string, twiceLeaving: boolean, twiceArriving: boolean) {
         let where = twiceLeaving && twiceArriving ? 'the screen that left and on the one that arrived' : twiceLeaving ? 'the screen that left' : 'the screen that arrived';
-        DevelopmentNotices.say(`The Hero tag "${tag}" is on more than one Hero of ${where}, so none of them flew. ` + 'A tag names one Hero on a screen.');
+        DevelopmentNotices.say(`The Hero tag "${tag ?? ''}" is on more than one Hero of ${where}, so none of them flew. ` + 'A tag names one Hero on a screen.');
     }
 
     toString(): string {

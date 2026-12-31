@@ -104,7 +104,7 @@ public class ServerTopicEmissionTests
 
     [Fact]
     public void ATargetTypedTopic_CarriesTheSpecOfItsTarget() =>
-        Ticker().Should().Contain("new ServerTopic(`room:${id}`, Quote)");
+        Ticker().Should().Contain("new ServerTopic(`room:${id ?? ''}`, Quote)");
 
     [Fact]
     public void AScalarPayload_CarriesItsTag_AndOneThatNeedsNoRevival_CarriesNull()

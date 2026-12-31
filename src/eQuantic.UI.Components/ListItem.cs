@@ -109,8 +109,9 @@ public sealed class ListItem : StatelessComponent
     internal float ContentInset(IAppTheme theme)
     {
         var slot = ListTheme.Merge(theme.List, Style);
-        var padding = slot?.ItemPaddingX ?? Space.S4;
-        return Leading is null ? padding : padding + SlotWidth(Leading, LeadingWidth, theme) + (slot?.ItemGap ?? Space.S3);
+        var padding = theme.Spacing.Resolve(slot?.ItemPaddingX ?? Space.S4);
+        return Leading is null ? padding
+            : padding + SlotWidth(Leading, LeadingWidth, theme) + theme.Spacing.Resolve(slot?.ItemGap ?? Space.S3);
     }
 
     /// <summary>The leading slot's width, DERIVED for the two conventional slots and taken on trust

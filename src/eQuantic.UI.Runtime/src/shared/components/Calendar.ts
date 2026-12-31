@@ -1,4 +1,4 @@
-import { $eq, $NavigableMoveValue, Border, Box, BoxStyle, Brush, BuildContext, CalendarNames, CalendarTheme, Column, CornerRadii, CultureCalendar, DateOnly, Flexible, Icon, IconGlyph, Navigable, Pressable, Row, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $NavigableMoveValue, Border, Box, BoxStyle, Brush, BuildContext, CalendarNames, CalendarTheme, Column, CornerRadii, CultureCalendar, DateOnly, Flexible, Icon, IconGlyph, Navigable, Pressable, Row, SizeValue, Space, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNodeExtensions } from "../runtime-exports";
 import { IconButton } from "./IconButton";
 import { SdkStrings } from "./SdkStrings";
 
@@ -37,10 +37,10 @@ export class Calendar extends StatefulComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let first = this.weekStart;
-        let monthTitle = `${$eq.collections.item(CalendarNames.monthNames, CultureCalendar.monthOf(this._month) - 1 | 0)} ${$eq.text.plain(CultureCalendar.yearOf(this._month), 'int32')}`;
+        let monthTitle = `${$eq.collections.item(CalendarNames.monthNames, CultureCalendar.monthOf(this._month) - 1 | 0) ?? ''} ${$eq.text.plain(CultureCalendar.yearOf(this._month), 'int32')}`;
         let slot = CalendarTheme.merge(theme.calendar, this.style);
         let cellSize = slot?.cellSize ?? Calendar.cellSize;
-        let header = new Row(slot?.headerGap ?? 4, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill });
+        let header = new Row(slot?.headerGap ?? Space.fromFloat(4), 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill });
         header.add(new Text(this.label ?? monthTitle, slot?.titleRole ?? 'titleSmall', slot?.titleColor ?? theme.textPrimary, 1));
         header.add(new Flexible(new Spacer()));
         header.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronLeft')), SdkStrings.previousMonth, 'standard', 'small', () => this.page(-1)));
@@ -57,7 +57,7 @@ export class Calendar extends StatefulComponent {
             for (let column = 0; column < 7; column = column + 1 | 0) weekRow.add(this.cell((start + Math.imul(week, 7) | 0) + column | 0, context, slot));
             $eq.collections.listAdd(rows, weekRow);
         }
-        let month = new Column(slot?.gap ?? 8);
+        let month = new Column(slot?.gap ?? Space.fromFloat(8));
         month.add(header);
         month.add(new Navigable($eq.delegates.bound(this, this.move), rows, this.label ?? monthTitle, 'grid', true, this.cursorCell(start)));
         return month;
@@ -100,11 +100,11 @@ export class Calendar extends StatefulComponent {
         let cell = new Box(new BoxStyle({ width: size, height: size, cornerRadius: new CornerRadii(Math.fround(cellSize / 2)), background: selected ? Brush.fromColorToken(primary.base) : null, border: new Border(!selected && isToday ? slot?.todayRingWidth ?? 1.5 : 0, primary.base), opacity: reachable ? null : theme.disabledOpacity, hover: reachable && !selected ? new StyleDiff({ background: slot?.dayHoverFill ?? theme.surfaceSubtle }) : null }), VisualNodeExtensions.centered(numeral));
         if (!reachable) return cell;
         let $n0: any; let $n1: any; let $n2: any; 
-        return new Pressable(($n0 = cell, $n1 = selected, $n2 = isToday ? `${Calendar.spoken(day)}, ${SdkStrings.today}` : Calendar.spoken(day), $n0), () => this.choose(day), $n2, $n1, false, null, 'gridCell');
+        return new Pressable(($n0 = cell, $n1 = selected, $n2 = isToday ? `${Calendar.spoken(day)}, ${SdkStrings.today ?? ''}` : Calendar.spoken(day), $n0), () => this.choose(day), $n2, $n1, false, null, 'gridCell');
     }
 
     static spoken(day: DateOnly) {
-        return `${$eq.collections.item(CalendarNames.dayNamesLong, Calendar.sundayIndex(day))}, ${$eq.text.plain(CultureCalendar.dayOf(day), 'int32')} ` + `${$eq.collections.item(CalendarNames.monthNames, CultureCalendar.monthOf(day) - 1 | 0)} ${$eq.text.plain(CultureCalendar.yearOf(day), 'int32')}`;
+        return `${$eq.collections.item(CalendarNames.dayNamesLong, Calendar.sundayIndex(day)) ?? ''}, ${$eq.text.plain(CultureCalendar.dayOf(day), 'int32')} ` + `${$eq.collections.item(CalendarNames.monthNames, CultureCalendar.monthOf(day) - 1 | 0) ?? ''} ${$eq.text.plain(CultureCalendar.yearOf(day), 'int32')}`;
     }
 
     inMonth(day: DateOnly) {

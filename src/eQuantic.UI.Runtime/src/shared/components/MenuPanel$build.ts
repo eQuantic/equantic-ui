@@ -9,7 +9,7 @@ export function MenuPanel$build(context: BuildContext, items: MenuItem[], open: 
     for (let i = 0; i < $eq.collections.count(items); i = i + 1 | 0) {
         let item = $eq.collections.item(items, i);
         let index = i;
-        let row = new Row(slot?.itemGap ?? 8, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
+        let row = new Row(slot?.itemGap ?? Space.fromFloat(8), 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
         let tone = item.destructive ? theme.colors('destructive').base : theme.textPrimary;
         let build: any; 
         if ((build = itemBuilder) != null) row.add(build(index)); else {

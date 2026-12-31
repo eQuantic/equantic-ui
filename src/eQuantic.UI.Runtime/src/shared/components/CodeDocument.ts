@@ -131,8 +131,8 @@ export class CodeDocument {
         let inserted = CodeDocument.fromText(text)._lines;
         let last = inserted[inserted.length - 1 | 0];
         caret.v = inserted.length === 1 ? new CodePosition(start.line, start.column + last.length | 0) : new CodePosition((start.line + inserted.length | 0) - 1 | 0, last.length);
-        $eq.collections.listSet(inserted, inserted.length - 1 | 0, last + this._lines[end.line].slice(end.column));
-        $eq.collections.listSet(inserted, 0, this._lines[start.line].slice(0, start.column) + inserted[0]);
+        $eq.collections.listSet(inserted, inserted.length - 1 | 0, (last ?? '') + this._lines[end.line].slice(end.column));
+        $eq.collections.listSet(inserted, 0, this._lines[start.line].slice(0, start.column) + (inserted[0] ?? ''));
         let lines = $eq.collections.listGetRange(this._lines, 0, this._lines.length);
         $eq.collections.listSet(lines, start.line, inserted[0]);
         if (end.line > start.line) $eq.collections.listRemoveRange(lines, start.line + 1 | 0, end.line - start.line | 0);

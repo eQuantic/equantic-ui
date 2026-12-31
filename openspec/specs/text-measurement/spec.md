@@ -84,6 +84,48 @@ cut: it is drawn as the layout gave it, with no mark, as on DirectWrite, Android
 - **WHEN** a paragraph longer than the box, followed by a hard break and another paragraph, is cut to one line
 - **THEN** the line is marked as cut, and measures and draws as the same paragraph cut with nothing after it
 
+### Requirement: Every measurer breaks a word wider than the room
+
+A measurer a shell registers, the stand-in, and the layout of a text with runs over any of them SHALL break a word wider than
+the room inside it. A word the platform's line breaker finds no place in, a run of letters with no hyphen, slash or emoji in
+it, SHALL take as many lines in a plain text as in the same text as one run. The cut SHALL fall between two letters as a
+reader sees them, a letter and the marks written after it being one, and a line SHALL hold at least one letter and every
+letter that fits. A word that opens a text after spaces wider than leave it room SHALL start on the line under them, and on
+the last line allowed SHALL be cut after them. In the layout of a text with runs and in the stand-in, a room of nothing SHALL
+break no word, and a word measured again in the room its own width made SHALL stay whole. What breaking a word asks of a
+measurer SHALL follow the word's length, since a text is laid out in every frame.
+
+#### Scenario: A plain text and a rich one
+
+- **WHEN** "Datenschutzerklärungsformularübersicht" is laid out in the body style in rooms of 160, 100 and 60, as a plain text
+  and as one run, by every measurer the machine hosts
+- **THEN** both take the same number of lines, more than one, and no line is wider than the room
+
+#### Scenario: A word broken after others
+
+- **WHEN** "see alphabetical of" is laid out in a room of five letters, with "alphabetical" as a run of its own
+- **THEN** the lines are "see ", "alpha", "betic" and "al of"
+
+#### Scenario: The last line allowed
+
+- **WHEN** "alphabetical" is laid out in the same room in at most two lines
+- **THEN** the lines are "alpha" and "beti…", and the second reports that it was cut
+
+#### Scenario: After the spaces a text opens with
+
+- **WHEN** "  alphabetical" is laid out in a room of five letters, in as many lines as it takes and in one
+- **THEN** the lines are "  ", "alpha", "betic" and "al", and the one line is "  al…"
+
+#### Scenario: A token of two thousand letters
+
+- **WHEN** a word of 200 letters and one of 2,000, of letters of three widths, are laid out in a room of 120
+- **THEN** each line holds as many letters as fit, and the measurer is asked for fewer than twelve times the word's letters
+
+#### Scenario: Letters of several code points
+
+- **WHEN** a word holding a family emoji and an accented letter written as two code points is broken in a room of four letters
+- **THEN** neither is split
+
 ### Requirement: A measured line says which stretch of the text it holds
 
 Every `MeasuredLine` of every `ITextMeasurer` SHALL carry the stretch of the text it holds, as two indexes in it. A line break
@@ -100,3 +142,29 @@ after it. A line that the most lines asked for cut SHALL hold the rest of its pa
 
 - **WHEN** a paragraph wraps on three lines
 - **THEN** each line starts where the one before it ends, and the three hold the whole paragraph
+
+### Requirement: Every measurer charges a space its advance
+
+Every measurer a shell registers SHALL charge a space its advance wherever it stands in a paragraph, a text that is only a
+space and the end of a paragraph included, and the raster it draws SHALL be as wide as what it measured. The spaces a wrap
+falls on SHALL take no room, and those a paragraph ends with SHALL take no more than the room its line leaves them.
+
+#### Scenario: A lone space
+
+- **WHEN** each measurer the machine hosts measures " ", "n n" and "nn" with no bound
+- **THEN** the first is as wide as the difference of the other two
+
+#### Scenario: A paragraph that ends in a space
+
+- **WHEN** "n ", and "n " before a line break, are measured with no bound, in as many lines as they take and in one
+- **THEN** each line that holds "n " is one space wider than "n"
+
+#### Scenario: A text with runs and its plain twin
+
+- **WHEN** "one house, two men and a son" is laid out as three runs and as one text
+- **THEN** both are as wide
+
+#### Scenario: What a caret stands after
+
+- **WHEN** "n" and "n " are drawn
+- **THEN** the second is wider by the space

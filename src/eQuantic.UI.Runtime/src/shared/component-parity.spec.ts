@@ -70,6 +70,7 @@ import {
   Pinned,
   Positioned,
   Pressable,
+  Progress,
   Row,
   SafeArea,
   ScrollView,
@@ -361,6 +362,45 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       [GradientStop.fromColorToken(from), GradientStop.fromColorToken(to)],
     );
   const still = (node: unknown) => ({ node, presses: [] });
+  const body = (words: string) => new Text(words, 'bodyM', photonTheme.textPrimary);
+  const ticked = () => new Pressable(line(false), () => {}, null, true, false, null, 'checkbox');
+  // The C# Setting: a part that names a switch, one that describes it, and the switch.
+  const setting = () =>
+    line(false, new LabelPart(body('Wi-Fi')), new DescriptionPart(body('Connects by itself')), ticked());
+  // The C# Cells: a table of one column, a cell a row.
+  const cells = (...held: unknown[]) =>
+    new TableView(
+      new UniformTableSpans(held.length, 40),
+      new UniformTableSpans(1, 300),
+      (row: number) => held[row] as never,
+      0,
+      0,
+      3,
+      SizeValue.fixed(400),
+      SizeValue.fixed(200),
+      null,
+      null,
+      null,
+      null,
+      null,
+      true,
+      null,
+      'table',
+    );
+  // The C# NamedByItsPart: a container a part inside it names, beside words of its own.
+  const namedByItsPart = (container: (content: never) => unknown) =>
+    line(
+      false,
+      container(
+        column(
+          8,
+          new LabelPart(new Text('Plan', 'label', photonTheme.textPrimary)),
+          new Text('Monthly', 'bodyM', photonTheme.textPrimary),
+        ) as never,
+      ),
+      new Text('Billing', 'bodyM', photonTheme.textPrimary),
+    ) as never;
+  const radios = (content: never) => new Adjustable(content, () => {}, null, 'radiogroup');
   // The C# CollapsedBoxes: a collapsing header over a box that names every member a collapsed look can, over a resting
   // look of its own and a transition that must leave the named members out, and a fill with a hover.
   const collapsedBoxes = (simulated: boolean) => {
@@ -1566,6 +1606,147 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
       ),
     ),
+    'merge-a-set-of-radios-a-part-names': still(new MergeSemantics(namedByItsPart(radios))),
+    'merge-a-heading-around-a-set-of-radios-a-part-names': still(new MergeSemantics(namedByItsPart(radios), 2)),
+    'merge-a-group-a-part-names': still(new MergeSemantics(namedByItsPart((content) => new Group(content)))),
+    'merge-a-heading-around-a-group-a-part-names': still(new MergeSemantics(namedByItsPart((content) => new Group(content)), 2)),
+    'merge-a-live-region-a-part-names': still(new MergeSemantics(namedByItsPart((content) => new LiveRegion(content)))),
+    'merge-a-heading-around-a-live-region-a-part-names': still(
+      new MergeSemantics(namedByItsPart((content) => new LiveRegion(content)), 2),
+    ),
+    'merge-a-group-its-author-named': still(
+      new MergeSemantics(
+        line(
+          false,
+          new Group(new Text('Monthly', 'bodyM', photonTheme.textPrimary), 'Plan'),
+          new Text('Billing', 'bodyM', photonTheme.textPrimary),
+        ),
+      ),
+    ),
+    'merge-a-group-named-twice': still(
+      new MergeSemantics(namedByItsPart((content) => new Group(content, 'Settings'))),
+    ),
+    'merge-a-group-that-holds-a-control': still(
+      new MergeSemantics(
+        namedByItsPart(
+          (content) =>
+            new Group(line(false, content, new Pressable(new Text('Change', 'bodyM', photonTheme.textPrimary), () => {}))),
+        ),
+      ),
+    ),
+    'merge-a-setting': still(new MergeSemantics(setting())),
+    'merge-a-merged-setting': still(new MergeSemantics(line(false, new MergeSemantics(setting()), body('home')))),
+    'merge-a-consent-that-links': still(
+      new MergeSemantics(
+        line(
+          false,
+          ticked(),
+          new LabelPart(
+            new Text('', 'bodyM', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
+              new TextRun('I accept the '),
+              withPatch(new TextRun('terms', null, false), { destination: '/terms' }),
+            ]),
+          ),
+          body('today'),
+        ),
+      ),
+    ),
+    'merge-a-table': still(
+      new MergeSemantics(
+        cells(
+          new Group(line(false, new LabelPart(body('Plan')), body('Monthly'))),
+          line(false, new LabelPart(body('Mail')), new TextEntry('', () => {})),
+        ),
+      ),
+    ),
+    'merge-a-dialog-inside': still(
+      new MergeSemantics(line(false, body('Backup'), new Group(new Overlay(body('Copying'), true, 'Copy')))),
+    ),
+    'merge-a-heading-that-holds-a-control': still(
+      new MergeSemantics(
+        line(false, new MergeSemantics(line(false, body('Backup'), new Pressable(body('Now'), () => {})), 2), body('today')),
+      ),
+    ),
+    'merge-a-button-whose-words-are-a-merge': still(
+      new MergeSemantics(line(false, new Pressable(new MergeSemantics(body('Terms')), () => {}), body('today'))),
+    ),
+    'merge-a-merged-group-after-a-control': still(
+      new MergeSemantics(
+        line(
+          false,
+          new Pressable(body('Go'), () => {}),
+          new MergeSemantics(new Group(line(false, body('Monthly'), ticked()), 'Plan')),
+        ),
+      ),
+    ),
+    'merge-a-checkbox-named-around-a-named-group': still(
+      new MergeSemantics(
+        line(
+          false,
+          ticked(),
+          new LabelPart(
+            line(
+              false,
+              new MergeSemantics(body('Backup')),
+              new Group(line(false, body('Monthly'), new Pressable(body('Change'), () => {})), 'Plan'),
+            ),
+          ),
+        ),
+      ),
+    ),
+    'merge-a-group-named-by-a-part-that-holds-a-merge': still(
+      new MergeSemantics(
+        line(
+          false,
+          body('Account'),
+          new Group(
+            line(
+              false,
+              new LabelPart(
+                line(
+                  false,
+                  body('Plan'),
+                  new MergeSemantics(body('beta')),
+                  line(false, body('cloud'), new Box(new BoxStyle({ width: 8, height: 8 }))),
+                ),
+              ),
+              new Pressable(body('Change'), () => {}),
+            ),
+          ),
+        ),
+      ),
+    ),
+    'merge-a-consent-that-is-a-link': still(
+      new MergeSemantics(
+        line(
+          false,
+          ticked(),
+          new LabelPart(
+            new Text('', 'bodyM', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
+              withPatch(new TextRun('terms', null, false), { destination: '/terms' }),
+            ]),
+          ),
+          body('today'),
+        ),
+      ),
+    ),
+    'merge-a-progress-whose-words-name-the-control': still(
+      new MergeSemantics(line(false, ticked(), new Progress(new LabelPart(body('Uploading'))), body('now'))),
+    ),
+    'merge-a-title': still(
+      new MergeSemantics(line(false, new MergeSemantics(body('Backup'), 1), body('today'))),
+    ),
+    'layer-titled-by-a-merge': still(
+      new Overlay(
+        new LabelPart(
+          line(
+            false,
+            new MergeSemantics(new Text('Rename', 'title', photonTheme.textPrimary), 2),
+            new Text('file', 'title', photonTheme.textPrimary),
+          ),
+        ),
+      ),
+    ),
     'sortable-column': still(
       new Sortable(
         column(
@@ -1938,6 +2119,16 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
         0,
         { collapseExtent: 144 },
+      ),
+    ),
+    'theme-colours-around-and-in-a-sideways-view': still(
+      new Theme(
+        brandColours(),
+        new ScrollView(
+          new Theme(statedColours(), new Box(new BoxStyle({ width: SizeValue.fill, minWidth: 900 }), new Text('Pricing'))),
+          'horizontal',
+          { fillViewport: true },
+        ),
       ),
     ),
     'bridge-colours-differ': still(new VisualNodeComponent(colouredLines() as never, brandColours())),

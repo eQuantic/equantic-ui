@@ -17,6 +17,7 @@ import { CodeEditorController } from "./CodeEditorController";
 import { CodeFuzzyMatch } from "./CodeFuzzyMatch";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { CodeTextEdit } from "./CodeTextEdit";
 import { ProviderRequest$answer } from "./ProviderRequest$answer";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
@@ -92,7 +93,7 @@ export class CodeCompletion {
         let offer = this._shown[this._selected];
         if (this._openedBySpace && this.word().length === 0 && !this.isAskedFor(offer.item)) return false;
         if (this._choosing || !(offer.item.snippet == null) || CodeCompletion.isUnwritten(offer)) return true;
-        return this._editor.document.textIn(this.rangeOf(offer)) !== (offer.item.insertText ?? offer.item.label);
+        return (($0) => ($0 != null && $eq.collections.count($0) > 0))(offer.item.additionalEdits) || this._editor.document.textIn(this.rangeOf(offer)) !== (offer.item.insertText ?? offer.item.label);
     }
 
     invoke() {
@@ -198,21 +199,29 @@ export class CodeCompletion {
             if (begun.length > 0) this.typed(begun[begun.length - 1 | 0]);
             return;
         }
-        let selected = this._selected >= 0 ? CodeCompletion.entryOf(this._shown[this._selected].answered) : null;
+        let selected = this._selected >= 0 ? this._shown[this._selected] : null;
         this.gather();
         this.filter();
-        let kept = false;
-        for (let i = 0; i < this._shown.length && !(selected == null); i = i + 1 | 0) {
-            if (CodeCompletion.entryOf(this._shown[i].answered) !== selected) continue;
-            this._selected = i;
-            kept = true;
-            break;
-        }
+        let same = selected == null ? -1 : this.indexOf(selected);
+        let kept = same >= 0;
+        if (kept) this._selected = same;
         this._moved = this._moved && kept;
         if (!(this._accepted == null)) this._accepted = kept ? this._shown[this._selected] : null;
         this.askAgainWhereTheWordLeftTheAnswer();
         this.resolveSelected();
         this.changed?.();
+    }
+
+    indexOf(offer: CodeCompletionOffer) {
+        let entry = CodeCompletion.entryOf(offer.answered);
+        let copy = -1;
+        for (let i = 0; i < this._shown.length; i = i + 1 | 0) {
+            let listed = this._shown[i];
+            if (CodeCompletion.entryOf(listed.answered) !== entry) continue;
+            if (listed.answered.detail === offer.answered.detail) return i;
+            if (copy < 0 && !(listed.answer.provider === offer.answer.provider)) copy = i;
+        }
+        return copy;
     }
 
     rankOf(provider: any) {
@@ -265,9 +274,14 @@ export class CodeCompletion {
         this._candidates = [];
         let groups: any = $eq.collections.dictionary<string, number>();
         for (const answer of $eq.collections.listWalk(this._answers)) {
+            let offered: any = $eq.collections.dictionary<string, number>();
             for (const offer of $eq.collections.listWalk(answer.offers)) {
                 let item = offer.answered;
-                let key = CodeCompletion.entryOf(item);
+                let entry = CodeCompletion.entryOf(item);
+                let count: any; 
+                let before = (offered.has(entry) ? ((count = offered.get(entry)), true) : ((count = 0), false)) ? count : 0;
+                $eq.mapSet(offered, entry, before + 1 | 0);
+                let key = $eq.text.plain(before, 'int32') + ':' + entry;
                 let group: any; 
                 if (!(groups.has(key) ? ((group = groups.get(key)), true) : ((group = 0), false))) {
                     group = groups.size;
@@ -323,7 +337,7 @@ export class CodeCompletion {
 
     static entryOf(item: CodeCompletionItem) {
         let snippet: any; 
-        return $eq.text.plain(item.label.length, 'int32') + ':' + item.label + ((snippet = item.snippet) != null ? 's' + snippet.body : 't' + (item.insertText ?? item.label));
+        return $eq.text.plain(item.label.length, 'int32') + ':' + (item.label ?? '') + ((snippet = item.snippet) != null ? 's' + (snippet.body ?? '') : 't' + (item.insertText ?? item.label ?? ''));
     }
 
     move(delta: number) {
@@ -372,12 +386,17 @@ export class CodeCompletion {
         }
         let range = this.rangeOf(offer);
         let text = offer.item.insertText ?? offer.item.label;
+        let away = this.awayFrom(offer, range);
         this.close(true);
+        if (away == null) {
+            this.failed?.($eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A completion answered additional edits that overlap, or that stand outside the document.'));
+            return true;
+        }
         let caret = this._editor.caret;
         let snippet: any; 
-        if ((snippet = offer.item.snippet) != null && range.start.line === caret.line && range.end.line === caret.line) return this._editor.insertSnippetAround(snippet, caret.column - range.start.column | 0, range.end.column - caret.column | 0);
-        if (this._editor.hasOtherCarets && range.start.line === caret.line && range.end.line === caret.line) {
-            let replaced = this._editor.replaceAroundEveryCaret(caret.column - range.start.column | 0, range.end.column - caret.column | 0, text);
+        if ((snippet = offer.item.snippet) != null) return this._editor.insertSnippetAround(snippet, caret.column - range.start.column | 0, range.end.column - caret.column | 0, away);
+        if (this._editor.hasOtherCarets || $eq.collections.count(away) > 0) {
+            let replaced = this._editor.replaceAroundEveryCaret(caret.column - range.start.column | 0, range.end.column - caret.column | 0, text, away);
             if (replaced) this.written(text);
             return replaced;
         }
@@ -388,6 +407,14 @@ export class CodeCompletion {
         this._editor.apply(range, text);
         this.written(text);
         return true;
+    }
+
+    awayFrom(offer: CodeCompletionOffer, replaced: CodeRange) {
+        let additional: any; 
+        if ((($0) => !((($0 != null && $eq.collections.count($0) > 0) && (additional = $0, true))))(offer.item.additionalEdits)) return [];
+        let away = offer.answer.carriedAway(additional, this._edits);
+        let all = [...away, new CodeTextEdit(replaced, '')];
+        return CodeTextEdit.inOrder(all, this._editor.document) == null ? null : CodeTextEdit.inOrder(away, this._editor.document);
     }
 
     static isUnwritten(offer: CodeCompletionOffer) {

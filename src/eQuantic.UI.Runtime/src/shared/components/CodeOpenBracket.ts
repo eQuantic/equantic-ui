@@ -1,6 +1,6 @@
 export class CodeOpenBracket {
     constructor(mark: string = '\u0000', around: CodeOpenBracket | null = null) {
-        this._marks = around == null ? String(mark) : around._marks.includes(mark) ? around._marks : around._marks + mark;
+        this._marks = around == null ? String(mark) : around._marks.includes(mark) ? around._marks : (around._marks ?? '') + mark;
         this.around = around;
         this.depth = around == null ? 0 : around.depth + 1 | 0;
         this.mark = mark;

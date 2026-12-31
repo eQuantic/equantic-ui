@@ -99,7 +99,7 @@ describe('vocabulary self-lowering (render)', () => {
     };
     const row = new Row(0);
     row.add(legacy as never);
-    expect(() => row.render()).toThrow(/no child slots for a 'undefined' node/);
+    expect(() => row.render()).toThrow(/no child slots for a '' node/);
   });
 
   it('Pressable renders a neutralized button and wires onPressed to click', () => {

@@ -60,7 +60,7 @@ public sealed class SegmentedControl : StatelessComponent
         // The instance's style over the theme's Segmented slot, then its control ladder, then the component's own (§3.10).
         // The segment's label and the track's corners are the size's look (#2570).
         var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
-        var inset = slot?.Inset ?? 3f;                    // the track's lip around the thumb
+        var inset = theme.Spacing.Resolve(slot?.Inset ?? 3f);   // the track's lip around the thumb
         var trackCorners = ControlMetrics.Corners(context, look, size);
         var labelType = ControlMetrics.LabelType(context, look, size);
 

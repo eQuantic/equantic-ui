@@ -7,7 +7,7 @@ export class FocusProbe {
         this._name = name;
         this._heard = heard;
         this._node = node;
-        this.onFocusChange = (hasFocus: boolean) => $eq.collections.listAdd(this._heard, `${this._name}.onFocusChange ${(hasFocus ? 'true' : 'false')}`);
+        this.onFocusChange = (hasFocus: boolean) => $eq.collections.listAdd(this._heard, `${this._name ?? ''}.onFocusChange ${(hasFocus ? 'true' : 'false')}`);
     }
 
     _name: string = null!;
@@ -17,7 +17,7 @@ export class FocusProbe {
     onFocusChange: (bool: boolean) => void = null!;
 
     watch() {
-        return this.add(`${this._name}.changed`);
+        return this.add(`${this._name ?? ''}.changed`);
     }
 
     add(handler: string, removes: string | null = null, adds: string | null = null) {

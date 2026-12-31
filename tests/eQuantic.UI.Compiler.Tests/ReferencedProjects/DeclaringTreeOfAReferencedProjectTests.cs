@@ -198,7 +198,7 @@ public sealed class DeclaringTreeOfAReferencedProjectTests : IClassFixture<Decla
     {
         // The default's body lives in the interface's file, in the library's compilation, and so
         // does the private helper it calls, which is found by binding the call in that file.
-        _built.Module("Described").Should().Contain("describe()").And.Contain("this.framed('I am ' + this.name)")
+        _built.Module("Described").Should().Contain("describe()").And.Contain("this.framed('I am ' + (this.name ?? ''))")
             .And.Contain("framed(text");
     }
 

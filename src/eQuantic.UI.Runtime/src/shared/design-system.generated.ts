@@ -4,7 +4,7 @@
  * (DesignSystemTsGeneratorTests pins this file byte-for-byte against the generator).
  */
 
-import { ColorToken, ShadowSpec, SpaceScale, ThemeValues, TypeScaling, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import { ColorToken, ShadowSpec, Space as Distance, SpaceScale, ThemeValues, TypeScaling, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme } from './value-types';
 import type { ColorValue, CurveValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
@@ -111,13 +111,13 @@ export const Sizing = {
       default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
-  gap(size: string): number {
+  gap(size: string): Distance {
     switch (size) {
-      case 'small': return 6;
-      case 'medium': return 8;
-      case 'large': return 8;
-      case 'xLarge': return 10;
-      case 'xSmall': return 4;
+      case 'small': return new Distance('none', 6);
+      case 'medium': return new Distance('none', 8);
+      case 'large': return new Distance('none', 8);
+      case 'xLarge': return new Distance('none', 10);
+      case 'xSmall': return new Distance('none', 4);
       default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
@@ -191,23 +191,23 @@ export const Sizing = {
       default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
-  paddingX(size: string, density = 'comfortable'): number {
+  paddingX(size: string, density = 'comfortable'): Distance {
     if (density === 'compact') {
       switch (size) {
-        case 'small': return 8;
-        case 'medium': return 12;
-        case 'large': return 16;
-        case 'xLarge': return 20;
-        case 'xSmall': return 6;
+        case 'small': return new Distance('none', 8);
+        case 'medium': return new Distance('none', 12);
+        case 'large': return new Distance('none', 16);
+        case 'xLarge': return new Distance('none', 20);
+        case 'xSmall': return new Distance('none', 6);
         default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
       }
     }
     switch (size) {
-      case 'small': return 12;
-      case 'medium': return 16;
-      case 'large': return 20;
-      case 'xLarge': return 24;
-      case 'xSmall': return 8;
+      case 'small': return new Distance('none', 12);
+      case 'medium': return new Distance('none', 16);
+      case 'large': return new Distance('none', 20);
+      case 'xLarge': return new Distance('none', 24);
+      case 'xSmall': return new Distance('none', 8);
       default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },

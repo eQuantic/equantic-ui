@@ -8,10 +8,12 @@
  * subtree's. Two candidate controls are refused rather than guessed.
  *
  * A part takes its id only when it reaches a nameable, and the nameable lists the ids in `aria-labelledby` or
- * `aria-describedby`, after any it already lists, so the browser computes the name from what the parts say.
+ * `aria-describedby`, after any it already lists, so the browser computes the name from what the parts say. A name read
+ * through an id leaves out what is hidden inside it, and a merge hides the words it reads, so a part a merge read is
+ * listed by the ids of those words (`wordsOf`), whichever of the two came first (#2856).
  */
 import type { HtmlNode } from '../core/types';
-import { openRecord, ownIn, wroteFrom, type LoweredRecord, type OpenControl } from './lowered-records';
+import { openRecord, ownIn, reachedInto, wroteFrom, type LoweredRecord, type OpenControl } from './lowered-records';
 
 /**
  * A part that reached nothing yet, and the component whose lowering it was lowered in (`within`). A part that has
@@ -49,6 +51,25 @@ const hosts = new WeakMap<HtmlNode, 'label' | 'description'>();
 
 /** Whether `node` is the host of a label part or of a description part, which its element does not say. */
 export const partOf = (node: HtmlNode): 'label' | 'description' | undefined => hosts.get(node);
+
+/** What a part gave the nameable it reached: the ids it is listed by, in which attribute of which element. */
+interface Reached {
+  readonly target: HtmlNode;
+  readonly attribute: 'aria-labelledby' | 'aria-describedby';
+  readonly id: string;
+  ids: string;
+}
+
+/** The parts that reached a nameable, by their host. */
+const reachedBy = new WeakMap<HtmlNode, Reached>();
+
+/** How a merge read an element it hid (C# twin: `MergeRead`): one part whose id says it whole, a container whose id says
+ *  its label and whose words follow, or a container that says nothing but its words. */
+export type MergeRead = 'whole' | 'named' | 'into';
+
+/** What a merge read and hid (C# twin: `RealizedElement.ReadByMerge`): still words of the part around it, unlike what an
+ *  author left out of the reading. */
+const reads = new WeakMap<HtmlNode, MergeRead>();
 
 let pending: Pending[] = [];
 let controls: Candidate[] = [];
@@ -201,11 +222,124 @@ function reach(at: PartsMark, target: HtmlNode, only: Candidate | null, describe
     part.host.attributes['id'] = part.id;
     wroteFrom(part.within, reacher);
     const attribute = part.describes ? 'aria-describedby' : 'aria-labelledby';
+    const ids = wordsOf(part.host, part.id);
     const listed = written.attributes[attribute];
-    written.attributes[attribute] = listed ? `${listed} ${part.id}` : part.id;
+    written.attributes[attribute] = listed ? `${listed} ${ids}` : ids;
+    reachedBy.set(part.host, { target: written, attribute, id: part.id, ids });
     reached = true;
   }
   if (only && reached) wroteFrom(only.within, reacher);
   pending.length = at.parts;
   pending.push(...kept);
+}
+
+/**
+ * A nameable is listed by the words a merge hid from its part, so it reads what every component inside the part lowers
+ * to, the ones with no merge yet included: each draws again with it, or the list keeps the ids of the words it had.
+ */
+function readInto(part: HtmlNode): void {
+  for (const inner of part.children) {
+    reachedInto(inner);
+    readInto(inner);
+  }
+}
+
+/** The classes of what stands over the page: a layer, a panel and its scrim (C# twin: `MergedReading.OverThePage`). */
+const OVER_THE_PAGE = /(^| )eq-(overlay|anchor-panel|anchor-scrim)( |$)/;
+
+/** Whether an element is a layer over the page, which nothing around it on the page reads: a reader meets it apart. */
+export function overThePage(node: HtmlNode): boolean {
+  return OVER_THE_PAGE.test(node.attributes['class'] ?? '');
+}
+
+/** Whether a reader of what holds an element passes over it: it is hidden, or it stands over the page (C# twin:
+ *  `MergedReading.Hidden`). */
+export function passedOver(node: HtmlNode): boolean {
+  return node.attributes['aria-hidden'] === 'true' || node.attributes['hidden'] !== undefined || overThePage(node);
+}
+
+/** Whether an element is named by its author, an `aria-label` or an `alt`, rather than by what it holds (C# twin:
+ *  NamedByAuthor). A name of spaces names nothing. */
+export function namedByAuthor(node: HtmlNode): boolean {
+  return !!node.attributes['aria-label']?.trim() || !!node.attributes['alt']?.trim();
+}
+
+/** A merge read this element and hides it, since its words are the merged stop's now. */
+export function hideMerged(node: HtmlNode, read: MergeRead = 'whole'): void {
+  node.attributes['aria-hidden'] = 'true';
+  reads.set(node, read);
+}
+
+/** Whether a merge read this element and hid it. */
+export const hiddenByMerge = (node: HtmlNode): boolean => reads.has(node);
+
+/** How a merge read an element, or undefined when none did. */
+export const readByMerge = (node: HtmlNode): MergeRead | undefined => reads.get(node);
+
+/**
+ * A merge read `host` and hid the words in it. When it is a part that reached a nameable, the nameable is listed by those
+ * words from now on.
+ */
+export function partMerged(host: HtmlNode): void {
+  const reached = reachedBy.get(host);
+  if (!reached) return;
+  const ids = wordsOf(host, reached.id);
+  if (ids === reached.ids) return;
+  // The merge is about to write on what it holds, so a control below a component that stood was made anew since the part
+  // reached it: the one to list is the one the page draws.
+  const target = ownIn(null, reached.target);
+  const listed = ` ${target.attributes[reached.attribute]} `;
+  target.attributes[reached.attribute] = listed.split(` ${reached.ids} `).join(` ${ids} `).trim();
+  reached.ids = ids;
+}
+
+/** The element `id` names in a lowered tree, or null. */
+export function elementOf(node: HtmlNode, id: string): HtmlNode | null {
+  if (node.attributes['id'] === id) return node;
+  for (const inner of node.children) {
+    const found = elementOf(inner, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+/**
+ * The ids a part, or a control, is listed by (C# twin: `NamingParts.WordsOf`): its own, `id`, unless a merge read what is
+ * inside it. Then each word's, in reading order: what the merge hid, which is read however hidden when an id points at it,
+ * and what stands beside it, an element whole. What its author named says that name alone, as it does outside a merge, and
+ * what an author left out of the reading stays out.
+ */
+export function wordsOf(host: HtmlNode, id: string): string {
+  readInto(host);
+  if (!holdsMerged(host)) return id;
+  const ids: string[] = [];
+  let next = 0;
+  // An earlier merge inside the part may have had its words numbered already.
+  const fresh = (): string => {
+    let free: string;
+    do free = `${id}-${next++}`;
+    while (elementOf(host, free));
+    return free;
+  };
+  const collect = (node: HtmlNode): void => {
+    for (const inner of node.children) {
+      if (inner.tag === '#text') continue;
+      const read = reads.get(inner);
+      if (read) {
+        if (read !== 'into' && inner.attributes['id']) ids.push(inner.attributes['id']);
+        if (read === 'into') collect(inner);
+      } else if (passedOver(inner)) continue;
+      else if (holdsMerged(inner) && !namedByAuthor(inner)) collect(inner);
+      else {
+        ids.push((inner.attributes['id'] ||= fresh()));
+      }
+    }
+  };
+  collect(host);
+  return ids.length > 0 ? ids.join(' ') : id;
+}
+
+/** Whether a merge read something inside an element. */
+function holdsMerged(node: HtmlNode): boolean {
+  return node.children.some((inner) => reads.has(inner) || (!passedOver(inner) && holdsMerged(inner)));
 }

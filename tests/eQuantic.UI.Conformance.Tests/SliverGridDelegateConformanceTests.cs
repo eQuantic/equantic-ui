@@ -19,9 +19,11 @@ public class SliverGridDelegateConformanceTests
 {
     private const string Prelude = ConformanceRunner.VocabularyPrelude + " using eQuantic.UI.Components;";
 
-    private static string Layout(string width, string maximum, string spacing) =>
+    private const string Photon = "new SliverContext(PhotonTheme.Instance)";
+
+    private static string Layout(string width, string maximum, string spacing, string context = Photon) =>
         $"var layout = new SliverGridDelegateWithMaxCrossAxisExtent({maximum}, mainAxisSpacing: {spacing}, crossAxisSpacing: {spacing})"
-        + $".GetLayout(new SliverConstraints(0, 0, 400, 650, 400, 250, {width}), null!); "
+        + $".GetLayout(new SliverConstraints(0, 0, 400, 650, 400, 250, {width}), {context}); "
         + "return layout.CrossAxisCount + \"|\" + (double)layout.ChildCrossAxisExtent + \"|\" + (double)layout.ChildMainAxisExtent"
         + " + \"|\" + (double)layout.CrossAxisStride + \"|\" + (double)layout.MainAxisStride;";
 
@@ -34,6 +36,18 @@ public class SliverGridDelegateConformanceTests
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(Layout(width, maximum, spacing), prelude: Prelude);
+    }
+
+    /// <summary>A spacing that is a step is the dp of the theme the view builds in (#2469), so on a grid of six the same
+    /// 630 points hold fewer columns than under the SDK's scale.</summary>
+    [SkippableTheory]
+    [InlineData(Photon)]
+    [InlineData("new SliverContext(PhotonTheme.Instance.With(spacing: SpaceScale.OnGrid(6)))")]
+    public void ASpacingThatIsAStep_IsTheThemesInTheBrowserToo(string context)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(
+            Layout("630f", "198f", "new Space(SpaceStep.S3, 1)", context), prelude: Prelude);
     }
 
     /// <summary>The grid's window over the same layouts: the tiles a scroll offset reaches and the scroll extent, which
@@ -49,7 +63,7 @@ public class SliverGridDelegateConformanceTests
         ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(
             $"var grid = new SliverGrid(203, new SliverGridDelegateWithMaxCrossAxisExtent({maximum}, mainAxisSpacing: {spacing}, "
             + $"crossAxisSpacing: {spacing}), i => new Spacer()); "
-            + $"var geometry = grid.Layout(new SliverConstraints({offset}, 0, 400, 650, 400, 250, {width}), null!); "
+            + $"var geometry = grid.Layout(new SliverConstraints({offset}, 0, 400, 650, 400, 250, {width}), {Photon}); "
             + "return (double)geometry.ScrollExtent + \"|\" + (double)geometry.PaintExtent + \"|\" + geometry.FirstBuilt"
             + " + \"|\" + geometry.LastBuilt;",
             prelude: Prelude);

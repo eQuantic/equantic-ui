@@ -52,11 +52,15 @@ public class SizeLookupRefusalTests
         var byDensity = () => new DensityLadder { Comfortable = ladder }.Of(NoSize, Density.Comfortable);
         var unstatedSide = () => new DensityLadder { Comfortable = ladder }.Of(NoSize, Density.Compact);
         var table = () => new SizeStyles().Of(NoSize);
+        var distance = () => new SpaceLadder { Small = 1 }.Of(NoSize);
+        var unstatedDistance = () => new SpaceDensityLadder { Comfortable = new SpaceLadder { Small = 1 } }.Of(NoSize, Density.Compact);
 
         bySize.Should().Throw<ArgumentOutOfRangeException>().Which.ActualValue.Should().Be(NoSize);
         byDensity.Should().Throw<ArgumentOutOfRangeException>();
         unstatedSide.Should().Throw<ArgumentOutOfRangeException>("a side that states nothing refuses it too");
         table.Should().Throw<ArgumentOutOfRangeException>().Which.ActualValue.Should().Be(NoSize);
+        distance.Should().Throw<ArgumentOutOfRangeException>().Which.ActualValue.Should().Be(NoSize);
+        unstatedDistance.Should().Throw<ArgumentOutOfRangeException>("a side that states nothing refuses it too");
     }
 
     [Fact]
@@ -72,6 +76,22 @@ public class SizeLookupRefusalTests
                 ladder.Of(other).Should().BeNull($"{size}'s member is not {other}'s");
             SizeLadder.Merge(new SizeLadder(), ladder)!.Of(size).Should().Be(7, $"{size} survives a merge");
             SizeLadder.Merge(ladder, new SizeLadder())!.Of(size).Should().Be(7, $"{size} is kept from beneath");
+        }
+    }
+
+    [Fact]
+    public void EverySizeHasItsOwnRungOfALadderOfDistances()
+    {
+        var step = new Space(SpaceStep.S3, 1);
+        foreach (var size in Enum.GetValues<SizeVariant>())
+        {
+            var ladder = new SpaceLadder();
+            typeof(SpaceLadder).GetProperty(size.ToString())!.SetValue(ladder, step);
+
+            ladder.Of(size).Should().Be(step, $"{size} reads its own member");
+            Enum.GetValues<SizeVariant>().Where(other => ladder.Of(other) is not null).Should().Equal(size);
+            SpaceLadder.Merge(new SpaceLadder(), ladder)!.Of(size).Should().Be(step, $"{size} survives a merge");
+            SpaceLadder.Merge(ladder, new SpaceLadder())!.Of(size).Should().Be(step, $"{size} is kept from beneath");
         }
     }
 

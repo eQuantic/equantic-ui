@@ -172,8 +172,8 @@ public sealed class MaterialTheme : IAppTheme
         {
             DefaultSize = SizeVariant.Small,
             Height = Both(Rungs(32, 40, 56, 96, 136)),
-            PaddingX = Both(Rungs(12, 16, 24, 48, 64)),
-            Gap = Rungs(4, 8, 8, 12, 16),
+            PaddingX = EitherDensity(Distances(12, 16, 24, 48, 64)),
+            Gap = Distances(4, 8, 8, 12, 16),
             OutlineWidth = Rungs(1, 1, 1, 2, 3),
             Container = new SizeStyles
             {
@@ -215,6 +215,13 @@ public sealed class MaterialTheme : IAppTheme
 
     /// <summary>A ladder whose two densities are <paramref name="rungs"/>: Material states no other size for a pointer.</summary>
     private static DensityLadder Both(SizeLadder rungs) => new() { Comfortable = rungs, Compact = rungs };
+
+    /// <summary><see cref="Rungs"/> for a distance.</summary>
+    private static SpaceLadder Distances(Space extraSmall, Space small, Space medium, Space large, Space extraLarge) =>
+        new() { XSmall = extraSmall, Small = small, Medium = medium, Large = large, XLarge = extraLarge };
+
+    /// <summary><see cref="Both"/> for a distance, by a name of its own: the browser's class keeps one member a name.</summary>
+    private static SpaceDensityLadder EitherDensity(SpaceLadder rungs) => new() { Comfortable = rungs, Compact = rungs };
 
     /// <summary>
     /// M3's icon button: a fully rounded 40dp container holding a 24dp icon (Icon buttons, Specs), 20dp
@@ -289,7 +296,7 @@ public sealed class MaterialTheme : IAppTheme
         Controls = new ControlsTheme
         {
             Height = OneSize(40),
-            PaddingX = OneSize(12),
+            PaddingX = OneSpace(12),
             // Label large at every size, fully rounded.
             Container = new SizeStyles { All = new PartStyle { Type = Scale.LabelLarge, Shape = ShapeScale.Full } },
         },
@@ -417,6 +424,12 @@ public sealed class MaterialTheme : IAppTheme
     private static DensityLadder OneSize(float value)
     {
         return Both(Rungs(value, value, value, value, value));
+    }
+
+    /// <summary><see cref="OneSize"/> for a distance.</summary>
+    private static SpaceDensityLadder OneSpace(Space value)
+    {
+        return EitherDensity(Distances(value, value, value, value, value));
     }
 
     // The slots below hold only what M3 specifies for the component; a member it says nothing about

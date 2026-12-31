@@ -17,10 +17,10 @@ namespace eQuantic.UI.Primitives;
 public sealed record TableTheme
 {
     /// <summary>A cell's horizontal padding (12).</summary>
-    public float? CellPaddingX { get; init; }
+    public Space? CellPaddingX { get; init; }
 
     /// <summary>A cell's vertical padding (8).</summary>
-    public float? CellPaddingY { get; init; }
+    public Space? CellPaddingY { get; init; }
 
     /// <summary>The fill a hovered row takes (<see cref="IAppTheme.SurfaceSubtle"/>).</summary>
     public ColorToken? HoverFill { get; init; }
@@ -28,7 +28,7 @@ public sealed record TableTheme
     // ---- Table ------------------------------------------------------------------------------------
 
     /// <summary>The gap between a Table's columns (12).</summary>
-    public float? ColumnGap { get; init; }
+    public Space? ColumnGap { get; init; }
 
     /// <summary>A Table row's minimum height (44).</summary>
     public float? RowMinHeight { get; init; }
@@ -59,7 +59,7 @@ public sealed record TableTheme
     public bool? HeaderUppercase { get; init; }
 
     /// <summary>The gap between a DataTable header and its chevron (4).</summary>
-    public float? HeaderIconGap { get; init; }
+    public Space? HeaderIconGap { get; init; }
 
     /// <summary>The sort chevron's size (16), in dp.</summary>
     public float? SortIconSize { get; init; }

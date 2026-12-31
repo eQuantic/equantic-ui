@@ -438,9 +438,15 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// </summary>
     internal void HoldingTheCaretsLine(Action change)
     {
-        var height = CaretRect(Caret).Y - _view.Y;
+        var from = CaretRect(Caret).Y;
         change();
-        if (_view.Height > 0) Scroll(MathF.Max(0, CaretRect(Caret).Y - height), null);
+        MoveTheView(CaretRect(Caret).Y - from);
+    }
+
+    /// <summary>Moves the view down by <paramref name="by"/>, as what stands in it moved.</summary>
+    private void MoveTheView(float by)
+    {
+        if (_view.Height > 0) Scroll(MathF.Max(0, _view.Y + by), null);
     }
 
     /// <summary>Asks the view to stand where <paramref name="view"/> stood: what closing the go-to field gives
@@ -1854,6 +1860,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             // one, and an edit it makes carries no other caret.
             _others.Clear();
             var step = _step!;
+            // What the step already holds, an import written above, has carried every caret (#2947).
+            var began = step.Count;
             var count = units.Count;
             var left = new List<List<CodeCaret>>();
             var from = new List<int>();
@@ -1878,7 +1886,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                     {
                         var carried = new List<CodeCaret>();
                         var shifts = new List<CodeShift>();
-                        foreach (var edit in step) shifts.Add(new CodeShift(edit));
+                        for (var i = began; i < step.Count; i++) shifts.Add(new CodeShift(step[i]));
                         foreach (var caret in carets)
                         {
                             var range = caret.Selection;
@@ -2748,16 +2756,48 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// An accepted completion at every caret, as VS Code applies one suggestion at each of its cursors
     /// (#1012): before each caret, as many characters as the entry replaces before the primary, and after
     /// it as many as it replaces after, on the caret's own line. A caret that already holds the text only
-    /// steps past it.
+    /// steps past it. What the entry writes away from the carets, <paramref name="away"/>, goes with it
+    /// (<see cref="WithEditsAway"/>). An editor of one line refuses text that breaks one, and then nothing is written
+    /// away from the carets either.
     /// </summary>
-    internal bool ReplaceAroundEveryCaret(int before, int after, string text) =>
-        AtEveryCaret(() =>
+    internal bool ReplaceAroundEveryCaret(int before, int after, string text, IReadOnlyList<CodeTextEdit> away)
+    {
+        if (SingleLine && Breaks(text)) return false;
+        return WithEditsAway(away, before, () => AtEveryCaret(() =>
         {
             var range = AroundCaret(Caret, before, after);
             if (_document.TextIn(range) != text) return Edit(range, text, false);
             Select(new CodeRange(range.End), keepCell: false);
             return true;
+        }));
+    }
+
+    /// <summary>
+    /// Writes <paramref name="edits"/>, which are away from the carets, and then what <paramref name="write"/> writes at them, as
+    /// one undo step (#2947): the import a completion needs, and its name. First, so that whoever writes at the carets
+    /// finds them on their text and needs to know nothing of it. The caret's line stays where it was in the view, and what is
+    /// folded over one of the edits stays folded. A document of one line takes them without their line breaks.
+    /// <para>
+    /// Text that goes in where a caret is goes after the <paramref name="before"/> characters the caret stands at the end of, which
+    /// are the entry's. With none there, as in a file with nothing in it, it goes before the entry: an import is above what it
+    /// is for.
+    /// </para>
+    /// </summary>
+    private bool WithEditsAway(IReadOnlyList<CodeTextEdit> edits, int before, Func<bool> write)
+    {
+        if (edits.Count == 0) return write();
+        var from = CaretRect(Caret).Y;
+        var to = from;
+        var written = AsOneStep(() =>
+        {
+            Rewrite(edits.Select(edit => edit with { Text = Admitted(edit.Text) }).ToList(), everyCaret: true, staying: before > 0);
+            Folding.WrittenAway(_step?.Count ?? 0);
+            to = CaretRect(Caret).Y;
+            return write();
         });
+        MoveTheView(to - from);
+        return written;
+    }
 
     /// <summary>Whether there are carets besides the primary: what a completion asks before it accepts at
     /// them all.</summary>
@@ -2771,13 +2811,14 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// toolbar's "insert a loop". A snippet whose only stop is <c>$0</c>, or with none, leaves a caret at
     /// <c>$0</c>, or at its end, and starts none. False when the editor reads only.
     /// </summary>
-    public bool InsertSnippet(CodeSnippet snippet) => InsertCopies(snippet, selection => selection);
+    public bool InsertSnippet(CodeSnippet snippet) => InsertCopies(snippet, selection => selection, 0, []);
 
     /// <summary>A snippet accepted from the completion at every caret, as an entry of text is
     /// (<see cref="ReplaceAroundEveryCaret"/>): before each caret as many characters as the entry replaces
-    /// before the primary, and after it as many as it replaces after, on the caret's own line.</summary>
-    internal bool InsertSnippetAround(CodeSnippet snippet, int before, int after) =>
-        InsertCopies(snippet, selection => AroundCaret(selection.Focus, before, after));
+    /// before the primary, and after it as many as it replaces after, on the caret's own line. What the entry writes
+    /// away from the carets, <paramref name="away"/>, goes with it (<see cref="WithEditsAway"/>).</summary>
+    internal bool InsertSnippetAround(CodeSnippet snippet, int before, int after, IReadOnlyList<CodeTextEdit> away) =>
+        InsertCopies(snippet, selection => AroundCaret(selection.Focus, before, after), before, away);
 
     /// <summary>The range around <paramref name="caret"/> an accepted entry replaces: <paramref name="before"/>
     /// characters before it and <paramref name="after"/> after it, on its own line.</summary>
@@ -2796,9 +2837,32 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// into. The carets go to the first stop inside the step, so redo selects it again, and the session starts
     /// once the step is heard, so it does not carry its stops through the edits that made them.
     /// </summary>
-    private bool InsertCopies(CodeSnippet snippet, Func<CodeRange, CodeRange> at)
+    private bool InsertCopies(CodeSnippet snippet, Func<CodeRange, CodeRange> at, int before, IReadOnlyList<CodeTextEdit> away)
     {
         if (ReadOnly) return false;
+        // An editor of one line takes no copy that breaks one, and then nothing changes, the session
+        // before it included: refused copy by copy, the stops were placed on text never written (Copilot
+        // on #1079).
+        if (SingleLine && CaretsInOrder(out _).Any(caret => Breaks(CopyAt(snippet, caret.Selection, at(caret.Selection)).Text))) return false;
+        Snippet.End();
+        var stops = new List<CodeSnippetStop>();
+        var made = WithEditsAway(away, before, () => WriteCopies(snippet, at, stops));
+        if (stops.Count > 0 && !stops[0].Final) Snippet.Start(stops);
+        return made;
+    }
+
+    /// <summary>The copy of <paramref name="snippet"/> the caret at <paramref name="selection"/> makes, over
+    /// <paramref name="range"/>.</summary>
+    private CodeSnippetExpansion CopyAt(CodeSnippet snippet, CodeRange selection, CodeRange range) =>
+        CodeSnippetExpansion.Of(snippet, name => SnippetVariable(name, selection),
+            _document.IndentOf(_document.Clamp(range.Start).Line), IndentStep);
+
+    private static bool Breaks(string text) => text.Contains('\n') || text.Contains('\r');
+
+    /// <summary>Writes the copies, the carets left at their first stop, whose places and the others' go in
+    /// <paramref name="stops"/> (see <see cref="InsertCopies"/>).</summary>
+    private bool WriteCopies(CodeSnippet snippet, Func<CodeRange, CodeRange> at, List<CodeSnippetStop> stops)
+    {
         // Every copy is made against the document as it stands before any goes in, as VS Code resolves a
         // snippet's variables: made between the edits, a caret's $TM_CURRENT_LINE read a line a copy at a caret
         // after it was already in (Copilot on #1079). A caret's selection is the one it had then, since the
@@ -2810,18 +2874,10 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             var selection = caret.Selection;
             var range = at(selection);
             ranges[selection] = range;
-            var copy = CodeSnippetExpansion.Of(snippet, name => SnippetVariable(name, selection),
-                _document.IndentOf(_document.Clamp(range.Start).Line), IndentStep);
-            // An editor of one line takes no copy that breaks one, and then nothing changes, the session
-            // before it included: refused copy by copy, the stops were placed on text never written (Copilot
-            // on #1079).
-            if (SingleLine && (copy.Text.Contains('\n') || copy.Text.Contains('\r'))) return false;
-            planned[selection] = copy;
+            planned[selection] = CopyAt(snippet, selection, range);
         }
-        Snippet.End();
         var copies = new List<CodeSnippetExpansion>();
-        var stops = new List<CodeSnippetStop>();
-        var made = AsOneStep(() =>
+        return AsOneStep(() =>
         {
             AtEveryCaret(() =>
             {
@@ -2841,8 +2897,6 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             PlaceSelections(stops[0].Ranges);
             return true;
         });
-        if (stops.Count > 0 && !stops[0].Final) Snippet.Start(stops);
-        return made;
     }
 
     /// <summary>
@@ -3620,16 +3674,17 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// which carries a mark between two of them exactly; more are one edit over the stretch they span, which writes
     /// the same text and leaves the marks inside it to the next answer, as VS Code's large replacement does. With
     /// <paramref name="everyCaret"/> the other carets go where their text went too, and what is folded stays folded, as
-    /// after a formatting (#1122).
+    /// after a formatting (#1122). A caret where text goes in is after it, and with <paramref name="staying"/> it stays
+    /// before it, on the word it is at the end of (#2947).
     /// </summary>
-    internal bool Rewrite(IReadOnlyList<CodeTextEdit> rewrites, bool everyCaret = false)
+    internal bool Rewrite(IReadOnlyList<CodeTextEdit> rewrites, bool everyCaret = false, bool staying = false)
     {
         if (ReadOnly || rewrites.Count == 0) return false;
         var shifts = new CodeShifts(rewrites);
-        var kept = Carried(_selection, shifts);
+        var kept = Carried(_selection, shifts, staying);
         var others = new List<CodeRange>();
         if (everyCaret)
-            foreach (var other in _others) others.Add(Carried(other.Selection, shifts));
+            foreach (var other in _others) others.Add(Carried(other.Selection, shifts, staying));
         bool Written() => AsOneStep(() =>
         {
             var any = false;
@@ -3650,9 +3705,11 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     }
 
     /// <summary>Where <paramref name="selection"/> goes through <paramref name="shifts"/>. A caret inside a match stays a
-    /// caret, after what was written: carried as a range, it selected it.</summary>
-    private static CodeRange Carried(CodeRange selection, CodeShifts shifts)
+    /// caret, after what was written: carried as a range, it selected it. One where text goes in is after it, or before it
+    /// with <paramref name="staying"/>.</summary>
+    private static CodeRange Carried(CodeRange selection, CodeShifts shifts, bool staying)
     {
+        if (staying && selection.IsEmpty) return new CodeRange(shifts.EndOf(selection.End));
         var carried = shifts.Carry(selection);
         return selection.IsEmpty ? new CodeRange(carried.End) : carried;
     }

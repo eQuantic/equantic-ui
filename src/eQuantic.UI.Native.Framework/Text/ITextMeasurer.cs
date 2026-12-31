@@ -1,3 +1,4 @@
+using System.Globalization;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Native.Framework;
@@ -163,6 +164,37 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
             lineStart = end;
         }
 
+        // The word the line now ends with, broken inside it where the line is wider than the room, as every shell's
+        // measurer breaks it: false where the line limit cut it there. A room of nothing breaks no word.
+        bool BreakWord(int first, int last, float word)
+        {
+            if (cap <= 0 || lineWidth <= cap + Rounding)
+            {
+                lineWidth = MathF.Min(lineWidth, cap);
+                return true;
+            }
+            lineWidth -= word;
+            for (int i = first, next; i < last; i = next)
+            {
+                // A letter as a reader sees it, an emoji of several code points or a letter and its accent.
+                next = Math.Min(last, i + StringInfo.GetNextTextElementLength(content.AsSpan(i, last - i)));
+                var advance = WordWidth(content.AsSpan(i, next - i), size, tracking);
+                if (i > first && lineWidth + advance > cap + Rounding)
+                {
+                    if (maxLines > 0 && lines.Count + 1 >= maxLines)
+                    {
+                        lineWidth = cap;
+                        CommitLine(to, ellipsized: true);
+                        return false;
+                    }
+                    CommitLine(i);
+                    lineHasContent = true;
+                }
+                lineWidth = MathF.Min(lineWidth + advance, cap);
+            }
+            return true;
+        }
+
         var start = from;
         for (var i = from; i <= to; i++)
         {
@@ -171,11 +203,11 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
             {
                 var wordWidth = WordWidth(content.AsSpan(start, i - start), size, tracking);
                 var candidate = lineWidth + spaces + wordWidth;
-                if (candidate <= maxWidth || !lineHasContent)
+                // The spaces a line opens with are something to break after too, but for the last line allowed.
+                var opensWithSpaces = !lineHasContent && spaces > 0 && cap > 0 && !(maxLines > 0 && lines.Count + 1 >= maxLines);
+                if (candidate <= maxWidth + Rounding || (!lineHasContent && !opensWithSpaces))
                 {
-                    // Fits (or is the line's first word — a single overlong word occupies the line,
-                    // clipped by wrap).
-                    lineWidth = MathF.Min(candidate, cap);
+                    lineWidth = candidate;
                     lineHasContent = true;
                 }
                 else
@@ -188,9 +220,10 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
                         return;
                     }
                     CommitLine(start);
-                    lineWidth = MathF.Min(wordWidth, cap);
+                    lineWidth = wordWidth;
                     lineHasContent = true;
                 }
+                if (!BreakWord(start, i, wordWidth)) return;
                 spaces = 0;
             }
             if (i < to) spaces += spaceWidth;
@@ -204,6 +237,9 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
         }
         if (lineHasContent || from == to) CommitLine(to);
     }
+
+    /// <summary>How far two sums of the same widths differ by rounding alone.</summary>
+    private const float Rounding = 0.01f;
 
     private static float WordWidth(ReadOnlySpan<char> word, float size, float tracking)
     {
