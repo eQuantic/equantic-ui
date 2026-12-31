@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
 using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Native.Hosting;
@@ -27,6 +28,7 @@ public partial class APictureIsTheSameOnEveryPlatformTests
 
     [WindowsTheory]
     [MemberData(nameof(OnEveryPlatform))]
+    [SupportedOSPlatform("windows")]
     public void WicDecodesIt(string name)
     {
         using var loader = new WicImageLoader();
