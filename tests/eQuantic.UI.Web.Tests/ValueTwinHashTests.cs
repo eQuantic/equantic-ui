@@ -8,8 +8,8 @@ namespace eQuantic.UI.Web.Tests;
 /// A vocabulary value type's HAND-WRITTEN twin hashes by its members, as <c>$eq.equals</c> compares
 /// it. <c>Point</c>, <c>Size</c>, <c>Rect</c> and <c>TypeStyle</c> are record structs in C#, so two
 /// <c>new Point(1, 2)</c> are equal and hash equal there, and their twins are runtime classes, which
-/// the runtime's hash takes by identity unless the class is registered with <c>hashesByValue</c>
-/// (utils/hash.ts). Unregistered, equal points hashed apart, and so did every record holding one
+/// the runtime's hash takes by identity unless the class is registered with <c>valueTwins</c>
+/// (shared/value-twins.ts), which gives it the record's text too. Unregistered, equal points hashed apart, and so did every record holding one
 /// (Copilot on #550).
 /// <para>
 /// The scan is derived, never listed: every <c>export class</c> in the runtime's top-level shared
@@ -39,7 +39,7 @@ public class ValueTwinHashTests
             var classes = Regex.Matches(text, @"^export class (\w+)", RegexOptions.Multiline)
                 .Select(match => match.Groups[1].Value)
                 .ToHashSet(StringComparer.Ordinal);
-            var registered = Regex.Matches(text, @"hashesByValue\(([^)]*)\)")
+            var registered = Regex.Matches(text, @"valueTwins\(\{([^}]*)\}\)")
                 .SelectMany(match => match.Groups[1].Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
                 .ToHashSet(StringComparer.Ordinal);
 
@@ -59,7 +59,7 @@ public class ValueTwinHashTests
         twins.Should().BeGreaterThan(10, "the scan has to find the hand-written twins at all");
         string.Join(Environment.NewLine, offenders).Should().BeEmpty(
             "a value type's twin hashes as `$eq.equals` compares it, member by member; register it with "
-            + "`hashesByValue` in its own file (utils/hash.ts)");
+            + "`valueTwins` in its own file (shared/value-twins.ts)");
     }
 
     /// <summary>A struct, or a class record, whose equality is its members'.</summary>

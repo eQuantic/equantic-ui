@@ -9,7 +9,7 @@ import type { AppTheme } from './value-types';
 import type { ColorValue, CurveValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import { MotionSpec } from './primitive-values';
-import { hashesByValue } from '../utils/hash';
+import { valueTwins } from './value-twins';
 import { refusedValue } from '../utils/guards';
 import { ButtonTheme, badgeTheme, buttonTheme, calendarTheme, cardTheme, chipTheme, controlsTheme, iconButtonTheme, inputTheme, listTheme, markdownTheme, menuTheme, modalTheme, navigationTheme, noticeTheme, progressTheme, segmentedTheme, selectionControlsTheme, tableTheme } from './theme-slots';
 
@@ -87,7 +87,7 @@ export class MotionRoles {
 
   static readonly default = new MotionRoles();
 }
-hashesByValue(MotionRoles);
+valueTwins({ MotionRoles });
 
 /** The control ladder — every control of a given size measures the same (spec A12). */
 export const Sizing = {
