@@ -423,7 +423,7 @@ export abstract class CurlyBraceLanguage {
         if (token.kind !== 'operator' && token.kind !== 'punctuation') return false;
         let before = line[token.end - 1 | 0];
         let twice = token.length > 1 ? line[token.end - 2 | 0] : '\u0000';
-        return (() => { const $s = before; if (((($s === ')' || $s === ']') || $s === '}') || $s === '<')) return false; if ($s === '>') return twice === '='; if (($s === '+' || $s === '-')) return twice !== before; if ($s === '!') return token.length > 1 || last === 0 || read[last - 1 | 0].end !== token.start || (($0) => ($0 === ')' || $0 === '}'))(line[token.start - 1 | 0]) || CurlyBraceLanguage.aValueStartsAfter(line, read, last - 1 | 0); return true; })();
+        return (() => { const $s = before; if (((($s === ')' || $s === ']') || $s === '}') || $s === '<')) return false; if ($s === '>') return twice === '='; if (($s === '+' || $s === '-')) return twice !== before; if ($s === '!') return token.length > 1 || last === 0 || read[last - 1 | 0].end !== token.start || (($0) => ($0 === ')' || $0 === '}'))(line[token.start - 1 | 0]) && token.end < line.length && line[token.end] === '/' || CurlyBraceLanguage.aValueStartsAfter(line, read, last - 1 | 0); return true; })();
     }
 
     static regexClose(line: string, from: number) {
@@ -440,7 +440,7 @@ export abstract class CurlyBraceLanguage {
         if (end < line.length && (CodeDocument.isWordChar(line[end]) || (($0) => ($0 === '$' || $0 === '/'))(line[end]))) return -1;
         let next = CurlyBraceLanguage.pastSpace(line, end);
         if (next >= line.length) return end;
-        if ((($0) => ((((($0 === '(' || $0 === '"') || $0 === '\'') || $0 === '`') || $0 === '$') || $0 === '>'))(line[next])) return -1;
+        if ((($0) => (((((($0 === '(' || $0 === '"') || $0 === '\'') || $0 === '`') || $0 === '$') || $0 === '>') || $0 === '-'))(line[next])) return -1;
         if (line[next] === '/') return (next + 1 | 0) < line.length && (($0) => ($0 === '/' || $0 === '*'))(line[next + 1 | 0]) ? end : -1;
         if (!CodeDocument.isWordChar(line[next])) return end;
         return (($0) => ((($0 === 'in' || $0 === 'instanceof') || $0 === 'as') || $0 === 'satisfies'))(line.slice(next, CurlyBraceLanguage.wordCharsEnd(line, next))) ? end : -1;

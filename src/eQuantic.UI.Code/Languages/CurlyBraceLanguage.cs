@@ -512,8 +512,10 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             '>' => twice == '=',
             '+' or '-' => twice != before,
             // Right after a value it says that there is one, and before one it negates it. What a parenthesis or a brace closes may
-            // be a value or a condition, if(a)!/b/.test(c), and then what follows the second slash says which (RegexEnd).
-            '!' => token.Length > 1 || last == 0 || read[last - 1].End != token.Start || line[token.Start - 1] is ')' or '}'
+            // be a value or a condition: in if(a)!/b/.test(c) the slash touches it, and what follows the second one says the rest
+            // (RegexEnd).
+            '!' => token.Length > 1 || last == 0 || read[last - 1].End != token.Start
+                || (line[token.Start - 1] is ')' or '}' && token.End < line.Length && line[token.End] == '/')
                 || AValueStartsAfter(line, read, last - 1),
             _ => true,
         };
@@ -535,8 +537,8 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     }
 
     /// <summary>Where the regular expression whose last slash is before <paramref name="from"/> ends, its flags included, or -1
-    /// when what follows says that there is none: a value, a parenthesis or another slash, which make its two slashes divisions,
-    /// or the end of a tag, which a line of JSX may start with.</summary>
+    /// when what follows says that there is none: a value, a parenthesis, a minus or another slash, which make its two slashes
+    /// divisions, or the end of a tag, which a line of JSX may start with.</summary>
     private static int RegexEnd(string line, int from)
     {
         var end = from;
@@ -544,7 +546,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
         if (end < line.Length && (CodeDocument.IsWordChar(line[end]) || line[end] is '$' or '/')) return -1;
         var next = PastSpace(line, end);
         if (next >= line.Length) return end;
-        if (line[next] is '(' or '"' or '\'' or '`' or '$' or '>') return -1;
+        if (line[next] is '(' or '"' or '\'' or '`' or '$' or '>' or '-') return -1;
         if (line[next] == '/') return next + 1 < line.Length && line[next + 1] is '/' or '*' ? end : -1;
         if (!CodeDocument.IsWordChar(line[next])) return end;
         return line[next..WordCharsEnd(line, next)] is "in" or "instanceof" or "as" or "satisfies" ? end : -1;
