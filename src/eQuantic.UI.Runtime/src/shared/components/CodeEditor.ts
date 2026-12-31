@@ -175,13 +175,15 @@ export class CodeEditor extends StatefulComponent {
         if (!windowed) {
             this.forgetViewport();
         } else { let asked: any; if (!this._viewportStands && (asked = editor.verticalScroll) != null) this._offset = asked.offset; }
+        let across: any; 
+        if (this._viewportWidth <= 0 && (across = editor.horizontalScroll) != null) this._scrollX = across.offset;
         let shown = editor.grid.rows;
         let rowCount = shown?.rowCount ?? editor.document.lineCount;
         let viewportHeight = windowed ? CodeBlock.viewportOf(this._viewport, this.height, this.maxHeight) : 0;
         let [firstRow, lastRow] = CodeBlock.windowOf(rowCount, metrics.lineHeight, this._offset, viewportHeight);
         let [first, last] = shown?.linesIn(firstRow, lastRow) ?? [firstRow, lastRow];
         let matches = this.marked(editor);
-        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: [...editor.folding.regionsIn(first, last), ...editor.folding.foldedRegions], foldedLines: CodeEditor.headersOf(editor.folding.foldedRegions), onFoldPressed: $eq.delegates.bound(this, this.toggleFold), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine, lineCells: (line: number) => editor.cellsOf(line) });
+        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: [...editor.folding.regionsIn(first, last), ...editor.folding.foldedRegions], foldedLines: CodeEditor.headersOf(editor.folding.foldedRegions), onFoldPressed: $eq.delegates.bound(this, this.toggleFold), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._viewportWidth, viewportLeft: this._scrollX, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine, lineCells: (line: number) => editor.cellsOf(line) });
         let codeHeight = Math.fround(Math.fround(2 * metrics.contentTop) + Math.fround(Math.fround(rowCount) * metrics.lineHeight));
         let surfaceHeight = bounded ? Math.max(codeHeight, this._viewport) : codeHeight;
         let viewTop = windowed ? this._offset : 0;
@@ -197,7 +199,7 @@ export class CodeEditor extends StatefulComponent {
             this.setState(() => this._viewportWidth = viewport.width);
         }, onScrolled: (offset: number) => {
             if (Math.abs(Math.fround(offset - this._scrollX)) < 1) return;
-            if (CodeEditor.offers(editor) || editor.rename.isOpen || editor.actions.isOffering) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
+            if (CodeEditor.offers(editor) || editor.rename.isOpen || editor.actions.isOffering || CodeBlock.showsOtherColumns(editor.widestLine, this._scrollX, offset, metrics.columnWidth)) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
             this.reportView(editor, windowed);
         }, request: editor.horizontalScroll });
         let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'stretch' });
