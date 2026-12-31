@@ -643,6 +643,7 @@ public static class TypeSymbolExtensions
     {
         ITypeParameterSymbol => true,
         IArrayTypeSymbol array => array.ElementType.MentionsTypeParameter(),
+        INamedTypeSymbol { IsAnonymousType: true } made => made.GetMembers().OfType<IPropertySymbol>().Any(member => member.Type.MentionsTypeParameter()),
         INamedTypeSymbol named => named.TypeArguments.Any(argument => argument.MentionsTypeParameter())
                                   || named.ContainingType?.MentionsTypeParameter() == true,
         _ => false,
