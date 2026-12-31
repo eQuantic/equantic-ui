@@ -214,7 +214,7 @@ export class BuildOwner {
         let from: any; 
         if (!held.isActive || !((from = held.parent) != null) || !this.canUpdate(held.configuration, configuration) || parent.isAtOrBelow(held)) return null;
         if (this._placed.has(held)) {
-            DevelopmentNotices.say(`${key} is placed at two positions in one frame: one of them starts again, with none of the ` + 'other\'s state. A global key names one position at a time.');
+            DevelopmentNotices.say(`${key ?? ''} is placed at two positions in one frame: one of them starts again, with none of the ` + 'other\'s state. A global key names one position at a time.');
             return null;
         }
         from.forgetChild(held);
