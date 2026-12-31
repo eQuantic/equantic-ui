@@ -21,6 +21,6 @@ public enum UploadState
     /// the connection did not come back. <see cref="Upload.Error"/> says why.</summary>
     Failed,
 
-    /// <summary>Stopped by <see cref="Upload.Cancel"/>. The server removed what had arrived.</summary>
+    /// <summary>Stopped by <see cref="Upload.Cancel"/>. The server is asked to remove what had arrived.</summary>
     Cancelled,
 }

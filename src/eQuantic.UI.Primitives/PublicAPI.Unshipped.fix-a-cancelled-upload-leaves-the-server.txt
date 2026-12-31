@@ -1,0 +1,2 @@
+#nullable enable
+eQuantic.UI.Primitives.Upload.WaitForEndAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<eQuantic.UI.Primitives.UploadedFile?>!

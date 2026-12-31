@@ -283,7 +283,7 @@ export class CancellationTokenRegistration {
 }
 
 /** What an `await` of a task cancelled by `token` throws: a `TaskCanceledException` that carries it. */
-function taskCanceled(token: CancellationToken): Error {
+export function taskCanceled(token: CancellationToken): Error {
   const error = exception('System.Threading.Tasks.TaskCanceledException', 'A task was canceled.');
   Object.defineProperty(error, 'cancellationToken', { value: token });
   return error;
