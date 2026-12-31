@@ -86,7 +86,7 @@ public class TruncationContractTests
     /// measures; the reference measurer draws nothing. A list rather than theory data, because on a
     /// machine that hosts no platform an empty theory is an xUnit error rather than a pass, and which
     /// platforms a machine hosts is asserted below.</summary>
-    private static IEnumerable<(string Name, ITextMeasurer Measurer, ITextRasterizer Rasterizer)> Rasterizers() =>
+    internal static IEnumerable<(string Name, ITextMeasurer Measurer, ITextRasterizer Rasterizer)> Rasterizers() =>
         Hosted.Where(m => m.Name != "reference").Select(m =>
         {
             var service = m.Create();
