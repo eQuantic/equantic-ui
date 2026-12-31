@@ -30,16 +30,13 @@ public class ForEachVariableStatementStrategy : IStatementStrategy
             context.SemanticHelper.ForEachInfo(foreachStmt)?.ElementType, context);
         var pattern = deconstruction?.Pattern ?? ConvertDesignation(foreachStmt.Variable);
         var declared = ExpressionVariableScanner.Declarations(foreachStmt.Expression, context);
-        // A class's public GetEnumerator() beside the interface's is called as the loop binds it
-        // (IterableTwin.ForEachSource).
-        var source = context.Converter.ConvertIr(foreachStmt.Expression);
+        // A class's public GetEnumerator() beside the interface's is called as the loop binds it, and so is an
+        // extension's (IterableTwin.ForEachSource).
+        var source = ValueCopies.Walked(foreachStmt, context.Converter.ConvertIr(foreachStmt.Expression), context);
         var sourceType = context.SemanticHelper.GetType(foreachStmt.Expression);
         IterableTwin.FenceForEach(foreachStmt, sourceType, context);
-        var collection = JsExprWriter.Write(
-            foreachStmt.AwaitKeyword.Value == null && context.SemanticHelper.ForEachInfo(foreachStmt) is { } info
-            && IterableTwin.ForEachSource(info, sourceType, source, context.UsedHelpers) is { } bound
-                ? bound
-                : ForEachStatementStrategy.Walked(source, sourceType, context));
+        var collection = JsExprWriter.Write(IterableTwin.ForEachSource(foreachStmt, sourceType, source, context)
+            ?? ForEachStatementStrategy.Walked(source, sourceType, context));
 
         var body = context.Converter.ConvertStatementIr(foreachStmt.Statement);
         var loopType = foreachStmt.AwaitKeyword.Value != null ? "for await" : "for";

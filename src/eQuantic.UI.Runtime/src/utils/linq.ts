@@ -15,11 +15,13 @@
  */
 import { Decimal } from './decimal';
 import { Dictionary, type KeyEquality, type PairParts } from './dictionary';
-import { exception } from './exceptions';
+import { exception, receiver } from './exceptions';
 import { sameBy } from './key-equality';
 import { comparerOf, type Ordering } from './ordering';
 import { checked } from './overflow';
+import { DISPOSABLE } from './protocols';
 import { eachOf, nonEnumeratedCount, Query } from './query';
+import { implementsInterface } from './runtime-types';
 import { comparisonOf, type SortOrder } from './sort';
 import { collectionCount, isCollection } from './slots';
 import { readAsACollection } from './sorted';
@@ -494,13 +496,6 @@ export function enumerable<T>(source: Iterable<T> | string): Iterable<T> {
   return typeof source === 'string' ? (source.split('') as unknown as T[]) : source;
 }
 
-/** An enumerator the app wrote: its twin's `MoveNext`, `Current` and, where it has one, `Dispose`. */
-interface Enumerator<T> {
-  moveNext(): boolean;
-  readonly current: T;
-  dispose?(): void;
-}
-
 /**
  * The iteration of a twin whose type implements `IEnumerable<T>` (#612): its `[Symbol.iterator]`
  * hands this the enumerator the type's own `GetEnumerator()` returned, so a `for…of`, a spread and
@@ -511,26 +506,37 @@ interface Enumerator<T> {
  * (`GetEnumerator() => this`), whose own iteration would hand it back here without end. An
  * enumerator an iterator method filled, or a sequence's own, is iterated as it is. A null one is
  * .NET's NullReferenceException, which `MoveNext` on it throws.
+ *
+ * @param moveNext the name the enumerator's twin holds the method under, as `current` names its property
+ * @param dispose the name it holds its `Dispose` under where C# finds that by its name, on a `ref struct`. Left out, the walk asks the
+ * enumerator whether it is an `IDisposable` when it ends, and calls no `Dispose` of one that is not
  */
-export function iterate<T>(enumerator: Iterable<T> | Enumerator<T>): IterableIterator<T> {
-  if (enumerator == null) {
-    throw exception(
-      'System.NullReferenceException',
-      'Object reference not set to an instance of an object.',
-    );
-  }
-  if (typeof (enumerator as Partial<Enumerator<T>>).moveNext === 'function') return walk(enumerator as Enumerator<T>);
-  const own = (enumerator as Partial<Iterable<T>>)[Symbol.iterator];
+export function iterate<T = any>(
+  enumerator: any,
+  moveNext = 'moveNext',
+  current = 'current',
+  dispose?: string,
+): IterableIterator<T> {
+  receiver(enumerator);
+  const own = enumerator[Symbol.iterator];
   // Every iterator the platform and the runtime hand out is iterable itself, so a foreach that calls
   // the GetEnumerator() it binds walks what this answers as it is.
-  return typeof own === 'function' ? (own.call(enumerator) as IterableIterator<T>) : walk(enumerator as Enumerator<T>);
+  return typeof enumerator[moveNext] !== 'function' && typeof own === 'function'
+    ? own.call(enumerator)
+    : walk(enumerator, moveNext, current, dispose);
 }
 
-function* walk<T>(enumerator: Enumerator<T>): Generator<T> {
+function* walk<T>(
+  enumerator: any,
+  moveNext: string,
+  current: string,
+  dispose?: string,
+): Generator<T> {
   try {
-    while (enumerator.moveNext()) yield enumerator.current;
+    while (enumerator[moveNext]()) yield enumerator[current];
   } finally {
-    enumerator.dispose?.();
+    if (dispose || implementsInterface(enumerator, DISPOSABLE[0]))
+      enumerator[dispose ?? 'dispose']();
   }
 }
 

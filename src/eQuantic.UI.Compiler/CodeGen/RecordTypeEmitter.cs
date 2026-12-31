@@ -630,9 +630,9 @@ public class RecordTypeEmitter
         }
 
         // A sequence is iterable as its own GetEnumerator() says (#612).
-        if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol sequence
-            && IterableTwin.IteratorOf(sequence, _converter.UsedHelpers) is { } iterator)
-            sb.Append(Written(iterator));
+        if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol sequence)
+            foreach (var iterator in IterableTwin.IteratorsOf(sequence, _converter))
+                sb.Append(Written(iterator));
 
         // An INSTANCE INDEXER, as the methods every element access bound to it calls (#427). It was
         // written into no twin, and `new Grid()[3]` read a property named "3" that nothing had.
