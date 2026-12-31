@@ -28,5 +28,5 @@ Feature #2339, one pull request per group, in this order. The last one archives 
 
 ## 5. What it says outside the code (with #3047)
 
-- [ ] 5.1 The wiki's Architecture and Performance pages, `docs/SERVED-RUNTIME-GROWTH.md`, the ledger
-- [ ] 5.2 equantic.tech searched for what the change alters
+- [x] 5.1 The wiki's Architecture and Performance pages, `docs/SERVED-RUNTIME-GROWTH.md`, the ledger
+- [x] 5.2 equantic.tech searched for what the change alters
