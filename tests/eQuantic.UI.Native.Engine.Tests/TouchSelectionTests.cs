@@ -31,6 +31,8 @@ public class TouchSelectionTests
         public readonly List<string> Changes = [];
         public int Pressed;
 
+        public void BuildAgain() => SetState(() => { });
+
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: 0) { Width = SizeValue.Fill };
@@ -74,6 +76,23 @@ public class TouchSelectionTests
         {
             _up = ev.Phase == PointerPhase.Up;
             if (_up && _won) OnTap?.Invoke();
+        }
+    }
+
+    /// <summary>A recognizer that asks for the pointer once it moves, as one that pans does.</summary>
+    private sealed class Moved : GestureRecognizer
+    {
+        public Action? OnMoved { get; set; }
+
+        protected override void AddAllowedPointer(PointerEvent down)
+        {
+        }
+
+        public override void AcceptGesture(int pointer) => OnMoved?.Invoke();
+
+        protected override void HandleEvent(PointerEvent ev)
+        {
+            if (ev.Phase == PointerPhase.Move) Resolve(GestureDisposition.Accepted);
         }
     }
 
@@ -348,6 +367,21 @@ public class TouchSelectionTests
         phone.Host.HasTextFocus.Should().BeFalse("the finger was there to scroll");
     }
 
+    /// <summary>A tap never leaves the caret between the two code units of a character, wherever on it the finger was.</summary>
+    [Fact]
+    public void ATap_LeavesTheCaretBesideAnEmoji_AndNeverInsideIt()
+    {
+        var stood = new HashSet<int>();
+        for (var x = 1f; x < Across("a😀b"); x += 1.5f)
+        {
+            var phone = new Phone("a😀b");
+            phone.Tap(phone.InWindow(new Point(x, LineHeight / 2)));
+            stood.Add(phone.Host.CaretIndex);
+        }
+
+        stood.Should().BeEquivalentTo([0, 1, 3, 4]);
+    }
+
     /// <summary>Once the word is taken the page stays where it is: the finger selects.</summary>
     [Fact]
     public void AFingerThatHeldAWord_ScrollsNoPage()
@@ -391,6 +425,36 @@ public class TouchSelectionTests
 
         phone.Selected.Should().Be("it");
         asked.Should().Be(0);
+    }
+
+    /// <summary>A hold that took a word has the finger, so what pans around the field asks for it in vain.</summary>
+    [Fact]
+    public void AFingerThatHeldAWord_IsNotTakenByADetectorThatPans()
+    {
+        var pans = 0;
+        var phone = new Phone("The quick brown fox", page => page.Around = entry => new RawGestureDetector(entry,
+            [new GestureRecognizerFactoryWithHandlers<Moved>(() => new Moved(), pan => pan.OnMoved = () => pans++)]));
+
+        phone.Hold(phone.InWindow(phone.On(12)));
+        phone.Move(phone.InWindow(phone.On(14)));
+        phone.Move(phone.InWindow(phone.On(17)));
+
+        pans.Should().Be(0);
+        phone.Selected.Should().Be("brown fox");
+    }
+
+    /// <summary>A hold that took a word has the finger: when it lifts, that is no tap for what stands around the field.</summary>
+    [Fact]
+    public void AHoldThatTookAWord_IsNoTapForADetectorAroundTheField()
+    {
+        var taps = 0;
+        var phone = new Phone("send it today", page => page.Around = entry => new RawGestureDetector(entry,
+            [new GestureRecognizerFactoryWithHandlers<Tapped>(() => new Tapped(), tap => tap.OnTap = () => taps++)]));
+
+        phone.HoldAndLift(phone.InWindow(phone.On(6)));
+
+        phone.Selected.Should().Be("it");
+        taps.Should().Be(0);
     }
 
     /// <summary>What the app hears around the field goes on hearing a tap, as it did, and as it does in a browser.</summary>
@@ -455,6 +519,54 @@ public class TouchSelectionTests
         phone.Selected.Should().Be("it");
         phone.Handles().Should().BeEmpty();
         phone.Host.TextMenu.Should().BeNull();
+    }
+
+    /// <summary>A mouse on an Android tablet puts the drop under the caret away, though the caret stays where it was.</summary>
+    [Fact]
+    public void AMouseWhereAFingerPutTheCaret_PutsItsHandleAway()
+    {
+        var phone = new Phone("send it today", convention: KeyboardConvention.Standard);
+        var at = phone.InWindow(phone.On(6));
+        phone.Tap(at);
+        phone.Handles().Should().ContainSingle();
+        var caret = phone.Host.CaretIndex;
+
+        phone.Host.PressDown(at.X, at.Y);
+        phone.Host.PressUp(at.X, at.Y);
+        phone.Frames(3);
+
+        phone.Host.CaretIndex.Should().Be(caret);
+        phone.Handles().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AHandleUnderAPanel_IsNotDrawn()
+    {
+        var open = false;
+        var phone = new Phone("send it today", page => page.Around = entry => new Anchored(entry,
+            new Box(new BoxStyle { Width = 180, Height = 120, Background = Theme.Surface }), at: Point.Zero, open: open));
+        phone.HoldAndLift(phone.InWindow(phone.On(6)));
+        phone.Ball(end: true);
+
+        open = true;
+        phone.Page.BuildAgain();
+        phone.Frames(3);
+
+        phone.Selected.Should().Be("it");
+        phone.Handles().Should().BeEmpty();
+    }
+
+    /// <summary>What a finger may miss a handle by is not taken from the button beside it.</summary>
+    [Fact]
+    public void AButtonBesideAHandle_KeepsItsPress()
+    {
+        var phone = new Phone("send it today");
+        phone.HoldAndLift(phone.InWindow(phone.On(6)));
+        var ball = phone.Ball(end: true);
+
+        phone.Tap(new Point(ball.X + 16, phone.Bounds.Bottom + 9));
+
+        phone.Page.Pressed.Should().Be(1);
     }
 
     [Fact]
@@ -682,6 +794,23 @@ public class TouchSelectionTests
         phone.Host.TextMenu.Should().BeNull();
     }
 
+    /// <summary>After a copy a field of iOS keeps what is selected, and one of Android leaves the caret at its end.</summary>
+    [Theory]
+    [InlineData(KeyboardConvention.Apple, 5)]
+    [InlineData(KeyboardConvention.Standard, 7)]
+    public void Copy_LeavesWhatThePhonesOwnFieldsLeave(KeyboardConvention convention, int start)
+    {
+        var phone = new Phone("send it today", convention: convention);
+        phone.HoldAndLift(phone.InWindow(phone.On(6)));
+
+        phone.Host.RunTextCommand(TextCommands.Copy).Should().BeTrue();
+        phone.Frames(3);
+
+        phone.Copied.Text.Should().Be("it");
+        phone.Host.Selection.Should().Be((start, 7));
+        phone.Host.TextMenu.Should().BeNull();
+    }
+
     [Fact]
     public void SelectAll_TakesTheWholeText_AndTheMenuGoesOnWithoutIt()
     {
@@ -742,6 +871,35 @@ public class TouchSelectionTests
         phone.Up(landed with { Y = landed.Y - 30 });
 
         phone.Host.TextMenu!.Value.Over.Y.Should().BeLessThan(stood.Y - 10);
+    }
+
+    [Fact]
+    public void AHoldOnAnotherWord_WithTheMenuOpen_OpensItThere()
+    {
+        var phone = new Phone("send it today");
+        phone.HoldAndLift(phone.InWindow(phone.On(6)));
+
+        phone.HoldAndLift(phone.InWindow(phone.On(1)));
+
+        phone.Selected.Should().Be("send");
+        phone.Host.TextMenu.Should().NotBeNull();
+    }
+
+    /// <summary>A page that moves with no finger on it, under a wheel or a keyboard that rises, has no menu until it rests.</summary>
+    [Fact]
+    public void TheMenuWaitsForWhatItStandsOverToRest()
+    {
+        var phone = new Phone("send it today");
+        phone.HoldAndLift(phone.InWindow(phone.On(6)));
+        var stood = phone.Host.TextMenu!.Value.Over;
+
+        phone.Host.ScrollBy(10, 300, 0, 30);
+        phone.Frames(1);
+        phone.Scrolled.Should().BeApproximately(30, 1);
+        phone.Host.TextMenu.Should().BeNull();
+
+        phone.Frames(2);
+        phone.Host.TextMenu!.Value.Over.Y.Should().BeApproximately(stood.Y - 30, 1);
     }
 
     [Fact]

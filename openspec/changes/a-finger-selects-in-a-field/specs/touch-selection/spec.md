@@ -86,7 +86,8 @@ When a finger that took a word, moved an end or moved the caret lifts, the host 
 SHALL a tap on the caret of the field being edited. Cut SHALL need a selection in a field that is neither obscured nor only read. Copy SHALL need a selection in a
 field that is not obscured. Paste SHALL need a field that is not only read and a clipboard that holds text, which SHALL be asked without reading it. Select all SHALL need text
 that is not all selected. With no command there SHALL be no menu. There SHALL be none while a finger is down, or while what it stands over moves. It SHALL close when a command
-ran, except Select all, when the text or the selection changes, when the edit ends and when the platform closed it. The iOS shell SHALL show
+ran, when the text or the selection changes, when the edit ends and when the platform closed it. Select all SHALL open it again over the whole text, whatever
+the platform closes as that command runs. The iOS shell SHALL show
 the system's edit menu and the Android shell a floating action mode, each with the platform's own names in the language of the phone.
 
 #### Scenario: A word in a field that is written
@@ -108,6 +109,11 @@ the system's edit menu and the Android shell a floating action mode, each with t
 
 - **WHEN** a finger is held on a word of a field that is only read and lifts
 - **THEN** the menu offers Copy and Select all, and neither Cut nor Paste
+
+#### Scenario: The whole text
+
+- **WHEN** Select all is chosen, and the platform then says that it closed the menu it was chosen in
+- **THEN** the menu is over the whole text and offers Cut and Copy
 
 #### Scenario: Another app's text on iOS
 
