@@ -220,8 +220,10 @@ internal sealed class ShellResources
             : Resource.Of($"window.__EQ_THEME__ = {json};\n", "js", "text/javascript; charset=utf-8");
     }
 
-    /// <summary>One record of a theme's values, in the wire a Server Action's result crosses in (<see cref="Json.EqJson"/>).</summary>
-    private static string ThemeRecord(object record) => JsonSerializer.Serialize(record, record.GetType(), Json.EqJson.Options);
+    /// <summary>One record of a theme's values, in the wire a Server Action's result crosses in (<see cref="Json.TwinWire"/>), with every
+    /// member: the page reads the theme's records before it reads any bundle's list.</summary>
+    private static string ThemeRecord(object record) =>
+        JsonSerializer.Serialize(record, record.GetType(), Json.TwinWire.Of(null).For(record.GetType()));
 
     /// <summary>How a page's format culture travels: the address of its file, or its data written into the document.</summary>
     /// <param name="Url">The script the shell links, for a culture whose data is .NET's own.</param>
