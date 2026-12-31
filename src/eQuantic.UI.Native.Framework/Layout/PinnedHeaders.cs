@@ -54,7 +54,7 @@ internal static class PinnedHeaders
             {
                 if (ReferenceEquals(at.Element, view))
                     return header is { Source: Pinned pinned }
-                        ? (header.Bounds.Y - at.Bounds.Y, pinned.Offset - pinned.CollapseExtent,
+                        ? (header.Bounds.Y - at.Bounds.Y, header.Distance - pinned.CollapseExtent,
                             EndOfSection(header) - header.Bounds.Height - at.Bounds.Y)
                         : null;
                 header = null;
@@ -105,7 +105,7 @@ internal static class PinnedHeaders
     {
         if (node.Source is Pinned { Float: false } pinned)
             return ScrollReveal.StandsOver(node.Bounds.X, node.Bounds.X + node.Bounds.Width, left, right)
-                ? pinned.Offset - pinned.CollapseExtent + node.Bounds.Height
+                ? node.Distance - pinned.CollapseExtent + node.Bounds.Height
                 : 0;
         if (!MeasureVisitor.DrawsNoBox(node)) return 0;
         var end = 0f;

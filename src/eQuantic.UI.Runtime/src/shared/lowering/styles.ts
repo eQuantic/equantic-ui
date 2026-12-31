@@ -6,7 +6,7 @@
 import { StateCorners } from '../state-corners';
 import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
-import { BORDER_INSET_VARIABLE, floatText, hex, motionTime, num, pair, px, tokenValue } from '../css-values';
+import { BORDER_INSET_VARIABLE, floatText, hex, motionTime, num, px, tokenValue } from '../css-values';
 import { CssBorder, NO_BORDER, StateBorders, statesABorder } from './borders';
 import { cssUrl, dataUrlText, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme, sectionInEffect } from '../photon-context';
@@ -15,10 +15,10 @@ import { Space, StyleChannels, cssFontWeight, isWellFormedFace, type Border } fr
 import { MONO_STACK, faceStack } from '../face-stacks';
 import { CONTROL_FOCUS, CONTROL_PRESSED, HEADER_SCROLLED, NODE_POPULATED, atomizeEntries, atomizePseudo } from '../style-atomizer';
 import { fontSize, letterSpacing, lineHeight } from '../type-css';
-import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, TypeStyleValue, VectorDrawingValue } from '../nodes';
+import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, SpaceLike, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, TypeStyleValue, VectorDrawingValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
 import { INHERITED_INK, INK_VARIABLE } from '../markers';
-import { spaceVariable } from '../space-steps';
+import { spaceValue } from '../css-distances';
 import { Curve, Motion } from '../design-system.generated';
 
 // ---- token → CSS value formatting (mirrors C# TokenCss) ------------------------------------------
@@ -33,16 +33,11 @@ export function rungValue(dp: number): string {
   return `${floatText(Math.fround(dp), 2)}px`;
 }
 
-/**
- * A distance as the CSS length that reaches the page (C# `TokenCss.Space`): a literal its px, a step the variable the
- * nearest scale declares, `var(--eq-space-s4)`, with `calc(… * factor)` where it is repeated or negated, and `0` where it
- * is no distance. Character for character the C# writer's: the atomic class of a declaration is a hash of this text.
- */
-export function spaceValue(distance: Space | number): string {
-  const space = Space.from(distance);
-  if (space.isLiteral || space.value === 0) return px(space.value);
-  const step = `var(${spaceVariable(space.step)})`;
-  return space.value === 1 ? step : `calc(${step} * ${num(space.value)})`;
+/** A layout's one gap where it is above none (C#: `Gap.Value > 0`), or the two of an axis pair where they differ. */
+export function gapValue(first: SpaceLike, second: SpaceLike = first): string | undefined {
+  const [run, main] = [Space.from(first), Space.from(second)];
+  if (!run.equals(main)) return `${spaceValue(run)} ${spaceValue(main)}`;
+  return main.value > 0 ? spaceValue(main) : undefined;
 }
 
 /** Mirrors C# TokenCss.Transform: translate → rotate → scale, only non-neutral parts. */
@@ -76,23 +71,6 @@ export function radiusValue(radii: CornerRadiiValue): string {
   return topLeft === topRight && topRight === bottomRight && bottomRight === bottomLeft
     ? px(topLeft)
     : `${px(topLeft)} ${px(topRight)} ${px(bottomRight)} ${px(bottomLeft)}`;
-}
-
-/**
- * A padding's declarations (C# `TokenCss.Padding`, `PaddingBlock`, `PaddingInline`): the physical
- * shorthand when its start and end are equal, so it reads the same in both directions and the classes of
- * a symmetric padding never move; `padding-block` and `padding-inline` when they differ, so it mirrors
- * under `rtl` (#1568); nothing for none.
- */
-export function paddingEntries(insets: EdgeInsetsValue | null | undefined): Record<string, string | undefined> {
-  if (!insets || isZeroInsets(insets)) return {};
-  if (insets.start === insets.end) {
-    return { padding: `${px(insets.top)} ${px(insets.end)} ${px(insets.bottom)} ${px(insets.start)}` };
-  }
-  return {
-    'padding-block': pair(px(insets.top), px(insets.bottom)),
-    'padding-inline': pair(px(insets.start), px(insets.end)),
-  };
 }
 
 /**
@@ -265,11 +243,12 @@ export function pct(fraction: number): string {
 }
 
 /** One edge of a positioned box: a point, a fraction of the containing box, or both (C# TokenCss.Edge twin). */
-export function edge(point: number | null | undefined, fraction: number | null | undefined): string | undefined {
+export function edge(point: SpaceLike | null | undefined, fraction: number | null | undefined): string | undefined {
   if (point == null && fraction == null) return undefined;
-  if (fraction == null) return px(point as number);
-  if (point == null || point === 0) return pct(fraction);
-  return `calc(${pct(fraction)} ${point < 0 ? '-' : '+'} ${px(Math.abs(point))})`;
+  const at = Space.from(point);
+  if (fraction == null) return spaceValue(at);
+  if (at.value === 0) return pct(fraction);
+  return `calc(${pct(fraction)} ${at.value < 0 ? '-' : '+'} ${spaceValue(at.value < 0 ? at.negate() : at)})`;
 }
 
 /** A shift by fractions of the box's own size, or none (C# TokenCss.Shift twin): across, toward the END,
@@ -1115,10 +1094,6 @@ export const SIMULATED_HOVERED = 1;
 export const SIMULATED_PRESSED = 2;
 
 export const SIMULATED_FOCUSED = 4;
-
-function isZeroInsets(insets: EdgeInsetsValue): boolean {
-  return insets.start === 0 && insets.top === 0 && insets.end === 0 && insets.bottom === 0;
-}
 
 export function isZeroRadii(radii: CornerRadiiValue): boolean {
   return (
