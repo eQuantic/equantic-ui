@@ -41,6 +41,26 @@ internal static class ImpliedCall
             : null;
     }
 
+    /// <summary>
+    /// The names the twin of a type holds the members the runtime asks it for under, as the runtime is told them: none where each is
+    /// the one C# gives it, and up to the last that is another, a method that hides a base's or stands beside an explicit
+    /// implementation of its name (<see cref="TwinMethodName"/>).
+    /// </summary>
+    /// <param name="members">The members C# binds, null for one it does not ask for, which the runtime is told as a null.</param>
+    /// <param name="names">The name each has where nothing else holds it, which the runtime asks for unless it is told another, or null
+    /// for one the runtime does not ask for unless it is told to.</param>
+    public static IEnumerable<JsExpr> Told(IReadOnlyList<ISymbol?> members, IReadOnlyList<string?> names)
+    {
+        var held = members.Select(member => member switch
+        {
+            IMethodSymbol method => TwinMethodName.Of(method),
+            { } property => property.MemberTwinName(),
+            null => null,
+        }).ToArray();
+        var told = held.Zip(names).ToList().FindLastIndex(pair => pair.First != pair.Second);
+        return held.Take(told + 1).Select(name => JsExpr.Literal(name is null ? "null" : $"'{name}'"));
+    }
+
     /// <summary>Whether <paramref name="method"/> is an extension, a classic one or a C# 14 block's.</summary>
     public static bool IsAnExtensions(IMethodSymbol method) => method.IsExtensionMethod || method.ExtensionBlockHome() is not null;
 

@@ -13,6 +13,7 @@ import {
 } from './linq';
 import { Decimal } from './decimal';
 import { is } from './exceptions';
+import { DISPOSABLE } from './protocols';
 import { Dictionary } from './dictionary';
 
 // Every answer below was measured on .NET 10; the conformance suite runs the same calls on both sides.
@@ -99,17 +100,29 @@ describe('toDictionary (LINQ ToDictionary)', () => {
 });
 
 describe("iterate (a twin's [Symbol.iterator], #612)", () => {
-  /** An enumerator as a twin of the app's writes one: MoveNext, Current and Dispose. */
-  const countdown = (from: number, log: string[]) => {
-    let at = from + 1;
-    return {
-      moveNext: () => --at > 0,
-      get current() {
-        return at;
-      },
-      dispose: () => log.push('disposed'),
-    };
-  };
+  /** An enumerator as a twin of the app's writes one: MoveNext, Current and Dispose, with no word of an IDisposable. */
+  class Counting {
+    private at: number;
+    constructor(
+      from: number,
+      private readonly log: string[],
+    ) {
+      this.at = from + 1;
+    }
+    moveNext(): boolean {
+      return --this.at > 0;
+    }
+    get current(): number {
+      return this.at;
+    }
+    dispose(): void {
+      this.log.push('disposed');
+    }
+  }
+  class Countdown extends Counting {
+    static readonly $interfaces = DISPOSABLE;
+  }
+  const countdown = (from: number, log: string[]) => new Countdown(from, log);
 
   it('iterates an enumerator an iterator method filled, and a sequence of its own, as they are', () => {
     const letters = new Set(['a', 'b']).values();
@@ -148,6 +161,27 @@ describe("iterate (a twin's [Symbol.iterator], #612)", () => {
     const log: string[] = [];
     for (const n of { [Symbol.iterator]: () => iterate(countdown(5, log)) }) if (n === 4) break;
     expect(log).toEqual(['disposed']);
+  });
+
+  it('disposes one that is an IDisposable, and leaves alone one that only has a Dispose', () => {
+    const log: string[] = [];
+    expect([...iterate(new Counting(2, log))]).toEqual([2, 1]);
+    for (const _ of iterate(new Counting(2, log))) break;
+    expect(log).toEqual([]);
+  });
+
+  it('walks one by the names it is told its twin holds the members under', () => {
+    const log: string[] = [];
+    let n = 0;
+    const cursor = {
+      moveNext$1: () => ++n < 3,
+      get current$1() {
+        return n * 10;
+      },
+      dispose$1: () => log.push('own'),
+    };
+    expect([...iterate(cursor, 'moveNext$1', 'current$1', 'dispose$1')]).toEqual([10, 20]);
+    expect(log).toEqual(['own']);
   });
 
   it("refuses a null enumerator with .NET's NullReferenceException", () => {

@@ -186,9 +186,10 @@ public class ConversionContext
     /// sequence in the emitted world is an ARRAY — so the function fills this buffer and returns it,
     /// instead of becoming a JS generator whose result `.length` reads as undefined the moment any
     /// LINQ operator touches it. Laziness is the trade: the body runs when it is called, to its end, so one
-    /// that never ends is refused (EQ2005).
+    /// that never ends is refused (EQ2005). An async iterator is the other shape: it hands each item to the loop that waits for it
+    /// (<see cref="IteratorTarget"/>).
     /// </summary>
-    public string? IteratorBuffer { get; set; }
+    internal IteratorTarget? Iterator { get; set; }
 
     /// <summary>Where the code being converted runs, as a read of a primary constructor's parameter needs to
     /// know (<see cref="ConstructorPhase"/>): in a member's body, or in the constructor (#385, #2772).</summary>
@@ -351,7 +352,7 @@ public class ConversionContext
         Placeholders.Reset();
         Writing = null;
         ExpectedType = null;
-        IteratorBuffer = null;
+        Iterator = null;
         Depth = 0;
     }
 

@@ -138,6 +138,7 @@ internal static class ValueCopies
                or ICollectionExpressionOperation { IsImplicit: true })
             taker = taker.Parent;
         var handed = taker is IArgumentOperation { Parameter: { } listed } ? listed
+            : taker is IForEachLoopOperation loop ? TakenBy(loop)
             : taker is not null && RunBy(taker) is { Member.ContainingType.ExtensionParameter: { } receiver } ? receiver : null;
         if (handed is not { RefKind: RefKind.None } parameter || !parameter.Locations.Any(location => location.IsInSource)) return null;
         var taken = parameter.OriginalDefinition.Type;
@@ -217,7 +218,7 @@ internal static class ValueCopies
     }
 
     /// <summary>Whether C# runs a method that writes <paramref name="value"/> on a copy of it.</summary>
-    private static bool IsWrittenAsAValue(IOperation value, SyntaxNode at, ConversionContext context) => value.Parent switch
+    private static bool IsWrittenAsAValue(IOperation value, SyntaxNode at, ConversionContext context) => Taker(value) switch
     {
         { } around when RunBy(around) is { On: { } on } && ReferenceEquals(on, value) => WritesItsValue(around, context) && !RunsInPlace(around, value, at, context),
         // A record struct's `==` calls its Equals on the left one, a nullable one's value included.
@@ -299,18 +300,46 @@ internal static class ValueCopies
 
     /// <summary>
     /// The member an operation runs on a value, and the value it runs on: a call's method, and the getter of a property or an
-    /// indexer that is read, which is a method that can write its value as any other. Null for a property that is written, whose
-    /// copy the write around it takes, and for any other operation.
+    /// indexer that is read, which is a method that can write its value as any other. So is what C# calls and the code does not
+    /// write, the <c>GetAwaiter</c> of what is awaited and the <c>GetEnumerator</c> of what a loop walks. Null for a property that
+    /// is written, whose copy the write around it takes, and for any other operation.
     /// </summary>
     private static (IOperation? On, IMethodSymbol Member)? RunBy(IOperation operation) => operation switch
     {
         IInvocationOperation call => (call.Instance, call.TargetMethod),
         IAwaitOperation { Syntax: AwaitExpressionSyntax at } awaited when awaited.SemanticModel?.GetAwaitExpressionInfo(at).GetAwaiterMethod is { } asked =>
             (ImpliedCall.IsAnExtensions(asked) ? null : awaited.Operation, asked),
+        IForEachLoopOperation loop when EnumeratorOf(loop) is { } asked => (ImpliedCall.IsAnExtensions(asked) ? null : WalkedBy(loop), asked),
         IPropertyReferenceOperation { Property.GetMethod: { } getter } read when !IsWritten(read) => (read.Instance, getter),
         IImplicitIndexerReferenceOperation { IndexerSymbol: IPropertySymbol { GetMethod: { } getter } } read when !IsWritten(read) => (read.Instance, getter),
         _ => null,
     };
+
+    /// <summary>The method a loop asks for its enumerator, or null where no model says.</summary>
+    private static IMethodSymbol? EnumeratorOf(IForEachLoopOperation loop) =>
+        loop.Syntax is CommonForEachStatementSyntax at ? loop.SemanticModel?.GetForEachStatementInfo(at).GetEnumeratorMethod : null;
+
+    /// <summary>What a loop walks, without the conversion to its own type the bound tree puts around it.</summary>
+    private static IOperation WalkedBy(IForEachLoopOperation loop) =>
+        loop.Collection is IConversionOperation { IsImplicit: true, Conversion.IsIdentity: true } same ? same.Operand : loop.Collection;
+
+    /// <summary>The operation that takes <paramref name="value"/>: the one around it, and the loop that walks it.</summary>
+    private static IOperation? Taker(IOperation value) =>
+        value.Parent is IConversionOperation { Parent: IForEachLoopOperation loop } && ReferenceEquals(WalkedBy(loop), value) ? loop : value.Parent;
+
+    /// <summary>The parameter the extension a loop asks for its enumerator takes what it walks by, or null where the method is no
+    /// extension.</summary>
+    private static IParameterSymbol? TakenBy(IForEachLoopOperation loop) => EnumeratorOf(loop) is not { } asked ? null
+        : asked.ExtensionBlockReceiver() ?? (asked.IsExtensionMethod ? (asked.ReducedFrom ?? asked).Parameters[0] : null);
+
+    /// <summary>What a loop walks, <paramref name="source"/>, after the copies a call of its enumerator's method takes: C# runs the
+    /// method on the variable itself, so one that writes its value writes the variable and nothing that shares the object
+    /// (#3373). A loop is no expression, so <see cref="Settle"/> never meets it.</summary>
+    internal static JsExpr Walked(CommonForEachStatementSyntax loop, JsExpr source, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(loop) is { } operation && StorageItWrites(operation, loop, context) is { } storage
+        && HoldersOf(storage, loop, context) is { } holders
+            ? Sequence([.. holders.Select(holder => holder.Copied).DistinctBy(JsExprWriter.Write)], source)
+            : source;
 
     /// <summary>Whether reading a property that is written too, as a compound does, writes the value it is of.</summary>
     internal static bool ReadingWrites(IOperation target, ConversionContext context) => target switch
@@ -549,6 +578,11 @@ internal static class ValueCopies
     internal static JsExpr CopyOrNull(JsExpr value) =>
         JsExpr.Binary(JsExpr.Callish($"{JsExprWriter.WriteIn(value, JsPrecedence.Call)}?.{Clone}()"), "??", JsExpr.Literal("null"));
 
+    /// <summary>A value of the type parameter <paramref name="name"/> is declared as, which may be a struct: the copy its twin carries,
+    /// where it carries one, and the value itself anywhere else.</summary>
+    internal static JsExpr CopyOfOpen(string name, bool annotated) =>
+        JsExpr.Binary(JsExpr.Callish($"{(annotated ? $"({name} as any)" : name)}?.{Clone}?.()"), "??", JsExpr.Identifier(name));
+
     /// <summary>The method of a struct's twin that answers a copy of it.</summary>
     private const string Clone = "$clone";
 
@@ -680,8 +714,10 @@ internal static class ValueCopies
     /// </summary>
     private static bool FlowsAway(IOperation value, ConversionContext context)
     {
-        return value.Parent switch
+        return Taker(value) switch
         {
+            // An extension's own, by value. A method of the value's runs on it.
+            IForEachLoopOperation loop => TakenBy(loop) is { RefKind: RefKind.None },
             IConversionOperation conversion => ReferenceEquals(conversion.Operand, value) && !ValueFlow.FlowsIntoText(value),
             // A field's and a property's own, and a variable's.
             ISymbolInitializerOperation => true,
@@ -767,11 +803,13 @@ internal static class ValueCopies
 
     /// <summary>
     /// Whether a method runs on a copy of the value it is called on, whatever that is: an iterator's body and an async one's
-    /// run in an object of their own, which C# copies <c>this</c> into, so what they write to it stays there (#2857). The
-    /// body takes the copy itself (<see cref="MethodLowering"/>), so it is one however the method is reached.
+    /// run in an object of their own, which C# copies <c>this</c> into, so what they write to it stays there (#2857). An async
+    /// one that only reads it does too: it goes on after the call answered, when a member of the value that called it may have
+    /// written <c>this</c> in place, while an iterator that waits for nothing has filled its array by then. The body takes the
+    /// copy itself (<see cref="MethodLowering"/>), so it is one however the method is reached.
     /// </summary>
     internal static bool StartsOnACopy(IMethodSymbol method, Compilation? compilation) =>
-        RunsLater(method) && WritesThis(method, compilation);
+        method is { IsAsync: true, IsStatic: false } ? IsMutableValue(method.ContainingType) : RunsLater(method) && WritesThis(method, compilation);
 
     /// <summary>The copy of <c>this</c> a body that runs later starts from.</summary>
     internal static JsExpr CopyOfThis(ITypeSymbol type) => Copy(type, JsExpr.This);

@@ -63,11 +63,12 @@ public class SemanticHelper
     }
     
     /// <summary>
-    /// Checks if the symbol is part of System.Linq
+    /// Checks if the symbol is part of System.Linq, whose operators read a sequence that waits for nothing: those of
+    /// <c>AsyncEnumerable</c> have the same names over one an <c>await foreach</c> walks, and none crosses (#2889).
     /// </summary>
     public bool IsLinqExtension(ISymbol? symbol)
     {
-        if (symbol == null) return false;
+        if (symbol is null or INamedTypeSymbol { Name: "AsyncEnumerable" }) return false;
         return IsNamespace(symbol, "System.Linq");
     }
 

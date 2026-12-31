@@ -22,6 +22,18 @@ public static class IteratorShapeExtensions
         body.OwnNodes().OfType<YieldStatementSyntax>().Any();
 
     /// <summary>
+    /// Whether <paramref name="function"/> is an ASYNC iterator, a method or a local function that awaits and yields. It answers a
+    /// sequence its loop waits on, item by item, and never a promise of an array (#2889), so it is lazy as C#'s is: one that never
+    /// ends is read until the loop leaves it.
+    /// </summary>
+    internal static bool IsAsyncIterator(this SyntaxNode? function) => function switch
+    {
+        MethodDeclarationSyntax method => method.Modifiers.Any(SyntaxKind.AsyncKeyword) && method.Body.IsIteratorBody(),
+        LocalFunctionStatementSyntax local => local.Modifiers.Any(SyntaxKind.AsyncKeyword) && local.Body.IsIteratorBody(),
+        _ => false,
+    };
+
+    /// <summary>
     /// The loop in an iterator body that can never finish (<see cref="EndlessLoop"/>). In C# that is an ordinary infinite
     /// generator, useful because the caller stops taking. Materialised eagerly it is a hang, whether the loop is the one that
     /// yields or another, so it is worth a name rather than a frozen tab. Asked of the body as it is written, where a strategy

@@ -175,20 +175,20 @@ public class CSharpToJsConverter
     internal JsExpr ConvertConstructorArgument(ExpressionSyntax argument) =>
         VariableReference.To(argument, _context) ?? ConvertIr(argument);
 
-    /// <summary>Converts an iterator's body with the array it fills named
-    /// (<see cref="ConversionContext.IteratorBuffer"/>), and puts back the one in force before: an iterator may hold
-    /// another, and goes on filling its own after it.</summary>
-    internal T WithIteratorBuffer<T>(string buffer, Func<T> convert)
+    /// <summary>Converts an iterator's body with what its <c>yield</c>s write to named
+    /// (<see cref="ConversionContext.Iterator"/>), and puts back the one in force before: an iterator may hold
+    /// another, and goes on with its own after it.</summary>
+    internal T WithIterator<T>(IteratorTarget target, Func<T> convert)
     {
-        var previous = _context.IteratorBuffer;
-        _context.IteratorBuffer = buffer;
+        var previous = _context.Iterator;
+        _context.Iterator = target;
         try
         {
             return convert();
         }
         finally
         {
-            _context.IteratorBuffer = previous;
+            _context.Iterator = previous;
         }
     }
 

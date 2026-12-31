@@ -57,7 +57,7 @@ public static class JsStatementWriter
                             + string.Concat(@switch.Cases.Select(c =>
                                 string.Concat(c.Labels.Select(l => $" {l}:")) + string.Concat(c.Body.Select(b => " " + Compact(b)))))
                             + " }",
-        JsIf @if => $"if ({JsExprWriter.Write(@if.Condition)}) {BracedCompact(@if.Then)}"
+        JsIf @if => $"if ({JsExprWriter.Write(@if.Condition)}) {BracedCompact(BeforeItsElse(@if))}"
                     + (@if.Else is null ? "" : $" else {BracedCompact(@if.Else)}"),
         JsWhile @while => $"while ({JsExprWriter.Write(@while.Condition)}) {BracedCompact(@while.Body)}",
         JsDoWhile doWhile => $"do {BracedCompact(doWhile.Body)} while ({JsExprWriter.Write(doWhile.Condition)});",
@@ -116,6 +116,24 @@ public static class JsStatementWriter
     private static bool NeedsBraces(JsStatement statement) =>
         statement is JsStatements sequence && sequence.Statements.Count > 1;
 
+    /// <summary>
+    /// The first branch of an <c>if</c>, in a block of its own where it ends in an <c>if</c> with no <c>else</c> and this one has an
+    /// <c>else</c>, which JavaScript would give to the inner one. C# has no such branch, but the lowering of one statement may be an
+    /// <c>if</c>: the <c>yield return</c> of an async iterator is (<c>if (one) yield return 1; else yield return 2;</c>, #2889).
+    /// </summary>
+    private static JsStatement BeforeItsElse(JsIf @if) =>
+        @if.Else is not null && EndsInAnOpenIf(@if.Then) ? JsStatement.Block([@if.Then]) with { Origin = @if.Then.Origin } : @if.Then;
+
+    private static bool EndsInAnOpenIf(JsStatement statement) => statement switch
+    {
+        JsIf { Else: null } => true,
+        JsIf { Else: { } otherwise } => EndsInAnOpenIf(otherwise),
+        JsHeaded headed => EndsInAnOpenIf(headed.Body),
+        JsWhile @while => EndsInAnOpenIf(@while.Body),
+        JsStatements { Statements: [var only] } => EndsInAnOpenIf(only),
+        _ => false,
+    };
+
     // ── pretty: one statement per line, blocks indented ────────────────────────────────────
 
     private static string Indent(int depth) => string.Concat(Enumerable.Repeat(Unit, depth));
@@ -140,7 +158,7 @@ public static class JsStatementWriter
         {
             JsStatements sequence => Lines(sequence.Statements, depth, owner),
             JsBlock block => PrettyBlock(block, depth, owner),
-            JsIf @if => new JsWrittenBuilder().Add("if (").Add(Expr(@if.Condition)).Add(") ").Add(BracedPretty(@if.Then, depth, owner))
+            JsIf @if => new JsWrittenBuilder().Add("if (").Add(Expr(@if.Condition)).Add(") ").Add(BracedPretty(BeforeItsElse(@if), depth, owner))
                 .AddIf(@if.Else is not null, () => new JsWrittenBuilder().Add(" else ").Add(BracedPretty(@if.Else!, depth, owner)).Done()).Done(),
             JsHeaded headed => new JsWrittenBuilder().Add($"{headed.Head} ").Add(BracedPretty(headed.Body, depth, owner)).Done(),
             JsTry @try => PrettyTry(@try, depth, owner),

@@ -28,7 +28,7 @@ public class LocalFunctionStatementStrategy : IStatementStrategy
         // identifier, and renamed where the member already holds it. Naming it here by hand is how
         // the declaration and the references drifted.
         var name = LocalFunctionName.Of(localFn, context);
-        var isAsync = localFn.Modifiers.Any(SyntaxKind.AsyncKeyword);
+        var isAsync = localFn.Modifiers.Any(SyntaxKind.AsyncKeyword) && !localFn.IsAsyncIterator();
         Expressions.AwaiterOfAType.RefuseItsBuilder(localFn, context.SemanticHelper.GetDeclaredSymbol(localFn), context.Report);
 
         // A parameter the body never reads takes an underscore and keeps its place (UnreadParameters,

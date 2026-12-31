@@ -1070,6 +1070,16 @@ internal static class OverloadedMethods
             return;
         }
 
+        foreach (var name in new[] { "IAsyncEnumerable", "IAsyncEnumerator" })
+        {
+            var faces = IterableTwin.OverAsync(declared, name);
+            if (faces.Count < 2 || declared.BaseType is { } inherited && IterableTwin.OverAsync(inherited, name).Count > 1) continue;
+            Refuse(type.Identifier, $"'{declared.Name}' implements {string.Join(" and ", faces.Select(face => $"'{Display(face)}'"))}, and an "
+                + "`await foreach` over each of them walks its twin the same way, so one of them would walk the other's sequence. Implement "
+                + "one of them, and hand the other out through a member of its own.");
+            return;
+        }
+
         foreach (var (member, held) in IterableTwin.HeldOnce(declared))
         {
             // A base that holds the same two was judged for them. Two an interface declares are judged where a class first takes them.
