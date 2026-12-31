@@ -1,0 +1,14 @@
+{
+  "deltaBytes": 0,
+  "routes": {
+    "/": -160,
+    "/control-states": -20,
+    "/field-guide": 11,
+    "/form": -10,
+    "/form/lines": -30,
+    "/i18n": -120,
+    "/layout": -10,
+    "/shares": 9101
+  },
+  "bought": "#3006, #3007: what an item of a line gives back is read on the line\u0027s axis alone, for eight nodes"
+}
