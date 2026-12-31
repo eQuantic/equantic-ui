@@ -13,10 +13,13 @@
  * a null key became the text "null", the key "__proto__" went to the prototype's setter instead of
  * the dictionary, and every record key was the same "[object Object]".
  */
+import { box, CHAR } from './box';
 import { Decimal } from './decimal';
 import { Dictionary, type KeyEquality, type PairParts } from './dictionary';
 import { exception } from './exceptions';
 import { sameBy } from './key-equality';
+import { sequenceWalk } from './list-version';
+import { itemBoxOf, type ItemBox } from './marks';
 import { comparerOf, type Ordering } from './ordering';
 import { checked } from './overflow';
 import { eachOf, nonEnumeratedCount, Query } from './query';
@@ -488,10 +491,29 @@ export function seq<T>(source: Iterable<T> | string, parameter = 'source'): T[] 
  * A sequence as a `foreach` enumerates it, when its static type does not say whether it is a string
  * (`object`, `IEnumerable`, `IEnumerable<char>`): a string by its chars, the UTF-16 code units, and
  * anything else as it is, by its own iterator, which a dictionary's keeps watching for changes.
- * JavaScript iterates a string by code point, so a pair behind an interface was one char.
+ * JavaScript iterates a string by code point, so a pair behind an interface was one char. `boxed` says
+ * the loop's element is an `object`, so each char of a string is boxed, as `IEnumerator.Current` boxes it, and so is each
+ * element of a sequence that went into the face holding members, floats, chars or tuples of them (`boxingItems`, #3169).
  */
-export function enumerable<T>(source: Iterable<T> | string): Iterable<T> {
-  return typeof source === 'string' ? (source.split('') as unknown as T[]) : source;
+export function enumerable<T>(source: Iterable<T> | string, boxed = false): Iterable<T> {
+  if (typeof source !== 'string') {
+    const held = boxed ? itemBoxOf(source) : undefined;
+    return held === undefined ? source : (new BoxedItems(source, held) as Iterable<T>);
+  }
+  const chars: unknown[] = source.split('');
+  return (boxed ? chars.map((char) => box(char, CHAR)) : chars) as T[];
+}
+
+/** A sequence walked through a face that hands over each element as an `object`, in its box; walked again from its start each time. */
+class BoxedItems implements Iterable<unknown> {
+  constructor(
+    private readonly source: Iterable<unknown>,
+    private readonly box: ItemBox,
+  ) {}
+
+  *[Symbol.iterator](): IterableIterator<unknown> {
+    for (const item of sequenceWalk(this.source)) yield this.box(item);
+  }
 }
 
 /** An enumerator the app wrote: its twin's `MoveNext`, `Current` and, where it has one, `Dispose`. */

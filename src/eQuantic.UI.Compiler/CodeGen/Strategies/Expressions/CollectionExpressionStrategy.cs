@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Operations;
 using System.Linq;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
+using eQuantic.UI.Compiler.CodeGen.Strategies.Statements;
 using eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
@@ -126,9 +127,10 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
     {
         var before = context.Diagnostics.Count;
         var sequence = context.Converter.ConvertIr(spread.Expression);
-        if (context.Diagnostics.Count == before)
-            IterableTwin.FenceEnumeration(context.SemanticHelper.GetType(spread.Expression), spread.Expression, context);
-        return sequence;
+        var type = context.SemanticHelper.GetType(spread.Expression);
+        if (context.Diagnostics.Count == before) IterableTwin.FenceEnumeration(type, spread.Expression, context);
+        // A sequence that says nothing of what it holds hands each element over as an object, in its box (#3169).
+        return Boxing.SaysNoItem(type) ? ForEachStatementStrategy.Enumerable(sequence, type!, context) : sequence;
     }
 
     /// <summary>
