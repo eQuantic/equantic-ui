@@ -63,24 +63,61 @@ public class ReferencedProjectConformanceTests
                 return (receipt.Number + 1) + "|" + receipt.IssuedAt.Year + "|" + receipt.IssuedAt.Offset.Hours + "|"
                     + receipt.Total.Currency + "|" + copy.Title + "|" + (copy.Total == receipt.Total) + "|" + (copy.Id == id);
             }
+
+            // Members that take the name of a parameter a base of the library captured, which knows nothing of them (#2866).
+            public static string MembersOverAParameterOfTheLibrary()
+            {
+                var gauge = new Gauge();
+                var before = gauge.Read() + "|" + gauge.Level;
+                gauge.Level = 3;
+                var tile = new Tile(5);
+                return before + "|" + gauge.Up() + "|" + gauge.Level + "|" + tile.Read() + "|" + tile.Own() + "|" + new Fixed().Read() + "|" + new Fixed().Size;
+            }
         }
+
+        public sealed class Gauge() : Meter(1) { public int Level { get; set; } = 7; }
+
+        public sealed class Tile(int size) : Sized(size + 1) { public int Own() => size; }
+
+        public sealed class Fixed() : Sized(2) { public int Size => 9; }
 
         public sealed class CasesShown : StatelessComponent
         {
             public override VisualNode Build(ComponentContext context) => new Text(
-                Cases.RecordBuiltAndCompared() + Cases.StaticMemberRead() + Cases.RecordOfTheSecondProject() + Cases.RecordHoldingARecord(),
+                Cases.RecordBuiltAndCompared() + Cases.StaticMemberRead() + Cases.RecordOfTheSecondProject() + Cases.RecordHoldingARecord()
+                    + Cases.MembersOverAParameterOfTheLibrary(),
                 TypeRole.BodyM);
         }
         """;
 
+    /// <summary>A class and a component of the library, each with a parameter a member of its own reads.</summary>
+    private const string Captures =
+        """
+        using eQuantic.UI.Primitives;
+
+        namespace Common;
+
+        public class Meter(int level)
+        {
+            public int Read() => level;
+            public int Up() => ++level;
+        }
+
+        public abstract class Sized(int size) : StatelessComponent
+        {
+            public int Read() => size;
+            public override VisualNode Build(ComponentContext context) => new Text(size.ToString(), TypeRole.BodyM);
+        }
+        """;
+
     private static readonly string[] Names =
-        ["RecordBuiltAndCompared", "StaticMemberRead", "RecordOfTheSecondProject", "RecordHoldingARecord"];
+        ["RecordBuiltAndCompared", "StaticMemberRead", "RecordOfTheSecondProject", "RecordHoldingARecord", "MembersOverAParameterOfTheLibrary"];
 
     [SkippableFact]
     public void TypesOfAReferencedProject_AnswerAsDotNet()
     {
         var bun = JsExecutor.RequireBun();
-        using var solution = SharedLibrary.Solution().Write("App", "Cases.cs", Cases);
+        using var solution = SharedLibrary.Solution().Write("Common", "Captures.cs", Captures).Write("App", "Cases.cs", Cases);
         var built = solution.Build(bun: bun);
         built.Failed.Should().BeFalse($"the solution builds and bundles:\n{built.Errors}");
 
@@ -98,7 +135,7 @@ public class ReferencedProjectConformanceTests
         // before #624. A call of a method of the library's record is refused at the build (EQ2004),
         // and whatever a page wrote of the library, no module of it was ever written.
         var bun = JsExecutor.RequireBun();
-        using var solution = SharedLibrary.Solution().Write("App", "Cases.cs", Cases);
+        using var solution = SharedLibrary.Solution().Write("Common", "Captures.cs", Captures).Write("App", "Cases.cs", Cases);
         var built = solution.Build(handProjects: false, bun: bun);
 
         built.Failed.Should().BeTrue("a type read from an assembly has no module to call");
