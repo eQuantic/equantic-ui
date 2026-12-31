@@ -459,8 +459,12 @@ internal static class Boxing
     /// with no conversion in the bound tree to apply it (a guard's <c>ActualValue</c>, which .NET boxes inside the call),
     /// or null where that is the value itself.
     /// </summary>
-    internal static JsExpr? AsObject(ITypeSymbol type, JsExpr value, ConversionContext context) =>
-        AsHeld(type, context.SemanticModel?.Compilation.ObjectType, true, null, value, context);
+    internal static JsExpr? AsObject(ITypeSymbol type, JsExpr value, ConversionContext context)
+    {
+        var any = context.SemanticModel?.Compilation.ObjectType;
+        var named = DefaultText.NameKept(type, any) is { } name ? DefaultText.Keeping(name, type, value, context) : null;
+        return AsHeld(type, any, true, null, named ?? value, context) ?? named;
+    }
 
     /// <summary>
     /// The one way a value of <paramref name="from"/> goes into <paramref name="to"/>, where its static type stops saying what it is.

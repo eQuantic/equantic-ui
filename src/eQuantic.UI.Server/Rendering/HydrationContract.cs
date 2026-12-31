@@ -112,7 +112,7 @@ internal sealed class HydrationContract
         {
             if (Reader(component, entry) is var (read, declared) && read is not null)
                 values.Add(new HydratedValue(NameOf(component, entry), read, entry.Projection, declared!,
-                    IsErased: Reader(Definition(component), entry).Declared is { ContainsGenericParameters: true }));
+                    Open: Reader(Definition(component), entry).Declared is { ContainsGenericParameters: true } open ? open : null));
             else
                 unresolved.Add($"{entry.DeclaringType}.{entry.Member} ({entry.Kind})");
         }
