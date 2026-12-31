@@ -37,8 +37,10 @@ import urllib.parse
 import urllib.request
 from html import unescape
 
+# An import stands where a statement starts: at a line's start, or after the end of the one before it. A text that writes one
+# ("… defined it: import './design-system.generated'.") is not a module the page fetches.
 STATIC_IMPORT = re.compile(
-    r"""(?:^|[;\s}])(?:import|export)\s*(?:[\w*${}\s,]*?\s*from\s*)?["']([^"']+)["']""",
+    r"""(?:^|[;}])\s*(?:import|export)\s*(?:[\w*${}\s,]*?\s*from\s*)?["']([^"']+)["']""",
     re.MULTILINE,
 )
 DYNAMIC_IMPORT = re.compile(r"""import\(\s*["']([^"']+)["']\s*\)""")
