@@ -60,11 +60,11 @@ export class SheetSpans extends TableSpans {
         if (this._readAt === this._document.sizeVersion) return;
         this._readAt = this._document.sizeVersion;
         let sizes = this._axis === 'rows' ? this._document.rowHeights : this._document.colWidths;
-        let indices: number[] = $eq.collections.listCopy(sizes.keys());
+        let indices: number[] = $eq.collections.listCopy($eq.collections.dictionaryOf(sizes).keys());
         $eq.collections.listSort(indices, $eq.collections.order('value', 'comparable'));
         this._indices = indices.slice();
         this._added = new Array(this._indices.length + 1 | 0).fill(0);
-        for (let k = 0; k < this._indices.length; k = k + 1 | 0) { const $0 = this._added, $1 = k + 1 | 0, $2 = this._added[k] + ($eq.mapGet(sizes, this._indices[k]) - this.extent); ($0[$1 >= 0 && $1 < $0?.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+        for (let k = 0; k < this._indices.length; k = k + 1 | 0) { const $0 = this._added, $1 = k + 1 | 0, $2 = this._added[k] + ($eq.mapGet($eq.collections.dictionaryOf(sizes), this._indices[k]) - this.extent); ($0[$1 >= 0 && $1 < $0?.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
     }
 
     before(index: number) {

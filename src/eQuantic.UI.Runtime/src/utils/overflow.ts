@@ -8,6 +8,7 @@
  * that needs a decision at run time — the checked context, where going out of range is an
  * OverflowException.
  */
+import { AppDictionary } from './app-dictionary';
 import { keyText, type PairParts } from './dictionary';
 import { exception } from './exceptions';
 
@@ -286,6 +287,7 @@ export function mapGet<K, V = any>(
   map: { has(key: K): boolean; get(key: K): V | undefined; readonly parts?: PairParts },
   key: K,
 ): V {
+  if (map instanceof AppDictionary) return map.get(key) as V;
   if (key === null || key === undefined) throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'key')");
   // One lookup where the key is there: `has` is asked only when `get` answers undefined, which is
   // either a missing key or a stored undefined, and a value-keyed map finds a key by a linear scan.
@@ -306,7 +308,8 @@ export function mapGet<K, V = any>(
  * `set` would have filed the entry under null.
  */
 export function mapSet<K, V>(map: { set(key: K, value: V): unknown }, key: K, value: V): V {
-  if (key === null || key === undefined) throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'key')");
+  if (!(map instanceof AppDictionary) && (key === null || key === undefined))
+    throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'key')");
   map.set(key, value);
   return value;
 }
