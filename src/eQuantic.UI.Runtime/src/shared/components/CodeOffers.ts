@@ -21,17 +21,12 @@ import { CodeSignatureCard$build } from "./CodeSignatureCard$build";
 import { SdkStrings } from "./SdkStrings";
 
 export class CodeOffers {
-    constructor() {
-        this._listTop = 0;
-        this._listColumns = 0;
-        this._measured = null;
-        this.room = null;
-    }
+    constructor() {}
 
-    _listTop!: number;
-    _listColumns!: number;
-    _measured!: CodeCompletionMatch[] | null;
-    room!: SurfaceRoom | null;
+    _listTop: number = 0;
+    _listColumns: number = 0;
+    _measured: CodeCompletionMatch[] | null = null;
+    room: SurfaceRoom | null = null;
 
     keep(room: SurfaceRoom, shows: boolean, build: (action: () => void) => void) {
         let known: any; 

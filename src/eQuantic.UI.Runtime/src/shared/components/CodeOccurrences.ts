@@ -10,17 +10,10 @@ import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeOccurrences {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
         this._text = new CodeWordOccurrenceProvider();
-        this._question = null!;
         this._items = [];
-        this._name = null;
-        this._seen = null!;
-        this._enabled = false;
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(50n);
-        this.changed = null;
-        this.failed = null;
         this._editor = editor;
         this._question = new ProviderQuestion((error) => this.failed?.(error));
         this._seen = editor.document;
@@ -28,17 +21,17 @@ export class CodeOccurrences {
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, $eq.delegates.bound(this, this.selected));
     }
 
-    _editor!: CodeEditorController;
+    _editor: CodeEditorController = null!;
     _text!: CodeWordOccurrenceProvider;
-    _question!: ProviderQuestion;
+    _question: ProviderQuestion = null!;
     _items!: CodeOccurrence[];
-    _name!: CodeRange | null;
-    _seen!: CodeDocument;
-    _enabled!: boolean;
+    _name: CodeRange | null = null;
+    _seen: CodeDocument = null!;
+    _enabled: boolean = false;
     providers!: any[];
     delay!: TimeSpan;
-    changed!: (() => void) | null;
-    failed!: ((exception: Error) => void) | null;
+    changed: (() => void) | null = null;
+    failed: ((exception: Error) => void) | null = null;
 
     get enabled(): boolean {
         return this._enabled;

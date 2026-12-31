@@ -3,13 +3,12 @@ export class MermaidMessage {
         this.from = '';
         this.to = '';
         this.label = '';
-        this.dashed = false;
     }
 
     from!: string;
     to!: string;
     label!: string;
-    dashed!: boolean;
+    dashed: boolean = false;
 
     toString(): string {
         return 'eQuantic.UI.Components.MermaidMessage';

@@ -3,11 +3,8 @@ import { Hero } from "../hero-node";
 
 export class HeroSide {
     constructor(node: Hero, position: any, box: Rect, motion: MotionSpec, within: any[] | null = null) {
-        this.node = null!;
-        this.position = null;
         this.box = new Rect();
         this.motion = undefined!;
-        this.within = null!;
         $eq.guard.throwIfNull(node, 'node');
         $eq.guard.throwIfNull(position, 'position');
         this.node = node;
@@ -17,11 +14,11 @@ export class HeroSide {
         this.within = within ?? [];
     }
 
-    node!: Hero;
-    position!: any;
+    node: Hero = null!;
+    position: any = null;
     box!: Rect;
     motion!: MotionSpec;
-    within!: any[];
+    within: any[] = null!;
 
     toString(): string {
         return 'eQuantic.UI.Primitives.HeroSide';

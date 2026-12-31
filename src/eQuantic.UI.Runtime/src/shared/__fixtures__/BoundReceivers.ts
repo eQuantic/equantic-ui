@@ -22,7 +22,7 @@ export class BoundReceivers extends StatelessComponent {
         let total = this.pairs().reduce(($sum, pair) => $eq.num.addInt($sum, pair[0]), 0);
         let first = $eq.query.first($eq.query.orderBy(this.pairs(), BoundReceivers.keyOf, $eq.collections.order('value', 'comparable')))[1];
         let distinct = $eq.query.count($eq.query.defer(($src) => [...$eq.collections.hashSet(true, $src)], this.pairs()));
-        (($0) => ($0._seen = $eq.logic.or($0._seen, distinct > 1)))(this.self());
+        { const $0 = this.self(); ($0._seen = $eq.logic.or($0._seen, distinct > 1)); }
         let value: any; 
         let count = (($0) => ($0.has(first) ? ((value = $0.get(first)), true) : ((value = 0), false)))(this._counts) ? value : 0;
         let groups = $eq.query.count((($0, $1) => $eq.query.defer(($src) => $src.reduce(($groups: any[], $item) => { const $key = ($1)($item); let $g = $groups.find(($x) => $x.key === $key); if (!$g) { $g = []; $g.key = $key; $groups.push($g); } $g.push($item); return $groups; }, []), $0))(this.items(), BoundReceivers.twice));

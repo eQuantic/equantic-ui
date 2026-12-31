@@ -3,15 +3,13 @@ export class MermaidNodeRef {
         this.id = '';
         this.label = '';
         this.shape = 'rect';
-        this.shaped = false;
-        this.end = 0;
     }
 
     id!: string;
     label!: string;
     shape!: string;
-    shaped!: boolean;
-    end!: number;
+    shaped: boolean = false;
+    end: number = 0;
 
     toString(): string {
         return 'eQuantic.UI.Components.MermaidNodeRef';

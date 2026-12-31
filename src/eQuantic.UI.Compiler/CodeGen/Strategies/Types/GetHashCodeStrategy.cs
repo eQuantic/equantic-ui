@@ -139,14 +139,7 @@ public class GetHashCodeStrategy : IExpressionIrStrategy
     {
         var receiverType = context.SemanticHelper.GetType(group.Expression);
         if (group.Expression is BaseExpressionSyntax)
-        {
-            var called = JsExpr.Arrow("", Base(method, JsExpr.Identifier("this")));
-            // Told apart from the group of the virtual one over this object, reached through a name of the base's type. A
-            // struct's base is ValueType, and a struct is boxed each time.
-            return receiverType is not { SpecialType: SpecialType.System_ValueType } && DelegateIdentity.Signature(method, receiverType) is { } signature
-                ? DelegateIdentity.Over(receiverType, JsExpr.This, "base " + signature, "", called, context)
-                : called;
-        }
+            return DelegateIdentity.OfTheBase(receiverType, method, JsExpr.Arrow("", Base(method, JsExpr.Identifier("this"))), context);
         var receiver = context.Converter.ConvertIr(group.Expression);
         if (receiverType.UnwrapNullable() is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType)
             return EnumHash(group.Expression, receiver, receiverType!, enumType, group: true, context);

@@ -37,6 +37,9 @@ write), and `wwwroot/by-hand.js`. What is written by hand checks no position of 
   module as it was.
 - **Several runs make one round**, because WebKit's and Firefox's clocks move a whole millisecond at a time.
 
+- **On a busy machine, several runs and their ratios.** A burst of other work slows one cell and not the next, so what is
+  compared is `eqc`'s time over the hand's in the same run, and every run made is recorded: `<date>-1.json`, `-2` and on.
+
 These runs are on a person's machine, so by this folder's own rule they are exploratory. WebKit is the system's, the
 engine Safari runs, in a view outside every screen, and not Safari itself.
 

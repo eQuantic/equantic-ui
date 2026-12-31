@@ -6,9 +6,6 @@ import { Simulation } from "./Simulation";
 export class CurveSimulation extends Simulation {
     constructor(from: number, to: number, durationMs: number, curve: Curve, repeat: $AnimationRepeatValue = 'none') {
         super();
-        this.from = 0;
-        this.to = 0;
-        this.durationMs = 0;
         this.curve = { x1: 0, y1: 0, x2: 0, y2: 0 };
         this.repeat = 'none';
         this.from = from;
@@ -18,9 +15,9 @@ export class CurveSimulation extends Simulation {
         this.repeat = repeat;
     }
 
-    from!: number;
-    to!: number;
-    durationMs!: number;
+    from: number = 0;
+    to: number = 0;
+    durationMs: number = 0;
     curve!: Curve;
     repeat!: $AnimationRepeatValue;
 
