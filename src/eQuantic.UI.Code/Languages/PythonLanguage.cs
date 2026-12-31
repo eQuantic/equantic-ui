@@ -22,6 +22,7 @@ public sealed class PythonLanguage : ICodeLanguage
         IndentAfter = [':', '(', '[', '{'],
         OutdentOn = [')', ']', '}'],
         IndentWidth = 4,
+        BlocksEndByIndentation = true,
     };
 
     private static readonly HashSet<string> Reserved =

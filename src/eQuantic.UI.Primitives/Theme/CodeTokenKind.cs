@@ -28,4 +28,13 @@ public enum CodeTokenKind : byte
     Constant = 11,
     /// <summary>A parameter, which only a language service tells from any other name.</summary>
     Parameter = 12,
+    /// <summary>A bracket of an outermost pair, where an editor colours pairs by how deep they are, and of every third
+    /// one inside it.</summary>
+    BracketFirst = 13,
+    /// <summary>A bracket of a pair inside a <see cref="BracketFirst"/> one.</summary>
+    BracketSecond = 14,
+    /// <summary>A bracket of a pair inside a <see cref="BracketSecond"/> one.</summary>
+    BracketThird = 15,
+    /// <summary>A bracket that closes nothing.</summary>
+    BracketUnpaired = 16,
 }
