@@ -46,7 +46,7 @@
       "target": "desktop",
       "sources": {
         "samples/PhotonDesktop/Program.cs": "cb026fc59326f1b351c7498e9dec66af207c76b3bf9a8942f5027810f854e977",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "7d846e45cc42946090c5b5db9daa800ad22f97dd9d20a91cff7c67275abbaec3",
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "b742748248739fa71057d0102fe1c064616d006fe742a4f5ae649349f92323a7",
         "samples/PhotonDesktop/Studio/Gallery.cs": "c6d0e0161418ddbef8490599c550a8fc5ceda473b310902e713900fbde26c54d"
       }
     },
@@ -54,7 +54,7 @@
       "target": "desktop",
       "sources": {
         "samples/PhotonDesktop/Program.cs": "cb026fc59326f1b351c7498e9dec66af207c76b3bf9a8942f5027810f854e977",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "7d846e45cc42946090c5b5db9daa800ad22f97dd9d20a91cff7c67275abbaec3",
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "b742748248739fa71057d0102fe1c064616d006fe742a4f5ae649349f92323a7",
         "samples/PhotonDesktop/Studio/Gallery.cs": "c6d0e0161418ddbef8490599c550a8fc5ceda473b310902e713900fbde26c54d"
       }
     },
@@ -104,7 +104,7 @@
         "samples/DefaultUIDashboard/Screens/PaymentsPage.cs": "c9f7ec81ed54e8dd00a8884224c449a43c947c79fc7a2358bf0aa024441612ce",
         "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "00b80999aa390b34a5835df50e8bce17e739a9dfd7cb153595b11d030b88a024",
         "samples/PhotonDesktop/Program.cs": "cb026fc59326f1b351c7498e9dec66af207c76b3bf9a8942f5027810f854e977",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "7d846e45cc42946090c5b5db9daa800ad22f97dd9d20a91cff7c67275abbaec3",
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "b742748248739fa71057d0102fe1c064616d006fe742a4f5ae649349f92323a7",
         "samples/PhotonDesktop/Studio/Gallery.cs": "c6d0e0161418ddbef8490599c550a8fc5ceda473b310902e713900fbde26c54d",
         "samples/WalletMobile/Program.cs": "e2d4d51c5d8f2b6fe5c8dcbc4fa03b97a00ccdf72254601b72cc0d145111f802",
         "samples/WalletMobile/WalletApp.cs": "67e281945479d39994a7da5a2f84a3126c1f23a3b755177077abf567f9b1035b",
