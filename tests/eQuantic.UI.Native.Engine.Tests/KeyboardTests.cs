@@ -1229,7 +1229,7 @@ public class AdjustableTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: Space.S4) { Width = SizeValue.Fill };
-            column.Add(new Slider(Value, v => SetState(() => Value = v)) { Step = 0.1f, Label = "Budget" });
+            column.Add(new Slider(Value, v => SetState(() => Value = v), step: 0.1f, label: "Budget"));
             column.Add(new Button("Save", onPressed: () => { }));
             return column;
         }

@@ -108,6 +108,24 @@ describe('Enter and Space on a pressable that yielded its element', () => {
     expect(pressed).toEqual([]);
   });
 
+  it('follows the link that is all it holds, and runs its press, or follows it alone where it has none', () => {
+    for (const runs of [true, false]) {
+      const heard: string[] = [];
+      mount(new Pressable(new Row(8).with(new Link('/help', new Text('Help'))), (runs ? () => heard.push('close') : null) as never));
+      host.addEventListener('click', (event) => heard.push((event.target as Element).localName));
+
+      key(yielded(), 'keydown', 'Enter');
+
+      expect(heard).toEqual(runs ? ['close', 'a'] : ['a']);
+
+      // Shift opens the link in a window of its own, as on the link itself.
+      host.addEventListener('click', (event) => heard.push(event.shiftKey ? 'a window' : 'the page'));
+      yielded().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }));
+      expect(heard.pop()).toBe('a window');
+      host.remove();
+    }
+  });
+
   it('leaves a chord, a key something took first, and any other key', () => {
     const pressed: string[] = [];
     mount(row(pressed));

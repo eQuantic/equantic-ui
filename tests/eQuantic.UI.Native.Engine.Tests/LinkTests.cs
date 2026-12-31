@@ -21,7 +21,7 @@ public class LinkTests
 
         var inner = new Row(gap: Space.S2);
         inner.Add(new Text("Card", TypeRole.BodyM));
-        inner.Add(new Button("Act"));
+        inner.Add(new Button("Act", onPressed: () => { }));
         column.Add(new Link("/detail", new Card(inner, CardKind.Outlined) { Width = SizeValue.Fill }));
         return column;
     }
@@ -66,7 +66,7 @@ public class LinkTests
         host.PressDown(button.Bounds.Center.X, button.Bounds.Center.Y);
         host.PressUp(button.Bounds.Center.X, button.Bounds.Center.Y);
 
-        navigated.Should().BeNull("the button inside the link claims the tap — anchor semantics");
+        navigated.Should().BeNull("the button inside the link takes the tap, which is the innermost control's (#2747)");
     }
 
     [Fact]

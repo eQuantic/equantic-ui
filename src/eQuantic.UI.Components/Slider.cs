@@ -47,27 +47,36 @@ public sealed class Slider : StatelessComponent
     /// border grew as the thumb shrank, so the white face was 16dp across instead of 22.</summary>
     private const float ThumbBorder = 1;
 
-    public Slider(float value, Action<float>? onChanged = null, SelectionControlsTheme? style = null)
+    public Slider(float value, Action<float>? onChanged = null, SelectionControlsTheme? style = null, float min = 0,
+        float max = 1, float step = 0, string label = "", string? valueText = null, bool disabled = false,
+        Variant variant = Variant.Primary)
     {
         Value = value;
         OnChanged = onChanged;
         Style = style;
+        Min = min;
+        Max = max;
+        Step = step;
+        Label = label;
+        ValueText = valueText;
+        Disabled = disabled;
+        Variant = variant;
     }
 
-    public float Value { get; init; }
-    public Action<float>? OnChanged { get; init; }
+    public float Value { get; }
+    public Action<float>? OnChanged { get; }
 
-    public float Min { get; init; }
-    public float Max { get; init; } = 1;
+    public float Min { get; }
+    public float Max { get; }
 
     /// <summary>Granularity of one track press. 0 = a tenth of the range.</summary>
-    public float Step { get; init; }
+    public float Step { get; }
 
-    public bool Disabled { get; init; }
-    public Variant Variant { get; init; } = Variant.Primary;
+    public bool Disabled { get; }
+    public Variant Variant { get; }
 
     /// <summary>Announced by the control — "Brightness", not "0.4".</summary>
-    public string Label { get; init; } = "";
+    public string Label { get; }
 
     /// <summary>
     /// The value IN WORDS, when the number is not what a person would say — "R$ 400", "40%",
@@ -78,13 +87,13 @@ public sealed class Slider : StatelessComponent
     /// a unit — the announcement is the one place a slider's units can exist at all, since the ends
     /// are labelled by the caller outside the control.</para>
     /// </summary>
-    public string? ValueText { get; init; }
+    public string? ValueText { get; }
 
     /// <summary>
     /// This slider's own style, member by member ahead of the theme's <see cref="IAppTheme.SelectionControls"/>
     /// slot: a member left null is the slot's, and one the slot leaves null is the default.
     /// </summary>
-    public SelectionControlsTheme? Style { get; init; }
+    public SelectionControlsTheme? Style { get; }
 
     public override VisualNode Build(ComponentContext context)
     {

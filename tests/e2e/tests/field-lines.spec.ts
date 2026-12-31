@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { settled } from '../support/pages';
 
 /**
  * A field of several lines (#2836): the dashboard's `/form/lines` screen, which Photon lays out too, compiled from the same
@@ -57,7 +58,7 @@ async function middle(entry: Locator, beside: Locator): Promise<number> {
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto(ROUTE);
-  await page.waitForLoadState('networkidle');
+  await settled(page);
 });
 
 test('the box grows by its lines and by nothing else', async ({ page }) => {

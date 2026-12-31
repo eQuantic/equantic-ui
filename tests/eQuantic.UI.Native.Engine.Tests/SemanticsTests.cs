@@ -232,7 +232,7 @@ public class SemanticsTests
         public string? Spoken;
 
         public override VisualNode Build(ComponentContext context) =>
-            new Slider(Volume, v => SetState(() => Volume = v)) { Label = "Volume", ValueText = Spoken };
+            new Slider(Volume, v => SetState(() => Volume = v), label: "Volume", valueText: Spoken);
     }
 
     private sealed class GroupPage : Primitives.StatefulComponent
@@ -276,7 +276,7 @@ public class SemanticsTests
         public string? Spoken;
 
         public override VisualNode Build(ComponentContext context) =>
-            new ProgressBar(Done) { Label = "Uploading", ValueText = Spoken };
+            new ProgressBar(Done, label: "Uploading", valueText: Spoken);
     }
 
     /// <summary>

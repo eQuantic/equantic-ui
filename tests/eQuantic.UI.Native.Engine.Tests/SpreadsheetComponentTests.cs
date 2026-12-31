@@ -22,7 +22,7 @@ public class SpreadsheetComponentTests
         for (var r = 0; r < rows; r++)
             sheet.Document.SetCell(new CellRef(r, 0), $"row {r}");
         var host = new PhotonHost(
-            new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+            new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill),
             PhotonTheme.Instance, TestSettings.Light, 700, 400)
         {
             SmoothScroll = false,
@@ -271,7 +271,7 @@ public class SpreadsheetComponentTests
         var sheet = new SheetController(1000, 26);
         foreach (var (row, col) in new[] { (1, 1), (1, 2), (2, 1), (2, 2), (6, 4) })
             sheet.Document.SetCell(new CellRef(row, col), "x");
-        var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        var host = new PhotonHost(new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill),
             PhotonTheme.Instance, TestSettings.Light, 700, 400)
         {
             SmoothScroll = false,
@@ -322,7 +322,7 @@ public class SpreadsheetComponentTests
     public void TheCellCursor_GlidesToItsNextCell_AndJumpsUnderReducedMotion(bool reducedMotion)
     {
         var sheet = new SheetController(100, 8);
-        var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        var host = new PhotonHost(new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill),
             PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = reducedMotion }, 700, 400)
         {
             SmoothScroll = false,
@@ -353,7 +353,7 @@ public class SpreadsheetComponentTests
     public void TheCellCursor_GlidesToo_WhenARangeIsAddedBeforeIt()
     {
         var sheet = new SheetController(100, 8);
-        var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        var host = new PhotonHost(new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill),
             PhotonTheme.Instance, TestSettings.Light, 700, 400)
         {
             SmoothScroll = false,

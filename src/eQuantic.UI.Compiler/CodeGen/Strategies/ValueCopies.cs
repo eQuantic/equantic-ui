@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
+using eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
@@ -304,6 +305,8 @@ internal static class ValueCopies
     private static (IOperation? On, IMethodSymbol Member)? RunBy(IOperation operation) => operation switch
     {
         IInvocationOperation call => (call.Instance, call.TargetMethod),
+        IAwaitOperation { Syntax: AwaitExpressionSyntax at } awaited when awaited.SemanticModel?.GetAwaitExpressionInfo(at).GetAwaiterMethod is { } asked =>
+            (ImpliedCall.IsAnExtensions(asked) ? null : awaited.Operation, asked),
         IPropertyReferenceOperation { Property.GetMethod: { } getter } read when !IsWritten(read) => (read.Instance, getter),
         IImplicitIndexerReferenceOperation { IndexerSymbol: IPropertySymbol { GetMethod: { } getter } } read when !IsWritten(read) => (read.Instance, getter),
         _ => null,

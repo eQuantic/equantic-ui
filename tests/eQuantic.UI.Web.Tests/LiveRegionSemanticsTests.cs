@@ -55,7 +55,7 @@ public class LiveRegionSemanticsTests
     public void TheUrgencySetsTheRoleAndTheLiveValueTogether(
         LiveRegionUrgency urgency, string role, string live)
     {
-        var host = Region(new LiveRegion(new Text("saved", TypeRole.BodyM)) { Urgency = urgency });
+        var host = Region(new LiveRegion(new Text("saved", TypeRole.BodyM), urgency: urgency));
 
         host.Attributes["role"].Should().Be(role);
         host.Attributes["aria-live"].Should().Be(live);
@@ -91,7 +91,7 @@ public class LiveRegionSemanticsTests
     [Fact]
     public void ALabelNamesTheRegion_AndAnEmptyOneIsNotEmitted()
     {
-        Region(new LiveRegion(new Text("40%", TypeRole.BodyM)) { Label = "Upload status" })
+        Region(new LiveRegion(new Text("40%", TypeRole.BodyM), label: "Upload status"))
             .Attributes["aria-label"].Should().Be("Upload status");
 
         Region(new LiveRegion(new Text("40%", TypeRole.BodyM)))
@@ -175,7 +175,7 @@ public class LiveRegionSemanticsTests
     public void TheRegionCarriesTheChildsLayoutContractThrough()
     {
         var capped = new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 320 });
-        var pressed = new Pressable(new LiveRegion(capped) { Label = "Upload status" }, () => { });
+        var pressed = new Pressable(new LiveRegion(capped, label: "Upload status"), () => { });
 
         // A Pressable lowers to a real <button>, which carries no role attribute of its own.
         var host = Lower(pressed);
@@ -195,7 +195,7 @@ public class LiveRegionSemanticsTests
     [Fact]
     public void TheRegionIsNotAControl()
     {
-        var host = Region(new LiveRegion(new Text("x", TypeRole.BodyM)) { Label = "Status" });
+        var host = Region(new LiveRegion(new Text("x", TypeRole.BodyM), label: "Status"));
 
         host.Attributes.Should().NotContainKey("tabindex");
         host.Events.Should().BeEmpty("nothing here is operable");

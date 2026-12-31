@@ -83,14 +83,12 @@ public class FingerAndPenWindowTests
         public override VisualNode Build(ComponentContext context)
         {
             var row = new Row(cross: CrossAlign.Start);
-            row.Add(new Listener(Filled(400, 0x20))
-            {
-                OnPointerDown = Hear,
-                OnPointerMove = Hear,
-                OnPointerUp = Hear,
-                OnPointerCancel = Hear,
-                OnPointerHover = Hear,
-            });
+            row.Add(new Listener(Filled(400, 0x20),
+                onPointerDown: Hear,
+                onPointerMove: Hear,
+                onPointerUp: Hear,
+                onPointerCancel: Hear,
+                onPointerHover: Hear));
             row.Add(new ScrollView(Filled(2000, 0x50))
             {
                 Width = 200,

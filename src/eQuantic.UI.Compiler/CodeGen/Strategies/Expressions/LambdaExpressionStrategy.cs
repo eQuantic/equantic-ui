@@ -20,6 +20,7 @@ public class LambdaExpressionStrategy : IExpressionIrStrategy
 
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
+        AwaiterOfAType.RefuseItsBuilder(node, context.SemanticHelper.GetSymbol(node), context.Report);
         if (node is ParenthesizedLambdaExpressionSyntax parenthesized)
         {
             // A parameter the body never reads takes an underscore and keeps its place (UnreadParameters,

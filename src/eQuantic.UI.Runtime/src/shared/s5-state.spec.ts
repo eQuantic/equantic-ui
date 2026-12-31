@@ -71,7 +71,7 @@ describe('S5 state overlays (C# cross-pin)', () => {
       '.eq-pressable:focus-visible .eq-x:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-x))',
     );
     expect(stateSelector(CONTROL_PRESSED, 'eq-x')).toBe(
-      '.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-x:not(:where(.eq-pressable:not(:active) .eq-x))',
+      '.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-shape,a[href],input,textarea,select,[contenteditable="true"],[contenteditable=""],[data-eq-code],[data-eq-sheet],.eq-anchor-panel,.eq-overlay):active))) .eq-x:not(:where(.eq-pressable:not(:active) .eq-x))',
     );
   });
 

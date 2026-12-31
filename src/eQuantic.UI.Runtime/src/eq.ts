@@ -243,6 +243,7 @@ import {
 import { boolConvert, boolParse, boolTryParse } from './utils/boolean-text';
 import { sortedSet, sortedDictionary, sortedList } from './utils/sorted';
 import { liftArith, liftCmp, liftUnary, unwrap } from './utils/nullable';
+import { awaited } from './utils/awaiter';
 import { equals, equalsGroup, equalsInstance } from './utils/equals';
 import { hash, hashCombine, hashFields, hashGroup, identityHash, instanceHash } from './utils/hash';
 import { guidOf, guidParse, guidTryParse } from './utils/guid';
@@ -306,6 +307,7 @@ import {
   values as enumValues,
 } from './utils/box';
 import { anonymousObject, asReference, held } from './utils/marks';
+import { castTo } from './utils/reference-cast';
 import { lockGate, newObject } from './utils/net-object';
 import { provideService, resolveService } from './utils/services';
 import { StyleBuilder } from './utils/style-builder';
@@ -388,6 +390,8 @@ export const $eq = {
   unbox,
   /** An unboxing to a struct or a record struct of the app's, which refuses anything but an instance of its twin (#2488). */
   unboxTo,
+  /** A cast to a reference type, which refuses a value of another one (#3050). */
+  castTo,
   /** `o is Tone` and `o is float` over a value held as `object`. */
   isBox: isBoxOf,
   /** A list or an array converted to `object` or an interface, compared and hashed by its identity from then on (#954). */
@@ -795,8 +799,9 @@ export const $eq = {
     token: CancellationToken.of,
     linked: CancellationTokenSource.createLinkedTokenSource,
   },
-  /** `Task.Delay(delay, cancellationToken)`, which ends as cancelled when its token is (utils/cancellation). */
-  task: { delay: taskDelay, fromException: taskFromException, fromCanceled: taskFromCanceled },
+  /** `Task.Delay(delay, cancellationToken)`, which ends as cancelled when its token is (utils/cancellation), and what an
+   * `await` of a type of the app's waits for (utils/awaiter). */
+  task: { delay: taskDelay, fromException: taskFromException, fromCanceled: taskFromCanceled, awaited },
   /**
    * .NET exceptions: one built from its type and the types it derives from (`new T(…)`), one of a
    * type the runtime knows, the test a typed `catch` and a type pattern write, a `throw`

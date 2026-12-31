@@ -54,7 +54,7 @@ describe('a camera preview a render shows', () => {
 
   // The factory hands every parameter over, the ones a page left out as undefined.
   it('keeps square corners when its factory was given none', () => {
-    expect(new CameraPreview(null, 320, 240, { cornerRadius: undefined }).cornerRadius.isZero).toBe(true);
+    expect(new CameraPreview(null, 320, 240, undefined).cornerRadius.isZero).toBe(true);
   });
 
   class Viewfinder extends StatefulComponent {

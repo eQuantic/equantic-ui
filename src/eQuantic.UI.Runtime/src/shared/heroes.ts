@@ -33,10 +33,11 @@ import type { Hero } from './hero-node';
 import { buildersWithNoRoom } from './layout-builders';
 import type { LoweringContext } from './lowering/registry';
 import type { LoweringPlace } from './lowering/walk';
-import { DISPOSABLE, type NodeState } from './node-states';
+import type { NodeState } from './node-states';
 import { frameTicker } from './page-ticker';
 import { sectionInEffect } from './photon-context';
 import type { MotionSpec } from './primitive-values';
+import { DISPOSABLE } from '../utils/protocols';
 import { Rect } from './value-types';
 
 /** The attribute the runtime finds a Hero's element by: the id of its position, or of each when one Hero holds another. */

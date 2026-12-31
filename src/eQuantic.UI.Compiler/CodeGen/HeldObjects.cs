@@ -286,6 +286,8 @@ internal sealed class HeldObjects
 
     private bool StartsWithAnObject(ISymbol member) => StartsOf(member).Any(start => start is BaseObjectCreationExpressionSyntax);
 
+    private static bool IsMadeByTheApp(ITypeSymbol? held) => held.UnwrapNullable() is INamedTypeSymbol named && !BoundaryShape.IsPlatform(named);
+
     /// <summary>What a member's initializer and the component's constructors give it.</summary>
     private IEnumerable<ExpressionSyntax> StartsOf(ISymbol member)
     {
@@ -299,8 +301,8 @@ internal sealed class HeldObjects
     {
         PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } sure => IsBare(sure.Operand, held),
         LiteralExpressionSyntax { RawKind: (int)SyntaxKind.NullLiteralExpression or (int)SyntaxKind.DefaultLiteralExpression } => true,
-        CollectionExpressionSyntax list => list.Elements.Count == 0,
-        // `new()` of a list holds no item, and of a class of the app's it is an object the browser holds.
+        CollectionExpressionSyntax list => list.Elements.Count == 0 && !IsMadeByTheApp(held),
+        // `new()` and `[]` of a list hold no item, and of a class of the app's each is an object the browser holds.
         BaseObjectCreationExpressionSyntax { Initializer: null } made => made.ArgumentList is not { Arguments.Count: > 0 }
             && held is INamedTypeSymbol named && BoundaryShape.IsPlatform(named) && OwnState.IsACollection(named),
         _ => false,

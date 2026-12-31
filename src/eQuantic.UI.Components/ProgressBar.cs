@@ -25,11 +25,15 @@ public sealed class ProgressBar : StatefulComponent
 
     private bool _snapNext;
 
-    public ProgressBar(float? value = null, Variant variant = Variant.Primary, ProgressTheme? style = null)
+    public ProgressBar(float? value = null, Variant variant = Variant.Primary, ProgressTheme? style = null,
+        string label = "", string? valueText = null, bool prominent = false)
     {
         Value = value;
         Variant = variant;
         Style = style;
+        Label = label;
+        ValueText = valueText;
+        Prominent = prominent;
     }
 
     /// <summary>Progress 0..1 (clamped); <c>null</c> = indeterminate.</summary>
@@ -44,35 +48,22 @@ public sealed class ProgressBar : StatefulComponent
     /// </summary>
     public ProgressTheme? Style { get; private set; }
 
-    /// <summary>
-    /// 8dp meter styling (goal/quota) instead of the 4dp default.
-    /// <para>
-    /// Backed by a FIELD so <see cref="AdoptConfig"/> can copy it. This component is retained across
-    /// the app's rebuilds, and <c>UiComponent.AdoptConfig</c>'s contract is to copy the fresh
-    /// CONFIGURATION — constructor AND init props. An `init` accessor cannot be written from there,
-    /// so a plain auto-property would silently keep the first parent build's value forever: the bar
-    /// would go on announcing a name the screen has since changed.
-    /// </para>
-    /// </summary>
-    public bool Prominent { get => _prominent; init => _prominent = value; }
+    /// <summary>8dp meter styling (goal/quota) instead of the 4dp default.</summary>
+    public bool Prominent { get; private set; }
 
     /// <summary>
     /// What the progress is FOR, announced by assistive tech — "Uploading", "Storage used". Spec
     /// B14 asks for role=progressbar, and a role with no name announces "progress bar" and nothing
     /// about which one, on a screen that may hold several.
     /// </summary>
-    public string Label { get => _label; init => _label = value; }
+    public string Label { get; private set; }
 
     /// <summary>
     /// The progress IN WORDS, when the ratio is not what a person would say — "3 of 7 files",
     /// "2 minutes left". Null announces the number against its range, which a reader renders as a
     /// percentage by itself and is right for a bare ratio.
     /// </summary>
-    public string? ValueText { get => _valueText; init => _valueText = value; }
-
-    private bool _prominent;
-    private string _label = "";
-    private string? _valueText;
+    public string? ValueText { get; private set; }
 
     public override void AdoptConfig(UiComponent next)
     {
@@ -84,9 +75,9 @@ public sealed class ProgressBar : StatefulComponent
         Style = fresh.Style;
         // The rest of the configuration too, or a parent that renames the bar keeps announcing the
         // old name: this instance is RETAINED, so what Build reads is whatever was adopted here.
-        _label = fresh.Label;
-        _valueText = fresh.ValueText;
-        _prominent = fresh.Prominent;
+        Label = fresh.Label;
+        ValueText = fresh.ValueText;
+        Prominent = fresh.Prominent;
     }
 
     public override VisualNode Build(ComponentContext context)
@@ -137,12 +128,10 @@ public sealed class ProgressBar : StatefulComponent
             // quantize to a thousandth, so 0.4504 paints 450/550 — the bar is at 0.45 and saying
             // 0.4504 is the same defect one decimal place further down. The range is 0..1 by this
             // component's own definition of Value, so it is stated rather than guessed at.
-            return new Progress(track)
-            {
-                Label = Label,
-                Value = new RangeValue(filledWeight / 1000f, 0, 1),
-                ValueText = ValueText,
-            };
+            return new Progress(track,
+                label: Label,
+                value: new RangeValue(filledWeight / 1000f, 0, 1),
+                valueText: ValueText);
         }
 
         // Indeterminate: a full-width layer holds the 30% segment by flex weight; LoopMotion sweeps
@@ -165,15 +154,13 @@ public sealed class ProgressBar : StatefulComponent
             Background = trackColor,
             CornerRadius = ends,
             Clip = true,
-        }, new LoopMotion(segment, LoopEffect.SlideX, SweepFromX, SweepToX, SweepDurationMs)))
-        {
-            Label = Label,
+        }, new LoopMotion(segment, LoopEffect.SlideX, SweepFromX, SweepToX, SweepDurationMs)),
+            label: Label,
             // THE WORDS SURVIVE THE MISSING NUMBER (#243). They used to ride inside the RangeValue,
             // so this branch — which has no RangeValue by definition — dropped them silently:
-            // `new ProgressBar { Label = "Syncing", ValueText = "Estimating time remaining" }`
+            // `new ProgressBar(label: "Syncing", valueText: "Estimating time remaining")`
             // announced "Syncing" and nothing else, on BOTH realizers. That is the case where a
             // spoken description is most useful, because there is no number to fall back on.
-            ValueText = ValueText,
-        };
+            valueText: ValueText);
     }
 }

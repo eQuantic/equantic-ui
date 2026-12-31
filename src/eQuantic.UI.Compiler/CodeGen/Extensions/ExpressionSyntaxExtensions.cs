@@ -23,4 +23,11 @@ internal static class ExpressionSyntaxExtensions
             or PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } => ((ExpressionSyntax)expression.Parent).Whole(),
         _ => expression,
     };
+
+    /// <summary>Whether <paramref name="expression"/> awaits in the function it is written in: an <c>await</c> inside a
+    /// lambda of its own belongs to that lambda, which is async on its own account.</summary>
+    public static bool AwaitsInItsOwnBody(this ExpressionSyntax expression) =>
+        expression.DescendantNodesAndSelf(node => node is not AnonymousFunctionExpressionSyntax)
+            .OfType<AwaitExpressionSyntax>()
+            .Any();
 }

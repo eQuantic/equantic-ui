@@ -95,7 +95,7 @@ public class Wave1ComponentTests
         node.Children[0].Attributes["style"].Should().Contain("flex: 640 1 0%");
         node.Children[1].Attributes["style"].Should().Contain("flex: 360 1 0%");
 
-        Render(new ProgressBar(0.5f) { Prominent = true }).Children[0]
+        Render(new ProgressBar(0.5f, prominent: true)).Children[0]
             .Attributes["style"].Should().Contain("height: 8px");
     }
 

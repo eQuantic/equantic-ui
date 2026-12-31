@@ -36,7 +36,7 @@ public class SpreadsheetValuesTests
         {
             CultureInfo.CurrentCulture = before;
         }
-        var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        var host = new PhotonHost(new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill),
             PhotonTheme.Instance, TestSettings.Light, 900, 400)
         {
             SmoothScroll = false,

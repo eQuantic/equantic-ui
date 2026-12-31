@@ -643,8 +643,11 @@ public class ANodeBroughtIntoViewTests
 
     private static TableViewport Grid(TableScroll scroll, float height, params (GlobalKey Key, int Row, int Column)[] keyed)
     {
-        var grid = new TableViewport(new UniformTableSpans(100, 40), new UniformTableSpans(20, 100), scroll)
-            { PinnedRows = 1, PinnedColumns = 1, Width = SizeValue.Fill, Height = height };
+        var grid = new TableViewport(new UniformTableSpans(100, 40), new UniformTableSpans(20, 100), scroll,
+            pinnedRows: 1,
+            pinnedColumns: 1,
+            width: SizeValue.Fill,
+            height: height);
         for (var r = 0; r < 100; r++)
             for (var c = 0; c < 20; c++)
                 grid.Add(new TableViewCell(r, c, Sized(40, keyed.FirstOrDefault(at => (at.Row, at.Column) == (r, c)).Key)));

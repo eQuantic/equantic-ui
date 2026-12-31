@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open } from '../support/pages';
+import { hydration, open } from '../support/pages';
 
 // Firefox too: each engine computes its own transitions, and so which layer can take the focus (#2913).
 
@@ -33,6 +33,7 @@ const faded = (page: Page) => page.evaluate(() => (window as unknown as { __fade
 
 test('a shortcut opens the search with the focus in its field, and Escape leaves the page as it was', async ({ page }) => {
   await open(page, ROUTE);
+  await hydration(page);
   await watchTheFade(page);
 
   await page.keyboard.press('ControlOrMeta+k');
@@ -48,6 +49,7 @@ test('a shortcut opens the search with the focus in its field, and Escape leaves
 
 test('a button opens it, and closing by a control or by Escape gives the focus back to the button', async ({ page }) => {
   await open(page, ROUTE);
+  await hydration(page);
   for (const close of ['control', 'Escape'] as const) {
     await button(page, 'Search').focus();
     await page.keyboard.press('Enter');
@@ -65,6 +67,7 @@ test('a button opens it, and closing by a control or by Escape gives the focus b
 
 test('a layer that asks for nothing starts on its first control, each time it opens', async ({ page }) => {
   await open(page, ROUTE);
+  await hydration(page);
   await button(page, 'Filter').focus();
   for (let time = 0; time < 2; time++) {
     await page.keyboard.press('Enter');
@@ -78,6 +81,7 @@ test('a layer that asks for nothing starts on its first control, each time it op
 
 test('an anchored panel gives its field the focus each time it opens', async ({ page }) => {
   await open(page, ROUTE);
+  await hydration(page);
   await watchTheFade(page);
   await expect(page.locator('body'), 'closed, it asks the page for nothing').toBeFocused();
   for (const typed of ['one', 'two']) {
@@ -95,6 +99,7 @@ test('an anchored panel gives its field the focus each time it opens', async ({ 
 
 test('a panel still fading out takes no Tab', async ({ page }) => {
   await open(page, ROUTE);
+  await hydration(page);
   await page.evaluate(() => document.documentElement.style.setProperty('--eq-motion', '100'));
   await button(page, 'Label').focus();
   await page.keyboard.press('Enter');
@@ -111,6 +116,7 @@ test('a panel still fading out takes no Tab', async ({ page }) => {
 
 test('a layer closed before the frame it would take the focus in asks for nothing', async ({ page }) => {
   await open(page, ROUTE);
+  await hydration(page);
   await button(page, 'Filter').focus();
   const held = await page.evaluate(async () => {
     const named = (name: string) =>
@@ -130,6 +136,7 @@ test('a layer closed before the frame it would take the focus in asks for nothin
 test('under Reduce Motion the layers take the focus too', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, ROUTE);
+  await hydration(page);
   await page.keyboard.press('ControlOrMeta+k');
   await expect(words(page)).toBeFocused();
   await page.keyboard.press('Escape');
@@ -140,6 +147,7 @@ test('under Reduce Motion the layers take the focus too', async ({ page }) => {
 
 test('in a tab that draws no frame, a layer takes the focus all the same', async ({ page }) => {
   await open(page, ROUTE);
+  await hydration(page);
   // What a browser does in a hidden tab: the function is there and calls nothing back.
   await page.evaluate(() => {
     window.requestAnimationFrame = () => 0;

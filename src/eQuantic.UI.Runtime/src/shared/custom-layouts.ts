@@ -15,7 +15,8 @@
 
 import { num } from './css-values';
 import type { Element as Position } from './components/Element';
-import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
+import { nodeStateFor, type NodeState } from './node-states';
+import { DISPOSABLE } from '../utils/protocols';
 import { roomOf } from './layout-builders';
 import { reportUncaught } from './after-write';
 import { equals } from '../utils/equals';

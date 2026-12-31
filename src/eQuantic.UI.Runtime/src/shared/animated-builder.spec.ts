@@ -265,7 +265,7 @@ describe('an AnimatedBuilder in the browser', () => {
       effectiveStyle({
         attributes: { class: container.querySelector(`[aria-label="${label}"]`)!.className },
       } as never);
-    const group = (label: string, size: object) => new Group(new Box(size as never) as never, { label });
+    const group = (label: string, size: object) => new Group(new Box(size as never) as never, label);
 
     it('draws a frame as the page drew it, whatever moves in the share beside it', () => {
       const container = mount(
@@ -288,7 +288,7 @@ describe('an AnimatedBuilder in the browser', () => {
     ])('sizes what wraps the value again when a frame %s stating a size, and builds nothing', async (_, before, after) => {
       const page = new Shares([
         (moving) =>
-          new Group(moving((value) => new Box((value > 0.5 ? after : before) as never)) as never, { label: 'around' }),
+          new Group(moving((value) => new Box((value > 0.5 ? after : before) as never)) as never, 'around'),
       ]);
       const container = mount(page as never);
       const keeps = (size: object) => (size === fixed ? expect(styleOf(container, 'around')) : expect(styleOf(container, 'around')).not);
@@ -304,7 +304,7 @@ describe('an AnimatedBuilder in the browser', () => {
     it('builds nothing for a frame that sizes the wrapper itself, or whose wrapper keeps its size', async () => {
       const page = new Shares([
         (moving) => moving((value) => group('within', value > 0.5 ? fixed : {})),
-        (moving) => new Group(moving(() => new Box(fixed as never)) as never, { label: 'around' }),
+        (moving) => new Group(moving(() => new Box(fixed as never)) as never, 'around'),
       ]);
       const container = mount(page as never);
 
@@ -320,7 +320,7 @@ describe('an AnimatedBuilder in the browser', () => {
     const timed = (ms: number, child: (value: number) => unknown) =>
       new AnimatedBuilder(1, child as never, new MotionSpec(ms, LINEAR), 0, 'none', null);
     const late = () => timed(400, (value) => new Box((value > 0.9 ? fixed : {}) as never));
-    const around = (child: unknown) => new Group(child as never, { label: 'around' });
+    const around = (child: unknown) => new Group(child as never, 'around');
 
     it.each([
       ['inside', () => timed(100, () => around(late()))],

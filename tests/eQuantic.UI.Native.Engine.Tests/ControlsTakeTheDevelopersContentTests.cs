@@ -137,10 +137,8 @@ public class ControlsTakeTheDevelopersContentTests
     {
         // A disabled group is no Adjustable, so its title's part stands beside radios that are named already:
         // it reaches nothing, as the text the title was, and refuses nothing.
-        var group = () => new RadioGroup(["Standard", "Express"], 0, onChanged: _ => { }, title: "Shipping")
-        {
-            Disabled = true,
-        };
+        var group = () => new RadioGroup(["Standard", "Express"], 0, onChanged: _ => { }, title: "Shipping",
+            disabled: true);
         var web = OnTheWeb(group());
         web.Should().NotContain(stop => stop.Role == SemanticRole.RadioGroup);
         web.Where(stop => stop.Role == SemanticRole.Radio).Select(stop => stop.Name).Should().Equal("Standard", "Express");
@@ -192,7 +190,8 @@ public class ControlsTakeTheDevelopersContentTests
         // A disabled group, or one nothing changes, is no radio group, so its heading names nothing: it does not leak
         // up to the group around it.
         var section = () => Section("Delivery", new RadioGroup(["Standard", "Express"], 0,
-            changes ? _ => { } : null, title: "Shipping") { Disabled = disabled });
+            changes ? _ => { } : null, title: "Shipping",
+            disabled: disabled));
         OnTheWeb(section()).Where(stop => stop.Role == SemanticRole.Group).Select(stop => stop.Name)
             .Should().Equal("Delivery");
         OnPhoton(section()).Where(stop => stop.Role == SemanticRole.Group).Select(stop => stop.Label)

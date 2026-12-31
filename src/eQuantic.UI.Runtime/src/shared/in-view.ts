@@ -29,7 +29,8 @@ import { firstBoxIn } from '../dom/first-box';
 import { scrollersOf } from '../dom/scrollers';
 import type { Element as Position } from './components/Element';
 import { InViewThreshold$needed } from './components/InViewThreshold$needed';
-import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
+import { nodeStateFor, type NodeState } from './node-states';
+import { DISPOSABLE } from '../utils/protocols';
 
 interface InViewDeclaration {
   threshold: number;

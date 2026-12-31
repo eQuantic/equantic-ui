@@ -178,7 +178,7 @@ public class GalleryComponentTests
     [Fact]
     public void Slider_ClampsAValueOutsideItsRange()
     {
-        var row = Track(new Slider(99) { Min = 0, Max = 10 }.Build(Ctx));
+        var row = Track(new Slider(99, min: 0, max: 10).Build(Ctx));
         row.Children[0].Should().BeOfType<Flexible>().Which.Flex.Should().Be(1000);
     }
 
@@ -186,7 +186,7 @@ public class GalleryComponentTests
     public void Slider_TrackPressMovesOneStepTowardThePress()
     {
         float? got = null;
-        var row = Track(new Slider(50, v => got = v) { Min = 0, Max = 100, Step = 10 }.Build(Ctx));
+        var row = Track(new Slider(50, v => got = v, min: 0, max: 100, step: 10).Build(Ctx));
 
         Half(row, first: true).OnPressed!();
         got.Should().Be(40);
@@ -201,11 +201,11 @@ public class GalleryComponentTests
     public void Slider_StepPressNeverLeavesTheRange()
     {
         float? got = null;
-        var atMin = Track(new Slider(0, v => got = v) { Min = 0, Max = 1, Step = 0.25f }.Build(Ctx));
+        var atMin = Track(new Slider(0, v => got = v, min: 0, max: 1, step: 0.25f).Build(Ctx));
         ((Pressable)((Flexible)atMin.Children[0]).Child).OnPressed!();
         got.Should().Be(0);
 
-        var atMax = Track(new Slider(1, v => got = v) { Min = 0, Max = 1, Step = 0.25f }.Build(Ctx));
+        var atMax = Track(new Slider(1, v => got = v, min: 0, max: 1, step: 0.25f).Build(Ctx));
         ((Pressable)((Flexible)atMax.Children[2]).Child).OnPressed!();
         got.Should().Be(1);
     }
@@ -213,7 +213,7 @@ public class GalleryComponentTests
     [Fact]
     public void Slider_Disabled_TakesNoPresses()
     {
-        var row = Track(new Slider(0.5f, _ => throw new InvalidOperationException()) { Disabled = true }
+        var row = Track(new Slider(0.5f, _ => throw new InvalidOperationException(), disabled: true)
             .Build(Ctx));
         ((Flexible)row.Children[0]).Child.Should().BeOfType<Box>("a disabled track is not a button");
         ((Flexible)row.Children[2]).Child.Should().BeOfType<Box>();

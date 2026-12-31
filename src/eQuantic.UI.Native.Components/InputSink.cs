@@ -46,6 +46,10 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         regions.Tables.Count, regions.ContextsOrEmpty.Count, regions.DropsOrEmpty.Count, regions.PointerOrEmpty.Count,
         regions.SortsOrEmpty.Count);
 
+    /// <summary>Where the next region a press may land on is drawn among all of them, whatever its kind: the lists are
+    /// kept by kind, and which of two under one point is in front is in none of them (#2747).</summary>
+    private int NextOrder => regions.Hits.Count + regions.Texts.Count + regions.Links.Count + regions.Codes.Count + regions.Sheets.Count;
+
     /// <summary>
     /// Where the regions that follow the DOCUMENT rather than the paint stand so far: the focus stops, which Tab walks
     /// in order, the shortcuts, of which the last declared answers a chord, and the live regions, said in their order
@@ -258,7 +262,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
             AddStop(new FocusStop(region.Id, region.Element, region.Node, null, placed.Bounds), region.Bounds);
         if (!Visible(placed.Bounds)) return;
         Note(regions.Hits, regions.Hits.Count, region.Bounds, region.Drawn);
-        regions.Hits.Add(Clipped(placed));
+        regions.Hits.Add(Clipped(placed) with { Order = NextOrder });
     }
 
     public void Add(HoverRegion region)
@@ -380,7 +384,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     {
         regions.Pointer?.Answers();
         Note(regions.Links, regions.Links.Count, region.Bounds, region.Bounds);
-        regions.Links.Add(Clipped(region with { Bounds = Place(region.Bounds) }));
+        regions.Links.Add(Clipped(region with { Bounds = Place(region.Bounds) }) with { Order = NextOrder });
     }
 
     public void Add(TextRegion region)
@@ -391,7 +395,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
             AddTextStop(new FocusStop(region.Element.Id, region.Element, null, region.Entry, placed.Bounds), region.Bounds);
         if (!Visible(placed.Bounds)) return;
         Note(regions.Texts, regions.Texts.Count, region.Bounds, region.Bounds);
-        regions.Texts.Add(Clipped(placed));
+        regions.Texts.Add(Clipped(placed) with { Order = NextOrder });
     }
 
     public void Add(CodeRegion region)
@@ -401,7 +405,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         AddTextStop(new FocusStop(region.Element.Id, region.Element, null, null, placed.Bounds, null, region.Surface), region.Bounds);
         if (!Visible(placed.Bounds)) return;
         Note(regions.Codes, regions.Codes.Count, region.Bounds, region.Bounds);
-        regions.Codes.Add(Clipped(placed));
+        regions.Codes.Add(Clipped(placed) with { Order = NextOrder });
     }
 
     /// <summary>How many stops this frame holds so far: where the stops of what is emitted next begin.</summary>
@@ -497,7 +501,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         AddTextStop(new FocusStop(region.Element.Id, region.Element, null, null, placed.Bounds, Sheet: region.Surface), region.Bounds);
         if (!Visible(placed.Bounds)) return;
         Note(regions.Sheets, regions.Sheets.Count, region.Bounds, region.Bounds);
-        regions.Sheets.Add(Clipped(placed));
+        regions.Sheets.Add(Clipped(placed) with { Order = NextOrder });
     }
 
     /// <summary>A table viewport's window: the wheel, a finger's pan and a scrollbar press go to the

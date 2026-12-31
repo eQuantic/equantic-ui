@@ -71,4 +71,3 @@ docs/HANDOFF-FIDELITY-AUDIT.md Tokens.cs 23
 docs/HANDOFF-FIDELITY-AUDIT.md UI.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md UIExtensions.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md draggable.ts 5
-docs/HANDOFF-FIDELITY-AUDIT.md reconciler.ts 1

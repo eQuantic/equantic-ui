@@ -506,9 +506,9 @@ public class OffersPastTheEdgeTests : IDisposable
     public void AButtonInANote_IsReachedRightAfterItsSurface_InATableWithAPinnedColumn()
     {
         TableViewCell Cell(int row, int column, VisualNode child) => new(row, column, child);
-        var table = new TableViewport(new UniformTableSpans(2, 80), new UniformTableSpans(2, 210), new TableScroll())
+        var table = new TableViewport(new UniformTableSpans(2, 80), new UniformTableSpans(2, 210), new TableScroll(),
+            pinnedColumns: 1)
         {
-            PinnedColumns = 1,
             Cells =
             {
                 Cell(0, 0, Press("one")), Cell(0, 1, Noting("first")),

@@ -37,8 +37,8 @@ public class ContextTargetHostTests
             new ContextTarget(
                 new Pressable(new Box(new BoxStyle { Width = 300, Height = 40, Background = context.Theme.Surface }),
                     () => Pressed.Add(name)),
-                r => Heard.Add((name, r)))
-            { Enabled = enabled };
+                r => Heard.Add((name, r)),
+                enabled: enabled);
     }
 
     private static (PhotonHost Host, Rows Page) Open(Rows? page = null)
@@ -141,10 +141,11 @@ public class ContextTargetHostTests
 
         private TableViewport Table()
         {
-            var viewport = new TableViewport(new UniformTableSpans(1, 40), new UniformTableSpans(2, 50), new TableScroll())
-            {
-                Role = TableRole.Grid, Width = 100, Height = 40, CanRequestFocus = false,
-            };
+            var viewport = new TableViewport(new UniformTableSpans(1, 40), new UniformTableSpans(2, 50), new TableScroll(),
+                role: TableRole.Grid,
+                width: 100,
+                height: 40,
+                canRequestFocus: false);
             for (var column = 0; column < 2; column++)
                 viewport.Add(new TableViewCell(0, column, Cell($"day {column + 1}", new Box(new BoxStyle { Width = 40, Height = 40 }))));
             return viewport;
@@ -242,8 +243,8 @@ public class ContextTargetHostTests
                         new SortableItem(new Box(new BoxStyle { Width = 300, Height = 40, Background = context.Theme.Surface }), "a"),
                         new SortableItem(new Box(new BoxStyle { Width = 300, Height = 40, Background = context.Theme.Surface }), "b"),
                     },
-                    "list", _ => { })
-                { OnHovered = drop => Hovered.Add(drop) },
+                    "list", _ => { },
+                    onHovered: drop => Hovered.Add(drop)),
                 r => Heard.Add(r));
     }
 

@@ -131,11 +131,9 @@ public class TableViewportPerfTests
             {
                 counter.Built++;
                 return new Text($"{row}:{column}", TypeRole.Caption, maxLines: 1);
-            })
-        {
-            PinnedRows = 1,
-            PinnedColumns = 1,
-        };
+            },
+            pinnedRows: 1,
+            pinnedColumns: 1);
         var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = true }, 1440, 900, measurer)
         {
             SmoothScroll = false,
