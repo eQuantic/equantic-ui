@@ -26,6 +26,8 @@ public class ProvedTextTests
     [InlineData("string Name(string? given) => given ?? throw new System.Exception();", "Name(null)", true)]
     [InlineData("string Name(string given) => given;", "Name(\"x\")", false)]
     [InlineData("string Name<T>(T given) => given is string s ? s : \"x\";", "Name(1)", true)]
+    [InlineData("string Name = null!;", "Name[1..]", true)]
+    [InlineData("public sealed class Cut { public int Length => 2; public string Slice(int start, int length) => null!; } Cut Name = new();", "Name[..1]", false)]
     public void AMemberOfTheApps_IsAskedWhatItAnswers(string member, string read, bool isProved) =>
         TestHelper.ConvertClass($"#nullable enable\n{member}\nstring Of() => \"-\" + {read};").Contains("?? ''").Should().Be(!isProved);
 

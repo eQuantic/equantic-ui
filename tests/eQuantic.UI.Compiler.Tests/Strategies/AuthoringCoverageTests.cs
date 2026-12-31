@@ -186,7 +186,7 @@ public class AuthoringCoverageTests
         ts.Should().Contain("this.id = id");
         ts.Should().Contain("this.label = label");
         // An int's text is the culture's: a negative one's minus sign is (#454).
-        ts.Should().Contain("this.label + $eq.text.plain(this.id, 'int32')");
+        ts.Should().Contain("(this.label ?? '') + $eq.text.plain(this.id, 'int32')");
     }
 
     /// <summary>

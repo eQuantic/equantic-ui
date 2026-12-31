@@ -22,6 +22,7 @@ public class ATextThatHoldsNoneConformanceTests
         public class Silent : Exception { public override string Message => null!; }
         public static class Late { public static readonly string First = Then + "x"; public static readonly string Then = "y"; }
         public struct Token { public string V; public static implicit operator string(Token t) => t.V; }
+        public sealed class Cut { public int Length => 2; public string Slice(int start, int length) => null!; }
         public struct Mute { public static string operator +(string a, Mute m) => null!; }
         public class Tested
         {
@@ -106,6 +107,7 @@ public class ATextThatHoldsNoneConformanceTests
             ("a variable forgiven where it is read", "return new Tested().Forgiven();"),
             ("a variable given itself, forgiven", "return new Tested().Itself();"),
             ("a variable given itself in a choice", "return new Tested().Chosen(true) + new Tested().Chosen(false);"),
+            ("a range over a text, and over a type of the app's", "var s = \"abc\"; s = s[1..]; return s[..1] + new Cut()[..1] + \"a\";"),
             ("an as over another object", "object o = 5; var s = o as string; return s + \"a\" + (o as string);"),
             ("a conversion before a ??", "Token? t = default(Token); return \"x\" + (t ?? \"d\");"),
             ("a variable compared with a null", "return new Tested().Compared() + new Tested().Equalled();"),

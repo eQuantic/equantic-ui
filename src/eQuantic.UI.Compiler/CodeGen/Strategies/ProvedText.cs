@@ -67,6 +67,8 @@ internal static class ProvedText
             ICoalesceAssignmentOperation filled => Is(filled.Value, asked, context),
             ISimpleAssignmentOperation written => Is(written.Value, asked, context),
             IInvocationOperation call => Answers(call.TargetMethod, asked, context),
+            // `text[..n]` calls `Substring`, and a type's own range its `Slice`.
+            IImplicitIndexerReferenceOperation { IndexerSymbol: IMethodSymbol slice } => Answers(slice, asked, context),
             IPropertyReferenceOperation { Property: var property } => Holds(property, asked, context),
             // One of the app's is empty until its own line runs, a `static readonly` one too, and what runs before may read it. A tuple's item
             // is .NET's field and holds what the app put there.
