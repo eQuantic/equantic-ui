@@ -248,7 +248,9 @@ public class ArrayStaticStrategy : IConversionStrategy
                 var equality = ElementEquality.Of(element, invocation, context);
                 var range = string.Concat(Enumerable.Range(2, count - 2).Select(slot => ", {" + slot + "}"));
                 var equalityArgument = equality is null && count == 2 ? "" : $", {equality ?? "false"}";
-                return ParameterTemplate.Call($"{helper}({{0}}, {{1}}{equalityArgument}{range})", null, invocation, method, context);
+                // The overload over `Array` compares objects, so each element is one, in its box (#3169).
+                var searched = method.TypeArguments.Length == 0 ? $"{Eq.LinqSeq}({Eq.LinqEnumerable}({{0}}, true), 'array')" : "{0}";
+                return ParameterTemplate.Call($"{helper}({searched}, {{1}}{equalityArgument}{range})", null, invocation, method, context);
             }
             case "Find" or "FindLast":
             {
