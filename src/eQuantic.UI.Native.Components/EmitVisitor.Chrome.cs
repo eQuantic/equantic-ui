@@ -82,7 +82,7 @@ internal sealed partial class EmitVisitor
             covered);
 
         var inner = EmitChrome(s, s.Node.Bounds, fill, style.CornerRadius, border,
-            style.Padding, shadows, glide, drawn?.Inner);
+            s.Node.Padding, shadows, glide, drawn?.Inner);
         // How many positions of each kind the next frame draws: an inner one not painted this frame keeps its count.
         if (glide is not null)
             s.Motion.Transitions!.RememberShadowsDrawn(s.Node.Element, outer, inner ?? drawn?.Inner ?? shadows.CountOf(true));
@@ -230,7 +230,7 @@ internal sealed partial class EmitVisitor
     /// <summary>The fill, the inner shadows and the border of a box, a border drawn over it left to the box to draw after
     /// its content. Answers how many inner positions the next frame draws, or null when this one painted none.</summary>
     private static int? EmitChrome(in EmitState s, Rect bounds, Brush? fill, CornerRadii radius, in Border border,
-        EdgeInsets padding = default, BoxShadows shadows = default, TransitionSpec? glide = null, int? glided = null)
+        ResolvedInsets padding = default, BoxShadows shadows = default, TransitionSpec? glide = null, int? glided = null)
     {
         if (bounds.IsEmpty) return null;
 
