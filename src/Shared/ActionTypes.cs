@@ -27,13 +27,20 @@ internal static class ActionTypes
         assembly == typeof(object).Assembly || assembly == typeof(Uri).Assembly || assembly == typeof(SortedSet<>).Assembly
         || assembly == typeof(System.Numerics.BigInteger).Assembly;
 
-    internal static readonly IReadOnlyList<Type> OfThePlatform =
+    /// <summary>The values among them, which JSON writes as one token: a number, a text, a date. A value held as an <c>object</c> crosses
+    /// as one of these by its name too (<see cref="HeldPositions"/>), so a value that joins the list crosses both ways.</summary>
+    internal static readonly IReadOnlyList<Type> Values =
     [
         typeof(bool), typeof(char), typeof(string),
         typeof(sbyte), typeof(byte), typeof(short), typeof(ushort), typeof(int), typeof(uint), typeof(long), typeof(ulong),
         typeof(float), typeof(double), typeof(decimal),
         typeof(DateTime), typeof(DateTimeOffset), typeof(DateOnly), typeof(TimeOnly), typeof(TimeSpan),
         typeof(Guid), typeof(Uri), typeof(Version),
+    ];
+
+    internal static readonly IReadOnlyList<Type> OfThePlatform =
+    [
+        .. Values,
         typeof(Nullable<>), typeof(KeyValuePair<,>),
         typeof(ValueTuple<>), typeof(ValueTuple<,>), typeof(ValueTuple<,,>), typeof(ValueTuple<,,,>), typeof(ValueTuple<,,,,>),
         typeof(ValueTuple<,,,,,>), typeof(ValueTuple<,,,,,,>), typeof(ValueTuple<,,,,,,,>),

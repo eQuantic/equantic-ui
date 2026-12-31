@@ -157,6 +157,7 @@
     <Compile Include="../Shared/RuntimeAssemblyNames.cs" Link="Shared/RuntimeAssemblyNames.cs" />
     <!-- The types a Server Action takes, which eqc refuses an action's parameter by. -->
     <Compile Include="../Shared/ActionTypes.cs" Link="Shared/ActionTypes.cs" />
+    <Compile Include="../Shared/HeldPositions.cs" Link="Shared/HeldPositions.cs" />
   </ItemGroup>
 
 </Project>
