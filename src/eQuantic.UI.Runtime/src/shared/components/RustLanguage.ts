@@ -90,7 +90,7 @@ export class RustLanguage extends CurlyBraceLanguage {
     stringStop(line: string, from: number, state: number, expressions: boolean) {
         if (state < CurlyBraceLanguage.stateRawString) return super.stringStop(line, from, state, expressions);
         let hashes = state - CurlyBraceLanguage.stateRawString | 0;
-        for (let i = from; i < line.length; i = i + 1 | 0) if (line[i] === '"' && CurlyBraceLanguage.repeats(line, i + 1 | 0, '#', hashes)) return new CodeStringStop(i, (i + 1 | 0) + hashes | 0, false);
+        for (let i = from; i < line.length; i = i + 1 | 0) if (line[i] === '"' && CurlyBraceLanguage.repeats(line, i + 1 | 0, '#', hashes)) return new CodeStringStop(i, (i + 1 | 0) + hashes | 0, 'closes');
         return null;
     }
 

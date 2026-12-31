@@ -224,6 +224,10 @@ export abstract class MarkupLanguage {
         return null;
     }
 
+    endsBlock(_before: string) {
+        return false;
+    }
+
     continues(_before: string) {
         return '';
     }

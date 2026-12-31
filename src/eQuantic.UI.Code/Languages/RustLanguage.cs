@@ -33,7 +33,7 @@ public sealed class RustLanguage : CurlyBraceLanguage
         if (state < StateRawString) return base.StringStop(line, from, state, expressions);
         var hashes = state - StateRawString;
         for (var i = from; i < line.Length; i++)
-            if (line[i] == '"' && Repeats(line, i + 1, '#', hashes)) return new CodeStringStop(i, i + 1 + hashes, false);
+            if (line[i] == '"' && Repeats(line, i + 1, '#', hashes)) return new CodeStringStop(i, i + 1 + hashes, CodeStringStopKind.Closes);
         return null;
     }
 

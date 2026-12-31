@@ -13,7 +13,7 @@ public sealed class GoLanguage : CurlyBraceLanguage
     {
         if (state != StateMultilineString) return base.StringStop(line, from, state, expressions);
         var close = line.IndexOf('`', from);
-        return close < 0 ? null : new CodeStringStop(close, close + 1, false);
+        return close < 0 ? null : new CodeStringStop(close, close + 1, CodeStringStopKind.Closes);
     }
 
     public override CodeLanguageRules Rules { get; } = SharedRules with { Quotes = ['"', '\'', '`'], InsertSpaces = false };
