@@ -26,7 +26,7 @@ public sealed class CppLanguage : CLanguage
             if (line[i] != ')') continue;
             var quote = DelimiterEnd(line, i + 1, '"');
             if (quote >= 0 && StateRawString + CodeDelimiter.KeyOf(line[(i + 1)..quote]) == state)
-                return new CodeStringStop(i, quote + 1, false);
+                return new CodeStringStop(i, quote + 1, CodeStringStopKind.Closes);
         }
         return null;
     }

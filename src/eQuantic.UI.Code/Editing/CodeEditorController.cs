@@ -2110,8 +2110,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
 
         // What closes a block, typed where only indentation stands before it, steps back one level, to the block it
         // closes: what the language says closes one, and nothing read. The document's own language is asked too, whose
-        // tag is what closes a script.
-        if (_selection.IsEmpty)
+        // tag is what closes a script. A word steps back when Enter leaves it (IndentLeft): `fi` may go on into `file`.
+        if (_selection.IsEmpty && !CodeDocument.IsWordChar(c))
         {
             var head = line[..Caret.Column];
             var indent = head.Length - head.TrimStart().Length;
@@ -2138,7 +2138,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// Enter, at every caret, with the indentation a reader expects: the new line inherits the current
     /// one's, and gains a level when the line ends on something that opens one. Between a pair — the
     /// caret sitting inside <c>{}</c> — it opens the block and puts the closing brace on its own line. A line
-    /// of a list goes on with the list, and one with nothing after its mark ends it.
+    /// of a list goes on with the list, and one with nothing after its mark ends it. A line that is the word that
+    /// closes a block, <c>end</c>, steps back as it is left.
     /// </summary>
     public bool InsertNewLine() => AtEveryCaret(NewLineAtCaret);
 
@@ -2163,7 +2164,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             mark = language.Continues(line) ?? string.Empty;
         }
 
-        var opens = language.OpensBlock(before);
+        var state = Highlighter.StateOf(_document, Caret.Line, language);
+        var opens = language.OpensBlock(before, state);
         if (opens && language.ClosesBlock(afterCaret))
         {
             // Between the pair: an empty indented line, and the closer drops below it.
@@ -2171,7 +2173,40 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             Select(new CodeRange(new CodePosition(Caret.Line - 1, indent.Length + step.Length)), keepCell: false);
             return true;
         }
-        return Edit(_selection, "\n" + indent + (opens ? step : string.Empty) + mark, false);
+        var left = afterCaret.Length == 0 && _selection.IsEmpty ? IndentLeft(language, Caret.Line) : indent;
+        var next = left + (opens ? step : string.Empty);
+        if (language.EndsBlock(before, state)) next = next[StepOff(next, language.Rules)..];
+        return left == indent
+            ? Edit(_selection, "\n" + next + mark, false)
+            : Edit(new CodeRange(new CodePosition(Caret.Line, 0), Caret), left + before[indent.Length..] + "\n" + next + mark, false);
+    }
+
+    /// <summary>
+    /// The indentation Enter leaves <paramref name="line"/> with: the one of the line that opened its block, when it starts with a word that
+    /// closes one and stands deeper than that line, and its own in any other case.
+    /// </summary>
+    private string IndentLeft(ICodeLanguage language, int line)
+    {
+        var own = _document.IndentOf(line);
+        var text = _document.Line(line)[own.Length..];
+        if (own.Length == 0 || text.Length == 0 || !CodeDocument.IsWordChar(text[0]) || !language.ClosesBlock(text)) return own;
+        // Up the lines no deeper than the last one looked at, past the blocks that closed on the way.
+        var width = CellsOf(own);
+        var depth = width;
+        var closed = 0;
+        for (var above = line - 1; above >= 0; above--)
+        {
+            var indent = _document.IndentOf(above);
+            var cells = CellsOf(indent);
+            if (cells > depth || indent.Length == _document.Line(above).Length) continue;
+            if (Highlighter.LanguageOf(_document, above) != language) return own;
+            depth = cells;
+            closed -= language.BlocksOf(_document.Line(above), text);
+            if (closed < 0) return cells < width ? indent : own;
+        }
+        return own;
+
+        int CellsOf(string indent) => CodeLineCells.WidthOf(indent, language.Rules.IndentWidth);
     }
 
     /// <summary>One step of indentation, as Tab writes it in a language: its spaces, or a tab.</summary>
@@ -3613,7 +3648,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                 new CodeRange(new CodePosition(line, indent.Length)));
         var text = _document.Line(line);
         var language = Highlighter.LanguageOf(_document, line);
-        var opened = indent + (language.OpensBlock(text) ? IndentStep(language.Rules) : string.Empty);
+        var opened = indent + (language.OpensBlock(text, Highlighter.StateOf(_document, line, language)) ? IndentStep(language.Rules) : string.Empty);
         return Edit(new CodeRange(new CodePosition(line, text.Length)), "\n" + opened, false,
             new CodeRange(new CodePosition(line + 1, opened.Length)));
     }

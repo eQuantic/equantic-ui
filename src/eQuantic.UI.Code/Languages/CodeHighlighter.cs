@@ -87,6 +87,19 @@ public sealed class CodeHighlighter
         return after.Depth < first.Depth ? after.Language : first.Language;
     }
 
+    /// <summary>The state <paramref name="language"/>, the document's or one it holds there, starts <paramref name="line"/> in.</summary>
+    internal CodeState StateOf(CodeDocument document, int line, ICodeLanguage language)
+    {
+        var state = StateBefore(document, line);
+        var at = Language;
+        while (at != language && state.Inside is { } inside)
+        {
+            at = inside;
+            state = state.Inner ?? CodeState.Start;
+        }
+        return at == language ? state : CodeState.Start;
+    }
+
     /// <summary>The innermost language held at a column, and how many it is held in.</summary>
     private (ICodeLanguage Language, int Depth) HeldAt(CodeDocument document, int line, int column)
     {

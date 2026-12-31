@@ -33,8 +33,10 @@ IAppTheme.values
 ICodeActionProvider.resolveActionAsync
 ICodeCompletionProvider.resolveAsync
 ICodeCompletionProvider.triggerCharacters
+ICodeLanguage.blocksOf
 ICodeLanguage.closesBlock
 ICodeLanguage.continues
+ICodeLanguage.endsBlock
 ICodeLanguage.folds
 ICodeLanguage.keywords
 ICodeLanguage.opensBlock

@@ -2,6 +2,7 @@ import { $CodeTokenKindValue, $eq } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeLanguages } from "./CodeLanguages";
+import { CodeLineScan$pastSpace } from "./CodeLineScan$pastSpace";
 import { CodeState } from "./CodeState";
 import { CodeToken } from "./CodeToken";
 import { CodeTokenLayer$add } from "./CodeTokenLayer$add";
@@ -342,8 +343,7 @@ export class MarkdownLanguage {
     }
 
     static pastSpace(line: string, index: number) {
-        while (index < line.length && $eq.text.isWhiteSpace(line[index])) index = index + 1 | 0;
-        return index;
+        return CodeLineScan$pastSpace(line, index);
     }
 
     static add(into: CodeToken[], start: number, length: number, kind: $CodeTokenKindValue) {
@@ -354,13 +354,21 @@ export class MarkdownLanguage {
         return [];
     }
 
-    opensBlock(before: string) {
+    opensBlock(before: string, _state: CodeState) {
         let text = $eq.text.trimEnd(before);
         return text.length > 0 && this.rules.indentAfter.includes(text[text.length - 1]);
     }
 
     closesBlock(after: string) {
         return after.length > 0 && this.rules.outdentOn.includes(after[0]);
+    }
+
+    endsBlock(_before: string, _state: CodeState) {
+        return false;
+    }
+
+    blocksOf(_line: string, _closing: string) {
+        return 0;
     }
 
     toString(): string {

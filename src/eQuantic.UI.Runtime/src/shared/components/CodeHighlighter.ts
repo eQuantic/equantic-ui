@@ -67,6 +67,16 @@ export class CodeHighlighter {
         return after[1] < first[1] ? after[0] : first[0];
     }
 
+    stateOf(document: CodeDocument, line: number, language: any) {
+        let state = this.stateBefore(document, line);
+        let at = this.language;
+        for (let inside: any; at !== language && (inside = state.inside) != null;) {
+            at = inside;
+            state = state.inner ?? CodeState.start;
+        }
+        return at === language ? state : CodeState.start;
+    }
+
     heldAt(document: CodeDocument, line: number, column: number): [any, number] {
         let state = this.stateBefore(document, line);
         if (column === document.line(line).length && column > 0) state = this.stateBefore(document, line + 1 | 0); else if (column > 0) state = this.language.tokenize(document.line(line).slice(0, column), state, []);
