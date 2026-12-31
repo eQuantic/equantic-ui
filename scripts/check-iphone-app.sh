@@ -31,6 +31,7 @@ if [ "$(grep -c "Import Project=\"$sdk\|>net10.0-ios<" Gate.csproj)" -ne 3 ] || 
 fi
 
 mkdir -p Assets obj/equantic/fonts
+[ -d obj/eQuantic ] || { echo "::error::this disk tells obj/equantic from obj/eQuantic, so this proves nothing of the icon's folder"; exit 1; }
 cp "$root/samples/WalletMobile/Assets/AppIcon.png" Assets/AppIcon.png
 
 if ! dotnet build > "$work/build.log" 2>&1; then

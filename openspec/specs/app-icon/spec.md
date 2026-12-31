@@ -144,3 +144,8 @@ the disk spells its folder.
 
 - **WHEN** `obj/equantic` is there before the icon is drawn, on a disk that takes it for `obj/eQuantic`
 - **THEN** the manifest names the catalog under `obj/equantic`, and the app has its icon
+
+#### Scenario: What an earlier version left
+
+- **WHEN** `obj` has a catalog newer than the icon and a manifest that names another folder
+- **THEN** the next build writes the manifest again, with no clean

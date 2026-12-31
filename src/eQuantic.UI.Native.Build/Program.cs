@@ -385,7 +385,10 @@ var (sources, usings, outDir, webDir, androidDir, macIcns, windowsIco, appName, 
 // Nothing to do when every output is already newer than the icon — the SDK calls this on each
 // build, and rasterizing a megapixel to produce identical bytes is a build nobody wants. EVERY
 // output, not one of them: a check that watches a single file calls a half-written set finished.
-if (UpToDate(sources, Outputs(outDir, webDir, androidDir, macIcns, windowsIco, name))) return 0;
+// The manifest is read too: one an earlier version wrote is newer than the icon and may name the
+// folder as the disk does not.
+if (UpToDate(sources, Outputs(outDir, webDir, androidDir, macIcns, windowsIco, name))
+    && (outDir is null || File.ReadAllText(ManifestPath(outDir, name)) == Manifest(outDir, name))) return 0;
 
 // A PNG needs no rendering: the artwork already exists and the platform's ceremony is what we owe.
 if (sources.FirstOrDefault(s => s.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) is { } artwork)
@@ -549,7 +552,7 @@ static IEnumerable<string> Outputs(string? outDir, string? webDir, string? andro
 {
     if (outDir is not null) yield return Path.Combine(outDir, $"{name}.appiconset", $"{name}.png");
     if (outDir is not null) yield return Path.Combine(outDir, $"{name}.appiconset", "Contents.json");
-    if (outDir is not null) yield return Path.Combine(outDir, "..", $"{name}.plist");
+    if (outDir is not null) yield return ManifestPath(outDir, name);
     if (androidDir is not null)
         foreach (var file in AndroidIcons.Files(androidDir)) yield return file;
     if (macIcns is not null) yield return macIcns;
@@ -608,15 +611,22 @@ static void WriteCatalog(string outDir, string name, Action writeArtwork)
             .String("author", "eQuantic.UI")
             .Number("version", 1))));
 
-    // Apple reads the icon's LOCATION from the app manifest rather than from a build property, so
-    // the tool that writes the catalog writes that too. It compares that text with the path the disk
-    // gives, letter by letter, so the folder is named as the disk has it: on a Mac the fonts' own
-    // `obj/equantic` may have made it first, and it is the same folder.
+    File.WriteAllText(ManifestPath(outDir, name), Manifest(outDir, name));
+}
+
+static string ManifestPath(string outDir, string name) => Path.Combine(outDir, "..", $"{name}.plist");
+
+// Apple reads the icon's LOCATION from the app manifest rather than from a build property, so
+// the tool that writes the catalog writes that too. It compares that text with the path the disk
+// gives, letter by letter, so the folder is named as the disk has it: on a Mac the fonts' own
+// `obj/equantic` may have made it first, and it is the same folder.
+static string Manifest(string outDir, string name)
+{
     var folder = new DirectoryInfo(Path.Combine(outDir, "..")).Name;
     var spelled = Directory.GetDirectories(Path.Combine(outDir, "..", "..")).Select(found => Path.GetFileName(found)).ToList();
     if (!spelled.Contains(folder)) folder = spelled.First(name => name.Equals(folder, StringComparison.OrdinalIgnoreCase));
-    File.WriteAllText(Path.Combine(outDir, "..", $"{name}.plist"), PropertyListWriter.Document(plist =>
-        plist.String("XSAppIconAssets", $"obj/{folder}/Assets.xcassets/{name}.appiconset")));
+    return PropertyListWriter.Document(plist =>
+        plist.String("XSAppIconAssets", $"obj/{folder}/Assets.xcassets/{name}.appiconset"));
 }
 
 // Width and height straight out of the PNG header — no decoder needed to check a size.

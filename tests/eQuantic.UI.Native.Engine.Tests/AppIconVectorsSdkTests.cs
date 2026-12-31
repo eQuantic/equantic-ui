@@ -86,7 +86,7 @@ public sealed class AppIconVectorsSdkTests : IDisposable
     /// <summary>
     /// The manifest names the catalog as the disk spells it, which is what Apple's packaging compares it with. A family from
     /// Google Fonts makes <c>obj/equantic</c> first, and where a disk reads both spellings as one folder the icon was left
-    /// out of the app without a word (#3393).
+    /// out of the app without a word (#3393). On Linux they are two folders, and what is held is that the right one is named.
     /// </summary>
     [Fact]
     public void OnIos_TheManifestNamesTheCatalogAsTheDiskSpellsIt()
@@ -99,6 +99,23 @@ public sealed class AppIconVectorsSdkTests : IDisposable
         var folder = Directory.GetDirectories(obj).Single(found => Directory.Exists(Path.Combine(found, "Assets.xcassets")));
         File.ReadAllText(Path.Combine(folder, "AppIcon.plist")).Should()
             .Contain($"<string>obj/{Path.GetFileName(folder)}/Assets.xcassets/AppIcon.appiconset</string>");
+    }
+
+    /// <summary>
+    /// A manifest an earlier version wrote is newer than the icon, and still written again when it names another folder:
+    /// who takes the new version has the icon with no clean (#3393).
+    /// </summary>
+    [Fact]
+    public void OnIos_AManifestThatNamesAnotherFolderIsWrittenAgain()
+    {
+        Draw("-t:EqAppIcon", "-p:_EqPlatform=ios");
+        var manifest = Directory.GetFiles(Path.Combine(_dir, "obj"), "AppIcon.plist", SearchOption.AllDirectories).Single();
+        var right = File.ReadAllText(manifest);
+        File.WriteAllText(manifest, right.Replace("Assets.xcassets", "Elsewhere.xcassets"));
+
+        Draw("-t:EqAppIcon", "-p:_EqPlatform=ios");
+
+        File.ReadAllText(manifest).Should().Be(right);
     }
 
     /// <summary>The Android launcher's mipmaps, drawn before the resources are collected.</summary>
