@@ -680,3 +680,40 @@ The base went from 189,312 to 214,848 bytes gzipped, every delta recorded since 
 | `perf-a-render-lowers-only-what-changed` | #3251 | +1,432 | A render lowers only the components that changed: the record each one keeps of what it was drawn from, and what a move or a change below it still owes the markup that stands |
 | `perf-an-edit-of-many-lines-reads-its-text-once` | #3326 | +8 | The end of an edit's text is read off its line breaks, with no document made of it, and a text is cut into its lines at once (#3325) |
 | `refactor-a-value-answers-for-itself` | #3095 | +162 | The formatter, a collection's Add, the guards, a Convert of an object, an unboxing and the hydration of a field with no spec ask a value what it is instead of naming the decimal, the dates and the sorted collections, which is what lets a page be served without them (#3044) |
+
+## A page downloads the semantics it uses (#3046, #3047)
+
+A semantic is what .NET answers and JavaScript does not: a `decimal` that adds exactly, a date's format, a query that waits
+to be walked. They were members of one object, `$eq`, so the core held every one of them for every page. Each is a function
+with a name of its own now, in a module by its subject (`src/semantics/`), and a page imports the ones its code names from
+the module that has them. The runtime's own code imports the ones it calls, and the calendar's type, through which the
+vocabulary reached every date type, is a module of the set.
+
+Measured on 2026-12-31, on macOS (arm64), over `main` at `ffd7473ff`. The core is the `closure` of
+`runtime.modules.json`, each file alone with `gzip -9`, as above:
+
+| What it is | Files | Raw | gzip -9 |
+|---|---:|---:|---:|
+| `main` at `ffd7473ff` | 11 | 676,626 | 215,091 |
+| #3046: each semantic is a name, in a module by its subject | 3 | 577,864 | 184,812 |
+| #3047: the core holds the semantics it calls | 3 | 525,944 | 168,822 |
+
+What a page downloads, both samples published in Release and served in Production (`scripts/measure-page-downloads.py`):
+
+| Route | First load at `ffd7473ff`: raw, gzip, Brotli, modules | First load after #3047 | Navigation from `/` at `ffd7473ff` | Navigation after #3047 |
+|---|---|---|---|---|
+| Benchmark `/` | 755,005 · 241,714 · 208,872 · 36 | 663,615 · 219,371 · 188,205 · 40 | 0 | 0 |
+| Benchmark `/form` | 760,463 · 244,028 · 210,908 · 39 | 642,508 · 212,155 · 181,588 · 39 | 9,864 · 3,801 · 3,347 · 4 | 24,381 · 9,600 · 8,608 · 8 |
+| Benchmark `/grid` | 766,077 · 246,502 · 213,182 · 42 | 686,841 · 229,137 · 197,030 · 49 | 15,478 · 6,275 · 5,621 · 7 | 27,936 · 11,304 · 10,183 · 10 |
+| Dashboard `/` | 910,425 · 300,780 · 261,784 · 86 | 812,100 · 276,582 · 239,400 · 93 | 0 | 0 |
+| Dashboard `/azulejo` | 802,155 · 255,657 · 221,181 · 45 | 667,171 · 216,362 · 185,195 · 41 | 25,552 · 5,372 · 4,678 · 2 | 27,876 · 5,438 · 4,729 · 2 |
+| Dashboard `/charts` | 850,061 · 280,298 · 243,438 · 73 | 709,197 · 240,297 · 206,772 · 70 | 34,915 · 13,420 · 12,073 · 12 | 32,259 · 12,778 · 11,493 · 12 |
+| Dashboard `/markdown` | 914,923 · 296,838 · 258,018 · 83 | 810,909 · 272,209 · 235,444 · 88 | 130,218 · 42,738 · 38,120 · 33 | 126,628 · 43,632 · 39,021 · 35 |
+| Dashboard `/code` | 1,292,420 · 398,170 · 345,984 · 87 | 1,230,888 · 394,128 · 342,812 · 98 | 509,879 · 144,897 · 126,843 · 37 | 546,021 · 165,278 · 146,218 · 43 |
+| Dashboard `/table` | 1,242,911 · 377,622 · 327,814 · 63 | 1,183,539 · 373,430 · 324,409 · 72 | 466,308 · 127,337 · 111,311 · 20 | 506,359 · 148,376 · 131,166 · 26 |
+| Dashboard `/sheet` | 1,634,409 · 480,664 · 417,105 · 100 | 1,608,613 · 488,406 · 424,171 · 119 | 856,717 · 229,493 · 199,864 · 53 | 925,201 · 260,138 · 228,103 · 66 |
+
+Of the dashboard's 48 routes, 46 have a lighter first load, by 31,506 bytes gzip at the median and 40,001 at the most, and
+25 of them by 30,000 or more. The two that draw a spreadsheet (`/sheet` and `/sheet-goldens`) reach nearly every subject and
+download 1.6% more: the same code comes in 19 more files, each compressed alone. Arriving at a page from `/` brings the
+subjects `/` had no use for. Every route preloads exactly its first load's modules.
