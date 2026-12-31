@@ -120,6 +120,7 @@ public class AHandlerIsOneDelegateConformanceTests
             public override string ToString() => "keyed";
             public Func<int> HashOfBase() => base.GetHashCode;
             public Func<string> TextOfBase() => base.ToString;
+            public Func<object?, bool> SameOfBase() => base.Equals;
             public Func<int> Hash() => GetHashCode;
             public Func<string> Text() => ToString;
         }
@@ -348,6 +349,7 @@ public class AHandlerIsOneDelegateConformanceTests
             ("a record's equality", "var one = new Person(\"Ada\"); Func<object?, bool> x = one.Equals, y = one.Equals; return $\"{x == y}|{x(new Person(\"Ada\"))}\";"),
             ("the hash of a base, beside the one over it", "var one = new Keyed(); object face = one; Func<int> x = one.HashOfBase(), y = face.GetHashCode; return $\"{x == y}|{x == one.HashOfBase()}|{x() == y()}|{y()}\";"),
             ("the text of a base, beside the one over it", "var one = new Keyed(); object face = one; Func<string> x = one.TextOfBase(), y = face.ToString; return $\"{x == y}|{x == one.TextOfBase()}|{x() == y()}|{y()}\";"),
+            ("the equality of a base, beside the one over it", "var one = new Keyed(); object face = one; Func<object?, bool> x = one.SameOfBase(), y = face.Equals; return $\"{x == y}|{x == one.SameOfBase()}|{x(one)}|{x(new Keyed())}|{y(one)}\";"),
             ("an object's own hash and text", "var one = new Keyed(); return $\"{one.Hash() == one.Hash()}|{one.Hash() == one.GetHashCode}|{one.Text() == one.Text()}|{one.Text() == one.ToString}|{one.Hash()()}|{one.Text()()}\";"),
             ("an object's equality", "var one = new Base(); Func<object?, bool> x = one.Equals, y = one.Equals; return $\"{x == y}|{x(one)}\";"),
             ("a list's equality", "var one = new List<int>(); Func<object?, bool> x = one.Equals, y = one.Equals; return $\"{x == y}|{x(one)}\";"));
