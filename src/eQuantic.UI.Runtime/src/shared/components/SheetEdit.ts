@@ -9,16 +9,8 @@ export class SheetEdit {
         this.kind = 'setCells';
         this.before = [];
         this.after = [];
-        this.at = 0;
-        this.count = 0;
         this.removed = [];
         this.removedSizes = $eq.collections.dictionary<number, number>();
-        this.rowsBefore = null;
-        this.colsBefore = null;
-        this.rowsAfter = null;
-        this.colsAfter = null;
-        this.oldSize = 0;
-        this.newSize = 0;
         this.selectionBefore = new SheetSelection(new SheetRange(new CellRef(0, 0)));
         this.selectionAfter = new SheetSelection(new SheetRange(new CellRef(0, 0)));
     }
@@ -26,16 +18,16 @@ export class SheetEdit {
     kind!: $SheetEditKindValue;
     before!: SheetCellSnapshot[];
     after!: SheetCellSnapshot[];
-    at!: number;
-    count!: number;
+    at: number = 0;
+    count: number = 0;
     removed!: SheetCellSnapshot[];
     removedSizes!: any;
-    rowsBefore!: number | null;
-    colsBefore!: number | null;
-    rowsAfter!: number | null;
-    colsAfter!: number | null;
-    oldSize!: number;
-    newSize!: number;
+    rowsBefore: number | null = null;
+    colsBefore: number | null = null;
+    rowsAfter: number | null = null;
+    colsAfter: number | null = null;
+    oldSize: number = 0;
+    newSize: number = 0;
     selectionBefore!: SheetSelection;
     selectionAfter!: SheetSelection;
 

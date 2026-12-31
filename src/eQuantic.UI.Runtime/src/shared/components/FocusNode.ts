@@ -4,32 +4,21 @@ import { FocusRequest } from "./FocusRequest";
 
 export class FocusNode {
     constructor() {
-        this.changed = null;
-        this.canRequestFocus = true;
-        this.skipTraversal = false;
-        this.hasFocus = false;
-        this.hasPrimaryFocus = false;
-        this.manager = null;
-        this.parent = null;
         this.children = [];
-        this.enclosingScope = null;
-        this.frame = 0;
-        this.pendingAsk = 0;
-        this.onFocusChange = null;
     }
 
-    changed!: (() => void) | null;
-    canRequestFocus!: boolean;
-    skipTraversal!: boolean;
-    hasFocus!: boolean;
-    hasPrimaryFocus!: boolean;
-    manager!: FocusManager | null;
-    parent!: FocusNode | null;
+    changed: (() => void) | null = null;
+    canRequestFocus: boolean = true;
+    skipTraversal: boolean = false;
+    hasFocus: boolean = false;
+    hasPrimaryFocus: boolean = false;
+    manager: FocusManager | null = null;
+    parent: FocusNode | null = null;
     children!: FocusNode[];
-    enclosingScope!: FocusScopeNode | null;
-    frame!: number;
-    pendingAsk!: number;
-    onFocusChange!: ((bool: boolean) => void) | null;
+    enclosingScope: FocusScopeNode | null = null;
+    frame: number = 0;
+    pendingAsk: number = 0;
+    onFocusChange: ((bool: boolean) => void) | null = null;
     static _asks: number = 0;
 
     requestFocus() {

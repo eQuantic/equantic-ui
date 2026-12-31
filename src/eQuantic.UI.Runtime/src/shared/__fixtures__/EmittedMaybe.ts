@@ -3,11 +3,10 @@ import { EmittedShapeBase } from "./EmittedShapeBase";
 
 export class EmittedMaybe<T extends EmittedShapeBase> {
     constructor(shape: T) {
-        this._shape = null!;
         this._shape = shape;
     }
 
-    _shape!: T;
+    _shape: T = null!;
 
     area() {
         return this._shape?.area ?? 0;

@@ -3,12 +3,11 @@ import { MarkdownRun } from "./MarkdownRun";
 export class MarkdownListItem {
     constructor() {
         this.runs = [];
-        this.depth = 0;
         this.marker = '•';
     }
 
     runs!: MarkdownRun[];
-    depth!: number;
+    depth: number = 0;
     marker!: string;
 
     toString(): string {
