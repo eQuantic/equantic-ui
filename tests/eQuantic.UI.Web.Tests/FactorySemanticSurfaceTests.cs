@@ -417,7 +417,7 @@ public class CanvasCrossTargetTests
         // Flutter's CustomPaint, whose hitTestSelf is true: what is drawn is under the pointer there, and what stands behind
         // it is not (#2871). It carries the class of what draws, whose rule the theme's stylesheet states.
         var decorative = Render(new Canvas(_ => { })).First(n => n.Tag == "svg");
-        decorative.Attributes["class"].Should().Be("eq-ink");
+        decorative.Attributes["class"].Should().Be("eq-ink eq-fill-w");
         decorative.Attributes["style"].Should().NotContain("pointer-events");
 
         // A canvas that listens must RECEIVE — and says so, because `pointer-events` inherits and

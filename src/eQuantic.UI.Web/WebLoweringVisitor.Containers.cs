@@ -765,6 +765,9 @@ internal sealed partial class WebLoweringVisitor
         return element;
     }
 
+    /// <summary>The class of the room a sideways view holds its content in (TS twin: <c>SIDEWAYS_ROOM</c>).</summary>
+    internal const string SidewaysRoom = "eq-own-room";
+
     /// <summary>Spec A6 lowering: native browser scrolling — <c>overflow-y/x: auto</c> on the axis
     /// (the browser owns physics, momentum and the scrollbar); the cross axis stays hidden so content
     /// never leaks. The offset the view starts at is not written here: a page is sent at the top, and the
@@ -809,20 +812,42 @@ internal sealed partial class WebLoweringVisitor
         var horizontal = scroll.Axis == ScrollAxis.Horizontal;
         // Content that FILLS the viewport is the item of the scroller's flex line, and so is each ARM of
         // an adaptive child, whose gates are display:contents (TS twin: lowerScrollView).
+        // A box that fills a sideways view and states the least it may be needs no room around it: it is as wide as the wider
+        // of the two, which Photon knows before it measures it (#2722, MeasureScrollView's StatedWidth), and a room as wide as
+        // its content would unwrap every text of a table. One that something else draws, a component or a wrapper, is not known
+        // here: it has the room, and the theme's stylesheet has it ask for no more than it states (FillsLeast).
+        var ownRoom = scroll is { FillViewport: true, Child: Box { Style: { Width.Kind: SizeKind.Fill, MinWidth: > 0 } } };
+        var inRoom = horizontal && !ownRoom;
         var child = scroll.FillViewport
-            ? At(LoweringPath.Child, () => Place(scroll.Child, arm => FillsViewport(Lower(arm, horizontalAxis: null), horizontal)))
+            ? At(LoweringPath.Child, () => Place(scroll.Child, arm => FillsViewport(Lower(arm, horizontalAxis: null), horizontal, inRoom)))
             : Lower(scroll.Child, horizontalAxis: null, LoweringPath.Child);
-        if (child != null) element.Children.Add(child);
+        // Sideways what it holds stands in a room of its own, as wide as what it holds takes on one line and never narrower than the
+        // view, the room with no end Photon and Flutter lay it out in (#2938): straight in the view, a block was as wide as
+        // the view, so a text in it wrapped, or was cut, at an end nothing scrolled past. The room is an element, so the
+        // content is lowered as anywhere else, and a control keeps its own width. Its one row is the view's height whatever
+        // stands in it, so a list that scrolls down inside it has that height to scroll in.
+        if (child != null) element.Children.Add(!inRoom ? child : new RealizedElement("div")
+        {
+            ClassName = SidewaysRoom,
+            Style = new HtmlStyle
+            {
+                Display = scroll.FillViewport ? Display.Grid : null,
+                GridTemplateRows = scroll.FillViewport ? "minmax(0, 1fr)" : null,
+                Flex = "1 0 max-content",
+            },
+            Children = { child },
+        });
         // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, so a person without a pointer
         // can scroll it with the keys a focused scroller takes, as a browser's own scrollers now are (#2433, TS twin).
         if (child is HtmlElement content && !Focusables.Holds(content)) (element.RawAttributes ??= new())["tabindex"] = "0";
-        if (scroll.FillViewport)
+        if (horizontal || scroll.FillViewport)
         {
             // A flex line on the axis: the content grows to the content box, which a scrollbar that
             // takes space is outside of, so it never makes a scroller around it scroll, and needs no
-            // percentage to resolve. Across, the line's stretch gives it the breadth.
+            // percentage to resolve. Across, the line's stretch gives it the breadth. Sideways the room is
+            // the line's item, whether the content fills it or not.
             element.Style!.Display = Display.Flex;
-            element.Style.FlexDirection = horizontal ? FlexDirection.Row : FlexDirection.Column;
+            if (!horizontal) element.Style.FlexDirection = FlexDirection.Column;
         }
         return element;
     }
@@ -833,19 +858,25 @@ internal sealed partial class WebLoweringVisitor
     /// fixed size or the window's (<c>px</c>, <c>100vh</c> or <c>calc</c>), which stands, as it does on Photon and across
     /// under the line's stretch. So does a <see cref="Pinned"/>'s height, its content's (#2590); a WIDTH of the content's is
     /// a wrapper's, whose child may fill. Its own flex-shrink is replaced, never joined. Through a wrapper that draws no
-    /// box, the items are the first descendants that draw one (#1158).
+    /// box, the items are the first descendants that draw one (#1158). In a room of its own (<paramref name="inRoom"/>) the
+    /// room is what grows, and all but a stated width is stretched to it.
     /// </summary>
-    private static HtmlElement? FillsViewport(HtmlElement? lowered, bool horizontal)
+    private static HtmlElement? FillsViewport(HtmlElement? lowered, bool horizontal, bool inRoom)
     {
         if (lowered is null) return null;
         // A wrapper that draws no box (an InView, an arm's gate) is not the line's item: its children are.
         if (DrawsNoBox(lowered))
         {
-            foreach (var inner in lowered.Children.OfType<HtmlElement>()) FillsViewport(inner, horizontal);
+            foreach (var inner in lowered.Children.OfType<HtmlElement>()) FillsViewport(inner, horizontal, inRoom);
             return lowered;
         }
         lowered.Style ??= new HtmlStyle();
         var own = (horizontal ? lowered.Style.Width : lowered.Style.Height)?.Trim();
+        if (inRoom)
+        {
+            if (own == "fit-content") lowered.Style.Width = "100%";
+            return lowered;
+        }
         if (own is null || !(own.EndsWith("px", StringComparison.Ordinal) || own.EndsWith("vh", StringComparison.Ordinal)
                 || own.EndsWith("vw", StringComparison.Ordinal) || own.StartsWith("calc(", StringComparison.Ordinal)
                 || (!horizontal && own == "fit-content")))
@@ -1046,6 +1077,11 @@ internal sealed partial class WebLoweringVisitor
     /// holds speaks for itself. TS twin: <c>LAYER</c>.</summary>
     internal const string Layer = "eq-layer";
 
+    /// <summary>The class of a box that fills its width and states the least it may be: in the room of a sideways view that fills
+    /// its viewport it asks for no more than that, where the view gives its place a width, whatever draws the box (#2938).
+    /// TS twin: <c>FILLS_LEAST</c>.</summary>
+    internal const string FillsLeast = "eq-fill-least";
+
     private HtmlElement LowerBox(Box box)
     {
         var style = box.Style;
@@ -1061,7 +1097,7 @@ internal sealed partial class WebLoweringVisitor
             // Photon borders draw INSIDE the bounds, so border-box is the CSS-parity contract, and a box
             // that paints is a target: both are what every box declares, stated once by the class every
             // layout box carries (ThemeStylesheet, #2283) rather than as two atomic classes on each.
-            ClassName = LayoutBox,
+            ClassName = style.Width.Kind == SizeKind.Fill && style.MinWidth > 0 ? $"{LayoutBox} {FillsLeast}" : LayoutBox,
             Style = new HtmlStyle
             {
                 // A CAP with no decided height bounds the child, as the layout engine does: as a
@@ -1810,6 +1846,10 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement? Arm(VisualNode arm, Func<VisualNode, HtmlElement?> place, int index) =>
         At(LoweringPath.Item(index), () => LowerArm(() => place(arm)));
 
+    /// <summary>The class of a grid with a column as wide as what it holds, and of an item of a row that takes no share of it
+    /// (TS twin: <c>OWN_WIDTH</c>).</summary>
+    internal const string OwnWidth = "eq-own-width";
+
     /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(min, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
     /// per child.</summary>
     private HtmlElement LowerGrid(Grid grid)
@@ -1830,6 +1870,7 @@ internal sealed partial class WebLoweringVisitor
         var rowGap = grid.RowGap ?? grid.Gap;
         var element = new RealizedElement("div")
         {
+            ClassName = grid.Columns.Count == 0 || grid.Columns.Any(track => track.Kind == SizeKind.Hug) ? OwnWidth : null,
             Style = new HtmlStyle
             {
                 BoxSizing = "border-box",
@@ -1917,6 +1958,7 @@ internal sealed partial class WebLoweringVisitor
             : "0%";
         var element = new RealizedElement("div")
         {
+            ClassName = flexible.Flex == 0 && horizontalAxis is not false ? OwnWidth : null,
             Style = new HtmlStyle
             {
                 // Spec B14 value transitions: weight changes animate Base/standard; the component

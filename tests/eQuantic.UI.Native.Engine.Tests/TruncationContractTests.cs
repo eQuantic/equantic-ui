@@ -86,7 +86,7 @@ public class TruncationContractTests
     /// measures; the reference measurer draws nothing. A list rather than theory data, because on a
     /// machine that hosts no platform an empty theory is an xUnit error rather than a pass, and which
     /// platforms a machine hosts is asserted below.</summary>
-    private static IEnumerable<(string Name, ITextMeasurer Measurer, ITextRasterizer Rasterizer)> Rasterizers() =>
+    internal static IEnumerable<(string Name, ITextMeasurer Measurer, ITextRasterizer Rasterizer)> Rasterizers() =>
         Hosted.Where(m => m.Name != "reference").Select(m =>
         {
             var service = m.Create();
@@ -110,6 +110,97 @@ public class TruncationContractTests
             OperatingSystem.IsMacOS() || OperatingSystem.IsWindows() ? 1 : 0);
         Rasterizers().Should().HaveCount(names.Count - 1,
             "every platform measurer rasterizes, so the pixel assertions below ask each of them");
+    }
+
+    /// <summary>A long word for each measurer: by itself, after the spaces a text opens with, and with an accent written after
+    /// its letter. The reference measurer's has an emoji of several code points too: a platform's breaks a plain text before
+    /// one, as it does after a hyphen, and a text with runs breaks at its spaces alone (#2939).</summary>
+    public static TheoryData<string, string> LongWords()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var name in Hosted.Select(m => m.Name))
+            foreach (var word in new[] { "Datenschutzerklärungsformularübersicht", "  Datenschutzerklärungsformularübersicht",
+                         "Verkehrswegeplanungsbeschleu\u0308nigungsgesetz" })
+                data.Add(name, word);
+        data.Add("reference", "ab👨‍👩‍👧cde\u0301fgh👨‍👩‍👧ij👨‍👩‍👧kl");
+        return data;
+    }
+
+    /// <summary>A word wider than its box is broken inside it by every measurer, and by the layout of a rich text over each of
+    /// them, so a screen takes as many lines whichever way its sentence is written (#2912). The web's half is
+    /// `long-word.spec.ts`. The reference measurer kept the word on one line, and so did a rich text on every platform.</summary>
+    [Theory]
+    [MemberData(nameof(LongWords))]
+    public void AWordWiderThanItsBox_IsBrokenInAPlainTextAndInARichOne(string name, string word)
+    {
+        var measurer = Named(name);
+        foreach (var room in new[] { 160f, 100f, 60f })
+        {
+            var plain = measurer.Measure(word, Style, TypeScale.None, room, maxLines: 0);
+            var rich = LayoutEngine.Layout(new Text("", TypeRole.BodyM, spans: [new TextRun(word)]), room, 1000,
+                new LayoutContext(PhotonTheme.Instance, measurer)).Text!;
+
+            plain.Lines.Should().HaveCountGreaterThan(1, "{0} breaks the word in {1}", name, room);
+            rich.Lines.Should().HaveCount(plain.Lines.Count, "{0} breaks both the same in {1}", name, room);
+            plain.Lines.Concat(rich.Lines).Should().OnlyContain(line => line.Width <= room + 0.5f && !line.Ellipsized);
+            foreach (var lines in new[] { plain.Lines, rich.Lines })
+                lines.Select(line => line.Start).Append(word.Length).Should().Equal(lines.Select(line => line.End).Prepend(0),
+                    "{0} says where each line begins and ends, one after the other, in {1}", name, room);
+        }
+
+        measurer.Measure(word, Style, TypeScale.None, maxWidth: 100, maxLines: 2).Lines.Should().HaveCount(2)
+            .And.Contain(line => line.Ellipsized, "{0} cuts the line the limit ends the word on", name);
+    }
+
+    /// <summary>On the last line allowed, a word the spaces before it leave no room for is cut after them, though it fits the
+    /// room by itself: by every measurer, as a plain text and as a rich one. The reference measurer said nothing was cut.</summary>
+    [Theory]
+    [MemberData(nameof(Available))]
+    public void AWordTheSpacesBeforeItLeaveNoRoomFor_IsCutOnTheLastLine(string name)
+    {
+        var measurer = Named(name);
+        var room = MathF.Ceiling(measurer.Measure("alphabet", Style, TypeScale.None, float.PositiveInfinity, 1).Width) + 1;
+
+        var plain = measurer.Measure("  alphabet", Style, TypeScale.None, room, maxLines: 1);
+        var rich = LayoutEngine.Layout(new Text("", TypeRole.BodyM, maxLines: 1, spans: [new TextRun("  alphabet")]), room, 1000,
+            new LayoutContext(PhotonTheme.Instance, measurer)).Text!;
+
+        plain.Lines.Should().ContainSingle().Which.Ellipsized.Should().BeTrue("{0} has no room for the whole of it", name);
+        rich.Lines.Should().ContainSingle().Which.Ellipsized.Should().BeTrue("{0} has no room for the whole of it as a run", name);
+        plain.Lines[0].Width.Should().BeLessThanOrEqualTo(room + 0.5f);
+    }
+
+    /// <summary>A line whose letters take the room to a rounding of a sum holds them all, in a plain text and in a rich one:
+    /// 24.599998 is a wide letter, a narrow one and another wide one less one bit, and the run took a letter fewer on every line.</summary>
+    [Fact]
+    public void ALineItsLettersFillExactly_HoldsThemAll()
+    {
+        var room = MathF.BitDecrement(24.6f);
+
+        var plain = ApproximateTextMeasurer.Instance.Measure("- wmwmwm", Style, TypeScale.None, room, maxLines: 0);
+        var rich = LayoutEngine.Layout(new Text("", TypeRole.BodyM, spans: [new TextRun("- wmwmwm")]), room, 1000,
+            new LayoutContext(PhotonTheme.Instance, ApproximateTextMeasurer.Instance)).Text!;
+
+        rich.Lines.Should().HaveCount(plain.Lines.Count);
+        rich.Lines.Should().OnlyContain(line => line.Width <= room);
+    }
+
+    /// <summary>A text measured again in its own width, less one bit of a sum, stands on the one line it took: the spaces it
+    /// opens with, and those between its words, are where a line breaks only when the next word does not fit.</summary>
+    [Theory]
+    [InlineData("  ab")]
+    [InlineData("ab cd")]
+    public void ATextInItsOwnWidthLessARounding_StaysOnItsLine(string content)
+    {
+        var measurer = ApproximateTextMeasurer.Instance;
+        var room = MathF.BitDecrement(measurer.Measure(content, Style, TypeScale.None, float.PositiveInfinity, maxLines: 0).Width);
+
+        var plain = measurer.Measure(content, Style, TypeScale.None, room, maxLines: 0);
+        var rich = LayoutEngine.Layout(new Text("", TypeRole.BodyM, spans: [new TextRun(content)]), room, 1000,
+            new LayoutContext(PhotonTheme.Instance, measurer)).Text!;
+
+        plain.Lines.Should().ContainSingle().Which.Width.Should().BeLessThanOrEqualTo(room);
+        rich.Lines.Should().ContainSingle();
     }
 
     /// <summary>A line that was cut says so. The neutral fact, which is all a caller should need.</summary>

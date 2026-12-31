@@ -36,6 +36,29 @@ describe('S4 grid lowering (C# cross-pin)', () => {
     expect(style).toContain('gap: 8px');
   });
 
+  // In a grid with an Auto column a cell's width can come from what it holds, and which one stands there no selector reads (#2938).
+  it.each([
+    ['auto flex', true],
+    ['flex auto', true],
+    ['auto', true],
+    ['', true],
+    ['flex flex', false],
+    ['fill', false],
+    ['fixed flex', false],
+  ])('says when a column of it is as wide as what it holds: %s', (columns, own) => {
+    const track: Record<string, () => GridTrack> = {
+      auto: () => GridTrack.auto,
+      flex: () => GridTrack.flex(),
+      fill: () => GridTrack.autoFill(80),
+      fixed: () => GridTrack.fixed(40),
+    };
+    const grid = new Grid(columns.split(' ').filter(Boolean).map((column) => track[column]()));
+    grid.add({ nodeKind: 'text', content: 'x', role: 'bodyM' } as never);
+
+    const lowered = lowerVisualNode(grid as unknown as VisualNodeValue, ctx);
+    expect((lowered.attributes['class'] ?? '').split(' ').includes('eq-own-width')).toBe(own);
+  });
+
   it('a flexible track lowers to a minmax of its minimum, and 0 with none (#2722)', () => {
     const grid = new Grid([GridTrack.flex(2, 64.5), GridTrack.flex(1, 0), GridTrack.fixed(40)], 10);
     const style = effectiveStyle(lowerVisualNode(grid as unknown as VisualNodeValue, ctx));

@@ -37,8 +37,8 @@
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-1avhl7d eq-1brn4xe eq-1eviv88 eq-akjizx eq-bo3n4y">
-<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
-<svg data-eq-canvas="1" class="eq-16x7aca eq-1jjc6f6 eq-akjizx eq-g7fowl" aria-hidden="true">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<svg data-eq-canvas="1" class="eq-fill-w eq-16x7aca eq-1jjc6f6 eq-akjizx eq-g7fowl" aria-hidden="true">
 </svg>
 </div>
 </div>
@@ -210,8 +210,8 @@ BarChart 0 0 480x284
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-1avhl7d eq-1brn4xe eq-1eviv88 eq-akjizx eq-bo3n4y">
-<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
-<svg data-eq-canvas="1" class="eq-16x7aca eq-1jjc6f6 eq-akjizx eq-g7fowl" aria-hidden="true">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<svg data-eq-canvas="1" class="eq-fill-w eq-16x7aca eq-1jjc6f6 eq-akjizx eq-g7fowl" aria-hidden="true">
 </svg>
 </div>
 </div>

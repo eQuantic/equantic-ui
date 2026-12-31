@@ -1,3 +1,4 @@
+using System.Globalization;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 
@@ -75,5 +76,32 @@ public class S4GridRealizerTests
         var grid = new Grid([GridTrack.Auto, GridTrack.Flex()], gap: 8);
         WebRealizer.Lower(grid, PhotonTheme.Instance).Style!.ToCssString()
             .Should().Contain("grid-template-columns: auto minmax(0, 1fr)").And.Contain("gap: 8px");
+    }
+
+    /// <summary>
+    /// In a grid with an `Auto` column a cell's width can come from what it holds, and which cell stands there no selector reads:
+    /// the lowering names the grid, and the theme's rule counts on none of its cells for a width (#2938). In one whose columns
+    /// all share the width, a picture takes its share. CROSS-PIN with the TS twin (s4-grid.spec.ts).
+    /// </summary>
+    [Theory]
+    [InlineData("auto flex", true)]
+    [InlineData("flex auto", true)]
+    [InlineData("auto", true)]
+    [InlineData("", true)]
+    [InlineData("flex flex", false)]
+    [InlineData("fill", false)]
+    [InlineData("fixed flex", false)]
+    public void AGrid_SaysWhenAColumnOfItIsAsWideAsWhatItHolds(string columns, bool own)
+    {
+        GridTrack[] tracks = [.. columns.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(column => column switch
+        {
+            "auto" => GridTrack.Auto,
+            "fill" => GridTrack.AutoFill(80),
+            "fixed" => GridTrack.Fixed(40),
+            _ => GridTrack.Flex(),
+        })];
+
+        WebRealizer.Lower(new Grid(tracks) { new Primitives.Text("x") }, PhotonTheme.Instance).Render()
+            .Attributes.GetValueOrDefault("class", "")!.Split(' ').Contains("eq-own-width").Should().Be(own);
     }
 }
