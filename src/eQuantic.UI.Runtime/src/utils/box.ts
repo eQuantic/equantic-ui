@@ -144,6 +144,14 @@ export function unboxTo<T>(value: unknown, type: abstract new (...args: never[])
  * `read` makes the tuple of what each item's box holds, where one is boxed. A null and a value of any other type are
  * refused as {@link unbox} refuses them (#3169).
  */
+export function unboxTuple<T>(value: unknown, test: (held: unknown) => boolean, name: string, nullable?: false, read?: (held: unknown) => T): T;
+export function unboxTuple<T>(
+  value: unknown,
+  test: (held: unknown) => boolean,
+  name: string,
+  nullable: boolean,
+  read?: (held: unknown) => T,
+): T | null;
 export function unboxTuple<T>(
   value: unknown,
   test: (held: unknown) => boolean,

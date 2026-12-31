@@ -108,8 +108,10 @@ public class ForEachStatementStrategy : IStatementStrategy
     {
         if (context.SemanticHelper.ForEachInfo(foreachStmt) is not { } info) return null;
         var conversion = info.ElementConversion;
-        if (!conversion.Exists || conversion.IsIdentity) return null;
+        if (!conversion.Exists) return null;
         if (context.SemanticHelper.GetDeclaredSymbol(foreachStmt) is not ILocalSymbol variable) return null;
+        // An object and a dynamic are one type to C#, whose conversion is an identity, and are held apart here (Boxing.IntoADynamic).
+        if (conversion.IsIdentity && variable.Type.TypeKind != TypeKind.Dynamic) return null;
 
         var element = JsExpr.Identifier("$" + item);
         var applied = context.ConvertingAt(foreachStmt.Type,

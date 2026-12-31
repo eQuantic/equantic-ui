@@ -1,4 +1,5 @@
 #nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.AsDynamic = "$eq.asDynamic" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.BoxedAt = "$eq.boxedAt" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.BoxingItems = "$eq.boxingItems" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.IsItemOf = "$eq.isItemOf" -> string!

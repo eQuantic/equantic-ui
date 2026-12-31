@@ -25,7 +25,7 @@ import { equatableCall, sameGeneric, sameKey } from './key-equality';
 import { enumerable } from './linq';
 import { itemOfAny, setItemOfAny } from './list-of-any';
 import { asReference as reference, boxingItems, itemBoxOf } from './marks';
-import { boxedAt, isPair, isTuple, pair, unboxAny } from './tuples';
+import { asDynamic, boxedAt, isPair, isTuple, pair, unboxAny } from './tuples';
 
 /** The shapes the compiler writes for `enum Tone { Warm, Cool }`, `enum Other { Small }` and a flags enum. */
 const tone = { names: ['Warm', 'Cool'], keys: ['warm', 'cool'], values: [0, 1], flags: false, digits: 8 };
@@ -290,6 +290,17 @@ describe('a char and a tuple held as an object', () => {
     expect(nested[0]).toEqual([1, 'x']);
     expect(isPair(nested[1])).toBe(true);
     expect(nested[1].value).toEqual(['y', list]);
+  });
+
+  it('leaves its box for a dynamic where it is a char, alone and in a tuple, and a member and a float keep theirs', () => {
+    const cool = box('cool', 'Tone', tone);
+    const half = box(0.5, SINGLE);
+    expect([char('a'), cool, half, 'text', 3, null, undefined].map(asDynamic)).toEqual(['a', cool, half, 'text', 3, null, undefined]);
+    expect(asDynamic(boxedAt([1, char('x')], 1))).toEqual([1, 'x']);
+    const list = [char('a')];
+    expect(asDynamic(list)).toBe(list);
+    const own = { type: 'System.Char' };
+    expect(asDynamic(own)).toBe(own);
   });
 
   it('leaves in its box an item of a tuple that was an object before the tuple was boxed', () => {

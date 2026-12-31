@@ -473,6 +473,18 @@ internal static class Boxing
         return ItemNoLongerSaid(from, to) is { } item ? BoxingItems(item, made ?? value, context) : made;
     }
 
+    /// <summary>
+    /// <c>$eq.asDynamic(value)</c>: a value held as an <c>object</c> or an interface converted to <c>dynamic</c>, or null for any other
+    /// conversion. A <c>dynamic</c> is held with no type, and what reads one compares, hands on and tests the value itself, so a char's box
+    /// went on where <c>d is 'a'</c>, <c>d == 'a'</c> and <c>d is char</c> read a text of one character.
+    /// </summary>
+    internal static JsExpr? IntoADynamic(ITypeSymbol? from, ITypeSymbol? to, JsExpr value, ConversionContext context)
+    {
+        if (to is not { TypeKind: TypeKind.Dynamic } || !IsABox(from) || IsCollection(from)) return null;
+        context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(Eq.AsDynamic), value);
+    }
+
     /// <summary>Whether a value of <paramref name="from"/> is a box, or an array of its own, once it is held as <paramref name="to"/>.</summary>
     internal static bool IsRemade(ITypeSymbol? from, ITypeSymbol? to) => IsABox(to) && ChangesWhenBoxed(from);
 

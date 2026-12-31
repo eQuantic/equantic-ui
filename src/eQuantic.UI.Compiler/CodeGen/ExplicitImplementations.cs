@@ -369,7 +369,7 @@ internal static class ExplicitImplementations
     private static IOperation? Unconverted(IOperation? operation, Reading reading)
     {
         while (operation is IConversionOperation converted
-               && (reading.Exact ? Kept(converted.GetConversion(), converted.Operand.Type) : Keeps(converted.GetConversion())))
+               && (reading.Exact ? Kept(converted.GetConversion(), converted.Operand.Type, converted.Type) : Keeps(converted.GetConversion())))
             operation = converted.Operand;
         return operation;
     }
@@ -382,18 +382,19 @@ internal static class ExplicitImplementations
     /// an identity, an implicit reference's, and a box of a number or a bool, which the browser holds as itself. A
     /// cast down, or an <c>as</c>, may answer otherwise than the value it is given (Copilot's second review of #1139). A box of an
     /// enum's member, a float or a char carries its type (<see cref="Boxing.IsBoxed"/>), so a member left out for one that hands
-    /// its value on gave the caller a plain one (#3169). A box of a struct or a tuple copies it (<c>ValueCopies</c>), and a numeric conversion may
+    /// its value on gave the caller a plain one (#3169), and a sequence of them handed on as a <paramref name="to"/> that says
+    /// nothing of what it holds keeps the box each goes into (<see cref="Boxing.ItemNoLongerSaid"/>). A box of a struct or a tuple copies it (<c>ValueCopies</c>), and a numeric conversion may
     /// change what the browser holds (an <c>int</c> widened to a <c>long</c> is a BigInt).
     /// </summary>
-    private static bool Kept(Conversion conversion, ITypeSymbol? from) =>
-        conversion.IsIdentity || conversion is { IsReference: true, IsImplicit: true }
+    private static bool Kept(Conversion conversion, ITypeSymbol? from, ITypeSymbol? to) =>
+        conversion.IsIdentity || conversion is { IsReference: true, IsImplicit: true } && Boxing.ItemNoLongerSaid(from, to) is null
         || conversion.IsBoxing && from is { SpecialType: not SpecialType.None } && !Boxing.IsBoxed(from);
 
     /// <summary>Whether what a member hands back of <paramref name="from"/> reaches its caller as its own
-    /// <paramref name="to"/> with the value it had (<see cref="Kept(Conversion, ITypeSymbol)"/>).</summary>
+    /// <paramref name="to"/> with the value it had (<see cref="Kept(Conversion, ITypeSymbol, ITypeSymbol)"/>).</summary>
     private static bool Kept(ITypeSymbol? from, ITypeSymbol? to, Reading reading) =>
         from is null || to is null || SymbolEqualityComparer.Default.Equals(from, to)
-        || reading.Model.Compilation is CSharpCompilation compilation && Kept(compilation.ClassifyConversion(from, to), from);
+        || reading.Model.Compilation is CSharpCompilation compilation && Kept(compilation.ClassifyConversion(from, to), from, to);
 
     /// <summary>The model of the tree <paramref name="member"/> is declared in: from the compilation its
     /// assembly is the source of, or from the one a caller holds.</summary>

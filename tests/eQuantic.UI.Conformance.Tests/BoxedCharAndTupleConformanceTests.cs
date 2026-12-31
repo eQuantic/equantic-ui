@@ -42,6 +42,20 @@ public class BoxedCharAndTupleConformanceTests
         public interface ITakesATone { string Take(Tone value); }
         public class Letter : IGives { public char Get() => 'a'; object IGives.Get() => Get(); }
         public class Mood : IGives { public Tone Get() => Tone.Cool; object IGives.Get() => Get(); }
+        public interface IHolds { IEnumerable All(); IEnumerable Kinds(); }
+        public interface ITakesAll { string Take(List<char> all); }
+        public class Letters : IHolds
+        {
+            public char[] All() => ['a', 'b'];
+            public List<(Tone, float)> Kinds() => [(Tone.Cool, 0.5f)];
+            IEnumerable IHolds.All() => All();
+            IEnumerable IHolds.Kinds() => Kinds();
+        }
+        public class AllTaker : ITakesAll
+        {
+            public string Take(IEnumerable all) { var said = ""; foreach (object? one in all) said += Through.Kind(one) + ","; return said; }
+            string ITakesAll.Take(List<char> all) => Take(all);
+        }
         public class Taker : ITakes { public string Take(object value) => Through.Kind(value); string ITakes.Take(char value) => Take((object)value); }
         public class ToneTaker : ITakesATone { public string Take(object value) => Through.Kind(value); string ITakesATone.Take(Tone value) => Take((object)value); }
         public class Vowel : IEquatable<char> { public bool Equals(char other) => other == 'a'; }
@@ -245,6 +259,10 @@ public class BoxedCharAndTupleConformanceTests
         ("the left of a ?? that is a list", """List<int>? list = [1]; object a = list ?? (object)"none"; return a.Equals(new List<int> { 1 }) + "|" + ReferenceEquals(a, list) + "|" + (a is ValueTuple<int>);"""),
         ("the left of a ?? read once", """var calls = 0; char? Next() { calls++; return 'a'; } string Other() { calls += 10; return "none"; } object a = Next() ?? (object)Other(); return Through.Kind(a) + "|" + calls;"""),
         ("an implementation that boxes", """return Through.Kind(((IGives)new Letter()).Get()) + "|" + Through.Kind(((IGives)new Mood()).Get()) + "|" + (new Letter().Get() == 'a') + "|" + ((ITakes)new Taker()).Take('a') + "|" + ((ITakesATone)new ToneTaker()).Take(Tone.Cool);"""),
+        ("an implementation that hands a sequence on", """IHolds held = new Letters(); var said = ""; foreach (object? one in held.All()) said += Through.Kind(one) + ","; foreach (object? one in held.Kinds()) said += (one is ValueTuple<Tone, float>) + ","; foreach (var one in new Letters().All()) said += (char)(one + 1); return said + ((ITakesAll)new AllTaker()).Take(['c']);"""),
+        ("an object read as a dynamic", """object o = 'a'; IComparable face = 'b'; object pair = (1, 'x'); object text = "a"; dynamic d = o; dynamic f = face; dynamic p = pair; dynamic t = text; string One(char c) => c + "!"; char back = d; return (d is char ? "char" : "none") + "|" + (d is 'a' ? "a" : "none") + "|" + (d == 'a' ? "a" : "none") + "|" + (d switch { 'a' => "a", _ => "none" }) + "|" + (char)(back + 1) + "|" + (char)((char)d + 1) + "|" + One(d) + "|" + (f is 'b' ? "b" : "none") + "|" + ((((int, char))p).Item2 == 'x' ? "x" : "none") + "|" + (t == "a" ? "text" : "none") + "|" + Through.Kind(o) + "|" + Through.Kind(pair);"""),
+        ("an object read as a dynamic by a loop, a cast and a parameter", """var said = ""; foreach (dynamic one in new object[] { 'a', "ab", 3 }) said += (one is 'a' ? "a" : "none") + ","; string Asked(dynamic one) => one is 'a' ? "a" : "none"; object o = 'a'; dynamic none = (object?)null; return said + Asked(o) + "|" + ((dynamic)o is 'a' ? "a" : "none") + "|" + (none is null ? "null" : "none");"""),
+        ("a member and a float read as a dynamic", """object m = Tone.Cool; object f = 0.1f; dynamic a = m; dynamic b = f; return $"{a}|{b}";"""),
         ("a typed Equals of the app's", """IEquatable<char> c = new Vowel(); IEquatable<Tone> t = new Cool(); IEquatable<float> f = new Half(); IEquatable<(int, char)> p = new First(); return c.Equals('a') + "|" + c.Equals('b') + "|" + t.Equals(Tone.Cool) + "|" + f.Equals(0.5f) + "|" + p.Equals((1, 'a')) + "|" + p.Equals((1, 'b'));"""),
         ("a delegate of one", """IEquatable<char> c = new Vowel(); IEquatable<(int, char)> p = new First(); IEquatable<(int, char)> own = (1, 'x'); IEquatable<char> held = 'x'; Func<char, bool> a = c.Equals; Func<(int, char), bool> b = p.Equals; Func<(int, char), bool> d = own.Equals; Func<char, bool> e = held.Equals; return a('a') + "|" + b((1, 'a')) + "|" + d((1, 'x')) + "|" + d((1, 'y')) + "|" + e('x') + "|" + e('y');"""),
         ("two tuples of one count through their interfaces", """IEquatable<(int, char)> a = (1, 'x'); IEquatable<(Tone, int)> b = (Tone.Cool, 1); (int, object) one = (1, 'x'); IEquatable<(int, object)> c = one; return a.Equals((1, 'x')) + "|" + b.Equals((Tone.Cool, 1)) + "|" + b.Equals((Tone.Warm, 1)) + "|" + c.Equals((1, 'x')) + "|" + c.Equals((1, "x"));"""),

@@ -309,7 +309,7 @@ import {
 } from './utils/box';
 import { anonymousObject, asReference, boxingItems, held } from './utils/marks';
 import { itemOfAny, setItemOfAny } from './utils/list-of-any';
-import { boxedAt, isPair, isTuple, pair, unboxAny } from './utils/tuples';
+import { asDynamic, boxedAt, isPair, isTuple, pair, unboxAny } from './utils/tuples';
 import { lockGate, newObject } from './utils/net-object';
 import { provideService, resolveService } from './utils/services';
 import { StyleBuilder } from './utils/style-builder';
@@ -398,6 +398,8 @@ export const $eq = {
   isItemOf,
   /** A value out of the box it may be in, for a reader that does not know its type: `(T)o` (#3169). */
   unboxAny,
+  /** `dynamic d = o` over a value held as `object`: a char out of its box, as a `dynamic` is held (#3169). */
+  asDynamic,
   /** `o is Tone`, `o is float` and `o is char` over a value held as `object`. */
   isBox: isBoxOf,
   /** Whether a value held as `object` is a value tuple of so many items, and whether it is a `KeyValuePair` (#3169). */

@@ -195,6 +195,7 @@ public static class ValueFlow
         // char are boxed with it, alone and inside a tuple, an unboxing asks the box, any other whose type alone says how it is
         // compared or what .NET writes for it carries that, and a sequence of what is boxed keeps the box its elements go into
         // (#552, #768, #954, #2883, #3169).
+        if (Boxing.IntoADynamic(from, to, translated, context) is { } untold) return untold;
         if (kind.IsUnboxing && Boxing.Unbox(to, translated, context, from) is { } unboxed) return unboxed;
         if (kind is { IsReference: true, IsExplicit: true } && to?.SpecialType == SpecialType.System_String && Boxing.IsABox(from))
             return Boxing.AText(translated, context);

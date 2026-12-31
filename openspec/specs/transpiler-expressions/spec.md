@@ -1471,6 +1471,16 @@ in no box.
 - **WHEN** browser-side code asks `Any('a') is char` of `object Any<T>(T value) => value`, or `o is char` over `dynamic d = 'a'; object o = d;`
 - **THEN** both answer false where .NET answers true: a type parameter's value and a `dynamic` go into an `object` with no type
 
+#### Scenario: A char read as a dynamic
+
+- **WHEN** browser-side code asks `d is 'a'`, `d == 'a'` and `d is char` over `object o = 'a'; dynamic d = o;`
+- **THEN** each is true, as in .NET: a `dynamic` holds the char itself, and `o` keeps its box
+
+#### Scenario: A member that hands a sequence of chars on
+
+- **WHEN** a page walks `IEnumerable IHolds.All() => All();` over `public char[] All()`, and asks each element `one is char`
+- **THEN** each answers true, as in .NET. The same between two properties of one name fails the build with EQ1007, as every pair of members the twin can't hold
+
 #### Scenario: A cast to a text
 
 - **WHEN** browser-side code runs `(string)o` over `object o = 'a';` and over `object o = 1;`, inside a `try` that catches the InvalidCastException

@@ -644,6 +644,9 @@ public static class Eq
     /// <summary>A value out of the box it may be in, for a cast to a type parameter, which JavaScript does not hand the type to (#3169).</summary>
     public const string UnboxAny = "$eq.unboxAny";
 
+    /// <summary>A value held as an <c>object</c> on its way into a <c>dynamic</c>, which holds a char out of its box (#3169).</summary>
+    public const string AsDynamic = "$eq.asDynamic";
+
     /// <summary>A sequence converted to a face that says nothing of what it holds, which keeps the box each element is handed over in
     /// (#3169).</summary>
     public const string BoxingItems = "$eq.boxingItems";

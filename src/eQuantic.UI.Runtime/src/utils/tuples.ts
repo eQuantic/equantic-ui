@@ -18,7 +18,12 @@ export function isPair(value: unknown): value is readonly [unknown, unknown] {
 
 /** Whether a value held as `object` is a value tuple, of `count` items where one is named. */
 export function isTuple(value: unknown, count?: number): value is readonly unknown[] {
-  return Array.isArray(value) && (count === undefined || value.length === count) && !isReference(value) && !isPair(value);
+  return (
+    Array.isArray(value) &&
+    (count === undefined || value.length === count) &&
+    !isReference(value) &&
+    !isPair(value)
+  );
 }
 
 /** Where a tuple or a pair that went into an `object` holds what the boxing put in a box, or in one of its own tuples. */
@@ -48,4 +53,17 @@ export function unboxAny(value: unknown): any {
   const items = [...(value as readonly unknown[])];
   for (const index of at) items[index] = unboxAny(items[index]);
   return toldAs(value, isPair(value) ? pair(items[0], items[1]) : items);
+}
+
+/**
+ * A value held as an `object` on its way into a `dynamic` (#3169), which is held with no type here: what reads one compares, hands on and
+ * tests the value itself, so a char is out of its box, alone and in a tuple or a pair, as one given to a `dynamic` at once is. A member and
+ * a float stay in theirs, which writes the text .NET writes for them.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a dynamic is read as anything
+export function asDynamic(value: unknown): any {
+  return Array.isArray(value) ||
+    (value as { type?: unknown } | null | undefined)?.type === 'System.Char'
+    ? unboxAny(value)
+    : value;
 }
