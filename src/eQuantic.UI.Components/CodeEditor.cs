@@ -109,6 +109,14 @@ public sealed class CodeEditor : StatefulComponent
     /// (#1125). On by default.</summary>
     public bool ShowIndentGuides { get; set; } = true;
 
+    /// <summary>
+    /// Keeps the lines that open the scopes the top of the view is inside, a class and the method in it, over the code as it
+    /// scrolls (#1126), VS Code's sticky scroll: five at most and a quarter of the view, read from what
+    /// <see cref="SymbolProviders"/> answer. A press on one goes to it. On by default, and nothing is pinned with no provider,
+    /// or in an editor that grows with its code.
+    /// </summary>
+    public bool PinScopes { get; set; } = true;
+
     /// <summary>What the APP searches for: an IDE with a find UI of its own sets it (<c>new CodeSearch("total")</c>).
     /// Every match is washed and the one the caret is on outlined, while the editor's own find bar is closed or its
     /// field empty; null or an empty text marks nothing.</summary>
@@ -324,6 +332,8 @@ public sealed class CodeEditor : StatefulComponent
         editor.SemanticTokens.Changed += () => SetState(() => { });
         // And what is said inside the lines, which arrives after the text or the view rests (#1124).
         editor.InlayHints.Changed += () => SetState(() => { });
+        // And the scopes pinned over the code, which come from the symbols (#1126).
+        editor.PinnedScopes.Changed += () => SetState(() => { });
         // And a paste, whose text the web's clipboard hands over after the key that asked: drawn, and heard by the
         // app as any edit is (#1028).
         editor.Pasted += () => SetState(() => Notify(editor));
@@ -417,6 +427,8 @@ public sealed class CodeEditor : StatefulComponent
             TakeOut(editor.Symbols.Providers, _declarers, at => editor.Symbols.Providers.RemoveAt(at));
             _declarers = [.. SymbolProviders];
             foreach (var provider in _declarers) editor.Symbols.Providers.Add(provider);
+            // What is pinned came from the providers before.
+            editor.PinnedScopes.Check();
         }
         if (!SameProviders(DefinitionProviders, _definers))
         {
@@ -478,6 +490,7 @@ public sealed class CodeEditor : StatefulComponent
             editor.SemanticTokens.Check();
         }
         editor.InlayHints.Enabled = ShowInlayHints && _inTree;
+        editor.PinnedScopes.Enabled = PinScopes;
         if (!SameProviders(InlayHintProviders, _annotators))
         {
             TakeOut(editor.InlayHints.Providers, _annotators, at => editor.InlayHints.Providers.RemoveAt(at));
@@ -677,11 +690,12 @@ public sealed class CodeEditor : StatefulComponent
     }
 
     /// <summary>
-    /// The gutter's markers: the app's own, and on every other line in view that holds a problem, an
+    /// The gutter's markers: the app's own, and on every other line in view, or pinned over it, that holds a problem, an
     /// error's or a warning's marker, the worst problem of the line deciding. An information or a hint
     /// marks no line: the gutter is where the eye looks for what is wrong.
     /// </summary>
-    private IReadOnlyList<CodeGutterMarker> Gutter(CodeEditorController editor, int first, int last)
+    private IReadOnlyList<CodeGutterMarker> Gutter(CodeEditorController editor, int first, int last,
+        IReadOnlyList<CodePinnedLine> pinned)
     {
         var problems = editor.Diagnostics.Items;
         if (problems.Count == 0) return GutterMarkers;
@@ -693,7 +707,7 @@ public sealed class CodeEditor : StatefulComponent
             var severity = (int)problem.Severity;
             if (severity < (int)CodeDiagnosticSeverity.Warning) continue;
             var line = problem.Range.Start.Line;
-            if (line < first || line > last) continue;
+            if ((line < first || line > last) && !pinned.Any(at => at.Line == line)) continue;
             if (!worst.TryGetValue(line, out var known) || severity > known) worst[line] = severity;
         }
         if (worst.Count == 0) return GutterMarkers;
@@ -825,6 +839,7 @@ public sealed class CodeEditor : StatefulComponent
         MatchBrackets = fresh.MatchBrackets;
         ColorBrackets = fresh.ColorBrackets;
         ShowIndentGuides = fresh.ShowIndentGuides;
+        PinScopes = fresh.PinScopes;
         Search = fresh.Search;
         OnGutterPressed = fresh.OnGutterPressed;
         Completions = fresh.Completions;
@@ -948,6 +963,10 @@ public sealed class CodeEditor : StatefulComponent
         var (firstRow, lastRow) = CodeBlock.WindowOf(rowCount, metrics.LineHeight, _offset, viewportHeight);
         var (first, last) = shown?.LinesIn(firstRow, lastRow) ?? (firstRow, lastRow);
 
+        // The lines pinned over the first ones the view has (#1126), which the lines this build draws may not hold.
+        ReportView(editor, windowed);
+        var pinned = editor.PinnedScopes.Lines;
+
         // Every match, found once per search: the marks and the bar's count both read it.
         var matches = Marked(editor);
 
@@ -967,7 +986,7 @@ public sealed class CodeEditor : StatefulComponent
             Standalone = false,
             Size = Size,
             Inverse = Inverse,
-            GutterMarkers = Gutter(editor, first, last),
+            GutterMarkers = Gutter(editor, first, last, pinned),
             OnGutterPressed = OnGutterPressed,
             // The rows a folded region hides, and the regions the gutter's chevrons fold (#1119): the ones of the
             // lines this build draws, and every folded one, whose marker the code is made wide enough for. A key
@@ -1005,16 +1024,21 @@ public sealed class CodeEditor : StatefulComponent
         var surfaceHeight = bounded ? MathF.Max(codeHeight, _viewport) : codeHeight;
         var viewTop = windowed ? _offset : 0;
         var viewBottom = windowed && _viewport > 0 ? MathF.Min(_offset + _viewport, surfaceHeight) : surfaceHeight;
-        ReportView(editor, windowed);
+        // What stands in the view stands under the lines pinned over it.
+        var clearTop = viewTop + CodePinnedScopesView.HeightOf(pinned, metrics.LineHeight);
         // The list and the notes, drawn by the surface over the code, in its own coordinates, so they move with the
         // code (docs/CODE-EDITOR-PLAN.md, §7): a note over the line it explains, under it when the window has no room above.
+        // What a pinned line covers is out of sight, as what is scrolled away is.
+        var view = new Rect(_scrollX, clearTop, _viewportWidth, viewBottom - clearTop);
         // The light bulb's place, while the line has something to offer (#1122), which the list opened from it stands under.
-        var view = new Rect(_scrollX, viewTop, _viewportWidth, viewBottom - viewTop);
         var bulb = editor.Actions.IsOffering ? CodeActionView.BulbAt(editor, metrics, view) : null;
         if (!editor.Actions.IsOpen) _fromBulb = false;
         // They stand in the window, past the editor's own edges, once the surface has said how much of it there is (#1024):
         // until then, in a page a server wrote and in the first build, in the editor's view.
-        var offers = _offers.Build(context, editor, metrics, _offers.Room ?? new SurfaceRoom(view, view),
+        var noteRoom = _offers.Room is { } told
+            ? new SurfaceRoom(told.Window, CodePinnedScopesView.ClearOf(told.Shown, clearTop))
+            : new SurfaceRoom(view, view);
+        var offers = _offers.Build(context, editor, metrics, noteRoom,
             notesAbove: true, notesUnderList: false, around: null, explained: null, index => Pick(editor, index),
             _fromBulb ? bulb : null);
 
@@ -1031,6 +1055,8 @@ public sealed class CodeEditor : StatefulComponent
             HighlightedOption = offers.HighlightedOption,
             Notes = offers.Notes,
             OnRoomChanged = room => _offers.Keep(room, Offers(editor), change => SetState(change)),
+            // A caret that goes up is brought under what is pinned for its line, never behind it.
+            ScrollPadding = new EdgeInsets(0, editor.PinnedScopes.HeightOver(editor.Caret.Line), 0, 0),
         };
 
         // The viewport lives OUT HERE, around the surface, rather than inside the block. One
@@ -1060,13 +1086,13 @@ public sealed class CodeEditor : StatefulComponent
                 SetState(() => _viewportWidth = viewport.Width);
             },
             // How far it slid, which what stands at a place in the code reads, the completion list, the card, the panel, the
-            // rename's field and the light bulb, and a long line for the columns it draws: a rebuild while one shows, or as
-            // other columns come into view, and otherwise a number kept for when one opens.
+            // rename's field, the light bulb and the pinned lines, and a long line for the columns it draws: a rebuild while
+            // one shows, or as other columns come into view, and otherwise a number kept for when one opens.
             OnScrolled = offset =>
             {
                 _slideStands = true;
                 if (MathF.Abs(offset - _scrollX) < 1) return;
-                if (Offers(editor) || editor.Rename.IsOpen || editor.Actions.IsOffering
+                if (Offers(editor) || editor.Rename.IsOpen || editor.Actions.IsOffering || pinned.Count > 0
                     || CodeBlock.ShowsOtherColumns(editor.WidestLine, _scrollX, offset, metrics.ColumnWidth))
                     SetState(() => _scrollX = offset);
                 else _scrollX = offset;
@@ -1086,7 +1112,13 @@ public sealed class CodeEditor : StatefulComponent
         // then as tall as the row, which the vertical viewport fills, so the code fills the room. Straight
         // inside the vertical scroll view, the web resolved the sideways one's `height: 100%` to exactly
         // the viewport, and a file longer than its pane was cut at its bottom with nothing to scroll.
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
+        //
+        // In a view of its own it takes the height of what the vertical scroll view holds, the pinned lines, which have
+        // none, and this.
+        var row = new Row(gap: 0)
+        {
+            Width = SizeValue.Fill, Height = windowed ? SizeValue.Fill : SizeValue.Hug, Cross = CrossAlign.Stretch,
+        };
         if (ShowLineNumbers) row.Add(block.Gutter(context));
         // The editor's autofocus is the Focus around the code alone: the gutter before it holds stops of its own, the line
         // numbers an app gives a press. There whether it asks or not, so the code keeps its place in the tree.
@@ -1095,6 +1127,11 @@ public sealed class CodeEditor : StatefulComponent
 
         if (windowed)
         {
+            var scrolled = new Column(gap: 0) { Width = SizeValue.Fill };
+            scrolled.Add(CodePinnedScopesView.Build(context, block, pinned, metrics.LineHeight, _scrollX,
+                line => Act(() => editor.PinnedScopes.GoTo(line))));
+            scrolled.Add(row);
+            viewport = scrolled;
             viewport = new Box(new BoxStyle
             {
                 Width = SizeValue.Fill,

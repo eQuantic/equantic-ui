@@ -28,6 +28,7 @@ import { CodeLineAdvances } from "./CodeLineAdvances";
 import { CodeLineCells } from "./CodeLineCells";
 import { CodeLocation } from "./CodeLocation";
 import { CodeOccurrences } from "./CodeOccurrences";
+import { CodePinnedScopes } from "./CodePinnedScopes";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeReferences } from "./CodeReferences";
@@ -85,6 +86,7 @@ export class CodeEditorController {
         this.formatting = new CodeFormatting(this);
         this.semanticTokens = new CodeSemanticTokens(this);
         this.inlayHints = new CodeInlayHints(this);
+        this.pinnedScopes = new CodePinnedScopes(this);
         this.folding.check();
         this.focusNode.changed = $eq.delegates.combine(this.focusNode.changed, $eq.delegates.bound(this, this.keyboardMoved));
     }
@@ -113,6 +115,7 @@ export class CodeEditorController {
     formatting: CodeFormatting = null!;
     semanticTokens: CodeSemanticTokens = null!;
     inlayHints: CodeInlayHints = null!;
+    pinnedScopes: CodePinnedScopes = null!;
     openRequested: ((codeLocation: CodeLocation) => void) | null = null;
     editRequested: ((value: CodeDocumentEdit[]) => void) | null = null;
     _view!: Rect;
@@ -167,6 +170,7 @@ export class CodeEditorController {
         this.completion.dismiss();
         this._document = value;
         this.inlayHints.forget();
+        this.pinnedScopes.forget();
         this._widths = null;
         this._selection = new CodeRange(this._document.clamp(this._selection.focus));
         $eq.collections.listClear(this._others);
@@ -395,8 +399,8 @@ export class CodeEditorController {
         let caret = this.caretRect(this._document.clamp(position));
         let top: number | null = null;
         if (this._view.height > 0) {
-            if (caret.y >= this._view.y && Math.fround(caret.y + caret.height) <= Math.fround(this._view.y + this._view.height)) return;
-            let gap = Math.max(Math.fround(5 * this.grid.cell.height), Math.fround(this._view.height * Math.fround(0.2)));
+            if (this.inView(caret, position)) return;
+            let gap = Math.max(this.pinnedScopes.heightOver(position.line), Math.max(Math.fround(5 * this.grid.cell.height), Math.fround(this._view.height * Math.fround(0.2))));
             top = Math.max(0, Math.max(Math.fround(Math.fround(caret.y + caret.height) - this._view.height), Math.fround(caret.y - gap)));
         }
         this.scroll(top, this.across(caret));
@@ -406,11 +410,19 @@ export class CodeEditorController {
         let caret = this.caretRect(this._document.clamp(position));
         let top: number | null = null;
         if (this._view.height > 0) {
-            let inView = caret.y >= this._view.y && Math.fround(caret.y + caret.height) <= Math.fround(this._view.y + this._view.height);
-            if (onlyOutside && inView) return;
+            if (onlyOutside && this.inView(caret, position)) return;
             top = Math.max(0, Math.fround(Math.fround(caret.y + Math.fround(caret.height / 2)) - Math.fround(this._view.height / 2)));
         }
         this.scroll(top, this.across(caret));
+    }
+
+    inView(caret: Rect, position: CodePosition) {
+        return caret.y >= Math.fround(this._view.y + this.pinnedScopes.heightOver(position.line)) && Math.fround(caret.y + caret.height) <= Math.fround(this._view.y + this._view.height);
+    }
+
+    revealUnder(position: CodePosition, over: number) {
+        let caret = this.caretRect(this._document.clamp(position));
+        this.scroll(this._view.height > 0 ? Math.max(0, Math.fround(caret.y - over)) : null, this.across(caret));
     }
 
     across(caret: Rect) {
@@ -2320,6 +2332,7 @@ export class CodeEditorController {
         this.highlighter.lineChanged(this._document, line, linesInserted, linesRemoved);
         this.semanticTokens.carry(edit);
         this.inlayHints.carry(edit);
+        this.pinnedScopes.carry(edit);
         this.widthsChanged(line, linesInserted, linesRemoved);
         this.diagnostics.carry(edit);
     }
