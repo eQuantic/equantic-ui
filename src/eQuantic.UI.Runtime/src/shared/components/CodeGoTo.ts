@@ -660,7 +660,7 @@ export class CodeGoTo {
         let marked: number[] = [];
         for (let column = Math.max(at.column, lead) - lead | 0; column < to && column < name.length; column = column + 1 | 0) $eq.collections.listAdd(marked, column);
         let $n14: CodeGoToEntry; 
-        return ($n14 = new CodeGoToEntry(name, null, place.range, start), $n14.container = where, $n14.matches = marked, $n14);
+        return ($n14 = new CodeGoToEntry(name, null, place.range, start), $n14.container = where, $n14.matches = $eq.held(marked, 'System.Collections.Generic.List`1[System.Int32]'), $n14);
     }
 
     static nameOf(document: string) {

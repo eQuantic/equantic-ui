@@ -125,7 +125,7 @@ export class CodeOffers {
                 $eq.collections.listAdd(notes, new Positioned(panel, underList ? Math.max(at.y, Math.fround(offeredAt.y + listHeight)) : at.y, null, null, at.x));
             }
         }
-        return [offered, offeredAt, highlighted, notes];
+        return [offered, offeredAt, highlighted, $eq.held(notes, 'System.Collections.Generic.List`1[eQuantic.UI.Primitives.Positioned]')];
     }
 
     static inSight(line: Rect, room: SurfaceRoom) {

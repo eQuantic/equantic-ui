@@ -235,6 +235,11 @@ public static class Eq
     /// <summary>The record text .NET writes (<c>Color { R = 1, G = 2, B = 3, A = 4 }</c>) for a value the
     /// browser holds as plain data, and the empty string for a null one.</summary>
     public const string RecordText = "$eq.text.record";
+    /// <summary>The members alone of a record's text (<c>R = 1, G = 2</c>), which a <c>PrintMembers</c> of the app's own
+    /// is written beside.</summary>
+    public const string MembersText = "$eq.text.members";
+    /// <summary>The text of a value held as an interface of a collection's: what it was told, or one text of its own.</summary>
+    public const string CollectionText = "$eq.text.collection";
     /// <summary>The method group <c>value.ToString</c> of a value the browser holds as plain data: a
     /// delegate writing <see cref="RecordText"/> of the value it was made with.</summary>
     public const string RecordTextGroup = "$eq.text.recordGroup";
@@ -637,6 +642,9 @@ public static class Eq
     /// identity from then on (#954).</summary>
     public const string Reference = "$eq.reference";
 
+    /// <summary>A value on its way into <c>object</c> with the text .NET writes for it, which only its static type says.</summary>
+    public const string Held = "$eq.held";
+
     /// <summary>An anonymous object, never equal to a value held as data of the same members (#742).</summary>
     public const string Anonymous = "$eq.anonymous";
 
@@ -816,6 +824,10 @@ public static class Eq
     /// <summary>Whether a value implements an interface, by the <c>static $interfaces</c> its class's twin declares
     /// (<see cref="Strategies.InterfaceTests"/>, #1464).</summary>
     public const string TypesImplements = "$eq.types.implements";
+
+    /// <summary>Whether a value says it is the .NET type of this name, one the browser holds as an object of the runtime's
+    /// (<see cref="Strategies.TypesTheirValuesSay"/>, #3163).</summary>
+    public const string TypesIs = "$eq.types.is";
 
     /// <summary>A <c>throw</c> expression: throws its one argument, which is evaluated where C#
     /// evaluates the exception, in the caller's own function.</summary>

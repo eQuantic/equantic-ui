@@ -73,7 +73,7 @@ export class CodeHistory {
             let edit = $eq.collections.item(step.edits, k);
             $eq.collections.listAdd(edits, $eq.withPatch(before, { insertedText: before.insertedText + edit.insertedText, selectionAfter: edit.selectionAfter }));
         }
-        return new CodeStep(edits, previous.before, step.after);
+        return new CodeStep($eq.held(edits, 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeEdit]'), previous.before, step.after);
     }
 
     break() {

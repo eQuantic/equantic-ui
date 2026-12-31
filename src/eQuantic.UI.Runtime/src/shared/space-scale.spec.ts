@@ -9,7 +9,7 @@ import { Space as Constants, photonTheme } from './design-system.generated';
 import { spaceScaleOf } from './photon-context';
 import { SPACE_STEPS, spaceVariable } from './space-steps';
 import { IAppTheme } from './interface-defaults';
-import { spaceValue } from './lowering/styles';
+import { spaceValue } from './css-distances';
 import { LayoutMetrics, ResolvedInsets, Space, SpaceScale } from './value-types';
 import { AppThemeExtensions } from './theme-slots';
 import { materializeTheme, type ThemeData } from './theme-bridge';

@@ -169,7 +169,7 @@ public class SpreadsheetGoldenTests
         var caret = ((ISheetSurfaceModel)sheet).Carets.Should().ContainSingle().Subject;
         var a1 = sheet.EditorBounds;
         sheet.EditorRange.Should().Be(new SheetRange(new CellRef(0, 0)));
-        caret.X.Should().BeGreaterThan(a1.X + Spreadsheet.CellPadding.Start).And.BeLessThan(a1.Right);
+        caret.X.Should().BeGreaterThan(a1.X + Spreadsheet.CellPadding.Resolve(SpaceScale.Default).Start).And.BeLessThan(a1.Right);
 
         Render(host, "sheet-editing-entry");
     }
@@ -561,7 +561,7 @@ public class SpreadsheetGoldenTests
         }
         else
         {
-            carried.Notes.Should().ContainSingle().Which.Top!.Value.Should().BeGreaterThanOrEqualTo(below);
+            carried.Notes.Should().ContainSingle().Which.Top!.Value.Value.Should().BeGreaterThanOrEqualTo(below);
         }
 
         RenderScene(host, golden);

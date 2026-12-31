@@ -1,8 +1,8 @@
-import { Column, SizeValue, Spacer, VisualNode } from "../runtime-exports";
+import { Column, SizeValue, Space, Spacer, VisualNode } from "../runtime-exports";
 
 export class SliverWindow {
     constructor(before: number) {
-        this._column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        this._column = new Column(undefined, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         this.pad(before);
     }
 
@@ -22,7 +22,7 @@ export class SliverWindow {
     }
 
     pad(extent: number) {
-        if (extent > 0) this._column.add(Spacer.fixed(extent));
+        if (extent > 0) this._column.add(Spacer.fixed(Space.fromFloat(extent)));
     }
 
     toString(): string {

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { withPatch } from '../eq';
 import { Sizing, photonTheme } from './design-system.generated';
 import type { SizeVariantValue } from './enums.generated';
-import { Border, Color, ColorToken, CornerRadii, EdgeInsets, NO_COLOR, TypeScaling } from './value-types';
+import { Border, Color, ColorToken, CornerRadii, EdgeInsets, NO_COLOR, Space, TypeScaling } from './value-types';
 import {
   AppThemeExtensions,
   ButtonTheme,
@@ -16,6 +16,7 @@ import {
   ThemeShadow,
   VariantStyles,
   mergeSlot,
+  modalTheme,
   sheetTheme,
   slotThemeColor,
   ThemeBorder,
@@ -26,6 +27,20 @@ import {
 import type { SolidBrush } from './vocabulary';
 import { BoxStyle, ShadowSpec, StyleDiff } from './vocabulary';
 import { hydrate } from '../utils/hydrate';
+
+// What C#'s `ThemeBridge.SlotJson` writes for insets of steps and literals (`ThemeSlotsTests`, the same text, #2468).
+describe('theme slots: the insets the bridge wrote', () => {
+  it('reads a number as a literal and a pair as a step of the scale', () => {
+    const slot = modalTheme(
+      JSON.parse('{"dialogPadding":[["s4",1],["s2",2],8,2.5],"drawerPadding":[24,8,24,8]}'),
+    );
+
+    expect(slot.dialogPadding).toEqual(new EdgeInsets(new Space('s4', 1), new Space('s2', 2), 8, 2.5));
+    expect(slot.drawerPadding).toEqual(EdgeInsets.symmetric(24, 8));
+    expect(slot.drawerPadding?.start.isLiteral).toBe(true);
+    expect(slot.bottomSheetPadding).toBeNull();
+  });
+});
 
 // The twin of the C# slot records' Merge and of AppThemeExtensions.With: a slot given to With is laid over
 // the theme's own, member by member, so overriding one value keeps every other the design system set.

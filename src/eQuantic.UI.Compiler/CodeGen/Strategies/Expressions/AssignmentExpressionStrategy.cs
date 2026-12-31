@@ -242,6 +242,8 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
             if (Rule(binaryOp, leftType, assignment, context) is { } typed) return typed;
         }
 
+        if (op == "+=" && context.SemanticHelper.GetOperation(assignment) is Microsoft.CodeAnalysis.Operations.ICompoundAssignmentOperation added)
+            StringConversion.ReportUndecided(assignment, added.Target, added.Value, context);
         // A text added to a target that may hold none starts from the empty one, as C#'s does (#2665).
         return StringConversion.Appending(assignment, context);
     }

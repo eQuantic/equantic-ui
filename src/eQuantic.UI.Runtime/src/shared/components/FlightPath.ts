@@ -3,7 +3,7 @@ import { ArcFlight$at } from "./ArcFlight$at";
 
 export class FlightPath {
     constructor(at: (arg1: Rect, arg2: Rect, arg3: number) => Rect) {
-        $eq.guard.throwIfNull(at, 'at');
+        $eq.guard.throwIfNull($eq.held(at, 'System.Func`4[eQuantic.UI.Primitives.Rect,eQuantic.UI.Primitives.Rect,System.Double,eQuantic.UI.Primitives.Rect]'), 'at');
         this._at = at;
     }
 

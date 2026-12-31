@@ -14,7 +14,7 @@ export class CodeChoiceProvider {
             let $n0: CodeCompletionItem; 
             $eq.collections.listAdd(items, ($n0 = new CodeCompletionItem($eq.collections.item(options, i), 'value'), $n0.sortText = $eq.text.plain(i, 'int32').padStart(6, '0'), $n0));
         }
-        this._list = new CodeCompletionList(items);
+        this._list = new CodeCompletionList($eq.held(items, 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeCompletionItem]'));
     }
 
     _list: CodeCompletionList = null!;

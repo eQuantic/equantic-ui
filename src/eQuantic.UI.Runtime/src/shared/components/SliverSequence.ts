@@ -34,7 +34,7 @@ export class SliverSequence {
     }
 
     static holder() {
-        return new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        return new Column(undefined, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
     }
 
     toString(): string {

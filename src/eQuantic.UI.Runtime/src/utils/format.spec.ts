@@ -392,9 +392,9 @@ describe('pairText', () => {
     expect(pairText(null)).toBe('');
   });
 
-  it('reads a pair held as object by its shape, and leaves any other array alone', () => {
+  it('reads a pair held as object by its shape, and any other array nobody told the type of as a tuple', () => {
     expect(format(held(1, 'a'), null)).toBe('[1, a]');
-    expect(format([1, 2], null)).toBe('1,2');
+    expect(format([1, 2], null)).toBe('(1, 2)');
   });
 
   it('is what a method group calls', () => {
