@@ -655,6 +655,21 @@ jobs:
         shell: bash
         run: ./scripts/check-android-app.sh nupkgs
 
+      # The decoder of a picture is Android's own, so no suite that runs on .NET has it (#302). An app of the tests'
+      # own reads a table of pictures and draws three of them, on the oldest Android Photon runs on. An emulator opens
+      # the virtual machine's device, which the runner gives to root alone.
+      - name: Let the runner's user open the virtual machine's device
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Photon draws pictures on Android
+        timeout-minutes: 15
+        shell: bash
+        run: ./scripts/with-android-emulator.sh 26 ./scripts/check-android-pictures.sh
+
       # README.md names a picture by its path in the repository, which GitHub draws on every branch
       # and nuget.org does not draw at all. So a package's readme is written when it packs, with
       # each picture at its address under the release's tag (#880). A test runs that target. This

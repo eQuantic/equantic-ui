@@ -16,6 +16,11 @@ straight sRGB, eight bits a channel, whatever the file holds: an alpha, a palett
 - **WHEN** a PNG of sixteen bits a channel holding the colour 16, 128, 240 is loaded on Android 9 and on Android 16
 - **THEN** both answer 16, 128, 240, where the system decodes linear light on the first and the encoded colour on the second
 
+#### Scenario: A GIF on the oldest Android
+
+- **WHEN** a GIF is loaded on Android 8, whose decoder leaves it in its palette with no configuration stated
+- **THEN** it answers the same pixels as on every other version
+
 #### Scenario: A picture on an Android page
 
 - **WHEN** a page with an `Image` from a file, one from a JPEG in a `data:` address and one from a GIF opens on Android
