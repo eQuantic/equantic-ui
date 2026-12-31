@@ -1,13 +1,11 @@
 export class MermaidLabel {
     constructor() {
         this.text = '';
-        this.x = 0;
-        this.y = 0;
     }
 
     text!: string;
-    x!: number;
-    y!: number;
+    x: number = 0;
+    y: number = 0;
 
     toString(): string {
         return 'eQuantic.UI.Components.MermaidLabel';

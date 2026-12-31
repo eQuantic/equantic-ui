@@ -6,9 +6,6 @@ import { CodeSnippetPlace } from "./CodeSnippetPlace";
 
 export class CodeSnippetExpansion {
     constructor(variable: (value: string) => string | null, indent: string, step: string) {
-        this._variable = null!;
-        this._indent = null!;
-        this._step = null!;
         this._text = $eq.text.stringBuilder();
         this._places = [];
         this._defaults = $eq.collections.dictionary<number, string>();
@@ -17,17 +14,14 @@ export class CodeSnippetExpansion {
         this._resolving = [];
         this._writing = [];
         this._enclosing = [];
-        this._line = 0;
-        this._column = 0;
-        this._lineStart = false;
         this._variable = variable;
         this._indent = indent;
         this._step = step;
     }
 
-    _variable!: (value: string) => string | null;
-    _indent!: string;
-    _step!: string;
+    _variable: (value: string) => string | null = null!;
+    _indent: string = null!;
+    _step: string = null!;
     _text!: StringBuilder;
     _places!: CodeSnippetPlace[];
     _defaults!: any;
@@ -36,9 +30,9 @@ export class CodeSnippetExpansion {
     _resolving!: number[];
     _writing!: number[];
     _enclosing!: number[];
-    _line!: number;
-    _column!: number;
-    _lineStart!: boolean;
+    _line: number = 0;
+    _column: number = 0;
+    _lineStart: boolean = false;
 
     get text(): string {
         return this._text.toString();

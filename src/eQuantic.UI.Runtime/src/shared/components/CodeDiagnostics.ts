@@ -12,34 +12,27 @@ import { UiThread$run } from "./UiThread$run";
 
 export class CodeDiagnostics {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
         this._reported = [];
         this._answered = [];
         this._items = [];
-        this._generation = 0;
-        this._request = null;
-        this._waiting = 0;
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(500n);
-        this.changed = null;
-        this.failed = null;
-        this._moved = false;
         this._editor = editor;
         editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.edited));
     }
 
-    _editor!: CodeEditorController;
+    _editor: CodeEditorController = null!;
     _reported!: CodeDiagnostic[];
     _answered!: [any, CodeDiagnostic[]][];
     _items!: CodeDiagnostic[];
-    _generation!: number;
-    _request!: CancellationTokenSource | null;
-    _waiting!: number;
+    _generation: number = 0;
+    _request: CancellationTokenSource | null = null;
+    _waiting: number = 0;
     providers!: any[];
     delay!: TimeSpan;
-    changed!: (() => void) | null;
-    failed!: ((exception: Error) => void) | null;
-    _moved!: boolean;
+    changed: (() => void) | null = null;
+    failed: ((exception: Error) => void) | null = null;
+    _moved: boolean = false;
 
     get items(): CodeDiagnostic[] {
         return this._items;

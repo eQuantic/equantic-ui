@@ -9,24 +9,20 @@ import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeSemanticTokens {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
-        this._question = null!;
         this._since = [];
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(300n);
-        this.changed = null;
-        this.failed = null;
         this._editor = editor;
         this._question = ProviderQuestion.aboutText(editor, $eq.delegates.bound(this, this.edited), $eq.delegates.bound(this, this.check), (error) => this.failed?.(error));
     }
 
-    _editor!: CodeEditorController;
-    _question!: ProviderQuestion;
+    _editor: CodeEditorController = null!;
+    _question: ProviderQuestion = null!;
     _since!: CodeEdit[];
     providers!: any[];
     delay!: TimeSpan;
-    changed!: (() => void) | null;
-    failed!: ((exception: Error) => void) | null;
+    changed: (() => void) | null = null;
+    failed: ((exception: Error) => void) | null = null;
 
     check() {
         this._question.drop();
