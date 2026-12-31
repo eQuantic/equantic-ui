@@ -195,7 +195,7 @@ export type ChipThemeMembers = [
 ];
 
 export type CodeSurfaceMembers = [
-    Reads<CodeSurface, 'child' | 'gridSpan' | 'highlightedOption' | 'invalid' | 'model' | 'nodeKind' | 'notes' | 'optionsOrigin'>,
+    Reads<CodeSurface, 'child' | 'gridSpan' | 'highlightedOption' | 'invalid' | 'model' | 'nodeKind' | 'notes' | 'optionsOrigin' | 'scrollPadding'>,
     MayRead<CodeSurface, 'alignSelf' | 'bookmark' | 'caretColor' | 'description' | 'globalKey' | 'key' | 'label' | 'options'>,
     MayHold<CodeSurface, 'onChanged' | 'onRoomChanged'>,
 ];
