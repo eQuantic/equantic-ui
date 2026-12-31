@@ -8,36 +8,27 @@ import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeSignatureHelpSession {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
-        this._question = null!;
-        this._help = null;
-        this._signature = 0;
-        this._chosen = false;
         this._answers = [];
-        this._owed = 0;
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(120n);
-        this.isDrawn = true;
-        this.changed = null;
-        this.failed = null;
         this._editor = editor;
         this._question = new ProviderQuestion((error) => this.failed?.(error));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.moved());
         editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.edited));
     }
 
-    _editor!: CodeEditorController;
-    _question!: ProviderQuestion;
-    _help!: CodeSignatureHelp | null;
-    _signature!: number;
-    _chosen!: boolean;
+    _editor: CodeEditorController = null!;
+    _question: ProviderQuestion = null!;
+    _help: CodeSignatureHelp | null = null;
+    _signature: number = 0;
+    _chosen: boolean = false;
     _answers!: (CodeSignatureHelp | null)[];
-    _owed!: number;
+    _owed: number = 0;
     providers!: any[];
     delay!: TimeSpan;
-    isDrawn!: boolean;
-    changed!: (() => void) | null;
-    failed!: ((exception: Error) => void) | null;
+    isDrawn: boolean = true;
+    changed: (() => void) | null = null;
+    failed: ((exception: Error) => void) | null = null;
 
     get isOpen(): boolean {
         return !(this._help == null);
@@ -130,7 +121,7 @@ export class CodeSignatureHelpSession {
     askEvery(number: number, context: CodeSignatureContext) {
         let document = this._editor.document;
         let position = this._editor.caret;
-        let providers = this.providers.slice();
+        let providers = $eq.linq.toArray(this.providers);
         if (providers.length === 0) {
             this._answers = [];
             this._owed = 0;

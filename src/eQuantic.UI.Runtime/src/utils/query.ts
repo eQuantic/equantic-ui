@@ -15,13 +15,10 @@
  * generator per stage cost a chain five to nine times what the array methods cost (measured); a push
  * costs a call per element and stage.
  */
-import { count as collectionCount, LinkedList, Queue, Stack } from './collections';
-import { Dictionary } from './dictionary';
 import { exception } from './exceptions';
-import { HashSet } from './hash-set';
 import { isAList, listEach, listWalk } from './list-version';
+import { bareCollectionCount, collectionCount, isCollection } from './slots';
 import { comparisonOf, introSort, type SortOrder } from './sort';
-import { SortedMap, SortedSet } from './sorted';
 import { isFixedSize } from './view';
 
 /** .NET's refusal of a null argument, by the parameter's name. */
@@ -52,6 +49,8 @@ export class Query<T> implements Iterable<T> {
     /** The last element where it is read without walking to it, as an ordering reads its own (`TryGetLast`):
      *  undefined for an empty one. Undefined where the query has no such access. */
     readonly end?: () => { value: T } | undefined,
+    /** `Count()` where it is what its sources count rather than a walk, as `Concat`, `Append` and `Prepend` answer it. */
+    private readonly total?: () => number,
   ) {}
 
   [Symbol.iterator](): Iterator<T> {
@@ -70,6 +69,7 @@ export class Query<T> implements Iterable<T> {
 
   /** `Count()`: how many elements it hands over, every callback run, as .NET runs a projection's to count it. */
   size(): number {
+    if (this.total !== undefined) return this.total();
     let elements = 0;
     this.each(() => {
       elements++;
@@ -122,6 +122,12 @@ export function eachOf<T>(source: Iterable<T> | string | null | undefined, sink:
   for (const item of walk(source, parameter)) if (!sink(item)) return;
 }
 
+/** A source copied as .NET's `ToArray` copies one, an `ICollection<T>` asked its `Count` first: what an ordering sorts. */
+function copyOf<T>(source: Iterable<T> | string): T[] {
+  void collectionCount(source);
+  return arrayOf(source);
+}
+
 /** The elements of a source in a new array, pushed. */
 function arrayOf<T>(source: Iterable<T> | string, parameter = 'source'): T[] {
   if (source instanceof Query) return source.toArray();
@@ -150,27 +156,14 @@ export function cheapCount(source: unknown): number | undefined {
 
 /**
  * How many elements a source holds where .NET's `TryGetNonEnumeratedCount` knows it: what
- * {@link cheapCount} knows, and an `ICollection<T>`'s `Count`, which the runtime's dictionary, set,
- * sorted set and its views, sorted dictionary, queue, stack and linked list answer, and a JavaScript `Set`
- * or `Map` its size. `Any()` and the counts of `Concat`, `Append` and `Prepend` ask it, as .NET's do: a
- * sorted set's view counts itself again when asked, and its `ExceptWith` reads that count.
+ * {@link cheapCount} knows, and the `Count` of an `ICollection<T>` or of an `ICollection`, a class of the app's
+ * included (#3064). `Any()` and the count of a `Concat` of two ask it, as .NET's do: a sorted set's view counts
+ * itself again when asked, and its `ExceptWith` reads that count.
  */
-function nonEnumeratedCount(source: unknown): number | undefined {
+export function nonEnumeratedCount(source: unknown): number | undefined {
   const cheap = cheapCount(source);
   if (cheap !== undefined) return cheap;
-  if (source instanceof Set || source instanceof Map) return source.size;
-  if (
-    source instanceof HashSet ||
-    source instanceof Dictionary ||
-    source instanceof SortedSet ||
-    source instanceof SortedMap ||
-    source instanceof Queue ||
-    source instanceof Stack ||
-    source instanceof LinkedList
-  ) {
-    return collectionCount(source);
-  }
-  return undefined;
+  return collectionCount(source) ?? bareCollectionCount(source) ?? undefined;
 }
 
 /** The element at an index of a source read without walking it: a list's, an array's and a query's own. */
@@ -283,26 +276,59 @@ export function selectMany<T, C, R = C>(
   );
 }
 
+/** What `Concat` answers. It holds its sources in order, so that a `Concat` over it is one sequence of them all, as .NET's is, and
+ *  not one of two whose first is this one: .NET counts three of them otherwise than it counts two ({@link countOfAll}). */
+class Concatenated<T> extends Query<T> {
+  constructor(readonly sources: readonly (Iterable<T> | string)[]) {
+    super(
+      function* () {
+        for (const source of sources) yield* walk(source);
+      },
+      (sink) => {
+        let going = true;
+        for (const source of sources) {
+          eachOf(source, (item) => (going = sink(item)));
+          if (!going) return;
+        }
+      },
+      () => countOfAll(sources, true),
+      undefined,
+      undefined,
+      () => countOfAll(sources, false)!,
+    );
+  }
+}
+
 /** `Concat(second)`. */
 export function concat<T>(first: Iterable<T> | string, second: Iterable<T> | string): Query<T> {
   const a = checked(first, 'first');
   const b = checked(second, 'second');
-  return new Query(
-    function* () {
-      yield* walk(a, 'first');
-      yield* walk(b, 'second');
-    },
-    (sink) => {
-      let going = true;
-      eachOf(a, (item) => (going = sink(item)), 'first');
-      if (going) eachOf(b, sink, 'second');
-    },
-    () => {
-      const first = nonEnumeratedCount(a);
-      const second = nonEnumeratedCount(b);
-      return first === undefined || second === undefined ? undefined : first + second;
-    },
-  );
+  return new Concatenated(a instanceof Concatenated ? [...(a as Concatenated<T>).sources, b] : [a, b]);
+}
+
+/**
+ * How many the sources of a `Concat` hold, and with `cheap` undefined where one would have to be walked to know. .NET asks the first
+ * two what they know without a walk, so a projection's elements are counted and not projected, the second only where the first
+ * answered. Each one past them it asks its `Count` as an `ICollection<T>` or counts as `Count()` does, which runs a projection, the
+ * last one first, and it knows such a count without a walk only where every source is an `ICollection<T>`.
+ */
+function countOfAll<T>(sources: readonly (Iterable<T> | string)[], cheap: boolean): number | undefined {
+  if (cheap && sources.length > 2 && !sources.every(isCollection)) return undefined;
+  let total = 0;
+  for (let at = sources.length - 1; at > 1; at--) total += collectionCount(sources[at]) ?? count(sources[at]);
+  for (const source of sources.slice(0, 2)) {
+    const known = nonEnumeratedCount(source);
+    if (known === undefined && cheap) return undefined;
+    total += known ?? count(source);
+  }
+  return total;
+}
+
+/** How many `Append` and `Prepend` hold where that is known without a walk: their source's own cheap count, or its `Count` as an
+ *  `ICollection<T>`. .NET does not ask an `ICollection` with no type argument here, as `Any()` over it does. */
+function oneMoreThan(source: unknown): number | undefined {
+  const known = cheapCount(source) ?? collectionCount(source);
+  return known === null ? undefined : known + 1;
 }
 
 /** `Append(element)`. */
@@ -318,10 +344,10 @@ export function append<T>(source: Iterable<T> | string, element: T): Query<T> {
       eachOf(from, (item) => (going = sink(item)));
       if (going) sink(element);
     },
-    () => {
-      const count = nonEnumeratedCount(from);
-      return count === undefined ? undefined : count + 1;
-    },
+    () => oneMoreThan(from),
+    undefined,
+    undefined,
+    () => count(from) + 1,
   );
 }
 
@@ -336,10 +362,10 @@ export function prepend<T>(source: Iterable<T> | string, element: T): Query<T> {
     (sink) => {
       if (sink(element)) eachOf(from, sink);
     },
-    () => {
-      const count = nonEnumeratedCount(from);
-      return count === undefined ? undefined : count + 1;
-    },
+    () => oneMoreThan(from),
+    undefined,
+    undefined,
+    () => count(from) + 1,
   );
 }
 
@@ -706,13 +732,13 @@ export class OrderedQuery<T> extends Query<T> implements Sliced<T> {
   ) {
     super(
       function* () {
-        yield* ordered(arrayOf(source), levels);
+        yield* ordered(copyOf(source), levels);
       },
-      (sink) => eachOf(ordered(arrayOf(source), levels), sink),
+      (sink) => eachOf(ordered(copyOf(source), levels), sink),
       () => nonEnumeratedCount(source),
       (index) => {
         if (index === 0) return edge(source, levels, false);
-        const elements = index > 0 ? arrayOf(source) : [];
+        const elements = index > 0 ? copyOf(source) : [];
         return index < elements.length && index > 0 ? { value: ordered(elements, levels, true)[index] } : undefined;
       },
       () => edge(source, levels, true),
@@ -721,7 +747,7 @@ export class OrderedQuery<T> extends Query<T> implements Sliced<T> {
 
   /** Its elements in a new array. A single element is in order, and .NET reads no key of it. */
   override toArray(): T[] {
-    const elements = arrayOf(this.source);
+    const elements = copyOf(this.source);
     return elements.length < 2 ? elements : ordered(elements, this.levels);
   }
 
@@ -760,7 +786,7 @@ class OrderedPart<T> extends Query<T> implements Sliced<T> {
     const to = from + taken;
     const elements = (): T[] => {
       if (taken <= 0) return [];
-      const all = arrayOf(source);
+      const all = copyOf(source);
       return all.length <= from ? [] : ordered(all, levels, true).slice(from, to);
     };
     super(
@@ -774,7 +800,7 @@ class OrderedPart<T> extends Query<T> implements Sliced<T> {
       },
       (index) => (index >= 0 && index < taken ? whole.at!(from + index) : undefined),
       () => {
-        const all = taken <= 0 ? [] : arrayOf(source);
+        const all = taken <= 0 ? [] : copyOf(source);
         if (all.length <= from) return undefined;
         return to < all.length ? { value: ordered(all, levels, true)[to - 1] } : edge(all, levels, true, undefined, false);
       },

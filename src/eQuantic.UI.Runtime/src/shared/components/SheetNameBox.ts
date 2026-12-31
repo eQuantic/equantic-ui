@@ -10,24 +10,18 @@ import { SheetEntryLanguage } from "./SheetEntryLanguage";
 
 export class SheetNameBox {
     constructor(sheet: SheetController) {
-        this._sheet = null!;
         this._box = (() => { let $n0: CodeEditorController; return ($n0 = new CodeEditorController('', new SheetEntryLanguage()), $n0.singleLine = true, $n0); })();
-        this._placed = 0;
-        this._focusingPress = false;
-        this._justFocused = false;
-        this.typing = false;
-        this.invalid = false;
         this._sheet = sheet;
         this.focusNode.changed = $eq.delegates.combine(this.focusNode.changed, $eq.delegates.bound(this, this.keyboardMoved));
     }
 
-    _sheet!: SheetController;
+    _sheet: SheetController = null!;
     _box!: CodeEditorController;
-    _placed!: number;
-    _focusingPress!: boolean;
-    _justFocused!: boolean;
-    typing!: boolean;
-    invalid!: boolean;
+    _placed: number = 0;
+    _focusingPress: boolean = false;
+    _justFocused: boolean = false;
+    typing: boolean = false;
+    invalid: boolean = false;
 
     get grid(): CodeGrid {
         return this._box.grid;

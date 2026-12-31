@@ -2,17 +2,15 @@ import { $GestureArenaPhaseValue } from "../runtime-exports";
 
 export class GestureArenaPointer {
     constructor(pointer: number) {
-        this.pointer = 0;
         this.members = [];
         this.phase = 'open';
-        this.eagerWinner = null;
         this.pointer = pointer;
     }
 
-    pointer!: number;
+    pointer: number = 0;
     members!: any[];
     phase!: $GestureArenaPhaseValue;
-    eagerWinner!: any;
+    eagerWinner: any = null;
 
     toString(): string {
         return 'eQuantic.UI.Primitives.GestureArenaPointer';

@@ -2,7 +2,6 @@ import { $eq, ColorToken, Row, Text, TextRun, TypeStyle, VisualNode } from "../r
 
 export class CodeLineText {
     constructor(row: Row, ink: ColorToken, style: TypeStyle) {
-        this._row = null!;
         this._ink = undefined!;
         this._style = undefined!;
         this._runs = [];
@@ -15,7 +14,7 @@ export class CodeLineText {
         this._color = ink;
     }
 
-    _row!: Row;
+    _row: Row = null!;
     _ink!: ColorToken;
     _style!: TypeStyle;
     _runs!: TextRun[];

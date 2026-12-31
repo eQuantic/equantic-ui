@@ -5,15 +5,13 @@ import { SheetValue } from "./SheetValue";
 export class SheetValueReader {
     constructor(trueWord: string = 'TRUE', falseWord: string = 'FALSE') {
         this._moments = new SheetMomentReader();
-        this.trueWord = null!;
-        this.falseWord = null!;
         this.trueWord = trueWord;
         this.falseWord = falseWord;
     }
 
     _moments!: SheetMomentReader;
-    trueWord!: string;
-    falseWord!: string;
+    trueWord: string = null!;
+    falseWord: string = null!;
     static numberStyle: number = 231;
     static $slots: any = null;
     static $failure: any = null;

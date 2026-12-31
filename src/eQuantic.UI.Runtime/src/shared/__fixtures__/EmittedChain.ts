@@ -1,9 +1,7 @@
 export class EmittedChain {
-    constructor() {
-        this.parent = null;
-    }
+    constructor() {}
 
-    parent!: EmittedChain | null;
+    parent: EmittedChain | null = null;
 
     depth() {
         let depth = 0;
