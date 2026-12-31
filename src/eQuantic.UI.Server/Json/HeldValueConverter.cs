@@ -84,7 +84,7 @@ internal sealed class HeldValueConverter(HeldNames names, Func<Type, JsonSeriali
                 JsonSerializer.Serialize(writer, value, type, EqJson.Options);
                 break;
             case JsonElement or JsonNode or JsonDocument:
-                Name(HeldPositions.Json);
+                Name(value is JsonNode ? HeldPositions.Node : HeldPositions.Json);
                 JsonSerializer.Serialize(writer, value, type, EqJson.Options);
                 break;
             case var _ when EqJson.Positions(type) is not null:

@@ -49,6 +49,8 @@ public static class ValueFlow
                 : StringConversion.ToDotNetString(node, translated, context);
         }
 
+        if (JsonNodes.Members(operation, translated, context) is { } members) return members;
+
         // A function is made a delegate first, which is the value that is converted, or handed on.
         if (operation.Parent is IDelegateCreationOperation { IsImplicit: true } made && ReferenceEquals(made.Target, operation)) operation = made;
 

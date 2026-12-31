@@ -79,8 +79,21 @@ public class TranslatedOperatorsConformanceTests
             ("bool", "true"), ("byte", "(byte)200"), ("sbyte", "(sbyte)-100"), ("short", "(short)-30000"), ("ushort", "(ushort)60000"), ("int", "-2000000000"), ("uint", "4000000000u"), ("double", "0.1"),
         }.Select(one => ($"a {one.Item1} read out of a JSON value", $"JsonNode n = {one.Item2}; JsonNode? none = null; var kept = {one.Item2}; return ((({one.Item1})n) == kept) + \"|\" + (({one.Item1})n) + \"|\" + (({one.Item1}?)n) + \"|\" + ((({one.Item1}?)none) == null);")),
         ("a text and a char read out of a JSON value", "JsonNode n = \"k\"!; JsonNode? none = null; return ((string)n)!.Length + (string?)n + (((string?)none) == null) + (((char?)none) == null);"),
-        .. new[] { ("a text read as an int", "\"3\"!", "int"), ("an int read as a text", "3", "string"), ("a bool read as a double", "true", "double"), ("a text read as a char", "\"tea\"!", "char"), ("a double read as a byte", "0.5", "byte?") }
-            .Select(one => (one.Item1, $"JsonNode n = {one.Item2}; try {{ return \"\" + ({one.Item3})n; }} catch (InvalidOperationException) {{ return \"refused\"; }}")),
+        .. new[] { ("a text read as an int", "\"3\"!", "int"), ("an int read as a text", "3", "string"), ("a bool read as a double", "true", "double"), ("a text read as a char", "\"tea\"!", "char"), ("a double read as a byte", "0.5", "byte?"),
+            // .NET's node keeps the C# type it was made from, and is read as that one alone (#3330).
+            ("an int read as a double", "3", "double"), ("an int read as a byte", "200", "byte"), ("an int read as a double that may be none", "3", "double?"),
+            ("a text of one letter read as a char", "\"k\"!", "char"), ("a long read as an int", "3L", "int"), ("a decimal read as a double", "2.5m", "double"),
+            ("a byte read as an int", "(byte)3", "int"), ("an int that may be none read as an int", "(int?)3", "int") }
+            .Select(one => (one.Item1, $"JsonNode n = {one.Item2}; try {{ return \"\" + ({one.Item3})n; }} catch (InvalidOperationException e) {{ return e.Message; }}")),
+        ("a node made from another's value", "JsonNode a = 3, b = (int)a + 1; JsonNode? c = b; return (int)c + (int?)c + \"|\" + c;"),
+        ("the text of a JSON value's number", "JsonNode a = 1e21, b = -0.0, c = 0.00001, d = 1e16, e = 0.5; return $\"{a}|{b}|{c}|{d}|{e}\";"),
+        ("a JSON value in a hole with a format and a width", "JsonNode a = 1234.5, b = true; return $\"{a:N2}|{b,6}|{a,-8}|\" + string.Format(\"{0:N0}|{1,6}\", a, b);"),
+        ("a JSON value held as an object", "JsonNode a = true, b = 0.5, c = \"tea\"!; object x = a, y = b, z = c; return x + \"|\" + y + \"|\" + z + $\"|{x}|{(x, 1)}|\" + string.Concat(x, y);"),
+        ("a JSON value held as an object, and back", "JsonNode a = 3; object x = a; return (int)(JsonNode)x + 1;"),
+        ("a member asked of a JSON value", "JsonNode n = 3; try { return n[\"k\"]; } catch (InvalidOperationException e) { return e.Message; }"),
+        ("an item asked of a JSON value", "JsonNode n = \"tea\"!; try { return n[0]; } catch (InvalidOperationException e) { return e.Message; }"),
+        ("a member asked of a null", "JsonNode? n = null; try { return n![\"k\"]; } catch (NullReferenceException e) { return e.Message; }"),
+        ("a member asked of what may be a null", "JsonNode? n = null; return (n?[\"k\"] == null) + \"|\" + (n?[0]?[\"k\"] is null);"),
         ("a JSON value that is none, in a text", "JsonNode? none = (int?)null, other = null; return $\"{none}|\" + none + \"|\" + other + $\"|{other}\";"),
         ("a null read as an int", "JsonNode? none = null; try { return \"\" + (int)none!; } catch (NullReferenceException e) { return e.Message; }"),
     ];
@@ -111,17 +124,6 @@ public class TranslatedOperatorsConformanceTests
     [MemberData(nameof(Names))]
     public void WhatTheBrowserAnswers_IsWhatDotNetAnswers(string name) =>
         ModuleGraph.AssertSameAsDotNet(Usings, typeAnnotations: false, All.Single(row => row.Name == name));
-
-    /// <summary>What a read of a node cannot ask (#3330): .NET's node keeps the C# type it was made from, and is read as that one alone.
-    /// The browser's is the JSON, which says a number or a text.</summary>
-    [SkippableTheory]
-    [InlineData("3", "double", "3")]
-    [InlineData("200", "byte", "200")]
-    [InlineData("\"k\"!", "char", "k")]
-    public void ANodeAPageMakesFromAValue_IsReadAsWhatHoldsIt(string made, string read, string answer) =>
-        ConformanceRunner.AssertStatementsDivergeAsListed(
-            $"System.Text.Json.Nodes.JsonNode n = {made}; try {{ return \"\" + ({read})n; }} catch (InvalidOperationException) {{ return \"refused\"; }}",
-            answer, "a node of the browser's is the JSON itself, and keeps no C# type");
 
     /// <summary>The rows, bound: an operator on the list that none applies fails here, and so does one a row applies that is not on it,
     /// which the build would have refused.</summary>

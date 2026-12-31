@@ -11,12 +11,9 @@ internal sealed record HeldRow(string Name, string Value, string? Type = null, p
     /// <summary>What the field is declared as.</summary>
     public string Held { get; init; } = "object";
 
-    /// <summary>Whether its text is asked for. A JSON node's is its JSON, which the browser's copy does not write (#3399).</summary>
-    public bool Prints { get; init; } = true;
-
     /// <summary>The lines the page writes of it: a name, and the C# that answers.</summary>
     public IEnumerable<(string Name, string Code)> Lines =>
-        (Prints ? [("text", "$\"{@x}\""), ("toString", "@x.ToString()")] : Array.Empty<(string, string)>())
+        new[] { ("text", "$\"{@x}\""), ("toString", "@x.ToString()") }
         .Concat(Type is null ? [] : [("is", $"\"\" + (@x is {Type})"), ("equal", $"\"\" + Equals(@x, (object)({Value}))")])
         .Concat(Reads.Select((read, at) => ($"read{at}", $"\"\" + ({read})")))
         .Select(line => ($"{Name}.{line.Item1}", line.Item2.Replace("@x", $"_{Name}!")));

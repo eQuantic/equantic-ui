@@ -69,10 +69,11 @@ public sealed class CrossingTwins : IDisposable
     /// What a page's twin draws on each payload, in order: every text, and the destination of every
     /// link, as its first build lowers them. The twin is built the way the boot builds a page on a load
     /// and the router on a navigation: the payload in the hydration door, no arguments, and the page's
-    /// address as the document's, which is what its navigator reads.
+    /// address as the document's, which is what its navigator reads. The document's payload is written into a script, as the
+    /// server writes it, and the answer to a navigation is the JSON the router parses: the two read one text differently (#3331).
     /// </summary>
-    public string[] Draw(string page, string path, params string[] payloads) => Drawn(page, path, payloads.Length, $$"""
-        for (const payload of {{JsonSerializer.Serialize(payloads.Select(p => JsonDocument.Parse(p).RootElement))}}) {
+    public string[] Draw(string page, string path, string served, params string[] answered) => Drawn(page, path, answered.Length + 1, $$"""
+        for (const payload of [{{string.Join(", ", answered.Select(json => $"JSON.parse({JsonSerializer.Serialize(json)})").Prepend(served))}}]) {
           globalThis.__INITIAL_STATE__ = payload;
           show(new {{page}}());
         }

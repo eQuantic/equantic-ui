@@ -481,6 +481,26 @@ public static class Eq
     /// number the type does not hold. Three args: the node, .NET's name of the type, and whether a null is one of its values.</summary>
     public const string ReadNode = "$eq.readNode";
 
+    /// <summary><c>node = 3</c>: the node a page makes from a value, which keeps .NET's name of the type it had (#3330). Two args: the
+    /// value and the name.</summary>
+    public const string NodeOf = "$eq.nodeOf";
+
+    /// <summary><c>node["name"]</c> and <c>node[0]</c>: a member of the JSON, or null where it holds none of the name, and an item of an
+    /// array (#3331).</summary>
+    public const string NodeAt = "$eq.nodeAt";
+
+    /// <summary><c>node["name"] = value</c>, which answers the value.</summary>
+    public const string SetNode = "$eq.setNode";
+
+    /// <summary>The text of a <c>JsonNode</c>: a text's own, the JSON of any other, and nothing for a null.</summary>
+    public const string NodeText = "$eq.nodeText";
+
+    /// <summary>A <c>JsonNode</c> on its way into <c>object</c>, which still writes its own text there.</summary>
+    public const string HeldNode = "$eq.heldNode";
+
+    /// <summary>The members of a <c>JsonObject</c>, each a pair of its name and its node.</summary>
+    public const string NodeMembers = "$eq.nodeMembers";
+
     /// <summary>Structural (value) equality for records/structs/tuples — backs ==, Contains, Distinct.
     /// <c>new</c> because this table names JS HELPERS, and one of them is called what
     /// <c>object</c> calls a method — hiding it is the point, and saying so is what stops the

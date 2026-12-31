@@ -13,12 +13,14 @@
 import { box, Boxed, CHAR, GUID, SINGLE } from './box';
 import { exception } from './exceptions';
 import { hydrate, type HydrationTag } from './hydrate';
+import { heldNode } from './json-node';
 import { anonymousObject, asReference, held } from './marks';
 import { recordText } from './plain-text';
 import { boxedAt, pair } from './tuples';
 
 /** What the server writes in place of a type's name: `HeldPositions` holds the same words. */
 const JSON_DATA = '';
+const NODE = '{:}';
 const ITEMS = '[]';
 const TUPLE = '()';
 const PAIR = '(,)';
@@ -64,8 +66,9 @@ export function heldValue(incoming: unknown): unknown {
   const { $held: name, value, text } = incoming as Marked;
   switch (name) {
     case JSON_DATA:
+    case NODE:
       if (typeof value === 'object' && value !== null) read.add(value);
-      return value;
+      return name === NODE ? heldNode(value) : value;
     case ITEMS:
       return asReference((value as unknown[]).map(heldValue), text as string | undefined);
     case TUPLE:
