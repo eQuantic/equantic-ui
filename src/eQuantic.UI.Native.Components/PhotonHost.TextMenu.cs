@@ -31,8 +31,15 @@ public sealed partial class PhotonHost
     /// iPhone, and Android tells them. Null where a shell cannot say, and then a paste is offered.</summary>
     public Func<bool>? ClipboardHoldsText { get; set; }
 
-    /// <summary>The menu is closed: a tap beside it, which the platform heard before the host.</summary>
+    /// <summary>The platform closed the menu the host said (<see cref="TextMenu"/>): a tap beside it, which it heard before the
+    /// host. One the host has not said yet is not closed: UIKit puts its menu away once a command of it ran, and what that command opened
+    /// comes after.</summary>
     public void CloseTextMenu()
+    {
+        if (TextMenu is not null) EndTextMenu();
+    }
+
+    private void EndTextMenu()
     {
         _menuOpen = false;
         _menuOver = null;
@@ -50,7 +57,7 @@ public sealed partial class PhotonHost
         if (TextTarget is not { Disabled: false } entry || EditedValue is null) return false;
         _pastes = HasSomethingToPaste();
         if ((Offered(entry) & command) == 0) return false;
-        CloseTextMenu();
+        EndTextMenu();
         switch (command)
         {
             case TextCommands.Cut:
@@ -83,7 +90,7 @@ public sealed partial class PhotonHost
     /// <summary>A touch on what the menu stands over opens it, or puts away the one that was there as the finger landed.</summary>
     private void ToggleTextMenu()
     {
-        if (_press.MenuStood) CloseTextMenu();
+        if (_press.MenuStood) EndTextMenu();
         else OpenTextMenu();
     }
 
@@ -113,7 +120,7 @@ public sealed partial class PhotonHost
         if (!_menuOpen) return;
         if (!ByFinger || TextTarget is not { Disabled: false } entry)
         {
-            CloseTextMenu();
+            EndTextMenu();
             return;
         }
         if (FingerDown) return;

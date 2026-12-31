@@ -316,7 +316,7 @@ public sealed partial class PhotonHost
         BeginEditing(field, at, clickCount: 1);
         TakeWord(field);
         touch.Word = Selection;
-        CloseTextMenu();
+        EndTextMenu();
         LeaveByFinger();
     }
 
@@ -396,7 +396,7 @@ public sealed partial class PhotonHost
             }
         }
         BeginEditing(field, at, clicks);
-        CloseTextMenu();
+        EndTextMenu();
         LeaveByFinger();
     }
 

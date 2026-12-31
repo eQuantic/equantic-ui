@@ -695,6 +695,24 @@ public class TouchSelectionTests
         phone.Host.TextMenu!.Value.Commands.Should().Be(TextCommands.Cut | TextCommands.Copy);
     }
 
+    /// <summary>UIKit puts its menu away for any command, and says so once the command ran: what it closed is the menu that was
+    /// there, and not the one that comes up over the whole text.</summary>
+    [Fact]
+    public void ThePlatformClosingTheMenuACommandWasChosenIn_LeavesTheOneThatCommandOpened()
+    {
+        var phone = new Phone("send it today");
+        phone.HoldAndLift(phone.InWindow(phone.On(6)));
+
+        phone.Host.RunTextCommand(TextCommands.SelectAll);
+        phone.Host.CloseTextMenu();
+        phone.Frames(3);
+        phone.Host.TextMenu!.Value.Commands.Should().Be(TextCommands.Cut | TextCommands.Copy);
+
+        phone.Host.CloseTextMenu();
+        phone.Frames(3);
+        phone.Host.TextMenu.Should().BeNull("that one was on the screen");
+    }
+
     [Fact]
     public void TheMenu_StandsOverWhatIsSelectedAndItsHandles()
     {
