@@ -77,6 +77,10 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
             && TranslatedOperators.ReportIfUntranslated(ofDelegates, binary, context))
             return JsExpr.Callish("undefined");
 
+        if (bound is { OperatorMethod: null, OperatorKind: BinaryOperatorKind.Equals or BinaryOperatorKind.NotEquals }
+            && JsonNodes.ReportIfCompared(binary, bound.LeftOperand, bound.RightOperand, context))
+            return JsExpr.Callish("undefined");
+
         // `|`, `&` and `^` on two BOOLS are C#'s non-short-circuit logical operators, and JavaScript
         // has no operator that is both: its `|`/`&` answer a number, its `||`/`&&` skip the right
         // side. See BoolLogic.

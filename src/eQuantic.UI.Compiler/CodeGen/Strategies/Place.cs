@@ -60,6 +60,10 @@ internal sealed class Place
         /// <c>setItemOfAny</c>, an element an <c>object</c> on its way out and what the list holds on its way in (#3169).</summary>
         FaceOfAny,
 
+        /// <summary>A JSON node's, through the runtime's <c>nodeAt</c> and <c>setNode</c>, which reach a member of the JSON alone and
+        /// refuse a node of another kind (<see cref="JsonNodes"/>).</summary>
+        Node,
+
         /// <summary>An array's or a string's counted from the end, through JavaScript's own subscript,
         /// which is what each of them is on this side.</summary>
         Subscript,
@@ -394,6 +398,7 @@ internal sealed class Place
         Kind.Entry => DictionaryEntry.Read("{0}", keys[0]),
         Kind.Face => $"{Eq.ListItem}({string.Join(", ", keys.Prepend("{0}"))})",
         Kind.FaceOfAny => $"{Eq.ListItemOfAny}({string.Join(", ", keys.Prepend("{0}"))})",
+        Kind.Node => $"{Eq.NodeAt}({{0}}, {keys[0]})",
         Kind.Subscript or Kind.ListElement or Kind.ArrayElement => $"{{0}}[{keys[0]}]",
         Kind.Store => $"{{0}}.{_names.Get}",
         Kind.Field => _names.Get,
@@ -405,6 +410,7 @@ internal sealed class Place
         Kind.Entry => DictionaryEntry.Write("{0}", keys[0], value),
         Kind.Face => $"{Eq.ListSetItem}({string.Join(", ", keys.Prepend("{0}").Append(value))})",
         Kind.FaceOfAny => $"{Eq.ListSetItemOfAny}({string.Join(", ", keys.Prepend("{0}").Append(value))})",
+        Kind.Node => $"{Eq.SetNode}({{0}}, {keys[0]}, {value})",
         Kind.Subscript => $"({{0}}[{keys[0]}] = {value})",
         Kind.ListElement => $"{Eq.ListSet}({{0}}, {keys[0]}, {value})",
         Kind.ArrayElement => $"{Eq.ArraySet}({{0}}, {keys[0]}, {value})",
@@ -506,7 +512,12 @@ internal sealed class Place
         // A list face counts whichever list it holds through the runtime, an array's length and a twin's
         // count alike (#586); a twin's own indexer counts by the member the bound tree names.
         var kind = KindOf((IPropertySymbol)index.IndexerSymbol, context);
-        var counted = kind is Kind.Face or Kind.FaceOfAny ? $"{Eq.Count}({{0}})" : $"{{0}}.{count.Name.ToCamelCase()}";
+        var counted = kind switch
+        {
+            Kind.Face or Kind.FaceOfAny => $"{Eq.Count}({{0}})",
+            Kind.Node => "{0}.length",
+            _ => $"{{0}}.{count.Name.ToCamelCase()}",
+        };
         return CountedBack(kind, receiver, context.Converter.ConvertIr(hat.Operand), counted,
             Indexer.NamesOf((IPropertySymbol)index.IndexerSymbol), access, context);
     }
@@ -549,13 +560,14 @@ internal sealed class Place
     /// </summary>
     private const int MostParts = 9;
 
-    /// <summary>Whether an indexer's place is read through the twin's own members or, for a list face's,
+    /// <summary>Whether an indexer's place is read through the twin's own members or, for a list face's and a JSON node's,
     /// through the runtime's, which the module then imports.</summary>
     private static Kind KindOf(IPropertySymbol indexer, ConversionContext context)
     {
-        if (!Indexer.IsListFace(indexer)) return Kind.Indexer;
+        var isNodes = JsonNodes.IsIndexer(indexer);
+        if (!isNodes && !Indexer.IsListFace(indexer)) return Kind.Indexer;
         context.UsedHelpers.Add(Eq.Import);
-        return Boxing.SaysNoItem(indexer.ContainingType) ? Kind.FaceOfAny : Kind.Face;
+        return isNodes ? Kind.Node : Boxing.SaysNoItem(indexer.ContainingType) ? Kind.FaceOfAny : Kind.Face;
     }
 
     /// <summary>An indexer's place, unless it takes more parts than a template holds, which is refused

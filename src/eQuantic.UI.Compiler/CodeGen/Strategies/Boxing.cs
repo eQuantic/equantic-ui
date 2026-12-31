@@ -481,6 +481,7 @@ internal static class Boxing
     /// <param name="context">The conversion.</param>
     internal static JsExpr? AsHeld(ITypeSymbol? from, ITypeSymbol? to, bool isKept, Func<JsExpr, JsExpr>? own, JsExpr value, ConversionContext context)
     {
+        if (JsonNodes.IsOne(from) && to is { SpecialType: SpecialType.System_Object }) return isKept ? JsonNodes.Held(value, context) : null;
         var made = IsRemade(from, to) ? Box(from!, value, context) : null;
         if (Carries(from) && made is not null) return made;
         if (isKept && Held(from, to, made ?? own?.Invoke(value) ?? value, context) is { } told) made = told;

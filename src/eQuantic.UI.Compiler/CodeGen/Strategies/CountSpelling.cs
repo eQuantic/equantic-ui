@@ -28,6 +28,7 @@ internal static class CountSpelling
     public static JsExpr Read(JsExpr receiver, ITypeSymbol? type, ConversionContext context)
     {
         type = type.UnwrapNullable();
+        if (JsonNodes.Count(type, receiver) is { } members) return members;
         if (DictionaryFace.IsTheRuntimes(type)) return JsExpr.Member(receiver, "size");
         if (BoundaryShape.CollectionClass(type) is { } kind) return JsExpr.Member(receiver, kind == "set" ? "size" : "count");
 

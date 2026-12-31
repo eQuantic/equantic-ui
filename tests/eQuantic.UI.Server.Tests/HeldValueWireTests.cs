@@ -157,7 +157,7 @@ public sealed class HeldValueWireTests
         using var document = JsonDocument.Parse(typed);
 
         Held(document.RootElement).Should().Be(Marked("", typed));
-        Held(JsonNode.Parse(typed)!).Should().Be(Marked("", typed));
+        Held(JsonNode.Parse(typed)!).Should().Be(Marked("{:}", typed));
         Held(new object[] { document.RootElement }).Should().Be(Marked("[]", $"[{Marked("", typed)}]", Text(typeof(object[]))));
         Declared(new Holding(document.RootElement, null)).Should().Be($$"""{"thing":{{Marked("", typed)}},"order":null}""");
         Declared(new Dictionary<string, object> { ["$held"] = "System.Int64", ["value"] = document.RootElement })

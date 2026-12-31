@@ -1385,7 +1385,7 @@ public static class UIExtensions
                .Set("SsrContent", ssrContent)
                .SetOrEmpty("VectorDefs", vectorDefs)
                .Set("ConfigJson", configJson)
-               .SetOrEmpty("InitialState", serializedState != null ? $"window.__INITIAL_STATE__ = {serializedState};" : null)
+               .SetOrEmpty("InitialState", serializedState != null ? $"window.__INITIAL_STATE__ = {Json.JsonInScript.Of(serializedState)};" : null)
                .SetOrEmpty("ThemeData", resources.ThemeDataUrl)
                .SetOrEmpty("CultureFormatData", cultureFormat.Url)
                .SetOrEmpty("CultureData", $"window.__EQ_CULTURE__ = {CultureBridge.BuildCultureData(context, uiCulture, formatCulture, cultureFormat.Written, ModulesOf(page, options))};");

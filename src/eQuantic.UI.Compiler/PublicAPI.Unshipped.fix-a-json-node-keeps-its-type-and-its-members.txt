@@ -1,0 +1,7 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.HeldNode = "$eq.heldNode" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.NodeAt = "$eq.nodeAt" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.NodeMembers = "$eq.nodeMembers" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.NodeOf = "$eq.nodeOf" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.NodeText = "$eq.nodeText" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.SetNode = "$eq.setNode" -> string!
