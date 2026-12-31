@@ -67,8 +67,7 @@ internal sealed class PhotonTextMenu : UIEditMenuInteractionDelegate
             _menu.PresentEditMenu(UIEditMenuConfiguration.Create(null, new CGPoint(over.GetMidX(), over.GetMidY())));
             return;
         }
-        // The menu of iOS 15 asks the first responder, which a field that is only read has not made one.
-        if (!_host.HasTextFocus) return;
+        // The menu of iOS 15 asks the first responder, which the keyboard's proxy is, of a field that is only read too.
         UIMenuController.SharedMenuController.ShowMenu(_view, over);
     }
 
@@ -106,14 +105,18 @@ internal sealed class PhotonTextMenu : UIEditMenuInteractionDelegate
         });
     }
 
-    /// <summary>Whether the field can do <paramref name="action"/> now, or null for one that is none of the text's.</summary>
+    /// <summary>Whether the field can do <paramref name="action"/> now, with this menu open or not: the bar over an iPad's
+    /// keyboard and the gestures of three fingers ask too. Null for an action that is none of the text's, and where no field is
+    /// edited.</summary>
     internal bool? Performs(Selector action) =>
-        CommandOf(action) is { } command ? _host.TextMenu is { } menu && (menu.Commands & command) != 0 : null;
+        _host.TextTarget is not null && CommandOf(action) is { } command ? _host.CanRunTextCommand(command) : null;
 
-    /// <summary>Does what was chosen in the menu, or on a keyboard's own bar.</summary>
-    internal void Perform(TextCommands command)
+    /// <summary>Does what was chosen. Answers false where no field is edited, and UIKit does what it does.</summary>
+    internal bool Perform(TextCommands command)
     {
+        if (_host.TextTarget is null) return false;
         if (_host.RunTextCommand(command)) Edited();
+        return true;
     }
 
     private static TextCommands? CommandOf(Selector action) => action.Name switch

@@ -3,7 +3,7 @@
 ### Requirement: A finger held on a field takes the word under it
 
 On Photon a finger that stays still on a field for 500 ms SHALL take the word under it and begin the edit, and a finger that then
-moves on SHALL take the words up to where it is. Where no word is under it the caret SHALL go there with nothing selected. A second touch
+moves on SHALL take the words up to where it is. A word SHALL hold no part of an emoji that stands beside it. Where no word is under it the caret SHALL go there with nothing selected. A second touch
 at the same place, soon after the first, SHALL take the word there, and a third SHALL take the whole text. An obscured field SHALL be taken whole by any of the
 three, and by a double click, so that nothing tells where its words end. A disabled field SHALL take none.
 
@@ -85,7 +85,7 @@ be drawn over the page, SHALL not be drawn where the field is scrolled away or c
 When a finger that took a word, moved an end or moved the caret lifts, the host SHALL say that a menu stands over the selection, or over the caret, with the commands that have something to do. So
 SHALL a tap on the caret of the field being edited. Cut SHALL need a selection in a field that is neither obscured nor only read. Copy SHALL need a selection in a
 field that is not obscured. Paste SHALL need a field that is not only read and a clipboard that holds text, which SHALL be asked without reading it. Select all SHALL need text
-that is not all selected. With no command there SHALL be no menu. There SHALL be none while a finger is down, or while what it stands over moves. It SHALL close when a command
+that is not all selected. With no command there SHALL be no menu. There SHALL be none while a finger is down, while what it stands over moves, or where a panel covers it. It SHALL close when a command
 ran, when the text or the selection changes, when the edit ends and when the platform closed it. Select all SHALL open it again over the whole text, whatever
 the platform closes as that command runs. The iOS shell SHALL show
 the system's edit menu and the Android shell a floating action mode, each with the platform's own names in the language of the phone.

@@ -1219,9 +1219,12 @@ public sealed partial class PhotonHost
 
         var measurer = _measurer ?? ApproximateTextMeasurer.Instance;
         var style = TypeOf(field);
-        return (FieldLines.Nearest(Shown(entry, value), at.X + FieldText.SlidOf(field.Element),
+        var index = FieldLines.Nearest(Shown(entry, value), at.X + FieldText.SlidOf(field.Element),
             text => measurer.Measure(text, style, _settings.TypeScale, float.PositiveInfinity, 1)
-                .Lines is { Count: > 0 } measured ? measured[0].Width : 0), false);
+                .Lines is { Count: > 0 } measured ? measured[0].Width : 0);
+        // A character of two code units is two dots, and the place between them is inside it.
+        if (entry.Obscure && index < value.Length) index = TextElements.At(value, index).Start;
+        return (index, false);
     }
 
     /// <summary>The type <paramref name="field"/> was measured and painted in, its nearest Theme's faces (#2300).</summary>

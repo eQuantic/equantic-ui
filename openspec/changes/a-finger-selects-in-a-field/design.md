@@ -126,7 +126,8 @@ places itself around the rectangle it is given, and hides while that moves.
 ### A field that is only read opens no keyboard
 
 A hold on it has to begin an edit, for the selection. The keyboard would then rise over a field nobody can type in. The session tells
-the shells that nothing is being typed there, as Flutter opens no connection for one.
+the shells that nothing is being typed there, as Flutter opens no connection for one. On iOS the keys of an attached keyboard, and the menu of iOS 15,
+reach the app through the first responder, so the proxy stays it there, empty and with a view of its own in the keyboard's place.
 
 ## Risks / Trade-offs
 

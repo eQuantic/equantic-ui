@@ -54,9 +54,7 @@ public sealed partial class PhotonHost
     /// </summary>
     public bool RunTextCommand(TextCommands command)
     {
-        if (TextTarget is not { Disabled: false } entry || EditedValue is null) return false;
-        _pastes = HasSomethingToPaste();
-        if ((Offered(entry) & command) == 0) return false;
+        if (!CanRunTextCommand(command) || TextTarget is not { } entry) return false;
         EndTextMenu();
         switch (command)
         {
@@ -78,6 +76,15 @@ public sealed partial class PhotonHost
         }
         NeedsRender = true;
         return true;
+    }
+
+    /// <summary>Whether <paramref name="command"/> has something to do in the field being edited now, with the menu open or not:
+    /// a phone's keyboard may have buttons and gestures of its own for them.</summary>
+    public bool CanRunTextCommand(TextCommands command)
+    {
+        if (TextTarget is not { Disabled: false } entry || EditedValue is null) return false;
+        _pastes = HasSomethingToPaste();
+        return (Offered(entry) & command) != 0;
     }
 
     private void OpenTextMenu()
@@ -166,7 +173,8 @@ public sealed partial class PhotonHost
         if (bottom <= top || right <= left) return null;
         var box = ToScreen(fields, i, fields[i].Bounds, Rect.FromLTRB(left, top, right, bottom))
             .Intersect(fields[i].Visible ?? fields[i].Bounds);
-        if (box.IsEmpty) return null;
+        // As the handles, it is none of what a panel over the field covers.
+        if (box.IsEmpty || UnderAPanel(fields, i, box.Center)) return null;
         foreach (var handle in Handles())
             box = Rect.FromLTRB(MathF.Min(box.Left, handle.Drawn.Left), MathF.Min(box.Top, handle.Drawn.Top),
                 MathF.Max(box.Right, handle.Drawn.Right), MathF.Max(box.Bottom, handle.Drawn.Bottom));

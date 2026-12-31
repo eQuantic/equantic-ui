@@ -48,9 +48,15 @@ already SHALL stay open.
 ### Requirement: A field that is only read opens no keyboard
 
 A `TextEntry` whose `ReadOnly` is true SHALL take the caret and a selection, and SHALL open no keyboard on a phone: the session's target SHALL be
-`None` while it is edited, and an open keyboard SHALL close when the caret moves to it.
+`None` while it is edited, and an open keyboard SHALL close when the caret moves to it. The keys of a keyboard attached to the device SHALL go on
+reaching the app from there.
 
 #### Scenario: Copying from a field that is only read
 
 - **WHEN** a finger is held on a word of a field that is only read, and lifts
 - **THEN** the word is selected and no keyboard opens
+
+#### Scenario: An attached keyboard in a field that is only read
+
+- **WHEN** the caret is in a field that is only read on an iPhone, and ⌘A and then ⌘C are pressed on a keyboard attached to it
+- **THEN** the clipboard holds the text of the field, and no keyboard opened on the screen

@@ -338,6 +338,37 @@ public class TouchSelectionTests
         phone.Selected.Should().Be("👩‍🚀");
     }
 
+    /// <summary>An emoji may end in the mark a letter may have, and one of a digit starts with it.</summary>
+    [Theory]
+    [InlineData("\u2764\uFE0Flove", 4, "love")]
+    [InlineData("\u2764\uFE0Flove", 0, "\u2764\uFE0F")]
+    [InlineData("love\u2764\uFE0F", 1, "love")]
+    [InlineData("love\u2764\uFE0F", 5, "\u2764\uFE0F")]
+    [InlineData("1\uFE0F\u20E3", 0, "1\uFE0F\u20E3")]
+    public void AWordBesideAnEmoji_IsTakenWithoutAPartOfIt(string text, int at, string taken)
+    {
+        var phone = new Phone(text);
+
+        phone.HoldAndLift(phone.InWindow(phone.On(at)));
+
+        phone.Selected.Should().Be(taken);
+    }
+
+    /// <summary>An emoji in a field that hides what it holds is two dots, and an end never stands between them.</summary>
+    [Fact]
+    public void AnEndInAnObscuredField_NeverFallsInsideAnEmoji()
+    {
+        var phone = new Phone("pass😀word", page => page.Obscure = true);
+        phone.HoldAndLift(phone.InWindow(phone.On(1)));
+        var ball = phone.Ball(end: true);
+        var across = Across("•");
+
+        phone.Drag(ball, ball with { X = ball.X - 5 * across });
+
+        phone.Host.Selection.Start.Should().Be(0);
+        phone.Host.Selection.End.Should().BeOneOf(4, 6);
+    }
+
     /// <summary>The words of a password would say where they end, so the whole of it is taken.</summary>
     [Fact]
     public void AHoldOnAnObscuredField_TakesTheWholeText()
@@ -540,13 +571,14 @@ public class TouchSelectionTests
     }
 
     [Fact]
-    public void AHandleUnderAPanel_IsNotDrawn()
+    public void AHandleUnderAPanel_IsNotDrawn_AndItsMenuIsNotShown()
     {
         var open = false;
         var phone = new Phone("send it today", page => page.Around = entry => new Anchored(entry,
             new Box(new BoxStyle { Width = 180, Height = 120, Background = Theme.Surface }), at: Point.Zero, open: open));
         phone.HoldAndLift(phone.InWindow(phone.On(6)));
         phone.Ball(end: true);
+        phone.Host.TextMenu.Should().NotBeNull();
 
         open = true;
         phone.Page.BuildAgain();
@@ -554,6 +586,25 @@ public class TouchSelectionTests
 
         phone.Selected.Should().Be("it");
         phone.Handles().Should().BeEmpty();
+        phone.Host.TextMenu.Should().BeNull();
+    }
+
+    /// <summary>A drop hangs over what is under its field: two quick touches on it are two touches on it.</summary>
+    [Fact]
+    public void TwoQuickTouchesOnADropOverAButton_PressNoButton()
+    {
+        var phone = new Phone("send it today", convention: KeyboardConvention.Standard);
+        phone.Tap(phone.InWindow(phone.On(6)));
+        var drop = phone.Handles().Single();
+        // Turned on its corner, it is drawn by its own transform.
+        var at = new Point(phone.Host.CaretRect()!.Value.Center.X, phone.Bounds.Bottom + 14);
+        drop.Height.Should().Be(22);
+
+        phone.Tap(at);
+        phone.Tap(at, 2);
+
+        phone.Page.Pressed.Should().Be(0);
+        phone.Host.HasTextFocus.Should().BeTrue();
     }
 
     /// <summary>What a finger may miss a handle by is not taken from the button beside it.</summary>
@@ -900,6 +951,19 @@ public class TouchSelectionTests
 
         phone.Frames(2);
         phone.Host.TextMenu!.Value.Over.Y.Should().BeApproximately(stood.Y - 30, 1);
+    }
+
+    /// <summary>The bar over an iPad's keyboard has buttons for them, with no menu open.</summary>
+    [Fact]
+    public void WhatCanBeDone_IsSaidWithNoMenuOpen()
+    {
+        var phone = new Phone("send it today") { Copied = { Text = "now" } };
+        phone.Host.CanRunTextCommand(TextCommands.Paste).Should().BeFalse("nothing is edited");
+        phone.Tap(phone.InWindow(phone.On(6)));
+
+        phone.Host.TextMenu.Should().BeNull();
+        phone.Host.CanRunTextCommand(TextCommands.Paste).Should().BeTrue();
+        phone.Host.CanRunTextCommand(TextCommands.Copy).Should().BeFalse("nothing is selected");
     }
 
     [Fact]

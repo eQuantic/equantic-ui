@@ -142,7 +142,9 @@ public sealed partial class PhotonHost
             _byFinger = null;
             return false;
         }
-        if (clickCount > 1 && _tapped is not null) return TouchAgain(point, clickCount);
+        // A second touch on the field is the field's, and one beside it may be on a handle that hangs there.
+        if (clickCount > 1 && _tapped is { } first)
+            return TouchAgain(point, clickCount) || !IsOn(first.Field, point) && GripText(point);
         _tapped = null;
         return GripText(point);
     }
@@ -187,6 +189,10 @@ public sealed partial class PhotonHost
         _press.Taps = (first.Field, clickCount, InWindow(point), first.Within + (InWindow(point) - first.Window));
         return true;
     }
+
+    /// <summary>Whether <paramref name="point"/> is on what is seen of the field at <paramref name="at"/>.</summary>
+    private bool IsOn(Element at, Point point) => FieldAt(at) is >= 0 and var i && _lastFrame!.TextRegions is var fields
+        && Covers(fields, i, fields[i].Visible ?? fields[i].Bounds, point);
 
     /// <summary>A point of the frame where the window shows it, which <see cref="_lift"/> parts: a finger is there, whatever a
     /// keyboard that rises under it does to the page.</summary>
@@ -426,13 +432,16 @@ public sealed partial class PhotonHost
     private static (int Start, int End) WordAt(string text, int index)
     {
         var at = index;
-        if (at > 0 && (at == text.Length || !IsWord(text[at]) && !char.IsWhiteSpace(text[at - 1]))) at--;
+        if (at > 0 && (at == text.Length || !IsWord(text[at]) && !char.IsWhiteSpace(text[at - 1]))) at = TextElements.At(text, at - 1).Start;
         if (at == text.Length || char.IsWhiteSpace(text[at])) return (index, index);
         if (!IsWord(text[at])) return TextElements.At(text, at);
         var (start, end) = (at, at + 1);
         while (start > 0 && IsWord(text[start - 1])) start--;
         while (end < text.Length && IsWord(text[end])) end++;
-        return (start, end);
+        // Some emoji end in the mark a letter may have too, and a digit starts one: neither end falls inside a character.
+        var first = TextElements.At(text, start);
+        if (first.Start < start) start = first.End;
+        return (start, TextElements.At(text, end - 1).End);
     }
 
     // ---- The handles ----------------------------------------------------------------------------

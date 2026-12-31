@@ -3,6 +3,7 @@
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.ClipboardHoldsText.get -> System.Func<bool>?
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.ClipboardHoldsText.set -> void
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.CloseTextMenu() -> void
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.CanRunTextCommand(eQuantic.UI.Native.Components.TextCommands command) -> bool
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.RunTextCommand(eQuantic.UI.Native.Components.TextCommands command) -> bool
 [EQX0001]eQuantic.UI.Native.Components.TextCommands.Cut = 1 -> eQuantic.UI.Native.Components.TextCommands
 [EQX0001]eQuantic.UI.Native.Components.TextCommands.Copy = 2 -> eQuantic.UI.Native.Components.TextCommands

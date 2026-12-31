@@ -53,13 +53,25 @@ internal sealed class PhotonTextProxy : UITextView
     public override bool CanPerform(Selector action, NSObject? withSender) =>
         TextMenu?.Performs(action) ?? base.CanPerform(action, withSender);
 
-    public override void Cut(NSObject? sender) => TextMenu?.Perform(TextCommands.Cut);
+    public override void Cut(NSObject? sender)
+    {
+        if (TextMenu?.Perform(TextCommands.Cut) != true) base.Cut(sender);
+    }
 
-    public override void Copy(NSObject? sender) => TextMenu?.Perform(TextCommands.Copy);
+    public override void Copy(NSObject? sender)
+    {
+        if (TextMenu?.Perform(TextCommands.Copy) != true) base.Copy(sender);
+    }
 
-    public override void Paste(NSObject? sender) => TextMenu?.Perform(TextCommands.Paste);
+    public override void Paste(NSObject? sender)
+    {
+        if (TextMenu?.Perform(TextCommands.Paste) != true) base.Paste(sender);
+    }
 
-    public override void SelectAll(NSObject? sender) => TextMenu?.Perform(TextCommands.SelectAll);
+    public override void SelectAll(NSObject? sender)
+    {
+        if (TextMenu?.Perform(TextCommands.SelectAll) != true) base.SelectAll(sender);
+    }
 
     public override void DeleteBackward()
     {
