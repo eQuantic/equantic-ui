@@ -126,18 +126,20 @@ export function boundDelegate<T extends Function>(target: object, method: T, ope
 }
 
 /**
- * The delegate `make` writes over `target` of a method no function of a twin stands for, which `method`, its .NET
+ * The delegate `written` makes over `target` of a method no function of a twin stands for, which `method`, its .NET
  * signature, names: `list.Clear`, an extension's group. One for a target and a signature, as {@link boundDelegate}
  * makes one for a target and a function (#3329). A number or a bool is a value, which .NET boxes each time the
  * delegate is made, so each of those is a delegate of its own, and so is a struct, as in {@link boundDelegate}. An
- * extension's over null is one too, where `make` refuses no null.
+ * extension's over null is one too, where `written` refuses no null. `D` says nothing of being a function: under a
+ * constraint, TypeScript types no parameter of a lambda `written` answers by where the delegate goes (#3361).
  */
-export function delegateOf<T, D extends Function>(
+export function delegateOf<T, D>(
   target: T,
   method: string,
-  make: (target: T) => D,
+  written: (target: T) => D,
   open = false,
 ): D {
+  const make = written as (target: T) => D & Function;
   const box = boxOf(target, open);
   if (box !== undefined) return make(box);
   if (typeof target === 'string')
@@ -154,9 +156,9 @@ export function delegateOf<T, D extends Function>(
 
 /** The delegate of a static method no function of a twin stands for, by its .NET signature: the first one made of
  * it, for every place that names it (`int.Parse`). */
-export function delegateOfStatic<D extends Function>(method: string, made: D): D {
+export function delegateOfStatic<D>(method: string, made: D): D {
   const first = madeOfStatics.get(method);
-  if (first === undefined) madeOfStatics.set(method, made);
+  if (first === undefined) madeOfStatics.set(method, made as Function);
   return (first ?? made) as D;
 }
 
