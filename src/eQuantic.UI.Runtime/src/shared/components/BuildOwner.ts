@@ -61,7 +61,7 @@ export class BuildOwner {
         this._settlingParked = false;
         this._asked = [];
         this.revealAsked = null;
-        $eq.guard.throwIfNull(buildComponent, 'buildComponent');
+        $eq.guard.throwIfNull($eq.held(buildComponent, 'System.Func`4[eQuantic.UI.Primitives.UiComponent,eQuantic.UI.Primitives.ComponentContext,System.Int32,eQuantic.UI.Primitives.VisualNode]'), 'buildComponent');
         this._buildComponent = buildComponent;
         this._ids = ids ?? new ElementIds();
         this.live = live;

@@ -94,7 +94,7 @@ export class CodeBlock extends StatelessComponent {
                 $slots.codeInk = undefined;
                 $slots.codeInkMuted = undefined;
                 $slots.codeSlabActive = undefined;
-                $slots.hintDots = new VectorDrawing(0, 0, 8, 2, [new VectorShape('M0.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0' + 'M3.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0' + 'M6.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0', VectorPaint.inherit)]);
+                $slots.hintDots = new VectorDrawing(0, 0, 8, 2, $eq.held([new VectorShape('M0.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0' + 'M3.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0' + 'M6.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0', VectorPaint.inherit)], '<>z__ReadOnlySingleElementList`1[eQuantic.UI.Primitives.VectorShape]'));
                 $slots.codeSlab = new ColorToken({ r: 0x10, g: 0x14, b: 0x18, a: 0xFF });
                 $slots.codeInk = new ColorToken({ r: 0xC9, g: 0xD4, b: 0xDE, a: 0xFF });
                 $slots.codeInkMuted = new ColorToken({ r: 0x7C, g: 0x8A, b: 0x99, a: 0xFF });
@@ -310,7 +310,7 @@ export class CodeBlock extends StatelessComponent {
         let slots = $eq.collections.count(this.folds) > 0 || !(this.onFoldPressed == null);
         let fold = isLine ? this.foldAt(shown.line) : null;
         let folded = !(fold == null) && this.isFolded(shown.line);
-        return new Memo([...[shown, label, mark, [active, slots], [fold, folded, fold == null ? null : this.onFoldPressed], isLine ? this.onGutterPressed : null, [metrics, this.inverse, this.firstLineNumber, this.fillerColor]]], () => this.gutterCellAt(shown, label, mark, active, slots, fold, metrics, theme), { key: CodeBlock.keyOf(row) });
+        return new Memo($eq.held([shown, label, mark, [active, slots], [fold, folded, fold == null ? null : this.onFoldPressed], isLine ? this.onGutterPressed : null, [metrics, this.inverse, this.firstLineNumber, this.fillerColor]], ($v: any) => $eq.text.tuple($v, [null, null, null, ($v: any) => $eq.text.tuple($v), ($v: any) => $eq.text.tuple($v, [null, null, ($v: any) => $v == null ? '' : 'System.Action`1[System.Int32]']), ($v: any) => $v == null ? '' : 'System.Action`1[System.Int32]', ($v: any) => $eq.text.tuple($v, [null, null, 'int32'])])), () => this.gutterCellAt(shown, label, mark, active, slots, fold, metrics, theme), { key: CodeBlock.keyOf(row) });
     }
 
     gutterCellAt(shown: CodeRow, label: any, marker: any, active: boolean, slots: boolean, fold: any, metrics: CodeBlock$CodeMetrics, theme: any) {
@@ -424,7 +424,7 @@ export class CodeBlock extends StatelessComponent {
         let kept: any; let said: any; 
         let hints = selectable && (kept = this.lineCells) != null && (($0) => (($0 != null && $eq.collections.count($0) > 0) && (said = $0, true)))(kept(index).hints) ? said : null;
         let past = hints == null ? null : this.inkPast(index, text.length, theme);
-        return new Memo([...[text, tokens, [inkAt, inkAt == null ? null : inks], [fold, fold == null ? null : this.onFoldPressed, this.firstLineNumber], [hints, past], [metrics, ink, this.inverse, this.tabSize]]], () => this.lineRowAt(text, tokens, selectable ? this.cellsOf(index) : this.fillerCellsOf(index), metrics, ink, theme, inkAt, inks, past, fold), { key: key });
+        return new Memo($eq.held([text, tokens, [inkAt, inkAt == null ? null : inks], [fold, fold == null ? null : this.onFoldPressed, this.firstLineNumber], [hints, past], [metrics, ink, this.inverse, this.tabSize]], ($v: any) => $eq.text.tuple($v, [null, $eq.text.collection, ($v: any) => $eq.text.tuple($v, [($v: any) => $v == null ? '' : 'System.Int32[]', ($v: any) => $v == null ? '' : 'System.Collections.Generic.List`1[eQuantic.UI.Primitives.ColorToken]']), ($v: any) => $eq.text.tuple($v, [null, ($v: any) => $v == null ? '' : 'System.Action`1[System.Int32]', 'int32']), ($v: any) => $eq.text.tuple($v, [$eq.text.collection]), ($v: any) => $eq.text.tuple($v, [null, null, null, 'int32'])])), () => this.lineRowAt(text, tokens, selectable ? this.cellsOf(index) : this.fillerCellsOf(index), metrics, ink, theme, inkAt, inks, past, fold), { key: key });
     }
 
     lineRowAt(text: string, tokens: CodeToken[], cells: CodeLineCells, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any, inkAt: any, inks: ColorToken[], past: any, fold: any) {
@@ -578,7 +578,7 @@ export class CodeBlock extends StatelessComponent {
     static wave(width: number, color: ColorToken) {
         let path = $eq.text.stringBuilder('M0 2');
         for (let x = 0; Math.fround(x) < width; x = x + CodeBlock.wavePeriod | 0) path.append(' L').append($eq.text.plain(x + Math.trunc(CodeBlock.wavePeriod / 2) | 0, 'int32')).append(' 0 L').append($eq.text.plain(x + CodeBlock.wavePeriod | 0, 'int32')).append(' 2');
-        let wave = new VectorDrawing(0, -1, width, CodeBlock.waveHeight, [new VectorShape(path.toString(), VectorPaint.none, VectorPaint.inherit, 1)]);
+        let wave = new VectorDrawing(0, -1, width, CodeBlock.waveHeight, $eq.held([new VectorShape(path.toString(), VectorPaint.none, VectorPaint.inherit, 1)], '<>z__ReadOnlySingleElementList`1[eQuantic.UI.Primitives.VectorShape]'));
         return new Drawing(wave, width, CodeBlock.waveHeight, color);
     }
 

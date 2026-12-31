@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { equals } from './equals';
+import { format } from './format';
 import { hash } from './hash';
 import { sameKey } from './key-equality';
-import { anonymousObject, asReference, isAnonymous, isReference } from './marks';
+import { anonymousObject, asReference, held, heldText, isAnonymous, isReference } from './marks';
+import { collectionText, membersText, tupleText } from './plain-text';
 
 describe('a value held as plain JavaScript, marked as what it is in .NET (#742, #954)', () => {
   it('compares and hashes a list that went into object by reference, and a tuple by its elements', () => {
@@ -42,5 +44,73 @@ describe('a value held as plain JavaScript, marked as what it is in .NET (#742, 
   it('leaves a primitive alone', () => {
     expect(asReference('text')).toBe('text');
     expect(isReference('text')).toBe(false);
+  });
+});
+
+describe('a value held with the text .NET writes for it (#2883, #2992)', () => {
+  it('writes the name its type told, for a list, an array and a function', () => {
+    const list = asReference([1], 'System.Int32[]');
+    expect(format(list, null)).toBe('System.Int32[]');
+    expect(isReference(list)).toBe(true);
+    expect(format(held(() => 1, 'System.Action'), null)).toBe('System.Action');
+  });
+
+  it('writes what a function makes of the value as it is when it is written', () => {
+    const pair = held([1, 0.1], (value) => tupleText(value, [null, 'single']));
+    expect(format(pair, null)).toBe('(1, 0.1)');
+    pair[0] = 2;
+    expect(format(pair, null)).toBe('(2, 0.1)');
+    const color = held({ r: 1, g: 2 }, (value) => `Color { ${membersText(value, ['R', 'G'])} }`);
+    expect(format(color, null)).toBe('Color { R = 1, G = 2 }');
+  });
+
+  it('leaves the text out of the value, and out of its equality', () => {
+    const color = held({ r: 1 }, 'Color');
+    expect(JSON.stringify(color)).toBe('{"r":1}');
+    expect(Object.keys(color)).toEqual(['r']);
+    expect(equals(color, { r: 1 })).toBe(true);
+    expect(heldText({ ...color })).toBeUndefined();
+  });
+
+  it('tells nothing of a null, an undefined and a primitive', () => {
+    expect(held(null, 'x')).toBeNull();
+    expect(held(undefined, 'x')).toBeUndefined();
+    expect(held(1, 'x')).toBe(1);
+    expect(heldText(null)).toBeUndefined();
+    expect(heldText(1)).toBeUndefined();
+  });
+
+  it('writes a collection held as an interface by what it was told, by its own toString, or by the interface it is', () => {
+    const named = asReference([1], 'System.Int32[]');
+    expect(collectionText(named)).toBe('System.Int32[]');
+    expect(collectionText([1, 2])).toBe('System.Collections.IEnumerable');
+    expect(collectionText(new Set([1]))).toBe('System.Collections.IEnumerable');
+    expect(collectionText(held(new Set([1]), 'Names'))).toBe('Names');
+    expect(collectionText({ toString: () => 'mine' })).toBe('mine');
+    expect(collectionText('text')).toBe('text');
+    expect(collectionText(null)).toBe('');
+  });
+
+  it('never writes the items of a list nobody told the type of, and writes no text for a toString that answers null', () => {
+    expect(format(asReference([1, 2]), null)).toBe('System.Collections.IEnumerable');
+    expect(format({ toString: () => null }, null)).toBe('');
+  });
+
+  it('reads the bytes the platform made as the array .NET holds: by its name, never its items, and compared by reference', () => {
+    const [bytes, others] = [new Uint8Array([97, 98]), new Uint8Array([97, 98])];
+    expect(collectionText(bytes)).toBe('System.Collections.IEnumerable');
+    expect(format(bytes, null)).toBe('System.Collections.IEnumerable');
+    expect(collectionText(asReference(bytes, 'System.Byte[]'))).toBe('System.Byte[]');
+    expect(isReference(bytes)).toBe(true);
+    expect(equals(bytes, others)).toBe(false);
+    expect(equals(bytes, bytes)).toBe(true);
+    expect(sameKey(bytes, others)).toBe(false);
+  });
+
+  it('writes a set, a map and a query nobody told the type of by the interface each is, and a plain object as itself', () => {
+    for (const untold of [new Set([1]), new Map(), (function* () { yield 1; })()])
+      expect(format(untold, null)).toBe('System.Collections.IEnumerable');
+    expect(format({ *[Symbol.iterator]() {}, toString: () => 'mine' }, null)).toBe('mine');
+    expect(format({ a: 1 }, null)).toBe('[object Object]');
   });
 });
