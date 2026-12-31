@@ -18,7 +18,7 @@ export class EmittedHandler<T extends EmittedShapeBase> {
 
     same(value: any) {
         const cast = (held: any) => {
-            return held;
+            return $eq.unboxAny(held);
         };
         return cast(value);
     }
