@@ -481,6 +481,16 @@ describe("a plain class of the app's", () => {
     ]);
   });
 
+  it('is not asked of a class of the app that has a Get of its own, where a dictionary is read', () => {
+    class Registry {
+      get(name: string): Basket {
+        throw new Error(`no basket called ${name}`);
+      }
+    }
+    const read = hydrate({ b: { owner: 'ada' } }, { dict: spec }, new Registry()) as Dictionary<string, Basket>;
+    expect(read.get('b')!.owner).toBe('ada');
+  });
+
   it('is the object held at its place in a list, or under its key in a dictionary, and a new one past them', () => {
     const held = [new Basket('bob')];
     held[0].kind = 'kept';

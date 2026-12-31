@@ -36,10 +36,7 @@ const MORE_THAN_ONE_MATCH = 'Sequence contains more than one matching element';
 
 /** .NET's refusal of a null argument, by the parameter's name. */
 function nullArgument(parameter: string): Error {
-  return exception(
-    'System.ArgumentNullException',
-    `Value cannot be null. (Parameter '${parameter}')`,
-  );
+  return exception('System.ArgumentNullException', `Value cannot be null. (Parameter '${parameter}')`);
 }
 
 /**
@@ -149,10 +146,7 @@ function extremeBy<T, K>(
   let best: { value: T; key: K } | undefined;
   eachOf(source, (value) => {
     const read = key(value);
-    if (
-      best === undefined ||
-      (read != null && (best.key == null || compare(read, best.key) * direction > 0))
-    ) {
+    if (best === undefined || (read != null && (best.key == null || compare(read, best.key) * direction > 0))) {
       best = { value, key: read };
     }
     return true;
@@ -163,22 +157,12 @@ function extremeBy<T, K>(
 }
 
 /** `MaxBy(keySelector)`, a comparer handed to it in `order`. */
-export function maxBy<T, K>(
-  source: Iterable<T> | string,
-  key: (item: T) => K,
-  order: SortOrder<K>,
-  nullable = false,
-): T {
+export function maxBy<T, K>(source: Iterable<T> | string, key: (item: T) => K, order: SortOrder<K>, nullable = false): T {
   return extremeBy(source, key, order, nullable, 1);
 }
 
 /** `MinBy(keySelector)`, a comparer handed to it in `order`. */
-export function minBy<T, K>(
-  source: Iterable<T> | string,
-  key: (item: T) => K,
-  order: SortOrder<K>,
-  nullable = false,
-): T {
+export function minBy<T, K>(source: Iterable<T> | string, key: (item: T) => K, order: SortOrder<K>, nullable = false): T {
   return extremeBy(source, key, order, nullable, -1);
 }
 
@@ -528,14 +512,11 @@ export function iterate<T>(enumerator: Iterable<T> | Enumerator<T>): IterableIte
       'Object reference not set to an instance of an object.',
     );
   }
-  if (typeof (enumerator as Partial<Enumerator<T>>).moveNext === 'function')
-    return walk(enumerator as Enumerator<T>);
+  if (typeof (enumerator as Partial<Enumerator<T>>).moveNext === 'function') return walk(enumerator as Enumerator<T>);
   const own = (enumerator as Partial<Iterable<T>>)[Symbol.iterator];
   // Every iterator the platform and the runtime hand out is iterable itself, so a foreach that calls
   // the GetEnumerator() it binds walks what this answers as it is.
-  return typeof own === 'function'
-    ? (own.call(enumerator) as IterableIterator<T>)
-    : walk(enumerator as Enumerator<T>);
+  return typeof own === 'function' ? (own.call(enumerator) as IterableIterator<T>) : walk(enumerator as Enumerator<T>);
 }
 
 function* walk<T>(enumerator: Enumerator<T>): Generator<T> {

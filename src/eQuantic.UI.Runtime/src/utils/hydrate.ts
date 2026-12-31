@@ -6,6 +6,7 @@ import { Dictionary, pair, type PairParts } from './dictionary';
 import { refilled } from './refilled';
 import type { Ordering } from './ordering';
 import { sameKey, type KeyEquality } from './key-equality';
+import { answers, TYPE } from './protocols';
 import { RectangularArray } from './rectangular-array';
 
 /**
@@ -345,9 +346,12 @@ function dictionary(incoming: unknown, spec: DictionarySpec, held: unknown, stay
   return spec.sorted ? spec.sorted(entries, spec) : new Dictionary(entries, spec.byValue ?? false, spec.parts);
 }
 
-/** Whether what the browser holds is a dictionary, sorted or not, asked of the object: neither class is named here. */
+/**
+ * Whether what the browser holds is a dictionary of the runtime's, sorted or not, asked of the object, so the sorted one is not
+ * named here. A class of the app's says no type (`TYPE`): its own `Get` is a method of the app's, never read as a dictionary's.
+ */
 const isKeyed = (held: unknown): held is { get(key: unknown): unknown } =>
-  typeof (held as { get?: unknown } | null | undefined)?.get === 'function';
+  answers(held, TYPE) && typeof (held as { get?: unknown }).get === 'function';
 
 /**
  * A dictionary key from the value the server wrote for it in a pair: a number and a bool are already
