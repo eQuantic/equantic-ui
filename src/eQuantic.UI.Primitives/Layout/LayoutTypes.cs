@@ -8,7 +8,6 @@ namespace eQuantic.UI.Primitives;
 /// until a theme says what a step is: <see cref="Resolve"/> answers the insets in dp, with the sums a measure reads.
 /// </para>
 /// </summary>
-[ZeroConstructs("value-types.ts: `constructor(start = 0, top = 0, end = 0, bottom = 0)`.")]
 public readonly record struct EdgeInsets(Space Start, Space Top, Space End, Space Bottom)
 {
     public static readonly EdgeInsets Zero = default;

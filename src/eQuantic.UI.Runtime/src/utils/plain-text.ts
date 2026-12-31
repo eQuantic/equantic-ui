@@ -5,7 +5,7 @@
  *
  * What JavaScript has of its own is written here, and any other value is asked for its text ({@link TEXT}).
  */
-import { activeFormatLocale, cultureFormat, inInvariantCulture, symbols } from './format-culture';
+import { activeFormatLocale, cultureFormat, inInvariantCulture, inTheCultureInForce, symbols } from './format-culture';
 import { heldIn, heldText, isAnArray, isReference } from './marks';
 import { answers, NUMBER, TEXT } from './protocols';
 import { double, single } from './real-text';
@@ -65,8 +65,14 @@ function ownText(value: unknown, kind: NumberKind): string {
   // A number held with its type: one of string.Format's, or a boxed float, which writes its own digits (#768).
   if (answers(value, NUMBER)) return shortest(value[NUMBER].value, value[NUMBER].kind);
   if (answers(value, TEXT)) return value[TEXT](null);
-  // Any other value writes the text its type told where it became an object, and else what it holds, a tuple's items or a
-  // pair's halves.
+  // The `ToString()` of any other is handed no culture, so it writes in the one in force, in an invariant conversion too:
+  // `string.Format(CultureInfo.InvariantCulture, "{0}", point)` in Portuguese is `Point { X = 1, Y = 2,5 }`.
+  return inTheCultureInForce(() => unformatted(value));
+}
+
+/** What a value that takes no format writes: the text its type told where it became an object, and else what it holds, a
+ * tuple's items or a pair's halves. */
+function unformatted(value: unknown): string {
   const told = heldText(value);
   if (told !== undefined) return told;
   if (isPair(value)) return pairText(value);
