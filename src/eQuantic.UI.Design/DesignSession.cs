@@ -2185,8 +2185,9 @@ public sealed class DesignSession
     /// noise, and the gutter cannot draw them anyway.</summary>
     private const int MaxReportedErrors = 8;
 
+    /// <summary>An import of the runtime: of its core, or of a module of its set (<c>@equantic/runtime/&lt;Entry&gt;.js</c>).</summary>
     private static readonly Regex RuntimeImport =
-        new(@"^import\s*\{([^}]*)\}\s*from\s*""@equantic/runtime"";?", RegexOptions.Compiled);
+        new(@"^import\s*\{([^}]*)\}\s*from\s*""(@equantic/runtime(?:/[^""]+)?)"";?", RegexOptions.Compiled);
 
     private static readonly Regex LocalImport =
         new(@"^import\s*\{([^}]*)\}\s*from\s*""\./([^""]+)"";?", RegexOptions.Compiled);
@@ -2196,11 +2197,12 @@ public sealed class DesignSession
     /// <c>./StatTile</c> from, so a local import is not dropped but FOLLOWED: the file that declares
     /// the type is compiled too and inlined ahead of its user. Dependencies first and the mounted
     /// component last, because a class must be declared before the line that constructs it —
-    /// <c>class</c> does not hoist the way <c>function</c> does.
+    /// <c>class</c> does not hoist the way <c>function</c> does. What they import of the runtime is written once, by module:
+    /// two of them that name one helper would declare it twice, and a script that does mounts nothing.
     /// </summary>
     private string Bundle(IReadOnlyList<CompilationResult> modules, CompilationResult component)
     {
-        var runtimeImports = new SortedSet<string>(StringComparer.Ordinal);
+        var runtimeImports = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
         var bodies = new Dictionary<string, string>(StringComparer.Ordinal);
         var bases = new Dictionary<string, string?>(StringComparer.Ordinal);
         var taken = new List<string>();
@@ -2217,8 +2219,10 @@ public sealed class DesignSession
 
                 if (RuntimeImport.Match(trimmed) is { Success: true } runtime)
                 {
-                    foreach (var name in runtime.Groups[1].Value.Split(','))
-                        if (name.Trim().Length > 0) runtimeImports.Add(name.Trim());
+                    var specifier = runtime.Groups[2].Value;
+                    if (!runtimeImports.TryGetValue(specifier, out var names))
+                        runtimeImports[specifier] = names = new SortedSet<string>(StringComparer.Ordinal);
+                    names.UnionWith(runtime.Groups[1].Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
                     continue;
                 }
 
@@ -2243,9 +2247,8 @@ public sealed class DesignSession
         foreach (var module in modules.Where(m => !ReferenceEquals(m, component))) Take(module, 0);
         Take(component, 0);
 
-        var header = runtimeImports.Count > 0
-            ? $"import {{ {string.Join(", ", runtimeImports)} }} from \"@equantic/runtime\";\n\n"
-            : "";
+        var header = string.Concat(runtimeImports.Select(import => $"import {{ {string.Join(", ", import.Value)} }} from \"{import.Key}\";\n"));
+        if (header.Length > 0) header += "\n";
         // A base whose own code makes a class that extends it was reached first and took that class ahead of itself, so what a
         // class extends is put before it, as the app's build puts it (#2915).
         return header + string.Join("\n\n", ModuleFiles.BasesFirst(taken, name => bases[name]).Select(name => bodies[name])) + "\n";

@@ -31,7 +31,7 @@ public class RealScreensTests
     /// builds the sample first. The sweep used to look for a Debug build and pass where there was none, so on CI, which
     /// tests in Release, it passed having read no screen, and a screen the host could not answer for reached main (#3259).
     /// </summary>
-    private static (string Dir, string Refs, string Generated) Sample()
+    internal static (string Dir, string Refs, string Generated) Sample()
     {
         var here = new DirectoryInfo(AppContext.BaseDirectory);
         while (here is not null && !Directory.Exists(Path.Combine(here.FullName, "src", "eQuantic.UI.Runtime")))
