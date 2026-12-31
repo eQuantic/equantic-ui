@@ -90,7 +90,7 @@ export class BarChart extends StatefulComponent {
             for (const s of $eq.collections.sequenceWalk(series)) {
                 $eq.collections.listAdd(cells, new Text(values.label(s.at(c)), 'bodyM', theme.textPrimary, 1, 'end', false, true));
             }
-            $eq.collections.listAdd(rows, new DataRow($eq.collections.item(categories.categories, c), cells));
+            $eq.collections.listAdd(rows, new DataRow($eq.collections.item(categories.categories, c), $eq.held(cells, 'System.Collections.Generic.List`1[eQuantic.UI.Primitives.VisualNode]')));
         }
         return new DataTable(columns, rows);
     }
