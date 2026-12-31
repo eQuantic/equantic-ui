@@ -26,7 +26,6 @@ export class CodeInlayHints {
     _lines: any = null;
     _first: number = 0;
     _last: number = -1;
-    _enabled: boolean = false;
     _typed: boolean = false;
     providers!: any[];
     delay!: TimeSpan;
@@ -36,13 +35,11 @@ export class CodeInlayHints {
     static leastAround: number = 30;
 
     get enabled(): boolean {
-        return this._enabled;
+        return this._question.enabled;
     }
 
     set enabled(value: boolean) {
-        if (value === this._enabled) return;
-        this._enabled = value;
-        this.check();
+        this._question.enabled = value;
     }
 
     get items(): CodeInlayHint[] {
@@ -53,7 +50,7 @@ export class CodeInlayHints {
         this._question.drop();
         this._typed = false;
         this._last = -1;
-        if (this._enabled && $eq.collections.count(this.providers) > 0) this._question.start(this.viewDelay, $eq.delegates.bound(this, this.ask)); else this.show([]);
+        if (this.enabled && $eq.collections.count(this.providers) > 0) this._question.start(this.viewDelay, $eq.delegates.bound(this, this.ask)); else this.show([]);
     }
 
     on(line: number) {
@@ -85,7 +82,7 @@ export class CodeInlayHints {
     }
 
     viewed() {
-        if (!this._enabled || this._typed || $eq.collections.count(this.providers) === 0) return;
+        if (!this.enabled || this._typed || $eq.collections.count(this.providers) === 0) return;
         let [first, last] = this.inView();
         if (first < this._first || last > this._last) this._question.start(this.viewDelay, $eq.delegates.bound(this, this.ask));
     }
@@ -121,8 +118,8 @@ export class CodeInlayHints {
             this.check();
             return;
         }
-        this._typed = this._enabled && $eq.collections.count(this.providers) > 0;
-        if (this._typed) this._question.start(this.delay, $eq.delegates.bound(this, this.ask)); else this._question.drop();
+        this._typed = this.enabled && $eq.collections.count(this.providers) > 0;
+        this._question.typed(this._typed, this.delay, $eq.delegates.bound(this, this.ask));
     }
 
     inView(): [number, number] {

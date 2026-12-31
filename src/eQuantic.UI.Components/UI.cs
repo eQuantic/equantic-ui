@@ -561,7 +561,8 @@ public static class UI
     public static CodeSurface CodeSurface(VisualNode child, ICodeSurfaceModel model,
         Action? onChanged = null, string? label = null, string? description = null,
         bool invalid = false, VisualNode? options = null, Point optionsOrigin = default, int highlightedOption = -1,
-        IReadOnlyList<Positioned>? notes = null, Action<SurfaceRoom>? onRoomChanged = null, string? key = null) =>
+        IReadOnlyList<Positioned>? notes = null, Action<SurfaceRoom>? onRoomChanged = null, EdgeInsets scrollPadding = default,
+        string? key = null) =>
         new CodeSurface(child, model)
         {
             OnChanged = onChanged,
@@ -571,7 +572,8 @@ public static class UI
             Options = options,
             OptionsOrigin = optionsOrigin,
             HighlightedOption = highlightedOption,
-            Notes = notes ?? [], OnRoomChanged = onRoomChanged, Key = key,
+            Notes = notes ?? [], OnRoomChanged = onRoomChanged,
+            ScrollPadding = scrollPadding, Key = key,
         };
 
     /// <summary>

@@ -5,8 +5,9 @@
 
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { ClipboardRefused, CodeSurfaceClipboard, browserPastesOn } from '../code-surface-clipboard';
+import { spaceValue } from '../css-distances';
 import { modifiersOf } from '../css-values';
-import type { TextDoorModelLike, TextReadingLike } from '../nodes';
+import type { EdgeInsetsValue, TextDoorModelLike, TextReadingLike } from '../nodes';
 import type { KeyboardConventionValue } from '../enums.generated';
 import { keyboardConvention, unmodifiedKey } from '../../dom/keyboard';
 import { TAKES_KEY_FIRST } from '../../dom/shortcuts';
@@ -321,6 +322,9 @@ interface DoorPlace {
   readonly height: number;
 }
 
+/** What the browser is asked to keep around a mark that asks for nothing. */
+const NO_ROOM = '0 0 0 0';
+
 /**
  * One absolutely-positioned rectangle: a caret, or one line's band.
  *
@@ -337,7 +341,11 @@ export function mark(
   className: string,
   ink: string,
   radius: number,
+  room?: EdgeInsetsValue,
 ): HtmlNode {
+  const around = room
+    ? `${spaceValue(room.top)} ${spaceValue(room.end)} ${spaceValue(room.bottom)} ${spaceValue(room.start)}`
+    : NO_ROOM;
   return {
     tag: 'div',
     attributes: {
@@ -348,7 +356,8 @@ export function mark(
         `position:absolute;left:${px(left)};top:${px(top)};width:${px(width)};height:${px(height)};` +
         `background-color:${ink};` +
         (radius > 0 ? `border-radius:${radius}px;` : '') +
-        'pointer-events:none;',
+        'pointer-events:none;' +
+        (around === NO_ROOM ? '' : `scroll-margin:${around};`),
     },
     events: {},
     children: [],
