@@ -14,14 +14,14 @@ public class VocabularyTwinMembersConformanceTests
 {
     [SkippableTheory]
     // ---- the insets of a box, added in single precision ----
-    [InlineData("return EdgeInsets.Symmetric(6, 4).Horizontal;")]
-    [InlineData("return new EdgeInsets(0.1f, 0.2f, 0.7f, 0.4f).Horizontal;")]
-    [InlineData("return new EdgeInsets(0.1f, 0.2f, 0.7f, 0.4f).Vertical;")]
-    [InlineData("return EdgeInsets.Zero.Horizontal + EdgeInsets.Zero.Start;")]
+    [InlineData("return EdgeInsets.Symmetric(6, 4).Resolve(SpaceScale.Default).Horizontal;")]
+    [InlineData("return new EdgeInsets(0.1f, 0.2f, 0.7f, 0.4f).Resolve(SpaceScale.Default).Horizontal;")]
+    [InlineData("return new EdgeInsets(0.1f, 0.2f, 0.7f, 0.4f).Resolve(SpaceScale.Default).Vertical;")]
+    [InlineData("return EdgeInsets.Zero.Resolve(SpaceScale.Default).Horizontal + EdgeInsets.Zero.Start.Value;")]
     // ---- what an initializer sets on a value built from its arguments, laid over it after the constructor ----
     [InlineData("var c = new CornerRadii(20) { TopLeft = 0 }; return c.TopLeft + \"|\" + c.TopRight + \"|\" + c.BottomRight + \"|\" + c.BottomLeft;")]
     [InlineData("var s = new Size(20, 20) { Width = 100 }; return s.Width + \"|\" + s.Height;")]
-    [InlineData("var e = new EdgeInsets(20, 20, 20, 20) { Top = 0 }; return e.Start + \"|\" + e.Top + \"|\" + e.End + \"|\" + e.Bottom;")]
+    [InlineData("var e = new EdgeInsets(20, 20, 20, 20) { Top = 0 }; return e.Start.Value + \"|\" + e.Top.Value + \"|\" + e.End.Value + \"|\" + e.Bottom.Value;")]
     [InlineData("var p = new Point(1, 2) { X = 3 }; return p.X + \"|\" + p.Y + \"|\" + (p == new Point(3, 2));")]
     [InlineData("var r = new Rect(1, 2, 3, 4) { Width = 9 }; return r.X + \"|\" + r.Y + \"|\" + r.Width + \"|\" + r.Height;")]
     [InlineData("var c = new CornerRadii(20) { TopLeft = 0 } with { TopRight = 5 }; return c.TopLeft + \"|\" + c.TopRight + \"|\" + c.BottomRight;")]
@@ -97,7 +97,7 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("var s = new ImageSource(\"a.png\", 1200, 900); var t = new ImageSource(\"a.png\", 1200, 900); return s.Location + \"|\" + s.Aspect + \"|\" + s.Equals(t) + \"|\" + (s == t) + \"|\" + (s.GetHashCode() == t.GetHashCode()) + \"|\" + (s == new ImageSource(\"a.png\", 1200, 901));")]
     [InlineData("ImageSource s = \"a.png\"; return s.Width + \"|\" + s.Aspect + \"|\" + s.Location;")]
     [InlineData("string none = null; ImageSource s = none; var i = new Image(\"a.png\", 10, 10, darkSource: none); return (s is null) + \"|\" + (i.DarkSource is null) + \"|\" + (new Image(\"a.png\", 10, 10, darkSource: \"b.png\").DarkSource == \"b.png\");")]
-    [InlineData("return new SafeArea(new Text(\"a\")).Extra.Horizontal;")]
+    [InlineData("return new SafeArea(new Text(\"a\")).Extra.Resolve(SpaceScale.Default).Horizontal;")]
     [InlineData("return new ShadowSpec(1, 0, 0, 0, default).Color.Light.A;")]
     // ---- a border and its sides (#712) ----
     [InlineData("var b = new Border(2, default); return b.IsUniform + \"|\" + b.IsNone + \"|\" + b.Start.Width + \"|\" + b.Bottom.Line + \"|\" + b.Room.Start + \"|\" + b.Align + \"|\" + b.Overlay;")]

@@ -1,4 +1,4 @@
-import { $eq, $NavigableMoveValue, Anchored, Border, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, Shortcut, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreePlace, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $NavigableMoveValue, Anchored, Border, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, Shortcut, SizeValue, SortDrop, Space, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreePlace, UiComponent, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { FocusNode } from "./FocusNode";
 import { MenuItem } from "./MenuItem";
@@ -277,7 +277,7 @@ export class TreeView extends StatefulComponent {
         if (!(this.onMoved == null)) item = new SortableItem(item, node.key, !busy && this._editKey == null, '', row.level - 1 | 0, { key: key });
         if (!(this.menuBuilder == null)) item = new ContextTarget(item, (request) => this.requestMenu(node, request), !busy && !renaming, { key: key });
         if (this._menuKey === node.key) {
-            item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq.delegates.bound(this, this.chooseMenu), null, null), 'bottomStart', this._menuAt, 4, true, $eq.delegates.bound(this, this.closeMenu), false, false, 'menu', this._menuHighlight, false, null, null, { key: key });
+            item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq.delegates.bound(this, this.chooseMenu), null, null), 'bottomStart', this._menuAt, null, true, $eq.delegates.bound(this, this.closeMenu), false, false, 'menu', this._menuHighlight, false, null, null, { key: key });
         }
         return item;
     }
@@ -311,7 +311,7 @@ export class TreeView extends StatefulComponent {
         let entry = new Focus(new TextEntry(this._editText, (text: string) => this._editText = text, SdkStrings.treeItemName, null, false, false, null, false, () => this.commit(serial, true), 'text', null, 'bodyM', true), null, true, (focused: boolean) => {
             if (!focused) this.commit(serial, false);
         });
-        let field: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, foreground: theme.textPrimary, border: new Border(1, theme.colors('primary').base), cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(4, 0) }), entry);
+        let field: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, foreground: theme.textPrimary, border: new Border(1, theme.colors('primary').base), cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(Space.fromFloat(4), Space.fromFloat(0)) }), entry);
         return new Shortcut(field, KeyChord.escape, () => this.closeEdit(serial), true);
     }
 
@@ -598,7 +598,8 @@ export class TreeView extends StatefulComponent {
         let line = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(2), background: TreeView.dropColor(context, slot) }));
         let stack = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fixed(this._rowHeight) });
         stack.add(surface);
-        stack.add(after ? new Positioned(line, null, 0, 0, start) : new Positioned(line, 0, 0, null, start));
+        let $n18: any; let $n19: any; let $n20: any; let $n21: any; let $n22: any; let $n23: any; let $n24: any; let $n25: any; 
+        stack.add(after ? new Positioned(($n18 = line, $n19 = 0, $n20 = start, $n21 = 0, $n18), null, $n21, $n19, $n20) : new Positioned(($n22 = line, $n23 = 0, $n24 = start, $n25 = 0, $n22), $n23, $n25, null, $n24));
         return stack;
     }
 

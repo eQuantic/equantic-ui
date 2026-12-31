@@ -215,10 +215,10 @@ public readonly record struct DrawCommand
     /// for every other kind.</summary>
     public BorderStroke? Border => Kind == DrawCommandKind.Border
         ? new BorderStroke(
-            new EdgeInsets(Paint.GradientStart.X, Paint.GradientStart.Y, Paint.GradientEnd.X, Paint.GradientEnd.Y),
+            new ResolvedInsets(Paint.GradientStart.X, Paint.GradientStart.Y, Paint.GradientEnd.X, Paint.GradientEnd.Y),
             (BorderSides)((int)StrokeWidth & 15),
             (BorderLine)((int)StrokeWidth >> 4),
-            new EdgeInsets(Paint.EndColor.R / 255f, Paint.EndColor.G / 255f, Paint.EndColor.B / 255f, Paint.EndColor.A / 255f))
+            new ResolvedInsets(Paint.EndColor.R / 255f, Paint.EndColor.G / 255f, Paint.EndColor.B / 255f, Paint.EndColor.A / 255f))
         : null;
 
     /// <summary>The mask of a <see cref="DrawCommandKind.BeginLayer"/> that carries one (#1938), read from the slots
@@ -806,7 +806,7 @@ public sealed class DisplayListBuilder
     public void Border(in RRect outer, in BorderEdge left, in BorderEdge top, in BorderEdge right, in BorderEdge bottom)
     {
         ReadOnlySpan<BorderEdge> edges = [left, top, right, bottom];
-        var widths = new EdgeInsets(MathF.Max(0, left.Width), MathF.Max(0, top.Width),
+        var widths = new ResolvedInsets(MathF.Max(0, left.Width), MathF.Max(0, top.Width),
             MathF.Max(0, right.Width), MathF.Max(0, bottom.Width));
         // The command each side is painted by: the first of the sides that share its colour and line, or none.
         Span<int> command = [-1, -1, -1, -1];

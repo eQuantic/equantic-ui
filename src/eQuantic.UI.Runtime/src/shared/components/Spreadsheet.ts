@@ -1,4 +1,4 @@
-import { $eq, $SheetAxisValue, $SheetValueKindValue, $TypeRoleValue, Border, Box, BoxStyle, BuildContext, ColorToken, Column, Draggable, EdgeInsets, ExcludeSemantics, Motion, Point, Positioned, Rect, Row, Size, SizeValue, Stack, SurfaceRoom, TableOffset, TableRange, TableScrollRequest, Text, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $SheetAxisValue, $SheetValueKindValue, $TypeRoleValue, Border, Box, BoxStyle, BuildContext, ColorToken, Column, Draggable, EdgeInsets, ExcludeSemantics, Motion, Point, Positioned, Rect, Row, Size, SizeValue, Space, Stack, SurfaceRoom, TableOffset, TableRange, TableScrollRequest, Text, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { CellRef } from "./CellRef";
 import { CodeBlock } from "./CodeBlock";
 import { CodeOffers } from "./CodeOffers";
@@ -40,6 +40,7 @@ export class Spreadsheet extends SheetView {
     declare _before: any;
     _reader: any = null;
     _measure: ((value: string) => number) | null = null;
+    _inset: number = 0;
     static runReach: number = 256;
     static cursorKey: string = 'cursor';
     declare width: SizeValue;
@@ -47,18 +48,14 @@ export class Spreadsheet extends SheetView {
     declare overscan: number;
 
     static get cellPadding() {
-        return EdgeInsets.symmetric(6, 4);
+        return EdgeInsets.symmetric(Space.fromFloat(6), Space.fromFloat(4));
     }
 
     get offering() {
         return this.controller.editing && this.controller.entryView === 'cell' && (this.controller.entry.completion.isOpen || this.controller.entry.signatureHelp.isOpen);
     }
 
-    static get inset() {
-        return Math.fround(Spreadsheet.cellPadding.start + Spreadsheet.cellPadding.end);
-    }
-
-    constructor(controller?: any, props?: any) {
+    constructor(controller?: any, width?: any, height?: any, overscan: any = 3, props?: any) {
         const $$_scroll: TableScroll = new TableScroll();
         const $$_offers: CodeOffers = new CodeOffers();
         const $$_runs: any = $eq.collections.dictionary<bigint, number>();
@@ -68,7 +65,10 @@ export class Spreadsheet extends SheetView {
         if (this._offers === undefined) this._offers = $$_offers;
         if (this._runs === undefined) this._runs = $$_runs;
         if (this._before === undefined) this._before = $$_before;
-        if (this.overscan === undefined) this.overscan = 3;
+        if (this.overscan === undefined) this.overscan = 0;
+        this.width = width;
+        this.height = height;
+        this.overscan = overscan;
         this._config = this;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -87,6 +87,8 @@ export class Spreadsheet extends SheetView {
         let cellType = theme.type(Spreadsheet.cellType);
         let measure = (text: string) => context.measureText(text, cellType);
         this._measure = measure;
+        let padding = Spreadsheet.cellPadding.resolve(theme.spacing);
+        this._inset = padding.horizontal;
         this._runs.clear();
         this._before.clear();
         let reader = document.reader;
@@ -96,7 +98,7 @@ export class Spreadsheet extends SheetView {
             document.reader = this._reader;
         }
         let $n0: SheetGrid; 
-        this.controller.grid = ($n0 = new SheetGrid(this._scroll, numbers, Spreadsheet.headerHeight), $n0.measure = measure, $n0.lineHeight = cellType.lineHeight, $n0.cellPadding = Spreadsheet.cellPadding, $n0.resizeGrip = Spreadsheet.grip, $n0);
+        this.controller.grid = ($n0 = new SheetGrid(this._scroll, numbers, Spreadsheet.headerHeight), $n0.measure = measure, $n0.lineHeight = cellType.lineHeight, $n0.cellPadding = new EdgeInsets(padding.start, padding.top, padding.end, padding.bottom), $n0.resizeGrip = Spreadsheet.grip, $n0);
         let revealed = this.controller.revealCell;
         let ranges = this.controller.ranges;
         let active = this.controller.activeCell;
@@ -117,7 +119,7 @@ export class Spreadsheet extends SheetView {
         let entry = this.controller.entry;
         if (!this.offering) {
             this._offers.forget();
-            return [null, Point.zero, -1, []];
+            return [null, Point.zero, -1, $eq.held([], 'System.Collections.Generic.List`1[eQuantic.UI.Primitives.Positioned]')];
         }
         this.controller.cellEditorGrid;
         let editor = this.controller.editorBounds;
@@ -266,7 +268,7 @@ export class Spreadsheet extends SheetView {
         let value = document.getValue(cell);
         let measure: any; 
         if (value.isNumeric && (measure = this._measure) != null) {
-            let room = Math.fround(document.colWidth(cell.col) - Spreadsheet.inset);
+            let room = Math.fround(document.colWidth(cell.col) - this._inset);
             if (measure(shown) > room) shown = Spreadsheet.hashes(room, measure);
         }
         let text = new Text(shown, Spreadsheet.cellType, palette.cellText, 1);
@@ -308,7 +310,7 @@ export class Spreadsheet extends SheetView {
         let measure: any; 
         if ((measure = this._measure) != null && document.getValue(cell).kind === 'text') {
             let shown = document.shown(cell);
-            let needed = shown.includes('\n') ? 0 : Math.fround(measure(shown) + Spreadsheet.inset);
+            let needed = shown.includes('\n') ? 0 : Math.fround(measure(shown) + this._inset);
             let width = document.colWidth(cell.col);
             while (width < needed && (run - cell.col | 0) < Spreadsheet.runReach && (run + 1 | 0) < document.cols && !document.hasValue(new CellRef(cell.row, run + 1 | 0))) {
                 run = run + 1 | 0;
@@ -369,7 +371,8 @@ export class Spreadsheet extends SheetView {
         $eq.collections.listAdd(marks, Spreadsheet.mark(new SheetRange(this.controller.activeCell), new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, border: new Border(2, focused ? palette.activeOutline : palette.dimmedOutline) })), Spreadsheet.cursorKey, Motion.state));
         let corner = new Stack();
         corner.add(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill })));
-        corner.add(new Positioned(new Box(new BoxStyle({ width: SizeValue.fixed(Spreadsheet.fillHandle), height: SizeValue.fixed(Spreadsheet.fillHandle), background: focused ? palette.fillHandle : palette.dimmedOutline, border: new Border(1, palette.cellBackground) })), null, -1, -1));
+        let $n11: any; let $n12: any; let $n13: any; 
+        corner.add(new Positioned(($n11 = new Box(new BoxStyle({ width: SizeValue.fixed(Spreadsheet.fillHandle), height: SizeValue.fixed(Spreadsheet.fillHandle), background: focused ? palette.fillHandle : palette.dimmedOutline, border: new Border(1, palette.cellBackground) })), $n12 = -1, $n13 = -1, $n11), null, $n13, $n12));
         $eq.collections.listAdd(marks, Spreadsheet.mark(new SheetRange(new CellRef(selection.bottomRow, selection.rightCol)), corner));
         return marks;
     }

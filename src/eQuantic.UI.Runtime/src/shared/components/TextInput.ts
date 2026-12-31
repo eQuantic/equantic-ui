@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, $TextEntryKindValue, Border, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DescriptionPart, EdgeInsets, Flexible, InputTheme, LabelPart, LiveRegion, Row, SizeValue, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, $TextEntryKindValue, Border, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DescriptionPart, EdgeInsets, Flexible, InputTheme, LabelPart, LiveRegion, Row, SizeValue, Space, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
 import { ControlMetrics$defaultSize } from "./ControlMetrics$defaultSize";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { SdkStrings } from "./SdkStrings";
@@ -93,7 +93,7 @@ export class TextInput extends StatefulComponent {
             this.value = value;
             this.onChanged?.(value);
         }, named ? this.accessibleName(this.semanticLabel!) : null, this.placeholder, this.disabled, this.obscure, null, hasError, null, this.kind, this.formatter, 'bodyL', false, this.lines);
-        let focusable = new Focus(several ? new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.symmetric(0, Math.fround(Math.fround(cell - line) / 2)) }), entry) : entry, this.focusNode, this.autofocus, (focused: boolean) => this.setState(() => this._focused = focused), !this.disabled);
+        let focusable = new Focus(several ? new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.symmetric(Space.fromFloat(0), Space.fromFloat(Math.fround(Math.fround(cell - line) / 2))) }), entry) : entry, this.focusNode, this.autofocus, (focused: boolean) => this.setState(() => this._focused = focused), !this.disabled);
         row.add(new Flexible(focusable, 1));
         let suffix: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (suffix = $0, true)))(this.suffix)) row.add(TextInput.beside(TextInput.affix(suffix, theme), several, cell));
@@ -101,7 +101,7 @@ export class TextInput extends StatefulComponent {
         if ((trailing = this.trailing) != null) {
             row.add(TextInput.beside(trailing, several, cell));
         }
-        let container = new Box(new BoxStyle({ width: SizeValue.fill, height: several ? SizeValue.hug : SizeValue.fromFloat(height), minHeight: several ? height : 0, background: this.disabled ? slot?.disabledFill ?? theme.surfaceSubtle : slot?.fill ?? theme.surface, foreground: theme.textPrimary, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('medium')), border: new Border(borderWidth, borderColor), padding: EdgeInsets.symmetric(paddingX, 0) }), row);
+        let container = new Box(new BoxStyle({ width: SizeValue.fill, height: several ? SizeValue.hug : SizeValue.fromFloat(height), minHeight: several ? height : 0, background: this.disabled ? slot?.disabledFill ?? theme.surfaceSubtle : slot?.fill ?? theme.surface, foreground: theme.textPrimary, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('medium')), border: new Border(borderWidth, borderColor), padding: EdgeInsets.symmetric(Space.fromFloat(paddingX), Space.fromFloat(0)) }), row);
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         if (!(title == null) && !this.titleHidden) {
             let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: slot?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, slot?.labelGap ?? 6) }), title);
@@ -157,7 +157,7 @@ export class TextInput extends StatefulComponent {
 
     static beside(node: VisualNode, several: boolean, cell: number) {
         if (!several) return node;
-        let beside = new Row(0, 'start', 'center', false, null, null, { height: cell, cross: 'center' });
+        let beside = new Row(undefined, 'start', 'center', false, null, null, { height: cell, cross: 'center' });
         beside.add(node);
         return beside;
     }

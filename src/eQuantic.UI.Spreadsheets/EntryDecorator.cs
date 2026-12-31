@@ -71,7 +71,7 @@ internal sealed class EntryDecorator
             // As wide as the text and the room past it, so a long line scrolls, and never narrower than the
             // viewport, so a press anywhere in the field lands in it, an empty one's included.
             Width = SizeValue.Fixed(MathF.Max(_viewportWidth,
-                MathF.Ceiling(textWidth) + padding.Start + padding.End + CodeEditorController.CaretWidth)),
+                MathF.Ceiling(textWidth) + padding.Resolve(theme.Spacing).Horizontal + CodeEditorController.CaretWidth)),
             Height = SizeValue.Fixed(height),
         }, lines);
         var surface = new CodeSurface(content, model)

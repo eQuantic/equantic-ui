@@ -557,8 +557,7 @@ public class StringStaticStrategy : IConversionStrategy
     {
         var arguments = node.ArgumentList.Arguments;
         var parts = arguments
-            .Select(argument => StringConversion.ToDotNetString(argument.Expression,
-                context.Converter.ConvertIr(argument.Expression), context))
+            .Select(argument => StringConversion.OfArgument(argument.Expression, context.Converter.ConvertIr(argument.Expression), context))
             .ToArray();
         var template = "''" + string.Concat(Enumerable.Range(0, parts.Length).Select(i => " + {" + i + "}"));
         if (context.SemanticHelper.GetSymbol(node) is IMethodSymbol method)

@@ -28,7 +28,7 @@ import { MaskFormatter } from './components/MaskFormatter';
 import { SheetController } from './components/SheetController';
 import { TableScroll } from './components/TableScroll';
 import { UniformTableSpans } from './components/UniformTableSpans';
-import { CornerRadii, Size, SizeValue, TableRange } from './value-types';
+import { CornerRadii, Size, SizeValue, Space, TableRange } from './value-types';
 import { RangeValue, Text } from './vocabulary';
 
 // Every knob the factories of these types set after `new` is a constructor parameter they mirror now, in the C# order
@@ -245,7 +245,7 @@ describe('the knobs that were factory tails', () => {
       accepts,
       false,
       'To do',
-      16,
+      Space.from(16),
       'list',
     );
     expect([list.group, list.axis, list.nests, list.enabled]).toEqual([
@@ -256,7 +256,7 @@ describe('the knobs that were factory tails', () => {
     ]);
     expect(list.onHovered).toBe(hovered);
     expect(list.accepts).toBe(accepts);
-    expect([list.label, list.indent, list.key]).toEqual(['To do', 16, 'list']);
+    expect([list.label, list.indent, list.key]).toEqual(['To do', Space.from(16), 'list']);
 
     const plain = UI$sortable(child, 'todo', dropped);
     expect([plain.group, plain.axis, plain.nests, plain.enabled]).toEqual([
@@ -269,7 +269,7 @@ describe('the knobs that were factory tails', () => {
       null,
       null,
       '',
-      0,
+      Space.from(0),
     ]);
 
     const item = UI$sortableItem(child, 'a', false, 'Milk', 2, 'row');

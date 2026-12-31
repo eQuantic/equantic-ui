@@ -5,8 +5,8 @@
  * The classes are moved unchanged from `vocabulary.ts`, which imports none of them.
  */
 import type { DragAxisValue } from './enums.generated';
-import type { SortAnnouncementsValue } from './nodes';
-import { SortDrop } from './value-types';
+import type { SortAnnouncementsValue, SpaceLike } from './nodes';
+import { SortDrop, Space } from './value-types';
 import type { SortableTheme } from './theme-slots';
 import { type SingleChildNodeConfig, type VisualChild, VisualNode } from './vocabulary';
 import './lowering/sortable';
@@ -25,7 +25,7 @@ export class Sortable extends VisualNode {
   axis: DragAxisValue;
   nests: boolean;
   /** How far across the axis one depth of the items is indented; above 0 the items have depths (C# `Sortable.Indent`, #1594). */
-  indent: number;
+  indent: Space;
   label: string;
   onHovered: ((drop: SortDrop | null) => void) | null;
   accepts: ((drop: SortDrop) => boolean) | null;
@@ -44,7 +44,7 @@ export class Sortable extends VisualNode {
     accepts: ((drop: SortDrop) => boolean) | null = null,
     enabled = true,
     label = '',
-    indent = 0,
+    indent: SpaceLike = 0,
     config?: SingleChildNodeConfig,
   ) {
     super();
@@ -60,7 +60,7 @@ export class Sortable extends VisualNode {
     this.accepts = accepts;
     this.enabled = enabled;
     this.label = label;
-    this.indent = indent;
+    this.indent = Space.from(indent);
     if (config) Object.assign(this, config);
   }
 }

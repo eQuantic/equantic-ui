@@ -40,6 +40,10 @@ public class ANodeBroughtIntoViewTests
 
     private static ScrollView Filling(VisualNode content) => new(content) { Width = SizeValue.Fill, Height = SizeValue.Fill };
 
+    /// <summary>A section on a scale of the app's own, a grid of six, or on the page's.</summary>
+    private static VisualNode Section(bool onSix, VisualNode content) =>
+        onSix ? new Theme(PhotonTheme.Instance.With(spacing: SpaceScale.OnGrid(6)), content) : content;
+
     private static PhotonHost Mount(VisualNode page, bool smooth = false)
     {
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = smooth };
@@ -174,6 +178,35 @@ public class ANodeBroughtIntoViewTests
         row.EnsureVisible(ScrollAlignment.Start);
 
         Landed(host, row).Y.Should().Be(40);
+    }
+
+    [Theory]
+    [InlineData(false, 16)]
+    [InlineData(true, 24)]
+    public void AHeaderPinnedAtAStepOfTheScale_CoversTheNodeFromWhereItsSectionPinsIt(bool onSix, float line)
+    {
+        var row = new GlobalKey();
+        var header = new Pinned(Sized(40), new Space(SpaceStep.S4, 1));
+        var host = Mount(Filling(Section(onSix, Lines(header, Sized(900), Sized(50, row), Sized(900)))));
+
+        row.EnsureVisible(ScrollAlignment.Start);
+
+        Landed(host, row).Y.Should().Be(line + 40);
+    }
+
+    [Theory]
+    [InlineData(false, 16)]
+    [InlineData(true, 24)]
+    public void ANodeInAHeaderPinnedAtAStep_MovesThePageUntilItIsPinned_AndNoFurther(bool onSix, float line)
+    {
+        var (tab, after) = (new GlobalKey(), new GlobalKey());
+        var header = new Pinned(Lines(Sized(20), Sized(20, tab)), new Space(SpaceStep.S4, 1));
+        var host = Mount(Filling(Section(onSix, Lines(Sized(500), header, Sized(50, after), Sized(900)))));
+
+        tab.EnsureVisible(ScrollAlignment.Start);
+
+        Landed(host, tab).Y.Should().Be(line + 20);
+        Drawn(host.LastFrame!, after).Y.Should().Be(line + 40, "past the line the header stays and the page would go on under it");
     }
 
     [Fact]

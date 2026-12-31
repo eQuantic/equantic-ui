@@ -735,21 +735,44 @@ public class RecordTypeEmitter
         // PrintMembers writes, a base's first, each once (#546), and `Name { }` for none, as .NET
         // writes it, where the twin wrote two spaces. The runtime's record text writes it, each member
         // as a concatenation would (#454): a template hole wrote JavaScript's own text of each. A
-        // plain struct is no record: it writes its full name, as ValueType.ToString does (#570).
+        // plain struct is no record: it writes its full name, as ValueType.ToString does (#570). And a
+        // record whose PrintMembers is the app's own writes what that one prints (OwnPrintMembers, #3176).
+        var self = ModelFor(type)?.GetDeclaredSymbol(type) as INamedTypeSymbol;
         if (!TwinOwnMembers.OverriddenIn(type, nameof(ToString), ModelFor(type)))
         {
             var plainStruct = type is StructDeclarationSyntax
-                && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol declared
-                && DefaultText.Of(declared) is { } fullName
+                && self is not null
+                && DefaultText.Of(self) is { } fullName
                     ? fullName
                     : null;
             sb.Append(plainStruct is not null
                 ? $"toString(){(tsTypeDeclarations ? ": string" : "")} {{ return {JsStringLiteral.Quote(plainStruct)}; }} "
-                : $"toString() {{ return {_converter.RecordText("this", printedName, Printed(type))}; }} ");
+                : OwnPrintMembers.CalledBy(self) is { } printed
+                    ? $"toString() {{ const $b = {Eq.StringBuilder}({JsStringLiteral.Quote(printedName + " { ")}); "
+                      + $"if (this.{TwinMethodName.Of(printed)}($b)) $b.append(' '); return $b.append('}}').toString(); }} "
+                    : $"toString() {{ return {_converter.RecordText("this", printedName, Printed(type))}; }} ");
         }
+        sb.Append(PrintMembers(type, self, tsTypeDeclarations));
 
         sb.Append('}');
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// The <c>PrintMembers</c> C# writes for a record that declares none, where its twin has to hold one (<see cref="OwnPrintMembers"/>):
+    /// the base's first, by the base's own where that one is held too, and then the record's. Nothing for a record with
+    /// none of its own to print, which has its base's.
+    /// </summary>
+    private string PrintMembers(TypeDeclarationSyntax type, INamedTypeSymbol? self, bool tsTypeDeclarations)
+    {
+        if (self is null || OwnPrintMembers.CalledBy(self) is not { } method || OwnPrintMembers.DeclaredIn(self)) return "";
+        var throughBase = OwnPrintMembers.CalledBy(self.BaseType) is not null;
+        var members = (throughBase ? PrintedOwn(self) : Printed(type)).ToList();
+        if (members.Count == 0 && throughBase) return "";
+        var name = TwinMethodName.Of(method);
+        var before = throughBase ? $"if (super.{name}($b)) $b.append(', '); " : "";
+        var own = members.Count == 0 ? "return false;" : $"$b.append({_converter.MembersText("this", members)}); return true;";
+        return $"{name}({_lowering.Param("$b", "any")}){(tsTypeDeclarations ? ": boolean" : "")} {{ {before}{own} }} ";
     }
 
     /// <summary>
@@ -774,13 +797,7 @@ public class RecordTypeEmitter
         }
         if (self is not null)
         {
-            // In the order of their declarations, which puts the properties a record makes of its
-            // parameters first, and a positional member the body declares where the body declares it
-            // (`record Box(int X, int Y) { public int X … }` prints `Y = …, X = …`, as .NET does).
-            foreach (var member in self.PrintedMembers().Where(member => member is not IPropertySymbol { IsOverride: true })
-                         .OrderBy(member => member.ReadDeclarations().FirstOrDefault()?.Span.Start ?? int.MaxValue))
-                yield return (member.Name,
-                    member switch { IFieldSymbol field => field.Type, IPropertySymbol property => property.Type, _ => null });
+            foreach (var own in PrintedOwn(self)) yield return own;
             yield break;
         }
         foreach (var member in type.ValueMembers(null))
@@ -803,6 +820,17 @@ public class RecordTypeEmitter
             }
         }
     }
+
+    /// <summary>
+    /// The members a record prints of its own, in the order of their declarations, which puts the properties a record makes of
+    /// its parameters first, and a positional member the body declares where the body declares it
+    /// (<c>record Box(int X, int Y) { public int X … }</c> prints <c>Y = …, X = …</c>, as .NET does).
+    /// </summary>
+    internal static IEnumerable<(string Name, ITypeSymbol? Type)> PrintedOwn(INamedTypeSymbol record) =>
+        record.PrintedMembers().Where(member => member is not IPropertySymbol { IsOverride: true })
+            .OrderBy(member => member.ReadDeclarations().FirstOrDefault()?.Span.Start ?? int.MaxValue)
+            .Select(member => (member.Name,
+                member switch { IFieldSymbol field => field.Type, IPropertySymbol property => property.Type, _ => null }));
 
     /// <summary>
     /// Whether a value of <paramref name="type"/> holds what the wire, which carries each public property once, says nothing

@@ -62,7 +62,7 @@ public class LookupStrategy : IExpressionIrStrategy
     /// <summary>Whether a type is <c>System.Linq.ILookup&lt;TKey, TElement&gt;</c>, what <c>ToLookup</c>
     /// answers, or <c>System.Linq.Lookup&lt;TKey, TElement&gt;</c>, the class it builds, which a cast, an
     /// <c>as</c> or a type pattern reaches (#1168).</summary>
-    private static bool IsLookup(ITypeSymbol? type) =>
+    internal static bool IsLookup(ITypeSymbol? type) =>
         type is INamedTypeSymbol named
         && named.OriginalDefinition?.ContainingNamespace?.ToDisplayString() == "System.Linq"
         && named.OriginalDefinition.Name is "ILookup" or "Lookup";
