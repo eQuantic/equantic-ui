@@ -72,18 +72,20 @@ function run<T>(
 
 /**
  * The walk of an `await foreach` over the enumerator the `GetAsyncEnumerator` C# binds answers: by its `MoveNextAsync` and `Current`, and
- * disposed when the walk ends, however it ends. One an async iterator fills is walked as it is.
+ * disposed when the walk ends, however it ends. One an async iterator fills is walked as it is. What it answers is a sequence and its
+ * iterator at once, since a loop reads the first and the twin of a class that implements `IAsyncEnumerable<T>` hands back the second.
  */
 export function iterateAsync<T>(
   enumerator: AsyncIterable<T> | AsyncEnumerator<T>,
-): AsyncIterable<T> {
+): AsyncIterableIterator<T> {
   if (enumerator == null) {
     throw exception(
       'System.NullReferenceException',
       'Object reference not set to an instance of an object.',
     );
   }
-  if (!('moveNextAsync' in enumerator)) return enumerator;
+  if (!('moveNextAsync' in enumerator))
+    return enumerator[Symbol.asyncIterator]() as AsyncIterableIterator<T>;
   const end = async (): Promise<IteratorReturnResult<undefined>> => {
     await enumerator.disposeAsync?.();
     return OVER;

@@ -39,13 +39,11 @@ public class ALoopWalksItsEnumeratorConformanceTests
             public void Reset() => _at = 0;
             public void Dispose() => Said += "closed";
         }
-        public static class Walks {
-            public static Cursor GetEnumerator(this Deck deck) { deck.Said += "asked"; return new Cursor(deck); }
-            public static IEnumerator<int> GetEnumerator(this Case box) { for (var i = 0; i < box.Size; i++) yield return i; box.Size = 9; }
-            public static IEnumerator<string> GetEnumerator(this IHand hand, string mark = "h") { for (var i = 0; i < hand.Size; i++) yield return mark + i; }
-            public static IEnumerator<(int, string)> GetEnumerator(this Pairs pairs) { for (var i = 0; i < pairs.Size; i++) yield return (i, "p" + i); }
-            extension(Shelf shelf) { public Closing GetEnumerator() => new(shelf); }
-        }
+        public static class Decks { public static Cursor GetEnumerator(this Deck deck) { deck.Said += "asked"; return new Cursor(deck); } }
+        public static class Cases { public static IEnumerator<int> GetEnumerator(this Case box) { for (var i = 0; i < box.Size; i++) yield return i; box.Size = 9; } }
+        public static class Hands { public static IEnumerator<string> GetEnumerator(this IHand hand, string mark = "h") { for (var i = 0; i < hand.Size; i++) yield return mark + i; } }
+        public static class Paired { public static IEnumerator<(int, string)> GetEnumerator(this Pairs pairs) { for (var i = 0; i < pairs.Size; i++) yield return (i, "p" + i); } }
+        public static class Shelves { extension(Shelf shelf) { public Closing GetEnumerator() => new(shelf); } }
         """;
 
     [SkippableTheory]

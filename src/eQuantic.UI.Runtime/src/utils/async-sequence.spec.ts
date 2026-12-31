@@ -156,6 +156,21 @@ describe('iterateAsync', () => {
     ).toEqual([7]);
   });
 
+  it('answers what a loop over it and a twin that iterates through it both read', async () => {
+    const filled = () =>
+      iterateAsync(
+        produced<number>(async (give) => {
+          await give(3);
+          await give(4);
+        }),
+      );
+    // The twin of a class that implements IAsyncEnumerable<T> hands back the iterator itself.
+    const feed = { [Symbol.asyncIterator]: filled };
+    expect(await all(feed)).toEqual([3, 4]);
+    expect(await all(filled())).toEqual([3, 4]);
+    expect(await all({ [Symbol.asyncIterator]: () => iterateAsync(upTo(2, [])) })).toEqual([1, 2]);
+  });
+
   it('refuses a null one as MoveNextAsync on it does', () => {
     expect(() => iterateAsync(null as never)).toThrow(
       'Object reference not set to an instance of an object.',
