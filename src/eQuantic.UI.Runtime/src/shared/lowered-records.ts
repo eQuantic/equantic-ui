@@ -260,6 +260,7 @@ export function standing(position: Position, sameInputs: (record: LoweredRecord)
   record.root = root;
   record.reachedInto = false;
   record.rules = [];
+  record.answers = null;
   record.parent = open.value;
   byRoot.set(root, record);
   return record;

@@ -1,11 +1,14 @@
 /**
  * What a node decides from all that it holds follows a component that changes inside it (#3383): a scroll view and a
  * focus are Tab stops while nothing in them is one, and a pressable is a `button` or, around a control, a `span`. A
- * component's `setState` lowers that component alone, so the DOM it leaves is compared with a whole lowering's.
+ * component's `setState` lowers that component alone, so the DOM it leaves is compared with a whole lowering's, and what
+ * keeps it alone is counted. Every kind of node is around a component that changes in `patched-as-whole.spec.ts`.
  */
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
+import { CodeSurface } from './code-surface-node';
+import { CodeEditorController } from './components/CodeEditorController';
 import { componentLowerings } from './lowered-records';
 import { Focus } from './focus-nodes';
 import { Box, Column, Pressable, ScrollView, Text, TextEntry } from './vocabulary';
@@ -56,8 +59,14 @@ class Page extends StatefulComponent {
     return this.tree();
   }
 
+  /** Draws the page whole, every position in it built again. */
   rebuild(): void {
     this._scheduleRender();
+  }
+
+  /** Builds the page's own tree again, over what stands in it. */
+  again(): void {
+    this.setState(() => {});
   }
 }
 
@@ -69,15 +78,24 @@ beforeEach(() => {
   inner = undefined as never;
 });
 
+/** What stands beside the tree in every page: a field stands in no render, so one that lowers the page whole lowers it. */
+class Beside extends StatefulComponent {
+  build(): VisualNodeValue {
+    return field();
+  }
+}
+
 function mount(tree: () => VisualNodeValue): { page: Page; host: HTMLElement } {
   const host = document.createElement('div');
   document.body.appendChild(host);
-  const page = new Page(tree);
+  const beside = new Beside();
+  const page = new Page(() => column(tree(), beside));
   page.mount(host);
   return { page, host };
 }
 
-/** The page as `change` leaves it, how many components that lowered, and the page a whole lowering draws. */
+/** The page as `change` leaves it, how many components that lowered, one where it was lowered alone, and the page a whole
+ * lowering draws. */
 async function after(page: Page, host: HTMLElement, change: () => void) {
   const before = componentLowerings();
   change();
@@ -89,29 +107,17 @@ async function after(page: Page, host: HTMLElement, change: () => void) {
   return { lowered, patched, whole: host.innerHTML };
 }
 
+/** Builds the page again, and whether the component in it stood: the one beside it alone was lowered. */
+async function stands(page: Page): Promise<boolean> {
+  const before = componentLowerings();
+  page.again();
+  await nextFrame();
+  return componentLowerings() === before + 1;
+}
+
 const TWO = { text: () => text('Nothing to press'), button: () => button('Press') };
 
-/** What a node around the component decides, by what it holds. */
-const AROUND: Record<string, (child: VisualNodeValue) => VisualNodeValue> = {
-  'a scroll view': (child) => node(new ScrollView(child as never)),
-  'a scroll view around a box': (child) => node(new ScrollView(box(child) as never)),
-  'a focus': (child) => node(new Focus(child as never)),
-  'a focus around a box': (child) => node(new Focus(box(child) as never)),
-  'a pressable': (child) => node(new Pressable(child as never, () => {}, 'around')),
-  'a pressable around a box': (child) => node(new Pressable(box(child) as never, () => {}, 'around')),
-};
-
 describe('what a node decides from all it holds follows a component that changes inside it (#3383)', () => {
-  for (const [name, around] of Object.entries(AROUND))
-    for (const [from, to] of [['text', 'button'], ['button', 'text']] as const)
-      it(`${name}: a ${from} that becomes a ${to}`, async () => {
-        const { page, host } = mount(() => around(swap(TWO[from], TWO[to])));
-
-        const { patched, whole } = await after(page, host, () => inner.next());
-
-        expect(patched).toBe(whole);
-      });
-
   it('a scroll view is a stop again once its only button is gone, and none once it comes', async () => {
     const { host } = mount(() => node(new ScrollView(box(swap(TWO.button, TWO.text)) as never)));
     const stops = () => [...host.querySelectorAll('button, [tabindex="0"]')].map((stop) => stop.tagName);
@@ -176,13 +182,14 @@ describe('what a node decides from all it holds follows a component that changes
   });
 
   it('a component that stood in the last render is asked still', async () => {
-    const { page, host } = mount(() => node(new ScrollView(box(swap(TWO.text, TWO.button)) as never)));
-    page.rebuild();
-    await nextFrame();
+    const held = box(swap(TWO.text, TWO.button));
+    const { page, host } = mount(() => node(new ScrollView(held as never)));
+    expect(await stands(page)).toBe(true);
 
     const { patched, whole } = await after(page, host, () => inner.next());
 
     expect(patched).toBe(whole);
+    expect(host.querySelectorAll('[tabindex="0"]')).toHaveLength(0);
   });
 
   it('a focus is no stop around a control nobody can use, and one once it is gone', async () => {
@@ -259,5 +266,40 @@ describe('what a node decides from all it holds follows a component that changes
     await nextFrame();
 
     expect(host.querySelector('input')?.hasAttribute('autofocus')).toBe(false);
+  });
+
+  it('a component is lowered alone past a question nobody asks any more', async () => {
+    let takes = true;
+    const held = box(swap(TWO.text, TWO.button));
+    const { page, host } = mount(() => node(new Focus(held as never, null, false, null, takes)));
+    takes = false;
+    expect(await stands(page)).toBe(true);
+
+    const { lowered, patched, whole } = await after(page, host, () => inner.next());
+
+    expect(patched).toBe(whole);
+    expect(lowered).toBe(1);
+  });
+
+  it('code takes the stop out of the button a component comes to draw in it', async () => {
+    const { page, host } = mount(() =>
+      node(new CodeSurface(box(swap(TWO.text, TWO.button)) as never, new CodeEditorController('x'))),
+    );
+
+    const { patched, whole } = await after(page, host, () => inner.next());
+
+    expect(patched).toBe(whole);
+    expect(host.querySelector('button')?.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('a component in code that holds no stop is lowered alone', async () => {
+    const { page, host } = mount(() =>
+      node(new CodeSurface(box(swap(() => text('One'), () => text('Two'))) as never, new CodeEditorController('x'))),
+    );
+
+    const { lowered, patched, whole } = await after(page, host, () => inner.next());
+
+    expect(patched).toBe(whole);
+    expect(lowered).toBe(1);
   });
 });

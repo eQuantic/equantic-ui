@@ -45,9 +45,12 @@ function isDisabled(node: HtmlNode): boolean {
  * is told is not there is no stop either.
  */
 export function untabbable(node: HtmlNode): void {
+  // What holds no stop is written nothing, and asked again when a component in it changes.
+  if (ask(firstStop, node) === 'none') return;
+  writesBelow(node);
   for (const child of node.children) {
-    if (takesFocus(child, false)) child.attributes['tabindex'] = '-1';
     untabbable(child);
+    if (takesFocus(child, false)) child.attributes['tabindex'] = '-1';
   }
 }
 
