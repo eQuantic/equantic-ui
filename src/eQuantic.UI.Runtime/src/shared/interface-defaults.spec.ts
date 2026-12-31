@@ -67,13 +67,26 @@ describe('the vocabulary interface defaults (cross-pinned with VocabularyInterfa
   it('answers each default as C# does', async () => {
     expect(defaults.ICodeLanguage.rules({}).indentWidth).toBe(4);
     expect(defaults.ICodeLanguage.keywords({})).toEqual([]);
+    expect(defaults.ICodeLanguage.folds({})).toBeNull();
+    const language = { rules: defaults.ICodeLanguage.rules({}) };
+    expect(
+      ['if (a) {  ', 'a;', '', '{ a'].map((line) =>
+        defaults.ICodeLanguage.opensBlock(language, line),
+      ),
+    ).toEqual([true, false, false, false]);
+    expect(
+      ['} else', 'a }', ''].map((line) => defaults.ICodeLanguage.closesBlock(language, line)),
+    ).toEqual([true, false, false]);
+    expect(defaults.ICodeLanguage.continues(language, '- a')).toBe('');
     // A trigger character is a claim about a language, so a provider makes none unless it says so.
     expect(defaults.ICodeCompletionProvider.triggerCharacters({})).toEqual([]);
     const item = { label: 'Theme' };
     await expect(defaults.ICodeCompletionProvider.resolveAsync({}, item, null)).resolves.toBe(item);
     // What a provider offers is whole unless it says it completes it later (#1122).
     const action = { title: 'Extract method' };
-    await expect(defaults.ICodeActionProvider.resolveActionAsync({}, action, null)).resolves.toBe(action);
+    await expect(defaults.ICodeActionProvider.resolveActionAsync({}, action, null)).resolves.toBe(
+      action,
+    );
     // A call opens at its parenthesis and moves to its next argument at a comma, unless a provider says otherwise.
     expect(defaults.ICodeSignatureProvider.signatureTriggerCharacters({})).toEqual(['(']);
     expect(defaults.ICodeSignatureProvider.signatureRetriggerCharacters({})).toEqual([',']);

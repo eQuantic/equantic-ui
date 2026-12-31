@@ -20,6 +20,9 @@ public static class CodeLanguages
     public static readonly ICodeLanguage Python = new PythonLanguage();
     public static readonly ICodeLanguage Json = new JsonLanguage();
     public static readonly ICodeLanguage Xml = new XmlLanguage();
+    public static readonly ICodeLanguage Html = new HtmlLanguage();
+    public static readonly ICodeLanguage Css = new CssLanguage();
+    public static readonly ICodeLanguage Markdown = new MarkdownLanguage();
     public static readonly ICodeLanguage PlainText = new PlainTextLanguage();
 
     /// <summary>
@@ -43,7 +46,10 @@ public static class CodeLanguages
         ["php"] = Php, ["phtml"] = Php,
         ["python"] = Python, ["py"] = Python,
         ["json"] = Json,
-        ["xml"] = Xml, ["csproj"] = Xml, ["html"] = Xml, ["plist"] = Xml,
+        ["xml"] = Xml, ["csproj"] = Xml, ["props"] = Xml, ["targets"] = Xml, ["plist"] = Xml, ["svg"] = Xml,
+        ["html"] = Html, ["htm"] = Html,
+        ["css"] = Css,
+        ["markdown"] = Markdown, ["md"] = Markdown,
         ["text"] = PlainText, ["txt"] = PlainText, ["plain"] = PlainText,
     };
 

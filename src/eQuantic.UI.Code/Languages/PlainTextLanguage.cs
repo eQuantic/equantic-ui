@@ -13,7 +13,7 @@ public sealed class PlainTextLanguage : ICodeLanguage
     /// <summary>A bracket in prose nests nothing, and one alone, as in a list's <c>a)</c>, is no mistake.</summary>
     public CodeLanguageRules Rules => Prose;
 
-    public int Tokenize(string line, int state, List<CodeToken> into)
+    public CodeState Tokenize(string line, CodeState state, List<CodeToken> into)
     {
         if (line.Length > 0) into.Add(new CodeToken(0, line.Length, CodeTokenKind.Plain));
         return 0;

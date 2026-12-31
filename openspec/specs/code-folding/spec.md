@@ -8,8 +8,9 @@ How a code editor folds its regions, on both targets and with VS Code's keys: th
 ### Requirement: The regions
 
 `CodeEditorController.Folding` SHALL ask every `ICodeFoldProvider` in its `Providers` once the text has rested for
-its delay, and the indentation's provider when there is none, which measures an indentation in the columns it is
-drawn across, a tab to its stop. The answers SHALL be joined, ordered by their start
+its delay. When there is none it SHALL ask what the language folds by (`ICodeLanguage.Folds`), and for a language that
+says nothing the indentation's provider, which measures an indentation in the columns it is drawn across, a tab to its
+stop. The answers SHALL be joined, ordered by their start
 line, one region kept for each start line (the one reaching furthest), a region that crosses another dropped,
 and a region of no line under its header dropped. An answer that comes after the text changed again SHALL be
 dropped, and so SHALL an answer in which a provider failed, the regions and what is folded staying as they were.
@@ -27,6 +28,12 @@ claim no key.
 
 - **WHEN** a provider answers lines 2 to 5 and lines 2 to 8
 - **THEN** one region starts on line 2, and it ends on line 8
+
+#### Scenario: The headings of a README
+
+- **WHEN** a document of Markdown reads `# A`, `text`, `## B`, `text`, `# C` and no provider is given
+- **THEN** the regions start on lines 0 and 2, counted from 0, and both end on line 3
+- **AND** a `#` in a fence or in a comment starts none, and a fence in a comment opens nothing
 
 ### Requirement: Folding and unfolding
 

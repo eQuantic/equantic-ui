@@ -24,7 +24,7 @@ public sealed class SwiftLanguage : CurlyBraceLanguage
         return new CodeStringStart(quote + (several ? 3 : 1), StateRawString + (quote - index) * 2 + (several ? 1 : 0));
     }
 
-    protected override int StringEnd(string line, int from, int state, int depth)
+    protected override CodeStringStop? StringStop(string line, int from, int state, bool expressions)
     {
         var hashes = (state - StateRawString) / 2;
         var quotes = SpansLines(line, state) ? 3 : 1;
@@ -33,19 +33,19 @@ public sealed class SwiftLanguage : CurlyBraceLanguage
             // Between hashes a backslash escapes only with as many of them after it.
             if (line[i] == '\\' && Repeats(line, i + 1, '#', hashes))
             {
-                i += hashes + 1;
-                // \(…) holds an expression, and the strings in it are its own.
-                if (depth >= MostNested || i >= line.Length || line[i] != '(') continue;
-                var past = BalancedEnd(line, i + 1, '(', ')', depth);
-                if (past < 0) return -1;
-                i = past - 1;
+                var escaped = i + hashes + 1;
+                if (expressions && Repeats(line, escaped, '(', 1)) return new CodeStringStop(i, escaped + 1, true);
+                i = escaped;
                 continue;
             }
             if (Repeats(line, i, '"', quotes) && Repeats(line, i + quotes, '#', hashes))
-                return i + quotes + hashes;
+                return new CodeStringStop(i, i + quotes + hashes, false);
         }
-        return -1;
+        return null;
     }
+
+    /// <summary>A string holds expressions: <c>"\(names.joined(separator: ", "))"</c>.</summary>
+    protected override char ExpressionClose => ')';
 
     protected override bool SpansLines(string line, int state) => state >= StateRawString && (state - StateRawString) % 2 == 1;
 
