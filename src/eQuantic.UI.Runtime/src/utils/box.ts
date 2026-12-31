@@ -1,9 +1,9 @@
 /**
  * A value C# boxed into `object`, `ValueType`, `Enum` or an interface whose .NET type the browser cannot read from
- * the value itself (#552, #768, #954, #2499, #3169): an enum member, held as its camelCase key (or its number, for a flags
- * enum), a float, held as a number, and a char, held as a string of one character. Boxed as itself, a member was a string
- * of its name, a float printed a double's digits, a member of another enum spelled the same was that member, and a char
- * was the text of it: equal to it, under it in a dictionary and in its place in an order.
+ * the value itself (#552, #768, #954, #2499, #3169, #3382): an enum member, held as its camelCase key (or its number, for a flags
+ * enum), a float, held as a number, a char, held as a string of one character, and a Guid, held as its text. Boxed as itself, a member
+ * was a string of its name, a float printed a double's digits, a member of another enum spelled the same was that member, and a char
+ * and a Guid were the text of them: equal to it, under it in a dictionary and in its place in an order.
  *
  * The box carries the type, so it answers `Equals`, `GetHashCode` and `ToString` as .NET's boxed value does, an
  * unboxing to anything but its own type (or, for an enum, its underlying type) is refused, and JSON writes the
@@ -24,6 +24,7 @@ import {
   type EnumValue,
 } from './enums';
 import { exception } from './exceptions';
+import { guidText } from './guid';
 import { hash } from './hash';
 import { BOXED } from './marks';
 import { NUMBER, TEXT, type TypedNumber } from './protocols';
@@ -36,14 +37,17 @@ export const SINGLE = 'System.Single';
 /** The type name a boxed char carries. */
 export const CHAR = 'System.Char';
 
-/** An enum member, a float or a char held as `object`, with its type. */
+/** The type name a boxed Guid carries. */
+export const GUID = 'System.Guid';
+
+/** An enum member, a float, a char or a Guid held as `object`, with its type. */
 export class Boxed {
   constructor(
-    /** What the browser holds for the value unboxed: a member's key or number, the float's number, or the char. */
+    /** What the browser holds for the value unboxed: a member's key or number, the float's number, the char, or the Guid's text. */
     readonly value: unknown,
     /** The .NET type's full name, which an unboxing and an equality compare. */
     readonly type: string,
-    /** The enum's shape, which writes its text and gives its number; none for a float and a char. */
+    /** The enum's shape, which writes its text and gives its number; none for a float, a char and a Guid. */
     readonly shape?: EnumShape,
   ) {}
 
@@ -70,13 +74,14 @@ export class Boxed {
     return this.type === SINGLE ? single(this.value as number) : (this.value as string);
   }
 
-  /** A boxed float is a number of its type to the formatter, which writes a member and a char by {@link TEXT} (#768). */
+  /** A boxed float is a number of its type to the formatter, which writes a member, a char and a Guid by {@link TEXT} (#768). */
   get [NUMBER](): TypedNumber | undefined {
     return this.type === SINGLE ? { value: this.value as number, kind: 'single' } : undefined;
   }
 
-  /** A member's name, or the format its enum takes. A char takes any format and writes itself. */
+  /** A member's name, or the format its enum takes, and a Guid in the format it takes. A char takes any format and writes itself. */
   [TEXT](format: string | null): string {
+    if (this.type === GUID) return guidText(this.value as string, format);
     return this.shape === undefined ? this.toString() : enumText(this.value, this.shape, format);
   }
 
@@ -94,7 +99,7 @@ export class Boxed {
   }
 }
 
-/** A boxing conversion of an enum member (with its shape), a float or a char: null stays null, and a box stays itself. */
+/** A boxing conversion of an enum member (with its shape), a float, a char or a Guid: null stays null, and a box stays itself. */
 export function box(value: unknown, type: string, shape?: EnumShape): unknown {
   if (value == null || value instanceof Boxed) return value;
   return new Boxed(value, type, shape);
@@ -176,7 +181,7 @@ export function refused(held: string, type: string): Error {
 
 /**
  * What a `Convert` of an `object` reads from a box: an enum member's number, through the enum's IConvertible,
- * and a float's own number and a char as they are; anything else as it is.
+ * and a float's own number, a char and a Guid as they are; anything else as it is.
  */
 export function unboxed(value: unknown): unknown {
   if (!(value instanceof Boxed)) return value;
@@ -239,8 +244,9 @@ export function hasFlag(given: unknown, flag: unknown): boolean {
 }
 
 /**
- * `CompareTo(object)` of a member held as `Enum`, or of a member, a float or a char whose argument is held in a box: by its
- * value, a null before it, a float's NaN before every number, a char by its code, and another type's value refused.
+ * `CompareTo(object)` of a member held as `Enum`, or of a member, a float, a char or a Guid whose argument is held in a box: by its
+ * value, a null before it, a float's NaN before every number, a char by its code, a Guid by its text, whose digits stand in the order
+ * .NET compares its fields, and another type's value refused.
  */
 export function compareTo(given: unknown, other: unknown): number {
   const held = member(given);
@@ -250,7 +256,7 @@ export function compareTo(given: unknown, other: unknown): number {
     throw exception(
       'System.ArgumentException',
       held.shape === undefined
-        ? `Object must be of type ${held.type.slice('System.'.length)}.`
+        ? `Object must be of type ${held.type === GUID ? "GUID. (Parameter 'value')" : `${held.type.slice('System.'.length)}.`}`
         : `Object must be the same type as the enum. The type passed in was '${type}'; the enum type was '${held.type}'.`,
     );
   // A char answers the difference of the two codes, as `char.CompareTo` does.
