@@ -64,13 +64,15 @@ public class ConditionalAccessStrategy : IConversionStrategy
                 + "a custom host must do the same.");
         }
 
-        var receiver = context.Converter.ConvertExpression(conditionalAccess.Expression);
+        var read = context.Converter.ConvertExpression(conditionalAccess.Expression);
+        var owned = ValueCopies.OwnReceiver(conditionalAccess, read, context);
+        var receiver = owned ?? read;
         var readsAgain = ReadsAgain(conditionalAccess.Expression, context);
         // A temporary of its own, so a `?.` in the tail of this one binds another.
-        var placeholder = readsAgain ? receiver : context.Temporaries.Fresh();
+        var placeholder = readsAgain ? read : context.Temporaries.Fresh();
         var (rebuilt, guarded) = Rebuild(whenNotNull, rootBinding, conditionalAccess.Expression,
             readsAgain ? null : placeholder,
-            Received(conditionalAccess, context), context);
+            owned is null ? Received(conditionalAccess, context) : null, context);
         var converted = context.Held.Over(guarded, () => context.Converter.ConvertExpression(rebuilt));
 
         // `$n0.filter(p)` → `a?.filter(p)`; `$n0[0]` → `a?.[0]`; `$n0(x)` (a delegate's Invoke) →
@@ -244,7 +246,7 @@ public class ConditionalAccessStrategy : IConversionStrategy
         && context.SemanticHelper.GetOperation(original) is IConditionalAccessOperation bound
         && bound.WhenNotNull.DescendantsAndSelf().OfType<IConditionalAccessInstanceOperation>()
             .FirstOrDefault(received => original.Expression.Span.Contains(received.Syntax.Span)) is { } receiver
-        && (receiver.Parent is IConversionOperation { IsImplicit: true } || ValueCopies.IsMutableValue(receiver.Type))
+        && (receiver.Parent is IConversionOperation { IsImplicit: true } || ValueCopies.IsCopied(receiver.Type, context))
             ? receiver
             : null;
 
