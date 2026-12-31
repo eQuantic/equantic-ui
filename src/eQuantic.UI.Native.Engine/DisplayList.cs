@@ -433,7 +433,7 @@ public sealed class DisplayList
         return painted.IsNumber ? painted : new Bounds(0, 0, width, height);
     }
 
-    private static (float X, float Y) SpreadOf(in DrawCommand layer)
+    internal static (float X, float Y) SpreadOf(in DrawCommand layer)
     {
         var (x, y) = layer.DeviceBlur;
         return (MathF.Ceiling(x * SpreadInDeviations), MathF.Ceiling(y * SpreadInDeviations));
@@ -518,6 +518,18 @@ public sealed class DisplayList
     /// </summary>
     internal static RhiScissor ScissorOf(in DrawCommand command, int width, int height) =>
         Scissor(Reach(in command), width, height);
+
+    /// <summary>Whether anything painted inside <paramref name="device"/>, a box of device pixels cut by
+    /// <paramref name="clip"/> and spread by <paramref name="spread"/> pixels of blur, lies on <paramref name="surface"/>. A
+    /// box with an edge that is not a number does, as a command's reach would.</summary>
+    internal static bool Meets(Rect device, RRect? clip, float spread, Rect surface)
+    {
+        var reach = Edges(device);
+        if (clip is { } cut) reach = reach.Cut(Edges(cut.Rect));
+        return !reach.Grown(spread, spread).Cut(Edges(surface)).IsEmpty;
+
+        static Bounds Edges(Rect rect) => new(rect.Left, rect.Top, rect.Right, rect.Bottom);
+    }
 
     /// <summary>The pixels of a surface <paramref name="width"/> by <paramref name="height"/> that a region
     /// painted through <paramref name="region"/>, a device-space rounded rectangle, can reach: its rect widened by the
@@ -957,8 +969,31 @@ public sealed class DisplayListBuilder
     /// <summary>Ends the last <see cref="PushTransform"/>, <see cref="PushPaintTransform"/> or <see cref="PushPlace"/>.</summary>
     public void Pop() => (_current, _placed) = _stack.Pop();
 
-    /// <summary>The clip around each open layer, which is the clip again when the layer ends.</summary>
-    private readonly Stack<RRect?> _layers = new();
+    /// <summary>What was around each open layer, and is again when the layer ends: the clip, and how far the blur of the
+    /// layers around it spreads what is drawn.</summary>
+    private readonly Stack<(RRect? Clip, float Spread)> _layers = new();
+
+    /// <summary>How far, in device pixels, the blur of the open layers spreads what is drawn now.</summary>
+    private float _spread;
+
+    /// <summary>Opens <paramref name="layer"/>'s scope. What cuts a blurred layer cuts what the blur made of it, so nothing it
+    /// holds takes the clip around it, and what it holds shows as far as the blur spreads it.</summary>
+    private void Enter(in DrawCommand layer)
+    {
+        _layers.Push((_clip, _spread));
+        if (!(layer.LayerBlur > 0)) return;
+        var (x, y) = DisplayList.SpreadOf(in layer);
+        _spread += MathF.Max(x, y);
+        _clip = null;
+    }
+
+    /// <summary>
+    /// Whether anything drawn inside <paramref name="box"/>, given in the current transform's space, can show on
+    /// <paramref name="surface"/>, a rectangle of device pixels: under the transform, inside the clip and with the spread of
+    /// every blur pushed now.
+    /// </summary>
+    internal bool Reaches(in Rect box, in Rect surface) =>
+        DisplayList.Meets(_current.TransformBounds(box), _clip, _spread, surface);
 
     /// <summary>Commands recorded so far — marks a subtree's start for presence-exit snapshots.</summary>
     public int CommandCount => _commands.Count;
@@ -1058,21 +1093,19 @@ public sealed class DisplayListBuilder
     /// </summary>
     public void Replay(in DrawCommand command, in Matrix2D offset)
     {
-        // A replayed layer opens and closes as a pushed one does, so Build refuses a replay that leaves
-        // one open: the renderer composites a layer from the target its whole scope drew into (#1952).
-        if (command.Kind == DrawCommandKind.BeginLayer) _layers.Push(_clip);
-        else if (command.Kind == DrawCommandKind.EndLayer)
+        if (command.Kind == DrawCommandKind.EndLayer)
         {
             // Checked before the count moves, so a refused replay leaves the builder as it was.
             if (_layers.Count == 0)
                 throw new InvalidOperationException("Replay of an EndLayer with no layer open: the replayed commands are not a whole scope.");
-            _clip = _layers.Pop();
+            (_clip, _spread) = _layers.Pop();
         }
         var moved = offset.IsIdentity ? command : command.MovedBy(offset);
         if (_clip is not null) moved = moved with { Clip = moved.Clip is { } baked ? Within(baked) : _clip };
         _commands.Add(moved);
-        // What cuts a blurred layer cuts what the blur made of it, so nothing it holds takes the clip around it, as in PushLayer.
-        if (command.LayerBlur > 0) _clip = null;
+        // A replayed layer opens and closes as a pushed one does, so Build refuses a replay that leaves
+        // one open: the renderer composites a layer from the target its whole scope drew into (#1952).
+        if (moved.Kind == DrawCommandKind.BeginLayer) Enter(in moved);
     }
 
     /// <summary><paramref name="device"/>, a rounded rectangle in device space, inside the clip around it.</summary>
@@ -1092,14 +1125,11 @@ public sealed class DisplayListBuilder
     /// </summary>
     public void PushLayer(float alpha, float blur = 0)
     {
-        _layers.Push(_clip);
         var layer = new DrawCommand { Kind = DrawCommandKind.BeginLayer, StrokeWidth = Math.Clamp(alpha, 0f, 1f) };
         if (blur > 0)
-        {
             layer = layer with { Shape = new RRect(default, new CornerRadii(blur, blur, blur, blur)), Transform = _current, Clip = _clip };
-            _clip = null;
-        }
         _commands.Add(layer);
+        Enter(in layer);
     }
 
     /// <summary>
@@ -1126,8 +1156,7 @@ public sealed class DisplayListBuilder
                 $"A mask's stops are the R32Float texture MaskStops lays out: rows of 1 to {MaskStops.TextureWidth} offsets, "
                 + "then as many rows of opacities.",
                 nameof(stops));
-        _layers.Push(_clip);
-        _commands.Add(new DrawCommand
+        var layer = new DrawCommand
         {
             Kind = DrawCommandKind.BeginLayer,
             Shape = new RRect(OnDevicePixels(local)),
@@ -1136,7 +1165,9 @@ public sealed class DisplayListBuilder
             TextureId = RegisterTexture(stops),
             Transform = _current,
             Clip = _clip,
-        });
+        };
+        _commands.Add(layer);
+        Enter(in layer);
     }
 
     /// <summary>
@@ -1148,7 +1179,7 @@ public sealed class DisplayListBuilder
     {
         if (_layers.Count == 0)
             throw new InvalidOperationException("PopLayer without an open PushLayer: no layer is open to end.");
-        _clip = _layers.Pop();
+        (_clip, _spread) = _layers.Pop();
         _commands.Add(new DrawCommand { Kind = DrawCommandKind.EndLayer });
     }
 
@@ -1188,6 +1219,7 @@ public sealed class DisplayListBuilder
         _current = Matrix2D.Identity;
         _placed = null;
         _clip = null;
+        _spread = 0;
         _layers.Clear();
     }
 

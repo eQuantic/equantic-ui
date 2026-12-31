@@ -150,10 +150,11 @@ internal sealed class BrushPainter : IBrushVisitor<BrushLayer, Nothing>
     {
         var s = layer.State;
         if (s.Motion.ImageLoader is null) return Nothing.Value;
+        var clip = layer.Placement[pattern.ClipTo];
+        if (!s.Motion.Shows(s.Builder, clip.Rect)) return Nothing.Value;
         // The dark artwork in dark mode, as the web's toggles choose it.
         var source = s.Mode == ThemeMode.Dark && pattern.DarkSource is { } dark ? dark : pattern.Source;
         if (s.Motion.Decoded(source) is not { Width: > 0, Height: > 0 } decoded) return Nothing.Value;
-        var clip = layer.Placement[pattern.ClipTo];
         var placing = layer.Placement.PlacingArea(pattern, Window(pattern, s));
         if (!TryTile(pattern, placing, decoded.Width / (float)decoded.Height, s.Builder.CurrentTransform,
                 out var tiling, out var width, out var height))

@@ -416,7 +416,7 @@ public static class PhotonRealizer
         Framework.IIconRasterizer? iconRasterizer = null,
         IconRasterCache? iconCache = null,
         Framework.IImageLoader? imageLoader = null,
-        Dictionary<string, TextureData?>? imageCache = null,
+        DecodedImageCache? imageCache = null,
         // The host's cache of the tiles its boxes' patterns composite (#1937); null = the shared one.
         PatternTileCache? patternCache = null,
         // The host's cache of the stop textures its opacity masks draw with (#1938); null = the shared one.
@@ -478,7 +478,10 @@ public static class PhotonRealizer
         // Where the caret stands when a wrap gives its index two places: at the end of the line above.
         bool caretUpstream = false,
         // Whether the caret moved since the last frame, which a field of several lines scrolls to.
-        bool caretMoved = false)
+        bool caretMoved = false,
+        // How much of the window, below the height the tree is laid out in, something of the system's covers: a phone's
+        // keyboard. What overflows into it is drawn there, and shows as the keyboard goes.
+        float covered = 0)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var (mode, contrast, reducedMotion, typeScale) =
@@ -563,6 +566,7 @@ public static class PhotonRealizer
             StopCache = opacityStopCache,
             // Whatever the host drew the frame under (its render scale), before anything of the tree.
             Root = builder.CurrentTransform,
+            Surface = builder.CurrentTransform.TransformBounds(new Rect(0, lift, viewportWidth, viewportHeight + covered)),
         };
         var overlays = new List<QueuedLayer>();
         var input = new InputSink(regions);

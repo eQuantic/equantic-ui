@@ -371,9 +371,18 @@ public sealed class RhiRenderer : IDisposable
     /// </summary>
     internal const int ReleasesPerFrame = 64;
 
+    /// <summary>
+    /// The bytes the rasters the last frame did not draw may keep uploaded: 32 MiB, some five photographs of 1536 by 1024
+    /// or a few screens of text. <see cref="RetainFrames"/> bounds how long and not how much, and nothing at all on a
+    /// screen that goes still: a list of photographs flung past held each of them twice, here and in its pixels, which an
+    /// upload keeps alive (#3421). A judgment, and not a measurement.
+    /// </summary>
+    internal const long UndrawnBytes = 32L * 1024 * 1024;
+
     private readonly IRhiDevice _device;
     private readonly Dictionary<TextureData, Uploaded> _textures = new();
     private readonly List<TextureData> _retired = new();
+    private readonly List<(TextureData Raster, long LastFrame)> _undrawn = new();   // by the last frame, and kept so far
     private readonly RhiTargetPool _pool;
     private readonly LayerTargets _layers = new();
     private long _frame;
@@ -973,7 +982,8 @@ public sealed class RhiRenderer : IDisposable
     /// A new frame of <paramref name="width"/> by <paramref name="height"/> starts: the rasters that
     /// went undrawn for more than <see cref="RetainFrames"/> whole frames are released, before
     /// anything is encoded, so nothing this frame binds can be one of them, and so are the pooled
-    /// targets this frame cannot use (see <see cref="RhiTargetPool"/>). A raster drawn again later is
+    /// targets this frame cannot use (see <see cref="RhiTargetPool"/>). So are the ones undrawn the longest while
+    /// those the last frame did not draw hold more than <see cref="UndrawnBytes"/>. A raster drawn again later is
     /// uploaded again, from the bytes its owner still holds.
     /// </summary>
     private void BeginFrame(int width, int height)
@@ -985,16 +995,23 @@ public sealed class RhiRenderer : IDisposable
         _uploads = 0;
         // The frame that is starting has drawn nothing yet, so it is not one of the frames a raster
         // "went undrawn" for: one drawn at frame f was away for (_frame - f - 1) frames.
-        foreach (var entry in _textures)
+        long held = 0;
+        foreach (var (raster, uploaded) in _textures)
         {
-            if (_frame - entry.Value.LastFrame - 1 <= RetainFrames) continue;
-            _retired.Add(entry.Key);
-            if (_retired.Count == releases) break;
+            var away = _frame - uploaded.LastFrame - 1;
+            if (away <= 0) continue;
+            if (away > RetainFrames && _retired.Count < releases)
+            {
+                _retired.Add(raster);
+                continue;
+            }
+            _undrawn.Add((raster, uploaded.LastFrame));
+            held += raster.Alpha.LongLength;
         }
-        if (_retired.Count == 0) return;
 
         try
         {
+            if (held > UndrawnBytes) RetireUndrawn(held);
             // Out of the map first: a release that throws must not leave an entry whose texture
             // is gone, nor a list of keys the next frame would trip over.
             foreach (var data in _retired)
@@ -1003,6 +1020,20 @@ public sealed class RhiRenderer : IDisposable
         finally
         {
             _retired.Clear();
+            _undrawn.Clear();
+        }
+    }
+
+    /// <summary>Retires of <see cref="_undrawn"/>, what the last frame did not draw, the longest undrawn first, until the
+    /// <paramref name="held"/> bytes of it are within <see cref="UndrawnBytes"/>.</summary>
+    private void RetireUndrawn(long held)
+    {
+        _undrawn.Sort(static (one, other) => one.LastFrame.CompareTo(other.LastFrame));
+        foreach (var (raster, _) in _undrawn)
+        {
+            if (held <= UndrawnBytes) return;
+            _retired.Add(raster);
+            held -= raster.Alpha.LongLength;
         }
     }
 
