@@ -225,7 +225,10 @@ const LOWERS_ALL_IT_HOLDS: readonly string[] = [
   'pressable, around a node that draws no box',
 ];
 
-/** What decides by the element right inside it, and so lowers with the component that draws that one. */
+/**
+ * What decides by the element right inside it, and so lowers with the component that draws that one, and a stack, which reads
+ * through a component that is a layer of its own to the node it builds.
+ */
 const READS_THE_ELEMENT_IN_IT: readonly string[] = [
   ...LOWERS_ALL_IT_HOLDS,
   'box, a least height',
