@@ -766,7 +766,7 @@ public sealed partial class PhotonHost
         // The browser scrolls to the textarea a surface takes the keyboard through, which stands where the surface types:
         // brought into view whole, one taller than its view showed one end while its caret stayed past the other (#2400).
         var scrolled = InputOf(stop) is { } input
-            ? RevealRect(stop.Element, Within(laid, input), toScreen)
+            ? RevealRect(stop.Element, Within(laid, input), toScreen, room: stop.Code is { } code ? RoomAround(stop.Element, code) : default)
             : RevealRect(stop.Element, laid, toScreen, ScrollIntoViewMargin);
         NeedsRender |= scrolled;
         return scrolled;
@@ -799,6 +799,10 @@ public sealed partial class PhotonHost
         return new Rect(surface.X + Math.Clamp(input.X, 0, surface.Width - width),
             surface.Y + Math.Clamp(input.Y, 0, surface.Height - height), width, height);
     }
+
+    /// <summary>The room <paramref name="surface"/> asks for around its caret, on the scale of the theme it stands in.</summary>
+    private ResolvedInsets RoomAround(Element at, CodeSurface surface) =>
+        surface.ScrollPadding.Resolve((at.ThemeAbove() ?? _theme).Spacing);
 
     /// <summary>
     /// A stop in a table viewport's cell is brought into view by the table's own scroll, which the
@@ -859,9 +863,8 @@ public sealed partial class PhotonHost
 
             var carets = region.Surface.Model.Carets;
             if (carets.Count == 0) continue;
-            var caret = carets[0];
-            var (laid, toScreen) = Laid(regions, i, region.Bounds, caret);
-            scrolled |= RevealRect(region.Element, laid, toScreen);
+            var (laid, toScreen) = Laid(regions, i, region.Bounds, carets[0]);
+            scrolled |= RevealRect(region.Element, laid, toScreen, room: RoomAround(region.Element, region.Surface));
         }
         return scrolled;
     }
@@ -958,9 +961,10 @@ public sealed partial class PhotonHost
     /// three thousand down a code viewport moved the page around it three thousand too. A view scrolled since that frame, by
     /// a Tab pressed before the next one, has moved the rect with it. <paramref name="margin"/> is the
     /// room left around the rect, and by default a caret's: a small one that keeps it off the very edge, so the line after
-    /// it is seen coming.
+    /// it is seen coming. The <paramref name="room"/> a surface asks for (<see cref="CodeSurface.ScrollPadding"/>) stands in
+    /// for it where it is more, as far as the view has it.
     /// </summary>
-    private bool RevealRect(Element at, Rect rect, Matrix2D? toScreen, float? margin = null)
+    private bool RevealRect(Element at, Rect rect, Matrix2D? toScreen, float? margin = null, ResolvedInsets room = default)
     {
         var scrolled = false;
         var depth = int.MaxValue;
@@ -976,10 +980,16 @@ public sealed partial class PhotonHost
                 ? (own.X + since, own.X + own.Width + since, viewport.X, viewport.X + viewport.Width)
                 : (own.Y + since, own.Y + own.Height + since, viewport.Y, viewport.Y + viewport.Height);
 
-            var room = MathF.Min(margin ?? (horizontal ? own.Height : own.Height / 2), (viewEnd - viewStart) / 4);
+            var kept = MathF.Min(margin ?? (horizontal ? own.Height : own.Height / 2), (viewEnd - viewStart) / 4);
+            var before = MathF.Max(kept, horizontal ? room.Start : room.Top);
+            var after = MathF.Max(kept, horizontal ? room.End : room.Bottom);
+            // No more room than the view has beside the rect, the start's first, or the room itself would take it out.
+            var free = MathF.Max(0, viewEnd - viewStart - (end - start));
+            before = MathF.Min(before, free);
+            after = MathF.Min(after, free - before);
             var delta = 0f;
-            if (start < viewStart + room) delta = start - viewStart - room;
-            else if (end > viewEnd - room) delta = end - viewEnd + room;
+            if (start < viewStart + before) delta = start - viewStart - before;
+            else if (end > viewEnd - after) delta = end - viewEnd + after;
 
             var offset = Math.Clamp(current + delta, 0, region.MaxOffset);
             if (offset != current)
