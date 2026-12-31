@@ -21,4 +21,8 @@ internal enum BuiltInGestureKind
 
     /// <summary>A scroll view's pan: it asks past the slop on its axis.</summary>
     Pan,
+
+    /// <summary>A finger on the text of a field (#3432): it asks when its hold takes a word, when it moves the caret, or at
+    /// once on a handle. A tap on the field is none of the arena's.</summary>
+    Text,
 }

@@ -53,7 +53,7 @@ internal sealed partial class EmitVisitor
 
     /// <summary>How close to the right edge the caret may ride before the text slides: enough to
     /// see the caret itself plus a sliver of what comes next.</summary>
-    private const float CaretFollowMargin = 8f;
+    internal const float CaretFollowMargin = 8f;
 
     /// <summary>
     /// Device pixels per dp a text is drawn at: the device scale times every scale the transforms around it add (#2342).
@@ -293,16 +293,22 @@ internal sealed partial class EmitVisitor
             advance = effectiveCaret < value.Length ? paint.Across(value, effectiveCaret)
                 : value.Length > 0 ? raster.TextWidth / motion.RenderScale : 0;
 
-            // The window FOLLOWS the caret: when it would leave the right edge, the text slides
-            // left just enough to keep it visible (a small margin shows the character being
-            // approached). Derived from the caret alone — no scroll state to desynchronize.
-            if (editing && advance > node.Bounds.Width - CaretFollowMargin)
-                shift = advance - (node.Bounds.Width - CaretFollowMargin);
+            // The window follows the caret by the least that shows it, a small margin of what comes next at the right,
+            // and stands where it was while the caret moves inside it. It was derived from the caret alone, which pinned
+            // a caret past the edge there: one step back slid the text, and an end dragged there ran from the finger.
+            if (editing)
+            {
+                var room = node.Bounds.Width - CaretFollowMargin;
+                var line = value.Length > 0 ? raster.TextWidth / motion.RenderScale : 0;
+                shift = Math.Clamp(FieldText.SlidOf(node.Element), 0, MathF.Max(0, line - room));
+                shift = MathF.Min(MathF.Max(shift, advance - room), advance);
+            }
 
             var (from, to) = selectedTo > selectedFrom ? Stretch(value, selectedFrom, selectedTo) : (0f, 0f);
             paint.Line(shown, 0, shift, editing ? float.MaxValue : node.Bounds.Width, glyphInk, from, to, drawn);
         }
 
+        FieldText.Slide(node.Element, shift);
         if (!editing || entry.Disabled) return;
         if (underlineTo > underlineFrom && !bars)
         {

@@ -21,4 +21,8 @@ internal sealed class FieldTextState : ScrollState
     /// <summary>The lines a field of several was last drawn on, or null before the first frame that drew it
     /// (<see cref="FieldLines"/>).</summary>
     public FieldLines? Lines;
+
+    /// <summary>How far a field of one line has slid its text left to show the caret (<see cref="FieldText.SlidOf"/>). Its own
+    /// and not <see cref="ScrollState.Offset"/>: a field that grows to several lines scrolls down, from its top.</summary>
+    public float Slid;
 }

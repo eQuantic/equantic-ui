@@ -57,6 +57,19 @@ public static class FieldText
         state.Text = text;
     }
 
+    /// <summary>
+    /// How far the field of one line at <paramref name="at"/> has slid its text left. A line longer than its field stands where
+    /// it was while the caret moves inside what is shown, and a press finds by it the character that is drawn there (#3432).
+    /// </summary>
+    internal static float SlidOf(Element? at) => NodeStates.Find<FieldTextState>(at)?.Slid ?? 0;
+
+    /// <summary>Slides the text of the field of one line at <paramref name="at"/>. The frame that draws it keeps it within the
+    /// line's ends and moves it by the least that shows the caret.</summary>
+    internal static void Slide(Element? at, float slid)
+    {
+        if (NodeStates.Find<FieldTextState>(at) is { } state) state.Slid = slid;
+    }
+
     /// <summary>The node the page last built the field at <paramref name="at"/> with: the position's own,
     /// or <paramref name="entry"/> for a position that holds no field.</summary>
     private static TextEntry BuiltWith(Element at, TextEntry entry) => at.Configuration as TextEntry ?? entry;

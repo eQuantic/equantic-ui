@@ -120,7 +120,7 @@ public sealed partial class PhotonHost
         get
         {
             foreach (var press in _presses)
-                if (press.SelectsText || press.SelectsCode) return true;
+                if (press.SelectsText || press.SelectsCode || press.Text is { Taken: true }) return true;
             return false;
         }
     }
@@ -143,9 +143,11 @@ public sealed partial class PhotonHost
         // A surface told of it may answer by ending a press.
         foreach (var press in _presses.ToArray())
         {
-            if (ReferenceEquals(press, _press) || !(press.SelectsText || press.SelectsCode || press.InSheet)) continue;
+            if (ReferenceEquals(press, _press)
+                || !(press.SelectsText || press.SelectsCode || press.InSheet || press.Text is { Taken: true })) continue;
             using var turn = Follow(press);
             press.SelectsText = false;
+            press.Text = null;
             CancelCodePress();
             CancelSheetPress(press.Kind);
         }

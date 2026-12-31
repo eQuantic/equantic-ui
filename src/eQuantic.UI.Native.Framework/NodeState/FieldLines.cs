@@ -105,7 +105,7 @@ internal sealed class FieldLines
     /// <summary>
     /// The boundary between two characters of <paramref name="text"/>, one line of it, NEAREST to <paramref name="x"/>, so a
     /// press on the right half of a letter lands after it, which is what every text field does and what makes a press feel
-    /// aimed rather than approximate.
+    /// aimed rather than approximate. Never inside a character of several code units (<see cref="TextElements"/>).
     /// </summary>
     /// <param name="text">The line's text.</param>
     /// <param name="x">The distance from the line's start, dp.</param>
@@ -128,6 +128,8 @@ internal sealed class FieldLines
         // Nearest boundary rather than the one before: half a glyph either way.
         var before = advance(text[..low]);
         var after = advance(text[..Math.Min(low + 1, text.Length)]);
-        return x - before > after - x && low < text.Length ? low + 1 : low;
+        var index = x - before > after - x && low < text.Length ? low + 1 : low;
+        if (index == 0 || index == text.Length || TextElements.At(text, index) is var (start, end) && start == index) return index;
+        return x - advance(text[..start]) > advance(text[..end]) - x ? end : start;
     }
 }
