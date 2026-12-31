@@ -10,12 +10,15 @@
  */
 
 /** What the lowering writes on what a click presses: an enabled pressable and an input shape of a drawing. */
-const PRESSED = '.eq-pressable, .eq-shape';
+const PRESSED = '.eq-pressable,.eq-shape';
 /** What keeps a press and is neither a pressable nor a link: a field, a surface of code or of cells, and what stands over
  * the page from inside the control's element, an anchored panel or an overlay. */
 const KEEPS =
-  'input, textarea, select, [contenteditable="true"], [contenteditable=""], [data-eq-code], [data-eq-sheet], .eq-anchor-panel, .eq-overlay';
+  'input,textarea,select,[contenteditable="true"],[contenteditable=""],[data-eq-code],[data-eq-sheet],.eq-anchor-panel,.eq-overlay';
 const LINK = 'a[href]';
+/** Whatever takes a press from the control around it, which then neither runs nor looks pressed: the rule of the pressed
+ * look names the same ones (`stateSelector`, C# `StyleSink.TakesThePress`). */
+export const TAKES_THE_PRESS = `${PRESSED},${LINK},${KEEPS}`;
 /** The fields whose click a browser answers by itself, ticking a box or opening a chooser, which its default does: only a
  * page's own HTML has one that shows. It then follows no link around, but for Firefox around a chooser's. */
 const ACTS_ITSELF = 'input:is([type="checkbox"], [type="radio"], [type="file"], [type="color"])';
@@ -35,7 +38,7 @@ export function takesThePress(event: Event): boolean {
   if (controls) return controls.has(control);
 
   const target = event.target as Element;
-  const taker = target.closest(`${LINK}, ${KEEPS}`);
+  const taker = target.closest(`${LINK},${KEEPS}`);
   if (taker && taker !== control && control.contains(taker) && taker !== theLinkIn(control)) return false;
   pressed.set(event, withThoseLentTo(control));
   // The link the control stands in is around it: the browser follows it by default, and so does the router.
@@ -103,13 +106,13 @@ export function installLinkGuard(): void {
  */
 function keepsFromTheLink(event: MouseEvent): void {
   if (!(event.target instanceof Element)) return;
-  const taker = event.target.closest(`${LINK}, ${KEEPS}`);
+  const taker = event.target.closest(`${LINK},${KEEPS}`);
   if (taker?.matches(KEEPS) && !taker.matches(ACTS_ITSELF) && taker.closest(LINK)?.matches('.eq-link')) event.preventDefault();
 }
 
 /** The control a pointer that lands on `target` presses, a pressable's element, a shape's or a link's, or null: a field, a
  * surface or a panel that stands in one keeps the press from it. */
 export function pressedAt(target: Element | null): Element | null {
-  const nearest = target?.closest(`${PRESSED}, ${LINK}, ${KEEPS}`);
+  const nearest = target?.closest(TAKES_THE_PRESS);
   return nearest && !nearest.matches(KEEPS) ? nearest : null;
 }

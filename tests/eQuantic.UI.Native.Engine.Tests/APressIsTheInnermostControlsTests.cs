@@ -52,6 +52,32 @@ public class APressIsTheInnermostControlsTests
     /// <summary>A button that takes no press: disabled, or with nothing to run.</summary>
     private Pressable Inert(bool disabled) => Pin(disabled ? () => _heard.Add("pin") : null, disabled);
 
+    /// <summary>A press that a code editor or an open panel keeps from the card is not drawn as the card's either.</summary>
+    [Theory]
+    [InlineData("the card", true)]
+    [InlineData("a code editor", false)]
+    [InlineData("an open panel", false)]
+    public void ACard_LooksPressed_UnderItsOwnPressAlone(string pressed, bool looks)
+    {
+        var held = new ColorToken(Color.FromRgb(0x77, 0x40, 0x60));
+        VisualNode inner = pressed == "an open panel"
+            ? new Anchored(Filled(60, 40), Filled(120, 60), AnchorPlacement.BottomStart, open: true)
+            : new Box(new BoxStyle { Width = 160 }, new CodeEditor("total = 1;", "csharp") { Height = SizeValue.Fixed(60) });
+        var card = new Box(new BoxStyle { Height = 200, Pressed = new StyleDiff { Background = held } }, Beside(inner));
+        var host = Open(Card(card, () => _heard.Add("card")));
+
+        // The line stands in the middle of the card, 200 tall: the editor from 70 to 130, the panel under what it hangs from.
+        var (x, y) = pressed switch { "the card" => (20, 100), "an open panel" => (130, 150), _ => (180, 100) };
+        host.PressDown(x, y);
+        var frame = new DisplayListBuilder();
+        host.RenderFrame(frame);
+        var drawn = held.Resolve(ThemeMode.Light, ContrastLevel.Standard);
+        frame.Build().Commands.ToArray().Any(command => command.Kind == DrawCommandKind.FillRRect && command.Paint.Color == drawn).Should().Be(looks);
+
+        host.PressUp(x, y);
+        _heard.Should().Equal(looks ? ["card"] : Array.Empty<string>());
+    }
+
     [Fact]
     public void ALinkInACard_IsFollowed_AndTheCardIsNotPressed()
     {

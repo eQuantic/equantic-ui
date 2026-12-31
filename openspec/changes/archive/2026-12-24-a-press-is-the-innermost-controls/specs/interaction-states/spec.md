@@ -6,8 +6,9 @@ While a `Pressable` is pressed, every box inside it that declares a `Pressed` di
 the web and on Photon, with every member applying as a hover's do and the lists it shares with the
 base composed as a hover's are, up to a control nested in it: the boxes of a nested control SHALL
 apply their `Pressed` diff only while that control is the one pressed, and a pressed nested control, a
-pressable, a link, a field or an input shape of a drawing, SHALL leave the control around it unpressed.
-A disabled control SHALL show no press.
+pressable, a link, a field or an input shape of a drawing, SHALL leave the control around it unpressed. So
+SHALL a press that a surface of code or of cells, or a panel or an overlay open inside the control, keeps
+from it. A disabled control SHALL show no press.
 
 #### Scenario: A button that presses in
 
@@ -51,3 +52,8 @@ A disabled control SHALL show no press.
 
 - **WHEN** a pressable row whose box declares a `Pressed` fill holds a link or a field, and that one is pressed
 - **THEN** neither target draws the row's box pressed
+
+#### Scenario: A code editor or an open panel pressed inside a row
+
+- **WHEN** the same row holds a code editor, or a panel that is open, and a pointer goes down on it
+- **THEN** neither target draws the row's box pressed while it is down

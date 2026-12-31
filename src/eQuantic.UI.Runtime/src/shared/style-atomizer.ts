@@ -13,6 +13,7 @@ import type { AppTheme } from './value-types';
 import { sectionInEffect } from './photon-context';
 import { colorsOf, type VarEntry } from './theme-colors';
 import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from './markers';
+import { TAKES_THE_PRESS } from '../dom/press-owner';
 import { createStyleElement } from '../utils/page-nonce';
 import type { HtmlNode } from '../core/types';
 import { reachedInto, writeByRule } from './lowered-records';
@@ -787,7 +788,7 @@ export function stateSelector(family: string, className: string): string {
     return `.eq-pressable:focus-visible .${className}:not(:where(.eq-pressable:focus-visible .eq-pressable .${className}))`;
   if (family === CONTROL_PRESSED)
     return (
-      `.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .${className}` +
+      `.eq-pressable.eq-pressable:active:not(:where(:has(:is(${TAKES_THE_PRESS}):active))) .${className}` +
       `:not(:where(.eq-pressable:not(:active) .${className}))`
     );
   // The same three of a control of several nodes (C# twin, #2602).
