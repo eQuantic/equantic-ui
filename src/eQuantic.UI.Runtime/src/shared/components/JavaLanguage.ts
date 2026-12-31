@@ -59,7 +59,7 @@ export class JavaLanguage extends CurlyBraceLanguage {
     stringStop(line: string, from: number, state: number, expressions: boolean) {
         if (state !== CurlyBraceLanguage.stateMultilineString) return super.stringStop(line, from, state, expressions);
         for (let i = from; i < line.length; i = i + 1 | 0) {
-            if (line[i] === '\\') i = i + 1 | 0; else if (CurlyBraceLanguage.repeats(line, i, '"', 3)) return new CodeStringStop(i, i + 3 | 0, false);
+            if (line[i] === '\\') i = i + 1 | 0; else if (CurlyBraceLanguage.repeats(line, i, '"', 3)) return new CodeStringStop(i, i + 3 | 0, 'closes');
         }
         return null;
     }

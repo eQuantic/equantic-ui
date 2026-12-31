@@ -148,18 +148,21 @@ export class PhpLanguage extends CurlyBraceLanguage {
         if (from === 0) {
             let start = CurlyBraceLanguage.pastSpace(line, 0);
             let end = CurlyBraceLanguage.wordCharsEnd(line, start);
-            if (end > start && PhpLanguage.hereDocument(line.slice(start, end), (state - CurlyBraceLanguage.stateRawString | 0) % 2 === 1) === state) return new CodeStringStop(start, end, false);
+            if (end > start && PhpLanguage.hereDocument(line.slice(start, end), (state - CurlyBraceLanguage.stateRawString | 0) % 2 === 1) === state) return new CodeStringStop(start, end, 'closes');
         }
-        for (let i = from; expressions && i < line.length; i = i + 1 | 0) {
-            let past = this.expressionStart(line, i, state);
-            if (past > i) return new CodeStringStop(i, past, true);
-            if (line[i] === '\\') i = i + 1 | 0;
-        }
-        return null;
+        return expressions ? this.scanHeld(line, from, state) : null;
     }
 
     expressionStart(line: string, index: number, state: number) {
-        return (state === CurlyBraceLanguage.stateQuoted || state >= CurlyBraceLanguage.stateRawString && (state - CurlyBraceLanguage.stateRawString | 0) % 2 === 0) && line[index] === '{' && (index + 2 | 0) < line.length && line[index + 1 | 0] === '$' && ((($0) => ($0 === '$' || $0 === '{'))(line[index + 2 | 0]) || CurlyBraceLanguage.wordCharsEnd(line, index + 2 | 0) > (index + 2 | 0)) ? index + 1 | 0 : index;
+        return PhpLanguage.isRead(state) && line[index] === '{' && (index + 2 | 0) < line.length && line[index + 1 | 0] === '$' && ((($0) => ($0 === '$' || $0 === '{'))(line[index + 2 | 0]) || CurlyBraceLanguage.wordCharsEnd(line, index + 2 | 0) > (index + 2 | 0)) ? index + 1 | 0 : index;
+    }
+
+    nameEnd(line: string, index: number, state: number) {
+        return PhpLanguage.isRead(state) && line[index] === '$' ? this.wordEnd(line, index) : index;
+    }
+
+    static isRead(state: number) {
+        return state === CurlyBraceLanguage.stateQuoted || state >= CurlyBraceLanguage.stateRawString && (state - CurlyBraceLanguage.stateRawString | 0) % 2 === 0;
     }
 
     spansLines(_line: string, _state: number) {
@@ -177,9 +180,8 @@ export class PhpLanguage extends CurlyBraceLanguage {
     }
 
     wordKind(word: string, line: string, afterIndex: number) {
-        if (word[0] === '$') return 'plain';
         let start = afterIndex - word.length | 0;
-        if (start > 1 && line[start - 1 | 0] === '>' && line[start - 2 | 0] === '-') return CurlyBraceLanguage.nextNonSpace(line, afterIndex) === '(' ? 'function' : 'plain';
+        if (word[0] !== '$' && start > 1 && line[start - 1 | 0] === '>' && line[start - 2 | 0] === '-') return CurlyBraceLanguage.nextNonSpace(line, afterIndex) === '(' ? 'function' : 'plain';
         let lower = $eq.text.toLower(word, true);
         let own = this.reservedWords.has(lower) || this.constantWords.has(lower) || this.softWords.has(lower) || this.typeWords.has(lower);
         return super.wordKind(own ? lower : word, line, afterIndex);

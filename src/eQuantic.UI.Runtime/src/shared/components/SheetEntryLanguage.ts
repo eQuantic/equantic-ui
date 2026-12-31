@@ -55,13 +55,21 @@ export class SheetEntryLanguage {
         return null;
     }
 
-    opensBlock(before: string) {
+    opensBlock(before: string, _state: CodeState) {
         let text = $eq.text.trimEnd(before);
         return text.length > 0 && this.rules.indentAfter.includes(text[text.length - 1]);
     }
 
     closesBlock(after: string) {
         return after.length > 0 && this.rules.outdentOn.includes(after[0]);
+    }
+
+    endsBlock(_before: string, _state: CodeState) {
+        return false;
+    }
+
+    blocksOf(_line: string, _closing: string) {
+        return 0;
     }
 
     continues(_before: string) {
