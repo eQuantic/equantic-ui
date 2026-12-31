@@ -123,17 +123,16 @@ internal sealed class HydrationContract
     /// <summary>
     /// The name a value crosses under: the twin's name for the member, or for a property that keeps its
     /// store through <c>field</c>, the slot the twin keeps that store in, which an override has of its own,
-    /// as a captured parameter has where a base has a member of its name.
+    /// and for a captured parameter, the slot that names the type capturing it.
     /// </summary>
     private static string NameOf(Type component, HydratedMemberAttribute entry)
     {
         if (entry.Kind is not (HydratedMemberKind.BackingField or HydratedMemberKind.CapturedParameter)) return TwinName.Of(entry.Member);
         var declaring = Declaring(component, entry.DeclaringType);
         if (entry.Kind == HydratedMemberKind.CapturedParameter)
-            return TwinName.HeldSlot(entry.Member,
-                declaring is not null && !typeof(Web.HtmlElement).IsAssignableFrom(declaring) && Inherits(declaring, TwinName.Of(entry.Member))
-                    ? TwinName.OfType(declaring)
-                    : null);
+            return declaring is null || typeof(Web.HtmlElement).IsAssignableFrom(declaring)
+                ? TwinName.Of(entry.Member)
+                : TwinName.HeldSlot(entry.Member, TwinName.OfType(declaring));
         var property = declaring?.GetProperty(entry.Member, Declared);
         var accessor = property?.GetMethod ?? property?.SetMethod;
         return TwinName.BackingSlot(entry.Member, accessor is not null && Overrides(accessor) ? TwinName.OfType(declaring!) : null);
@@ -146,32 +145,6 @@ internal sealed class HydrationContract
     /// </summary>
     private static bool Overrides(MethodInfo accessor) =>
         accessor.GetBaseDefinition() != accessor || accessor.IsDefined(typeof(PreserveBaseOverridesAttribute), inherit: false);
-
-    /// <summary>
-    /// Whether a base of <paramref name="type"/> has an instance member of the twin name <paramref name="name"/>, as
-    /// eqc asks it (<c>HeldParameterExtensions</c>): a field, a property, an event, a method, an indexer by the methods
-    /// its twin carries, or a parameter the base captured. eqc reads a base the runtime provides from its assembly, where
-    /// a private or an internal member is not read, so none of theirs counts here either.
-    /// </summary>
-    private static bool Inherits(Type type, string name)
-    {
-        for (var holder = type.BaseType; holder is not null && holder != typeof(object); holder = holder.BaseType)
-        {
-            var all = !RuntimeAssemblyNames.All.Contains(holder.Assembly.GetName().Name);
-            if (holder.GetFields(Declared).Any(field => (all || !(field.IsPrivate || field.IsAssembly)) && Is(Captured(field.Name) ?? field.Name))
-                || holder.GetProperties(Declared).Any(property => property.GetAccessors(nonPublic: true).Any(Read)
-                    && (property.GetIndexParameters().Length > 0 ? name is "item" or "setItem" : Is(property.Name)))
-                || holder.GetEvents(Declared).Any(raised => raised.AddMethod is { } add && Read(add) && Is(raised.Name))
-                || holder.GetMethods(Declared).Any(method => !method.IsSpecialName && Read(method) && Is(method.Name)))
-                return true;
-
-            bool Read(MethodInfo method) => all || method.IsVirtual || !(method.IsPrivate || method.IsAssembly);
-        }
-        return false;
-
-        bool Is(string member) => TwinName.Of(member) == name;
-        static string? Captured(string field) => field.StartsWith('<') && field.EndsWith(">P", StringComparison.Ordinal) ? field[1..^2] : null;
-    }
 
     /// <summary>How to read an entry off the live component, and the type the member is declared as.</summary>
     private static (Func<object, object?>? Read, Type? Declared) Reader(Type component, HydratedMemberAttribute entry)

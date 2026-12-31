@@ -43,15 +43,13 @@ internal static class TwinName
         overriding is null ? "$" + Of(property) : "$" + Of(property) + "$" + overriding;
 
     /// <summary>
-    /// The slot a twin holds a primary constructor's parameter in when a member reads it: its twin name, and one that
-    /// names the type that captures it, <c>title$Home</c>, where a base has a member of that name. C# keeps the
-    /// parameter in a field of its own, and on one name the derived type's was written over the inherited one (#2772).
+    /// The slot a twin holds a primary constructor's parameter in when a member reads it: its twin name and the type that
+    /// captures it, <c>title$Home</c>. C# keeps the parameter in a field of its own, beside whatever member of that name
+    /// the type, a base (#2772) or a type derived from it (#2866) declares, and on one name they were written over each other.
     /// </summary>
     /// <param name="parameter">The parameter's C# name.</param>
-    /// <param name="meeting">The twin name of the type that captures it, where it inherits a member of the parameter's
-    /// name; null for any other.</param>
-    public static string HeldSlot(string parameter, string? meeting) =>
-        meeting is null ? Of(parameter) : Of(parameter) + "$" + meeting;
+    /// <param name="capturing">The twin name of the type whose primary constructor takes it.</param>
+    public static string HeldSlot(string parameter, string capturing) => Of(parameter) + "$" + capturing;
 
     /// <summary>
     /// The name a type's twin and its module take: its own name after the twin names of the types that
