@@ -246,6 +246,15 @@ export class Exception extends Error {
 }
 
 /**
+ * What the console is handed for an exception: itself, whose name, message and stack the browser's tools show as .NET prints them, or
+ * the text it writes, where its class writes one of its own.
+ */
+export function shown(value: Error | null): unknown {
+  if (value == null) return '';
+  return value.toString === Error.prototype.toString ? value : (value.toString() ?? '');
+}
+
+/**
  * The members of the base, each read from what the constructor kept. Every member of
  * {@link ExceptionParts} is one, which `satisfies` holds to: a part added there and not here fails
  * the type check. The actual value's text is the one part that is not: it is the message's.
