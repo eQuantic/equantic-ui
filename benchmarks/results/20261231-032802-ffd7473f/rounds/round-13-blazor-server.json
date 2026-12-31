@@ -1,0 +1,427 @@
+{
+  "round": 13,
+  "framework": "blazor-server",
+  "position": 3,
+  "warmUp": false,
+  "error": null,
+  "loads": [
+    {
+      "route": "/",
+      "cache": "cold",
+      "profile": "weak-4g",
+      "bytes": 152070,
+      "webSocketBytes": 70906,
+      "fcpMs": 376,
+      "lcpMs": 376,
+      "firstClickMs": 1656.5,
+      "requests": [
+        {
+          "url": "https://blazor-server.localhost:8443/",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 30438,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1017,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/BenchBoard.BlazorServer.qwsbh2rbv7.styles.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 894,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/Components/Layout/ReconnectModal.cyz5k529gx.razor.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 676,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47692,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/initializers",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 86,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/negotiate?negotiateVersion=1",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 361,
+          "type": "Fetch"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/",
+      "cache": "warm",
+      "profile": "weak-4g",
+      "bytes": 151261,
+      "webSocketBytes": 70906,
+      "fcpMs": 360,
+      "lcpMs": 360,
+      "firstClickMs": 1651.3999999999069,
+      "requests": [
+        {
+          "url": "https://blazor-server.localhost:8443/",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 29992,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 878,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/BenchBoard.BlazorServer.qwsbh2rbv7.styles.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 838,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/Components/Layout/ReconnectModal.cyz5k529gx.razor.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 613,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47636,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/initializers",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 24,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/negotiate?negotiateVersion=1",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 374,
+          "type": "Fetch"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/grid",
+      "cache": "cold",
+      "profile": "weak-4g",
+      "bytes": 1440735,
+      "webSocketBytes": 1055115,
+      "fcpMs": 404,
+      "lcpMs": 404,
+      "firstClickMs": 8747.80000000028,
+      "requests": [
+        {
+          "url": "https://blazor-server.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1047,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/BenchBoard.BlazorServer.qwsbh2rbv7.styles.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 885,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/grid",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 334852,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/Components/Layout/ReconnectModal.cyz5k529gx.razor.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 660,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47729,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/initializers",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 86,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/negotiate?negotiateVersion=1",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 361,
+          "type": "Fetch"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/grid",
+      "cache": "warm",
+      "profile": "weak-4g",
+      "bytes": 1440365,
+      "webSocketBytes": 1055472,
+      "fcpMs": 400,
+      "lcpMs": 400,
+      "firstClickMs": 8807.69999999972,
+      "requests": [
+        {
+          "url": "https://blazor-server.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 908,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/BenchBoard.BlazorServer.qwsbh2rbv7.styles.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 838,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/grid",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 334461,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/Components/Layout/ReconnectModal.cyz5k529gx.razor.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 643,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47636,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/initializers",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 63,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/negotiate?negotiateVersion=1",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 344,
+          "type": "Fetch"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/form",
+      "cache": "cold",
+      "profile": "weak-4g",
+      "bytes": 72967,
+      "webSocketBytes": 14319,
+      "fcpMs": 368,
+      "lcpMs": 368,
+      "firstClickMs": 1271.5,
+      "requests": [
+        {
+          "url": "https://blazor-server.localhost:8443/form",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 7970,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1017,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/BenchBoard.BlazorServer.qwsbh2rbv7.styles.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 885,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/Components/Layout/ReconnectModal.cyz5k529gx.razor.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 676,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47683,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/initializers",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 56,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/negotiate?negotiateVersion=1",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 361,
+          "type": "Fetch"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/form",
+      "cache": "warm",
+      "profile": "weak-4g",
+      "bytes": 72020,
+      "webSocketBytes": 14172,
+      "fcpMs": 352,
+      "lcpMs": 352,
+      "firstClickMs": 1227.8000000002794,
+      "requests": [
+        {
+          "url": "https://blazor-server.localhost:8443/form",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 7485,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 878,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/BenchBoard.BlazorServer.qwsbh2rbv7.styles.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 838,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/Components/Layout/ReconnectModal.cyz5k529gx.razor.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 613,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47636,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/initializers",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 24,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/negotiate?negotiateVersion=1",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 374,
+          "type": "Fetch"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "interactions": [],
+  "heaps": [],
+  "sessions": [],
+  "offline": null
+}

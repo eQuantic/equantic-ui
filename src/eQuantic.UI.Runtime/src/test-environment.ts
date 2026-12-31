@@ -10,6 +10,8 @@
  * canceled." rejections that no browser raises. Taking a handler on the promise before it is
  * rejected is what the slot means, and a caller that awaits it still sees the AbortError.
  */
+import { afterAll } from 'vitest';
+
 const animation = (globalThis as { Animation?: typeof Animation }).Animation?.prototype;
 if (animation) {
   const cancel = animation.cancel;
@@ -46,6 +48,11 @@ interface FrameHandOver {
   __eqFrameHandedOver?: (id: number) => void;
 }
 
+let dropFrames = (): void => {};
+
+/** Drops every frame asked for, and draws none asked for from now on. */
+export const endFrames = (): void => dropFrames();
+
 const drawFrame = globalThis.requestAnimationFrame?.bind(globalThis);
 const dropFrame = globalThis.cancelAnimationFrame?.bind(globalThis);
 if (drawFrame && dropFrame) {
@@ -68,11 +75,24 @@ if (drawFrame && dropFrame) {
     asked.set(id, frame);
     return id;
   };
-  globalThis.cancelAnimationFrame = (id: number): void => {
+  const cancelFrame = (id: number): void => {
     const frame = asked.get(id);
     if (!frame) return;
     asked.delete(id);
     if (frame.timer !== undefined) clearTimer(frame.timer);
     if (frame.frame !== undefined) dropFrame(frame.frame);
   };
+  globalThis.cancelAnimationFrame = cancelFrame;
+
+  dropFrames = () => {
+    for (const id of [...asked.keys()]) cancelFrame(id);
+    globalThis.requestAnimationFrame = () => 0;
+  };
 }
+
+/**
+ * A spec file that ends takes its frames with it, as a page that closes does. The environment takes the globals away, and a
+ * frame still asked for ran after that: a text door reads its text two frames after it is drawn, so the first of an editor
+ * nobody unmounted found no `requestAnimationFrame` to ask for the second, and the run failed with every test in it passed.
+ */
+afterAll(() => endFrames());

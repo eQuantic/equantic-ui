@@ -73,6 +73,9 @@ public class CodeLanguageColoursTests
             ["#[cfg(feature = \"a]b\")] fn f() {}", "#![no_std]", "println!(\"{}\", r#type); a != (b)"],
             ["Attribute #[cfg(feature = \"a]b\")] | Keyword fn | Function f", "Attribute #![no_std]",
              "Function println | String \"{}\""]),
+        new("typescript", "a slash that opens no regular expression, and none after it on its line does",
+            ["x = /[a(; y = /b/", "y = /b/"],
+            ["Function a", "String /b/"]),
         new("rust", "an attribute that goes on over lines is no attribute, and none after it on its line is",
             ["#[cfg( #[x] a", "#[test] fn f() {}"],
             ["Function cfg", "Attribute #[test] | Keyword fn | Function f"]),
@@ -199,6 +202,16 @@ public class CodeLanguageColoursTests
         new("csharp", "an attribute whose string holds a bracket is one attribute",
             ["[Page(\"/a]b\")] public int X;", "/* a /* b */ var s = $\"\"\"x\"\"\";"],
             ["Attribute [Page(\"/a]b\")] | Keyword public | Type int | Type X", "Comment /* a /* b */ | Type var | String $\"\"\"x\"\"\""]),
+        new("typescript", "two divisions are no regular expression, and one after them is",
+            ["f(total! / (a / b)); c.replace(/[(]/g, d);", "/ (a + b) / 2;", "x = range.from / a / b; y = !/a/.test(b);", "if(a)!/[(]/.test(b);"],
+            ["Function f | Function replace | String /[(]/g", "Number 2", "Keyword from | String /a/ | Function test", "Keyword if | String /[(]/ | Function test"]),
+        new("csharp", "what a region is called is a text",
+            ["#region 1) Setup, and what isn't", "  # endregion (one", "int region = a;"],
+            ["String 1) Setup, and what isn't", "String (one", "Type int"]),
+        new("c", "what an error of the preprocessor says is a text",
+            ["#error Not (yet", "#define error (a", "#error Not \\", "(yet) \"/*\" /* a", "(b */ int c;"],
+            ["Keyword #error | String Not (yet", "Keyword #define | Function error", "Keyword #error | String Not \\",
+                "String (yet) \"/*\"  | Comment /* a", "Comment (b */ | Type int"]),
     ];
 
     public static TheoryData<Sample> Cases()

@@ -14,6 +14,7 @@ public sealed class XmlLanguage : ICodeLanguage
     {
         BlockComment = ("<!--", "-->"),
         Brackets = [('<', '>'), ('(', ')'), ('[', ']')],
+        ColoredBrackets = [],
         IndentAfter = ['>'],
         OutdentOn = ['<'],
         IndentWidth = 2,

@@ -22,6 +22,9 @@ const nextFrame = () =>
 
 const FILE = Array.from({ length: 200 }, (_, i) => `var line${i} = ${i};`).join('\n');
 
+/** The same with a pair of brackets on every line, which the editor colours. */
+const CALLS = Array.from({ length: 200 }, (_, i) => `call${i}(${i});`).join('\n');
+
 describe('a page of code', () => {
   let container: HTMLElement;
   let opened: CodeEditor[];
@@ -83,6 +86,19 @@ describe('a page of code', () => {
     expect(await loweredFor(() => editor.editor.insert('x')), 'the block and one row').toBe(2);
 
     expect(said()).toContain('varx line5 = 5;');
+  });
+
+  it('draws the row a key was typed in, and no other, where every line has brackets', async () => {
+    const editor = await open(CALLS);
+
+    expect(await loweredFor(() => editor.editor.insert('x')), 'the block and one row').toBe(2);
+    expect(said()).toContain('calxl5(5);');
+  });
+
+  it('draws the rows whose brackets are one deeper, as one is opened over them', async () => {
+    const editor = await open(CALLS);
+
+    expect(await loweredFor(() => editor.editor.insert('('))).toBeGreaterThan(10);
   });
 
   it("draws the two numbers the caret's line went from and to", async () => {

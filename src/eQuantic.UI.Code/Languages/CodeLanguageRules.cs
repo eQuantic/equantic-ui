@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -21,6 +23,11 @@ public sealed record CodeLanguageRules
     public IReadOnlyList<(char Open, char Close)> Brackets { get; init; } =
         [('(', ')'), ('[', ']'), ('{', '}')];
 
+    /// <summary>The pairs coloured by how deep they are (#1125), or null, the default, for <see cref="Brackets"/>. None
+    /// where a bracket nests nothing: a tag's angle brackets, prose. One the grammar calls a string, a comment or
+    /// <see cref="CodeTokenKind.Plain"/> is text, and has none either.</summary>
+    public IReadOnlyList<(char Open, char Close)>? ColoredBrackets { get; init; }
+
     /// <summary>Quotes that auto-close around a caret (and never inside a word).</summary>
     public IReadOnlyList<char> Quotes { get; init; } = ['"', '\''];
 
@@ -30,6 +37,10 @@ public sealed record CodeLanguageRules
     /// <summary>Characters that, typed at the head of a line, mean this line un-indents — a
     /// closing brace snapping back as you type it.</summary>
     public IReadOnlyList<char> OutdentOn { get; init; } = ['}', ')', ']'];
+
+    /// <summary>Whether a block ends where the indentation comes back, with nothing written to close it, as Python's do:
+    /// an empty line after one is then out of it, and no indentation guide goes through it (#1125).</summary>
+    public bool BlocksEndByIndentation { get; init; }
 
     /// <summary>How wide one indentation step is, in spaces.</summary>
     public int IndentWidth { get; init; } = 4;
