@@ -32,7 +32,7 @@ public class ForEachVariableStatementStrategy : IStatementStrategy
         var declared = ExpressionVariableScanner.Declarations(foreachStmt.Expression, context);
         // A class's public GetEnumerator() beside the interface's is called as the loop binds it, and so is an
         // extension's (IterableTwin.ForEachSource).
-        var source = context.Converter.ConvertIr(foreachStmt.Expression);
+        var source = ValueCopies.Walked(foreachStmt, context.Converter.ConvertIr(foreachStmt.Expression), context);
         var sourceType = context.SemanticHelper.GetType(foreachStmt.Expression);
         IterableTwin.FenceForEach(foreachStmt, sourceType, context);
         var collection = JsExprWriter.Write(IterableTwin.ForEachSource(foreachStmt, sourceType, source, context)

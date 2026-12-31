@@ -623,7 +623,7 @@ public class RecordTypeEmitter
 
         // A sequence is iterable as its own GetEnumerator() says (#612).
         if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol sequence)
-            foreach (var iterator in IterableTwin.IteratorsOf(sequence, _converter.UsedHelpers))
+            foreach (var iterator in IterableTwin.IteratorsOf(sequence, _converter))
                 sb.Append(Written(iterator));
 
         // An INSTANCE INDEXER, as the methods every element access bound to it calls (#427). It was

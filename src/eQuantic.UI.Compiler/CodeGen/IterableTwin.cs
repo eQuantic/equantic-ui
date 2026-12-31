@@ -104,16 +104,33 @@ internal static class IterableTwin
         {
             if (!Strategies.Expressions.ImpliedCall.TwinCarries(bound.ExtensionBlockHome() ?? bound.ContainingType))
                 return Refused(loop, bound, "Bring the source that declares it into the compilation, or walk a sequence the type hands out.", context);
-            enumerator = Strategies.Expressions.ImpliedCall.Of(source, collection, bound, _ => [], loop.Expression, context);
+            enumerator = Strategies.Expressions.ImpliedCall.Of(source, collection, bound, extension => Strategies.BoundArguments.NoneGiven(extension, context), loop.Expression, context);
         }
         else if (bound.IsStatic || !bound.Locations.Any(location => location.IsInSource)
             || collection is INamedTypeSymbol named && (info.IsAsynchronous ? AsyncEnumeratorOf(named) : EnumeratorOf(named)) is { } iterated
                && Same(iterated, bound))
             return null;
         else
-            enumerator = JsExpr.Call(JsExpr.Member(source, TwinMethodName.Of(bound)));
+            enumerator = JsExpr.Call(JsExpr.Member(source, TwinMethodName.Of(bound)), Strategies.BoundArguments.NoneGiven(bound, context));
+        // The loop steps a variable of its own, and the method may answer a cursor something else keeps.
+        if (enumerator is not null && Strategies.ValueCopies.IsMutableValue(bound.ReturnType)) enumerator = Strategies.ValueCopies.Copy(bound.ReturnType, enumerator);
         context.UsedHelpers.Add(Eq.Import);
-        return JsExpr.Call(JsExpr.Identifier(info.IsAsynchronous ? Eq.LinqIterateAsync : Eq.LinqIterate), enumerator ?? source);
+        return JsExpr.Call(JsExpr.Identifier(info.IsAsynchronous ? Eq.LinqIterateAsync : Eq.LinqIterate),
+            [enumerator ?? source, .. Strategies.Expressions.ImpliedCall.Told(Steps(info, bound.ReturnType), info.IsAsynchronous ? AsyncSteps : PlainSteps)]);
+    }
+
+    /// <summary>The names the runtime steps an enumerator by, as <see cref="Steps"/> lists the members.</summary>
+    private static readonly string[] PlainSteps = ["moveNext", "current", "dispose"], AsyncSteps = ["moveNextAsync", "current", "disposeAsync"];
+
+    /// <summary>The members a loop steps <paramref name="enumerator"/> by: those C# binds, and the type's own answer to one it binds on
+    /// an interface.</summary>
+    private static IReadOnlyList<ISymbol?> Steps(ForEachStatementInfo info, ITypeSymbol enumerator)
+    {
+        return [Own(info.MoveNextMethod), Own(info.CurrentProperty), Own(info.DisposeMethod)];
+
+        ISymbol? Own(ISymbol? step) => step is { ContainingType.TypeKind: TypeKind.Interface } && enumerator is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } type
+            ? type.FindImplementationForInterfaceMember(step) ?? step
+            : step;
     }
 
     private static JsExpr Refused(CommonForEachStatementSyntax loop, IMethodSymbol method, string instead, ConversionContext context)
@@ -276,7 +293,7 @@ internal static class IterableTwin
     /// other: a type that is no sequence, one whose <c>GetEnumerator()</c> stays on the server, or one that inherits its iteration
     /// from a base's twin.
     /// </summary>
-    public static IEnumerable<JsClassMember> IteratorsOf(INamedTypeSymbol type, HashSet<string> usedHelpers)
+    public static IEnumerable<JsClassMember> IteratorsOf(INamedTypeSymbol type, CSharpToJsConverter converter)
     {
         foreach (var (name, walk, method) in new (string, string, Func<INamedTypeSymbol, IMethodSymbol?>)[]
                  { (Iterator, Eq.LinqIterate, EnumeratorOf), (AsyncIterator, Eq.LinqIterateAsync, AsyncEnumeratorOf) })
@@ -286,10 +303,11 @@ internal static class IterableTwin
                     // The base iterates through a default both take.
                     && !(type.BaseType is { } parent && method(parent) is { } inherited && Same(inherited, through))))
                 continue;
-            usedHelpers.Add(Eq.Import);
+            converter.UsedHelpers.Add(Eq.Import);
             yield return JsClassMember.Method("", name, "", "", "",
                 JsStatement.Block([JsStatement.Return(JsExpr.Call(JsExpr.Identifier(walk),
-                    JsExpr.Call(JsExpr.ThisMember(TwinMethodName.Of(through)))))]));
+                    // The token the interface's own default is, which the method that answers it need not declare.
+                    JsExpr.Call(JsExpr.ThisMember(TwinMethodName.Of(through)), [.. through.Parameters.Select(parameter => JsExpr.Opaque(converter.DefaultOf(parameter.Type)))])))]));
         }
     }
 

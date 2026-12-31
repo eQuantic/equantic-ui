@@ -2356,7 +2356,7 @@ public class TypeScriptEmitter
                 EmitIndexer(indexer, c);
             // A sequence of the app's is iterable as its own GetEnumerator() says (#612).
             if (!asStatic && ModelFor(cls)?.GetDeclaredSymbol(cls) is INamedTypeSymbol sequence)
-                foreach (var iterator in IterableTwin.IteratorsOf(sequence, _converter.UsedHelpers))
+                foreach (var iterator in IterableTwin.IteratorsOf(sequence, _converter))
                     c.Member(iterator, cls);
             EmitOperators(cls, c);
 

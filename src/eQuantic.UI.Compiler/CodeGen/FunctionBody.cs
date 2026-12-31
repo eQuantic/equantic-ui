@@ -74,23 +74,35 @@ internal static class FunctionBody
                 : JsExpr.Arrow(parameters, JsExpr.Call(JsExpr.Member(
                     JsExpr.FunctionBlock(converter.TypeAnnotations ? "this: any" : "", body, converter.Layout, depth, isAsync: true), "call"), Strategies.ValueCopies.Copy(copied, JsExpr.Identifier(Self)))),
             .. written.Count == 0 ? Array.Empty<JsExpr>()
-                : [JsExpr.Arrow("", JsExpr.Array([.. written.Select(parameter => JsExpr.Identifier(parameter.Name.ToJsIdentifier()))]))],
+                : [JsExpr.Arrow("", JsExpr.Array([.. written.Select(parameter => Handed(parameter, converter))]))],
         ]));
         return JsStatement.Block(copied is null ? [produced] : [JsStatement.Const(Self, Strategies.ValueCopies.CopyOfThis(copied)), produced])
             with { Origin = function };
     }
 
-    /// <summary>The parameters of <paramref name="function"/> its body may write: one it assigns, and a value of the app's, which a method
-    /// it calls may change. Each run is handed the value itself, which the body gives a copy before it writes it
-    /// (<see cref="Strategies.ValueCopies"/>).</summary>
+    /// <summary>The parameters of <paramref name="function"/> its body may write, the receiver an extension block declares for it among
+    /// them: one it assigns, and a value of the app's, which a method it calls may change. Each run is handed the value itself, which the
+    /// body gives a copy before it writes it (<see cref="Strategies.ValueCopies"/>), and a copy of what may be a value held as a
+    /// <c>T</c>, which the body writes where it is.</summary>
     private static List<IParameterSymbol> Written(SyntaxNode function, BlockSyntax block, CSharpToJsConverter converter)
     {
-        if (converter.SemanticHelper.GetDeclaredSymbol(function) is not IMethodSymbol { Parameters: { Length: > 0 } parameters }
+        if (converter.SemanticHelper.GetDeclaredSymbol(function) is not IMethodSymbol method
             || converter.SemanticHelper.FlowOf((SyntaxNode)block) is not { Succeeded: true } flow)
             return [];
+        IEnumerable<IParameterSymbol> parameters = method.ExtensionBlockReceiver() is { } receiver ? [receiver, .. method.Parameters] : method.Parameters;
         return [.. parameters.Where(parameter => flow.WrittenInside.Contains(parameter, SymbolEqualityComparer.Default)
-            || Strategies.ValueCopies.IsMutableValue(parameter.Type) && flow.ReadInside.Contains(parameter, SymbolEqualityComparer.Default))];
+            || (Strategies.ValueCopies.IsMutableValue(parameter.Type) || MayBeAValue(parameter)) && flow.ReadInside.Contains(parameter, SymbolEqualityComparer.Default))];
     }
+
+    /// <summary>Whether <paramref name="parameter"/> is a <c>T</c> that may hold a struct whose interface the body can call, which is all
+    /// it can write one by.</summary>
+    private static bool MayBeAValue(IParameterSymbol parameter) =>
+        (parameter.Type.UnwrapNullable() ?? parameter.Type) is ITypeParameterSymbol { IsReferenceType: false, ConstraintTypes.IsEmpty: false };
+
+    /// <summary>What each run is handed for <paramref name="parameter"/>.</summary>
+    private static JsExpr Handed(IParameterSymbol parameter, CSharpToJsConverter converter) => MayBeAValue(parameter)
+        ? Strategies.ValueCopies.CopyOfOpen(parameter.Name.ToJsIdentifier(), converter.TypeAnnotations)
+        : JsExpr.Identifier(parameter.Name.ToJsIdentifier());
 
     /// <summary>
     /// An iterator that never ends is ordinary C#, where the caller stops taking. Materialised into an array it is a

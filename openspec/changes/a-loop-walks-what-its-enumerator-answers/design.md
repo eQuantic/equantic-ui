@@ -24,10 +24,16 @@
   its loop alone, so it can be lazy.
 - **One place answers what a loop walks** (`IterableTwin.ForEachSource`), for both loops and both kinds of loop, and a class's twin carries
   `[Symbol.asyncIterator]` where it carries `[Symbol.iterator]`.
+- **What a loop calls is called as a written call is.** The bound tree shows no arguments of it, so they are read from the method's parameters
+  (`BoundArguments.NoneGiven`), and the loop is one of the operations that run a member on a value (`ValueCopies.RunBy`), as an `await` is,
+  so the copies before a write are the same rule. The runtime steps an enumerator by the names it is told where the twin holds a member
+  under another (`ImpliedCall.Told`), which an awaiter's members already were.
 - **.NET's operators over an async sequence are refused, not written.** They have the names of LINQ's, and `IsLinqExtension` took them by their
   namespace. Writing them is a feature of its own.
 
 ## Outside this
 
 - A Server Action that streams its result to the loop (#640).
+- The exception a loop hands on where its body threw and closing the enumerator throws too: C#'s `finally` hands on the second, and JavaScript's
+  loops, both of them, the first (#3400).
 - `WithCancellation` and `ConfigureAwait` over an async sequence, and an enumerator the code moves by hand, which EQ2004 refuses today.

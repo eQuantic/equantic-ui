@@ -171,6 +171,25 @@ describe('iterateAsync', () => {
     expect(await all({ [Symbol.asyncIterator]: () => iterateAsync(upTo(2, [])) })).toEqual([1, 2]);
   });
 
+  it('walks one by the names it is told its twin holds the members under', async () => {
+    const said: string[] = [];
+    let n = 0;
+    const cursor = {
+      ...upTo(9, said),
+      moveNextAsync$1: async () => ++n < 3,
+      get current$1() {
+        return n * 10;
+      },
+      disposeAsync$1: async () => {
+        said.push('own');
+      },
+    };
+    expect(
+      await all(iterateAsync(cursor, 'moveNextAsync$1', 'current$1', 'disposeAsync$1')),
+    ).toEqual([10, 20]);
+    expect(said).toEqual(['own']);
+  });
+
   it('refuses a null one as MoveNextAsync on it does', () => {
     expect(() => iterateAsync(null as never)).toThrow(
       'Object reference not set to an instance of an object.',

@@ -24,7 +24,7 @@ public class ForEachStatementStrategy : IStatementStrategy
         // A string enumerates its chars, the UTF-16 code units, where JavaScript's iterator gives code
         // points: `foreach (var c in "a😀b")` counted three where .NET counts four (#524). A type that
         // may hold one (`object`, `IEnumerable`, `IEnumerable<char>`) asks the value what it is.
-        var source = context.Converter.ConvertIr(foreachStmt.Expression);
+        var source = ValueCopies.Walked(foreachStmt, context.Converter.ConvertIr(foreachStmt.Expression), context);
         var sourceType = context.SemanticHelper.GetType(foreachStmt.Expression);
         IterableTwin.FenceForEach(foreachStmt, sourceType, context);
         // A class's public GetEnumerator() beside the interface's, which C#'s foreach binds and its

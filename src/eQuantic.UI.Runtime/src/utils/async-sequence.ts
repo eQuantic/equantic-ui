@@ -6,13 +6,6 @@
 
 import { exception } from './exceptions';
 
-/** What C# asks an enumerator an app writes for. */
-interface AsyncEnumerator<T> {
-  moveNextAsync(): unknown;
-  readonly current: T;
-  disposeAsync?(): unknown;
-}
-
 type Body<T> = (give: (item: T) => Promise<void>, ...written: any[]) => Promise<void>;
 
 const OVER = { value: undefined, done: true } as const;
@@ -74,9 +67,14 @@ function run<T>(
  * The walk of an `await foreach` over the enumerator the `GetAsyncEnumerator` C# binds answers: by its `MoveNextAsync` and `Current`, and
  * disposed when the walk ends, however it ends. One an async iterator fills is walked as it is. What it answers is a sequence and its
  * iterator at once, since a loop reads the first and the twin of a class that implements `IAsyncEnumerable<T>` hands back the second.
+ *
+ * @param moveNextAsync the name the enumerator's twin holds the method under, as `current` and `disposeAsync` name the other two members
  */
-export function iterateAsync<T>(
-  enumerator: AsyncIterable<T> | AsyncEnumerator<T>,
+export function iterateAsync<T = any>(
+  enumerator: any,
+  moveNextAsync = 'moveNextAsync',
+  current = 'current',
+  disposeAsync = 'disposeAsync',
 ): AsyncIterableIterator<T> {
   if (enumerator == null) {
     throw exception(
@@ -84,17 +82,16 @@ export function iterateAsync<T>(
       'Object reference not set to an instance of an object.',
     );
   }
-  if (!('moveNextAsync' in enumerator))
-    return enumerator[Symbol.asyncIterator]() as AsyncIterableIterator<T>;
+  if (!(moveNextAsync in enumerator)) return enumerator[Symbol.asyncIterator]();
   const end = async (): Promise<IteratorReturnResult<undefined>> => {
-    await enumerator.disposeAsync?.();
+    await enumerator[disposeAsync]?.();
     return OVER;
   };
   const walk: AsyncIterableIterator<T> = {
     [Symbol.asyncIterator]: () => walk,
     async next() {
       try {
-        if (await enumerator.moveNextAsync()) return { value: enumerator.current, done: false };
+        if (await enumerator[moveNextAsync]()) return { value: enumerator[current], done: false };
       } catch (error) {
         await end();
         throw error;

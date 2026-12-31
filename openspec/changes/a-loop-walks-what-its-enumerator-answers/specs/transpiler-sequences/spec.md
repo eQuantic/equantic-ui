@@ -7,7 +7,10 @@
 A `foreach` SHALL walk what the `GetEnumerator()` C# binds answers and an `await foreach` what the `GetAsyncEnumerator()` it binds answers: the
 type's own, the interface's or an extension's, a classic one or an extension block's, over a class, a struct or an interface, whether the item
 is taken whole, converted or taken apart. An enumerator the app writes SHALL be walked by its `MoveNext` or `MoveNextAsync` and its `Current`, and
-disposed once when the walk ends, however it ends. A class that implements `IAsyncEnumerable<T>` SHALL be walked so held as the interface too. A loop
+disposed once when the walk ends, however it ends, each the member C# binds where one hides another. The method SHALL be handed what C# hands
+for the parameters a loop gives nothing for. It SHALL run on the variable the loop walks where C# runs it there, so a struct that writes itself
+in it changes and nothing it was copied to does, and the loop SHALL step a struct enumerator of its own, whatever else keeps the one the
+method answered. A class that implements `IAsyncEnumerable<T>` SHALL be walked so held as the interface too. A loop
 through an extension of a package that carries no source, or through an enumerator whose `MoveNextAsync` or `DisposeAsync` answers no task,
 SHALL fail the build with EQ2004 at what it walks. A type that implements `IAsyncEnumerable<T>` or `IAsyncEnumerator<T>` over two types SHALL fail
 it with EQ1007.
@@ -27,6 +30,21 @@ it with EQ1007.
 - **WHEN** a class has a public `GetAsyncEnumerator()` that yields 1 and an explicit `IAsyncEnumerable<int>.GetAsyncEnumerator` that yields 2
 - **THEN** a loop over the class has 1 and one over the interface has 2, as in .NET
 
+#### Scenario: A token the loop gives nothing for
+
+- **WHEN** an `await foreach` walks, as the interface, a class whose explicit `GetAsyncEnumerator(CancellationToken token)` declares no default and asks `token.ThrowIfCancellationRequested()`
+- **THEN** it is handed a token that never cancels, as in .NET
+
+#### Scenario: A struct enumerator something else keeps
+
+- **WHEN** two loops walk one object whose `GetEnumerator()` answers a struct cursor held in a field
+- **THEN** each starts where the field stands, as in .NET
+
+#### Scenario: An enumerator whose step hides its base's
+
+- **WHEN** a cursor declares `new ValueTask<bool> MoveNextAsync()` over its base's
+- **THEN** the loop steps it by its own, as C# binds it
+
 #### Scenario: An enumerator that answers no task
 
 - **WHEN** `MoveNextAsync()` answers a type of the app's that has a `GetAwaiter()`
@@ -38,7 +56,7 @@ A method or a local function that is `async` and yields SHALL answer a sequence 
 first item, up to each `yield return` as the next one is asked for, and end at its `yield break`. One that never ends SHALL build, and be read
 until its loop leaves it. A loop that leaves, by a `break`, a `return` or an exception, SHALL run the body's `finally` blocks before what is
 after it. What the body throws SHALL reach the loop after the items before it. Each loop SHALL run the body from the start, over the arguments
-the call was handed and, in a struct, over what `this` was when it was called. A task it yields SHALL be handed on and not waited for. An
+the call was handed, an extension block's receiver and a struct held as a `T` among them, and, in a struct, over what `this` was when it was called. A task it yields SHALL be handed on and not waited for. An
 operator of `System.Linq.AsyncEnumerable` SHALL fail the build with EQ2004.
 
 #### Scenario: Each item as it comes
