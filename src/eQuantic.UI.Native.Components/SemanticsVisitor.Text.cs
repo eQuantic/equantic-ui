@@ -33,7 +33,10 @@ internal sealed partial class SemanticsVisitor
         // the input route gives it, so the bridge's activate arrives at the same link the keyboard
         // stops on — a stop nothing names is the empty offer #256 spent two rounds removing.
         foreach (var link in RichTextRuns.LinksOf(laidOut, node.Under(_content).Align))
+        {
+            _parts.Runs.Add(link.Id);
             _nodes.Add(new SemanticNode(SemanticRole.Link, link.Id, link.Bounds, link.Text, null, false));
+        }
 
         return announced;
     }
@@ -63,7 +66,7 @@ internal sealed partial class SemanticsVisitor
         var text = FieldText.Of(laidOut.Element, node);
         // A text entry is a nameable control: the parts that reach it name it over its label, and describe it after its
         // own description (#1916).
-        var name = NameOf(laidOut, node.Label) ?? node.Placeholder ?? "";
+        var name = NameOf(laidOut, node.Label ?? node.Placeholder) ?? "";
         return Announce(new(listbox is null ? SemanticRole.TextField : SemanticRole.EditableComboBox,
             IdOf(laidOut), laidOut.Bounds, name,
             node.Obscure ? new string('\u2022', text.Length) : text, node.Disabled, Expanded: listbox?.Open,

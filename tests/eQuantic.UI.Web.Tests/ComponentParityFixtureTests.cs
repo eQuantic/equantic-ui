@@ -832,6 +832,53 @@ public class ComponentParityFixtureTests
             new Semantics(Line(false, new Icon(Icons.Warning), new Box(new BoxStyle { Width = 8, Height = 8 })),
                 label: "Warning"),
             new Text("Disk almost full", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        // A merge around a container, and a part that is a merge (#2856): the container a part or its author names is
+        // hidden with its words, and one that holds a control keeps its role, with a heading level and without. A layer
+        // lists its title's words.
+        ("merge-a-set-of-radios-a-part-names", new MergeSemantics(NamedByItsPart(content =>
+            new Adjustable(content, _ => { }, role: AdjustableRole.Radiogroup))), NoPresses),
+        ("merge-a-heading-around-a-set-of-radios-a-part-names", new MergeSemantics(NamedByItsPart(content =>
+            new Adjustable(content, _ => { }, role: AdjustableRole.Radiogroup)), 2), NoPresses),
+        ("merge-a-group-a-part-names", new MergeSemantics(NamedByItsPart(content => new Group(content))), NoPresses),
+        ("merge-a-heading-around-a-group-a-part-names", new MergeSemantics(NamedByItsPart(content => new Group(content)), 2), NoPresses),
+        ("merge-a-live-region-a-part-names", new MergeSemantics(NamedByItsPart(content => new LiveRegion(content))), NoPresses),
+        ("merge-a-heading-around-a-live-region-a-part-names", new MergeSemantics(NamedByItsPart(content => new LiveRegion(content)), 2), NoPresses),
+        ("merge-a-group-its-author-named", new MergeSemantics(Line(false,
+            new Group(new Text("Monthly", TypeRole.BodyM, Theme.TextPrimary), "Plan"),
+            new Text("Billing", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        ("merge-a-group-named-twice", new MergeSemantics(NamedByItsPart(content => new Group(content, "Settings"))), NoPresses),
+        ("merge-a-group-that-holds-a-control", new MergeSemantics(NamedByItsPart(content => new Group(Line(false, content,
+            new Pressable(new Text("Change", TypeRole.BodyM, Theme.TextPrimary), () => { }))))), NoPresses),
+        ("layer-titled-by-a-merge", new Overlay(new LabelPart(Line(false,
+            new MergeSemantics(new Text("Rename", TypeRole.Title, Theme.TextPrimary), 2),
+            new Text("file", TypeRole.Title, Theme.TextPrimary)))), NoPresses),
+        // A merge says each word it holds once: a control's name and its description where they stand, a text's link among
+        // the text's words, a table's cell read into, and nothing of a layer over the page. A merge around another one, or
+        // around a heading that holds the control, reads them the same way.
+        ("merge-a-setting", new MergeSemantics(Setting()), NoPresses),
+        ("merge-a-merged-setting", new MergeSemantics(Line(false, new MergeSemantics(Setting()), Body("home"))), NoPresses),
+        ("merge-a-consent-that-links", new MergeSemantics(Line(false, Ticked(), new LabelPart(new Text("", TypeRole.BodyM, Theme.TextPrimary,
+            spans: [new TextRun("I accept the "), new TextRun("terms") { Destination = "/terms" }])), Body("today"))), NoPresses),
+        ("merge-a-table", new MergeSemantics(Cells(new Group(Line(false, new LabelPart(Body("Plan")), Body("Monthly"))),
+            Line(false, new LabelPart(Body("Mail")), new TextEntry("", _ => { })))), NoPresses),
+        ("merge-a-dialog-inside", new MergeSemantics(Line(false, Body("Backup"), new Group(new Overlay(Body("Copying"), label: "Copy")))), NoPresses),
+        ("merge-a-heading-that-holds-a-control", new MergeSemantics(Line(false, new MergeSemantics(Line(false, Body("Backup"),
+            new Pressable(Body("Now"), () => { })), 2), Body("today"))), NoPresses),
+        ("merge-a-button-whose-words-are-a-merge", new MergeSemantics(Line(false,
+            new Pressable(new MergeSemantics(Body("Terms")), () => { }), Body("today"))), NoPresses),
+        ("merge-a-merged-group-after-a-control", new MergeSemantics(Line(false, new Pressable(Body("Go"), () => { }),
+            new MergeSemantics(new Group(Line(false, Body("Monthly"), Ticked()), "Plan")))), NoPresses),
+        ("merge-a-checkbox-named-around-a-named-group", new MergeSemantics(Line(false, Ticked(), new LabelPart(Line(false,
+            new MergeSemantics(Body("Backup")),
+            new Group(Line(false, Body("Monthly"), new Pressable(Body("Change"), () => { })), "Plan"))))), NoPresses),
+        ("merge-a-group-named-by-a-part-that-holds-a-merge", new MergeSemantics(Line(false, Body("Account"), new Group(Line(false,
+            new LabelPart(Line(false, Body("Plan"), new MergeSemantics(Body("beta")), Line(false, Body("cloud"), new Box(new BoxStyle { Width = 8, Height = 8 })))),
+            new Pressable(Body("Change"), () => { }))))), NoPresses),
+        ("merge-a-consent-that-is-a-link", new MergeSemantics(Line(false, Ticked(), new LabelPart(new Text("", TypeRole.BodyM, Theme.TextPrimary,
+            spans: [new TextRun("terms") { Destination = "/terms" }])), Body("today"))), NoPresses),
+        ("merge-a-progress-whose-words-name-the-control", new MergeSemantics(Line(false, Ticked(),
+            new Progress(new LabelPart(Body("Uploading"))), Body("now"))), NoPresses),
+        ("merge-a-title", new MergeSemantics(Line(false, new MergeSemantics(Body("Backup"), 1), Body("today"))), NoPresses),
         // A LIST A POINTER SORTS (#1535): no element of its own, its column marked, and the reports the
         // browser's controller dispatches declared by the server. Its words (#1564) are attributes both sides
         // write, escaped alike.
@@ -1336,6 +1383,23 @@ public class ComponentParityFixtureTests
         foreach (var child in children) column.Add(child);
         return column;
     }
+
+    private static Text Body(string words) => new(words, TypeRole.BodyM, Theme.TextPrimary);
+
+    private static Pressable Ticked() => new(Line(false), () => { }, selected: true, role: PressableRole.Checkbox);
+
+    private static VisualNode Setting() =>
+        Line(false, new LabelPart(Body("Wi-Fi")), new DescriptionPart(Body("Connects by itself")), Ticked());
+
+    private static VisualNode Cells(params VisualNode[] cells) =>
+        new TableView(new UniformTableSpans(cells.Length, 40), new UniformTableSpans(1, 300), (row, _) => cells[row],
+            width: SizeValue.Fixed(400), height: SizeValue.Fixed(200), role: TableRole.Table);
+
+    /// <summary>A container a part inside it names, beside words of its own.</summary>
+    private static VisualNode NamedByItsPart(Func<VisualNode, VisualNode> container) => Line(false,
+        container(Stack(8, new LabelPart(new Text("Plan", TypeRole.Label, Theme.TextPrimary)),
+            new Text("Monthly", TypeRole.BodyM, Theme.TextPrimary))),
+        new Text("Billing", TypeRole.BodyM, Theme.TextPrimary));
 
     private static Row Filling(VisualNode child)
     {
