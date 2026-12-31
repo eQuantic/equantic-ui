@@ -242,6 +242,24 @@ public class APageLetsGoOfItsPicturesTests
         photographs.Reads.Keys.Should().BeEquivalentTo("shown", "hidden");
     }
 
+    /// <summary>What stands in for a Hero in flight is drawn in the Hero's place, once everything else is: inside the
+    /// blurred box that held the Hero, whose blur brings into the window what stands a little past its edge.</summary>
+    [Fact]
+    public void WhatIsDrawnAgainInABlurredBox_IsShownAsFarAsTheBlurSpreadsIt()
+    {
+        var (window, above) = (new Rect(0, 0, Width, Height), new Rect(0, -20, 100, 10));
+        var builder = new DisplayListBuilder();
+        builder.PushLayer(1, blur: 10);
+        var place = builder.Place;
+        builder.PopLayer();
+        var shown = false;
+
+        builder.DrawAgain(place, place.Index, again => shown = again.Reaches(above, window));
+
+        shown.Should().BeTrue();
+        builder.Reaches(above, window).Should().BeFalse("nothing blurs it here");
+    }
+
     /// <summary>What leaves is drawn from what it recorded, and draws its own pictures: a picture of the page that went
     /// out of sight in the same moment moves every texture of the frame by one.</summary>
     [Fact]
