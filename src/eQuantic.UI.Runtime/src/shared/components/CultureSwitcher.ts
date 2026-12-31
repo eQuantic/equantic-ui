@@ -48,7 +48,7 @@ export class CultureSwitcher extends StatelessComponent {
         let items: MenuItem[] = [];
         for (const option of $eq.collections.sequenceWalk(this.options)) {
             let flag: any; 
-            $eq.collections.listAdd(items, new MenuItem((($0) => (($0 != null && $0.length > 0) && (flag = $0, true)))(option.flag) ? `${flag}  ${option.label}` : option.label));
+            $eq.collections.listAdd(items, new MenuItem((($0) => (($0 != null && $0.length > 0) && (flag = $0, true)))(option.flag) ? `${flag}  ${option.label ?? ''}` : option.label));
         }
         let chosen = $eq.collections.item(this.options, selected);
         let code: any; 

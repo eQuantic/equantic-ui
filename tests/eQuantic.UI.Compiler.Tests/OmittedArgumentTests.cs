@@ -70,7 +70,7 @@ public class OmittedArgumentTests
                 private string Read() => _step.Go();
                 public override VisualNode Build(ComponentContext context) => new Text(Read() + _step.Go(), TypeRole.BodyM);
             }
-            """, "Page").Should().Contain("return this._step.go(1);").And.Contain("this.read() + this._step.go(1)");
+            """, "Page").Should().Contain("return this._step.go(1);").And.Contain("(this.read() ?? '') + (this._step.go(1) ?? '')");
 
     /// <summary>What C# fills with the caller's file is the build machine's path, the developer's folders in it, and a
     /// page's modules are public: the parameter keeps its own default, called straight, through an interface and as an

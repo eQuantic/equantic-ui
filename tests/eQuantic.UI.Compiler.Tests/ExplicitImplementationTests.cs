@@ -705,7 +705,7 @@ public class ExplicitImplementationTests
             """, "Probe.cs").Single(result => result.ComponentName == "Card");
 
         result.Errors.Should().BeEmpty();
-        result.TypeScript.Should().Contain("this.name$1() + this.name()");
+        result.TypeScript.Should().Contain("this.name$1() + (this.name() ?? '')");
         Declared(result.TypeScript, "name$1").Should().Be(1);
         Declared(result.TypeScript, "name").Should().Be(1);
     }

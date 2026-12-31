@@ -109,7 +109,7 @@ public sealed class AComponentsInitializersTests
     {
         var twin = Twin("Chip", "public sealed class Chip(string label) : eQuantic.UI.Web.HtmlElement { private string Label { get; } = label; public string Shown => Label + \"!\"; public override eQuantic.UI.Web.HtmlNode Render() => new() { Tag = \"span\" }; }");
 
-        twin.Should().Contain("this.label = label").And.Contain("this.label + '!'");
+        twin.Should().Contain("this.label = label").And.Contain("(this.label ?? '') + '!'");
     }
 
     [Fact]

@@ -91,7 +91,7 @@ export class MermaidParser {
     }
 
     static parseFlowchartLine(graph: MermaidGraph, line: string) {
-        for (const skip of MermaidParser.skipWords) if (line === skip || $eq.text.startsWith(line, skip + ' ', 'ordinal')) return;
+        for (const skip of MermaidParser.skipWords) if (line === skip || $eq.text.startsWith(line, (skip ?? '') + ' ', 'ordinal')) return;
         let text = $eq.text.endsWith(line, ';', 'ordinal') ? line.slice(0, line.length - 1 | 0) : line;
         let from = MermaidParser.nodeRefAt(text, 0);
         if (from == null) return;

@@ -4,9 +4,9 @@ using Xunit;
 namespace eQuantic.UI.Conformance.Tests;
 
 /// <summary>
-/// A null is no text where C# says one may arrive (#2883): what a <c>ToString</c> declared to answer one answers, a value held as
-/// an interface that holds none, a conversion of a type's own that answers none. A <c>string</c> declared to hold a text and
-/// given none is #2894's.
+/// A null a value answers is no text (#2883): what a <c>ToString</c> declared to answer one answers, a value held as an interface that
+/// holds none, a conversion of a type's own that answers none. A <c>string</c> declared to hold a text and given none is
+/// <see cref="ATextThatHoldsNoneConformanceTests"/>'.
 /// </summary>
 public class ANullIsNoTextConformanceTests
 {

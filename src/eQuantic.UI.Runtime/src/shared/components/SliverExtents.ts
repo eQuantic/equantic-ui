@@ -35,10 +35,10 @@ export class SliverExtents {
     }
 
     placeOf(parent: string, index: number, key: string | null) {
-        if (key == null) return parent + '/' + $eq.text.plain(index, 'int32');
-        let keyed = parent + '#' + key;
+        if (key == null) return (parent ?? '') + '/' + $eq.text.plain(index, 'int32');
+        let keyed = (parent ?? '') + '#' + key;
         if (!this._keys.has(keyed)) $eq.mapSet(this._keys, keyed, index);
-        return $eq.mapGet(this._keys, keyed) === index ? keyed : parent + '/' + $eq.text.plain(index, 'int32');
+        return $eq.mapGet(this._keys, keyed) === index ? keyed : (parent ?? '') + '/' + $eq.text.plain(index, 'int32');
     }
 
     ask(place: string, constraints: SliverConstraints) {
