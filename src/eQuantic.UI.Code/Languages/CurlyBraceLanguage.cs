@@ -91,6 +91,9 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// <summary>Whether <c>@decorator</c> marks a decorator (TypeScript) or an annotation (Java).</summary>
     protected virtual bool HasAtDecorators => false;
 
+    /// <summary>Whether <c>/…/</c> is a regular expression where a value can start (JS), and not two divisions.</summary>
+    protected virtual bool HasRegexLiterals => false;
+
     /// <summary>Whether a <c>/*</c> inside a block comment opens another, which needs a <c>*/</c> of its own (Rust).</summary>
     protected virtual bool NestsBlockComments => false;
 
@@ -144,6 +147,19 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
                 (i, var inside) = Comment(line, i, i + 2, 1, into);
                 if (inside != StateNormal) return (i, inside, depth);
                 continue;
+            }
+
+            // A regular expression is one literal, so the brackets and the quotes it is written with are its own.
+            if (HasRegexLiterals && c == '/' && depth < MostNested && AValueStartsAfter(line, into))
+            {
+                var end = ScanRegex(line, i + 1);
+                if (end < 0) depth = MostNested;
+                else
+                {
+                    Add(into, i, end - i, CodeTokenKind.String);
+                    i = end;
+                    continue;
+                }
             }
 
             if (StringAt(line, i) is { } opened)
@@ -441,6 +457,57 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             var past = PastExpression(line, i, quote, depth);
             if (past < 0) return -1;
             if (past > i) i = past - 1;
+        }
+        return -1;
+    }
+
+    /// <summary>Where the string or the character that opens at <paramref name="index"/> ends, <paramref name="index"/> when
+    /// none opens there, and the line's end when the line does not close it.</summary>
+    internal int LiteralEnd(string line, int index)
+    {
+        if (StringAt(line, index) is not { } text) return index;
+        var end = StringEnd(line, text.TextStart, text.State, 0);
+        return end < 0 ? line.Length : end;
+    }
+
+    /// <summary>Whether what is read of the line leaves room for a value, so a slash there opens a regular expression:
+    /// after an operator, an opening bracket, a comma or a keyword. After a value it divides, and after an angle bracket
+    /// it belongs to a tag.</summary>
+    private static bool AValueStartsAfter(string line, List<CodeToken> read)
+    {
+        var last = read.Count - 1;
+        while (last >= 0 && read[last].Kind == CodeTokenKind.Comment) last--;
+        if (last < 0) return true;
+        var token = read[last];
+        if (token.Kind == CodeTokenKind.Keyword) return line[token.Start..token.End] is not ("this" or "super");
+        if (token.Kind != CodeTokenKind.Operator && token.Kind != CodeTokenKind.Punctuation) return false;
+        var before = line[token.End - 1];
+        var twice = token.Length > 1 ? line[token.End - 2] : '\0';
+        return before switch
+        {
+            ')' or ']' or '}' or '<' => false,
+            '>' => twice == '=',
+            '+' or '-' => twice != before,
+            _ => true,
+        };
+    }
+
+    /// <summary>Where the regular expression that opened before <paramref name="from"/> ends, its flags included: a slash
+    /// in a class of characters, or escaped, is part of it. -1 = the line ended first.</summary>
+    private static int ScanRegex(string line, int from)
+    {
+        var inClass = false;
+        for (var i = from; i < line.Length; i++)
+        {
+            if (line[i] == '\\') i++;
+            else if (line[i] == '[') inClass = true;
+            else if (line[i] == ']') inClass = false;
+            else if (line[i] == '/' && !inClass)
+            {
+                i++;
+                while (i < line.Length && char.IsLetter(line[i])) i++;
+                return i;
+            }
         }
         return -1;
     }
