@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, Curve, EdgeInsets, Flexible, LoopMotion, PartStyle, Positioned, Progress, ProgressParts, ProgressTheme, RangeValue, Row, SizeValue, Spacer, Stack, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, CornerRadii, Curve, EdgeInsets, Flexible, LoopMotion, PartStyle, Positioned, Progress, ProgressParts, ProgressTheme, RangeValue, Row, SizeValue, $SizeVariantValue, Spacer, Stack, StatefulComponent, UiComponent, $VariantValue, VisualNode } from "../runtime-exports";
 
 export class ProgressBar extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.ProgressBar';
@@ -53,8 +53,8 @@ export class ProgressBar extends StatefulComponent {
             let clamped = $eq.num.clamp(value, 0, 1, 'single');
             let filledWeight = $eq.num.saturate($eq.math.roundSingle(Math.fround(clamped * 1000)));
             let remaining = slot.trackExtent === 'remaining';
-            let boxed = !remaining && !$eq.equals(new BoxStyle({ ...track, width: SizeValue.hug, height: SizeValue.hug, background: null, cornerRadius: undefined }), new BoxStyle());
-            let row = new Row(remaining ? slot.trackGap ?? 0 : 0, 'start', 'center', false, null, null, { width: boxed ? SizeValue.fill : track.width, height: boxed ? SizeValue.fill : track.height, background: boxed || remaining ? null : track.background, cornerRadius: boxed || remaining ? undefined : track.cornerRadius });
+            let boxed = !remaining && !$eq.equals(new BoxStyle({ ...track, width: SizeValue.hug, height: SizeValue.hug, background: null, cornerRadius: CornerRadii.zero }), new BoxStyle());
+            let row = new Row(remaining ? slot.trackGap ?? 0 : 0, 'start', 'center', false, null, null, { width: boxed ? SizeValue.fill : track.width, height: boxed ? SizeValue.fill : track.height, background: boxed || remaining ? null : track.background, cornerRadius: boxed || remaining ? CornerRadii.zero : track.cornerRadius });
             if (filledWeight > 0) {
                 row.add(new Flexible(new Box(indicator), filledWeight, 0, 1, false, { animateChanges: animate }));
             }
@@ -66,7 +66,8 @@ export class ProgressBar extends StatefulComponent {
                     row.add(new Spacer(rest, { animateChanges: animate }));
                 }
             }
-            let bar = boxed ? new Box(track, row) : row;
+            let bar: VisualNode = row;
+            if (boxed) bar = new Box(track, row);
             let stop: any; 
             if ((stop = parts.stop) != null && !stop.statesNothing()) bar = ProgressBar.withStop(bar, stop.applyTo(new BoxStyle(), theme, this.variant), track);
             return new Progress(bar, { label: this.label, value: new RangeValue(Math.fround(Math.fround(filledWeight) / 1000), 0, 1), valueText: this.valueText });

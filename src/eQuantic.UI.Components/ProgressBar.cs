@@ -117,15 +117,20 @@ public sealed class ProgressBar : StatefulComponent
             var remaining = slot.TrackExtent == ProgressTrack.Remaining;
             // A row holds a size, a fill and corners. A whole track whose look states more is a box around it.
             var boxed = !remaining
-                && track with { Width = SizeValue.Hug, Height = SizeValue.Hug, Background = null, CornerRadius = default }
-                    != new BoxStyle();
+                && track with
+                {
+                    Width = SizeValue.Hug,
+                    Height = SizeValue.Hug,
+                    Background = null,
+                    CornerRadius = CornerRadii.Zero,
+                } != new BoxStyle();
 
             var row = new Row(gap: remaining ? slot.TrackGap ?? 0 : 0)
             {
                 Width = boxed ? SizeValue.Fill : track.Width,
                 Height = boxed ? SizeValue.Fill : track.Height,
                 Background = boxed || remaining ? null : track.Background,
-                CornerRadius = boxed || remaining ? default : track.CornerRadius,
+                CornerRadius = boxed || remaining ? CornerRadii.Zero : track.CornerRadius,
             };
             if (filledWeight > 0)
             {
@@ -150,7 +155,8 @@ public sealed class ProgressBar : StatefulComponent
                 }
             }
 
-            VisualNode bar = boxed ? new Box(track, row) : row;
+            VisualNode bar = row;
+            if (boxed) bar = new Box(track, row);
             if (parts.Stop is { } stop && !stop.StatesNothing())
                 bar = WithStop(bar, stop.ApplyTo(new BoxStyle(), theme, Variant), track);
 
