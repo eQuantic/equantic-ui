@@ -77,7 +77,7 @@ export class ArenaProbe extends GestureRecognizer {
     }
 
     write(what: string) {
-        return $eq.collections.listAdd(this._heard, `${this._name}.${what}`);
+        return $eq.collections.listAdd(this._heard, `${this._name ?? ''}.${what ?? ''}`);
     }
 
     static phaseOf(phase: $PointerPhaseValue) {

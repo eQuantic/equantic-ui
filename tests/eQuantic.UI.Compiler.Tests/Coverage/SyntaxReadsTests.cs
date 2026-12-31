@@ -44,6 +44,8 @@ public class SyntaxReadsTests
             "reads declarations alone (the field names of a type, its chain and the types derived from it), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/Services/ResourceClasses.cs:IdCache"] =
             "reads declarations alone (the names of the resource classes), which a save that changed bodies alone leaves as they were",
+        ["src/eQuantic.UI.Compiler/CodeGen/Strategies/ProvedText.cs:Returned"] =
+            "holds what one member returns, bound, and never an answer: the member's file is noted before the cache is asked, and what each value reads in turn is asked again",
         ["src/eQuantic.UI.Compiler/CodeGen/StaticFunctions.cs:Answers"] =
             "reads declarations alone (the kinds of members a class declares and its attributes, never a body), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/CompilationExtensions.cs:NamedLikeTheRuntime"] =

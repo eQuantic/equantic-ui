@@ -32,7 +32,7 @@ export class CodeLineText {
             this.endRun();
             this._color = color;
         }
-        this._run += text;
+        this._run = (this._run ?? '') + (text ?? '');
     }
 
     place(part: VisualNode) {
@@ -71,7 +71,7 @@ export class CodeLineText {
     endRun() {
         if (this._run.length === 0) return;
         $eq.collections.listAdd(this._runs, new TextRun(this._run, $eq.equals(this._color, this._ink) ? null : this._color));
-        this._text += this._run;
+        this._text = (this._text ?? '') + (this._run ?? '');
         this._run = '';
     }
 

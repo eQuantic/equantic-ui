@@ -270,7 +270,7 @@ export class TreeView extends StatefulComponent {
         let fill = selected ? theme.colors('primary').subtle : mark === TreeView.dropInto ? theme.selection : null;
         let plain = this.rowSurface(context, slot, row.level, content, fill, ringed && !renaming, busy, quiet, mark === TreeView.dropInto ? TreeView.dropColor(context, slot) : null);
         let surface = mark === TreeView.dropBefore || mark === TreeView.dropAfter ? this.dropLine(context, slot, this._dropLevel > 0 ? this._dropLevel : row.level, plain, mark === TreeView.dropAfter) : plain;
-        let key = node == null ? `status/${row.key}` : node.key;
+        let key = node == null ? `status/${row.key ?? ''}` : node.key;
         let $n8: any; let $n9: any; let $n10: any; let $n11: any; let $n12: any; let $n13: any; 
         let item: VisualNode = new Pressable(($n8 = surface, $n9 = busy || renaming ? null : () => this.press(row, false), $n10 = label, $n11 = node == null ? null : selected, $n12 = chevron ? open : null, $n13 = new TreePlace(row.level, row.position, row.count), $n8), $n9, $n10, $n11, busy, $n12, 'treeItem', true, false, $n13, { key: key });
         if (node == null) return item;
@@ -288,7 +288,7 @@ export class TreeView extends StatefulComponent {
         if ((glyph = this._editIcon) != null) content.add(new Icon(glyph, 20, slot?.treeIconColor ?? context.theme.textSecondary));
         content.add(new Flexible(this.field(context)));
         let surface = this.rowSurface(context, slot, row.level, content, null, false, false, null);
-        return new Pressable(surface, null, SdkStrings.treeItemName, null, false, null, 'treeItem', true, false, new TreePlace(row.level, row.position, row.count), { key: `field/${row.key}` });
+        return new Pressable(surface, null, SdkStrings.treeItemName, null, false, null, 'treeItem', true, false, new TreePlace(row.level, row.position, row.count), { key: `field/${row.key ?? ''}` });
     }
 
     static content(context: BuildContext, slot: any, chevron: boolean, open: boolean) {
@@ -855,7 +855,7 @@ export class TreeView extends StatefulComponent {
     search(typed: string) {
         if (this._rows.length === 0) return;
         let now = $eq.time.dateTime.utcNow();
-        this._search = (now.diff(this._searchAt)).totalMilliseconds <= TreeView.searchPauseMs ? this._search + typed : typed;
+        this._search = (now.diff(this._searchAt)).totalMilliseconds <= TreeView.searchPauseMs ? (this._search ?? '') + (typed ?? '') : typed;
         this._searchAt = now;
         let prefix = this._search;
         let repeated = true;

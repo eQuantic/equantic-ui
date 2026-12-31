@@ -1590,7 +1590,7 @@ export class CodeEditorController {
             if (removals[index] === 0 && insertions[index] === 0) continue;
             changed = true;
             let at = new CodePosition(line, ats[index]);
-            this.edit(new CodeRange(at, $eq.withPatch(at, { column: ats[index] + removals[index] | 0 })), insertions[index] > 0 ? marker + ' ' : '', false);
+            this.edit(new CodeRange(at, $eq.withPatch(at, { column: ats[index] + removals[index] | 0 })), insertions[index] > 0 ? (marker ?? '') + ' ' : '', false);
         }
         if (!changed) return null;
         let left: CodeCaret[] = [];
@@ -1712,7 +1712,7 @@ export class CodeEditorController {
             this._wholeLineCopy = null;
             return this._document.textIn(this._selection);
         }
-        let line = this._document.line(this.caret.line) + '\n';
+        let line = (this._document.line(this.caret.line) ?? '') + '\n';
         this._wholeLineCopy = line;
         return line;
     }
@@ -2125,14 +2125,14 @@ export class CodeEditorController {
             let passed = this._document.line(first - 1 | 0);
             let atEnd = (last + 1 | 0) === this._document.lineCount;
             let at = atEnd ? new CodePosition(last, this._document.line(last).length) : new CodePosition(last + 1 | 0, 0);
-            let written = atEnd ? '\n' + passed : passed + '\n';
+            let written = atEnd ? '\n' + (passed ?? '') : (passed ?? '') + '\n';
             this.edit(new CodeRange(at), written, false);
             this.edit(new CodeRange(new CodePosition(first - 1 | 0, 0), new CodePosition(first, 0)), '', false);
         } else {
             let below = this._document.line(last + 1 | 0);
             let taken = (last + 2 | 0) === this._document.lineCount ? new CodeRange(new CodePosition(last, this._document.line(last).length), new CodePosition(last + 1 | 0, below.length)) : new CodeRange(new CodePosition(last + 1 | 0, 0), new CodePosition(last + 2 | 0, 0));
             this.edit(taken, '', false);
-            this.edit(new CodeRange(new CodePosition(first, 0)), below + '\n', false);
+            this.edit(new CodeRange(new CodePosition(first, 0)), (below ?? '') + '\n', false);
         }
         return CodeEditorController.movedBy(carets, up ? -1 : 1);
     }

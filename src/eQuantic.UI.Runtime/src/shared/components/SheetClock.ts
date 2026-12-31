@@ -103,7 +103,7 @@ export class SheetClock {
     }
 
     static thousandths(fraction: string) {
-        let thousandths = SheetClock.number($eq.text.substring((fraction + '000'), 0, 3));
+        let thousandths = SheetClock.number($eq.text.substring(((fraction ?? '') + '000'), 0, 3));
         return fraction.length > 3 && fraction[3] >= '5' ? thousandths + 1 | 0 : thousandths;
     }
 
