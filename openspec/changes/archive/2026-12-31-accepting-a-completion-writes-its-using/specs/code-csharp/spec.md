@@ -4,7 +4,8 @@
 
 An entry SHALL carry the kind of what it names, and once selected its signature and its documentation, where the reference has
 any. An entry whose change is more than its name SHALL write that change whole, as one step, with the caret where the change puts it:
-what stands at the caret is the entry's text, and the rest is written away from it. A member written whole SHALL be indented as its
+what stands at the caret is the entry's text, and the rest is written away from it, once, whatever the carets, on the caret's own line
+too when what stands at the caret takes the place of the word alone. A member written whole SHALL be indented as its
 file is, with tabs or with spaces, and the `using`s its types need SHALL be written with it. Roslyn's own snippets SHALL NOT be
 offered.
 
@@ -16,7 +17,8 @@ person's editor.
 
 A type or an extension method of a namespace the file does not import SHALL be offered with its namespace beside it, after the
 entries the file can see that match the word as well, and accepting it SHALL write its `using` where the file keeps them. No character
-typed SHALL take it. Its namespace SHALL stay beside it once it is resolved.
+typed SHALL take it, nor another entry that its name begins, unless the place expects that one. Its namespace SHALL stay beside it once
+it is resolved.
 
 An entry inside a string, of a regular expression or of a date's format, SHALL write what the string must hold, its escapes
 included, and be found by it. An entry Roslyn suggests and no more SHALL be taken by no character. The lines an entry writes SHALL
@@ -48,6 +50,16 @@ end as the editor's do, on every system.
 
 - **WHEN** `await` is accepted in `void M() { aw }`
 - **THEN** the line reads `async Task M() { await }`, and one undo gives back what was typed
+
+#### Scenario: An `await` in two methods at once
+
+- **WHEN** it is accepted with a caret in each of two methods, each written on one line
+- **THEN** both read `await` where the caret is, the first is `async`, and the second is as it was but for the word
+
+#### Scenario: A type typed whole before a list holds it
+
+- **WHEN** `XmlWriter.` is typed, `System.Xml` not imported, with a list that holds `XmlWriterTraceListener` and was cut before `XmlWriter`
+- **THEN** the line reads as it was typed
 
 #### Scenario: A conversion after a chain
 

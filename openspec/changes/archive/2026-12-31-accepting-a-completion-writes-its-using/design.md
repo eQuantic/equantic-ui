@@ -65,7 +65,9 @@ caret, which no edit away from it changes, so the text, the snippet and the othe
 above them. Written after, every stop of a snippet and every caret would be carried once more.
 
 An edit can stand right where the caret is. With a word before the caret the edit goes after the entry, since the caret stays at the
-end of its word. With nothing before it, as in an empty file, the edit goes before the entry, which is where an import belongs.
+end of its word. With nothing before it, as in an empty file, the edit goes before the entry, which is where an import belongs. So it
+is with a list asked for before the first letter: the edit stays before what is typed there since, or the word would be written and
+then its `using`, on one line.
 
 What an entry replaces is on the caret's line, as LSP asks of it. A provider whose change starts on a line above gives what is above
 as an edit away from the caret.
@@ -100,8 +102,9 @@ second `Timer` would become the first as the next answer lands.
 ### C#: the part at the caret is the entry's, and the rest goes with it
 
 `Written` splits a change by that alone. A change that stands on the caret's line and stays on it is still written as one, which is
-what puts `await` before a call at every caret. With that, four rules about what to leave out go, and what is left out is Roslyn's
-own snippets.
+what puts `await` before a call at every caret. One whose part at the caret takes the place of the word alone is split there too: in
+`void M() { aw }` the method that goes with the word is not every caret's, and written as one it went over the header of the method
+another caret was in. With that, four rules about what to leave out go, and what is left out is Roslyn's own snippets.
 
 A change with no part at the caret is not written by halves. Roslyn answers one for the sign `+` before a call over several lines,
 whose text would be written far from where the person types, so the entry is not offered. It also answers an empty change at the
@@ -112,7 +115,9 @@ file's start for a provider of its own that failed, and accepting that entry rai
   each entry, and what a served list sends once for the entries alike would be sent for each. It would also come before a name that
   starts with an accented letter.
 - **A better match is still first.** `Reg` finds `Regex` before `ReadOnlyGroup`, imported or not. A type typed whole is the first of
-  the list, whatever the longer names are, so the entry selected is never another one.
+  the list, whatever the longer names are, so the entry selected is never another one. A list cut short, as a server's is, may leave that
+  type out until the next answer, and the first is then a longer name of the file's own. So no character takes an entry that a type
+  not imported begins, unless the place expects it, as before.
 - **No character takes one.** `Socket ` is typed for a name of the person's own as often as for the framework's. Enter, Tab and a
   press are asked for.
 - **The namespace stays beside the name** once it is resolved, where another entry shows its signature. It is what tells one `Timer`

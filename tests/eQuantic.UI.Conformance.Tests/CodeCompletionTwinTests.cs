@@ -328,8 +328,8 @@ public class CodeCompletionTwinTests
     // ---- what an entry writes away from the caret (#2947) ----------------------------------------------
 
     /// <summary>Offers, for every word, one it writes with a line above it, one it writes as a snippet with a line above it, and one
-    /// name twice, as a language service lists what a file does not import. Written once here and once in the program the twin
-    /// runs.</summary>
+    /// name twice, as a language service lists what a file does not import. The last word's line goes where the line asked about
+    /// begins. Written once here and once in the program the twin runs.</summary>
     private sealed class Importing(IReadOnlyList<string> words) : ICodeCompletionProvider
     {
         public Task<CodeCompletionList> CompleteAsync(CodeDocument document, CodePosition position, CodeCompletionContext context,
@@ -342,7 +342,7 @@ public class CodeCompletionTwinTests
                 {
                     SortText = "\0",
                     Detail = $"N{i}",
-                    AdditionalEdits = [new CodeTextEdit(new CodeRange(new CodePosition(i % 7, 0)), $"using N{i};\n")],
+                    AdditionalEdits = [new CodeTextEdit(new CodeRange(new CodePosition(i == words.Count - 1 ? position.Line : i % 7, 0)), $"using N{i};\n")],
                 };
                 items.Add(i % 3 == 1 ? item with { Snippet = CodeSnippet.Parse(words[i] + "(${1:a}, $2)$0") } : item);
                 if (i % 3 == 2) items.Add(item with { Detail = "Twice" });
@@ -359,12 +359,12 @@ public class CodeCompletionTwinTests
         + $"|{editor.VerticalScroll?.Offset ?? -1:0}|{editor.Snippet.IsActive}|{editor.Document.LineCount}|{editor.Document.Text.Length}|"
         + string.Join("/", Enumerable.Range(0, 8).Select(editor.Document.Line));
 
-    private static List<string> RunImportingOnDotNet(string text, IReadOnlyList<string> words, CodePosition caret, IReadOnlyList<Step> steps)
+    private static List<string> RunImportingOnDotNet(string text, IReadOnlyList<string> words, CodePosition caret, CodePosition other, IReadOnlyList<Step> steps)
     {
         var editor = new CodeEditorController(text, CodeLanguages.CSharp);
         editor.Completion.Providers.Add(new Importing(words));
         editor.Completion.Providers.Add(new CodeWordCompletionProvider());
-        editor.Selections = [new CodeRange(caret), new CodeRange(new CodePosition(caret.Line + 1, editor.Document.Line(caret.Line + 1).Length))];
+        editor.Selections = [new CodeRange(caret), new CodeRange(other)];
         editor.View = new Rect(0, 200, 400, 300);
         var states = new List<string>();
         foreach (var step in steps)
@@ -376,20 +376,32 @@ public class CodeCompletionTwinTests
         return states;
     }
 
-    /// <summary>Sessions of two carets in which an entry is taken at the end of most words, and undone from time to time.</summary>
-    private static List<(CodePosition Caret, List<Step> Steps)> ImportSessions(string text, IReadOnlyList<string> words, int count, int seed)
+    /// <summary>Sessions of two carets in which an entry is taken at the end of most words, and undone from time to time. The list opens
+    /// before the word in some, on an empty line in some of those, and in others both carets are in one word.</summary>
+    private static List<(CodePosition Caret, CodePosition Other, List<Step> Steps)> ImportSessions(string text, IReadOnlyList<string> words, int count, int seed)
     {
         var random = new Random(seed);
         var document = CodeDocument.FromText(text);
-        var sessions = new List<(CodePosition, List<Step>)>();
+        var sessions = new List<(CodePosition, CodePosition, List<Step>)>();
+        var opens = new Step(null, " ", (int)KeyModifiers.Control);
+        var empty = Enumerable.Range(8, document.LineCount - 9).Where(at => document.Line(at).Length == 0).ToList();
+        var returning = Enumerable.Range(8, document.LineCount - 9).Where(at => document.Line(at).Contains(" return ", StringComparison.Ordinal)).ToList();
         for (var s = 0; s < count; s++)
         {
-            var line = random.Next(8, document.LineCount - 1);
+            if (s % 8 == 7)
+            {
+                // `re|turn` and `r|eturn`: the entry at the first takes the text of the other.
+                var at = returning[random.Next(returning.Count)];
+                var word = document.Line(at).IndexOf(" return ", StringComparison.Ordinal) + 1;
+                sessions.Add((new CodePosition(at, word + 2), new CodePosition(at, word + 1), [opens, new Step(null, "Enter", 0), new Step("x", null, 0)]));
+                continue;
+            }
+            var line = s % 8 == 3 ? empty[random.Next(empty.Count)] : random.Next(8, document.LineCount - 1);
             var steps = new List<Step>();
             for (var round = random.Next(2, 5); round > 0; round--)
             {
-                var word = words[random.Next(words.Count)];
-                steps.Add(new Step(" ", null, 0));
+                var word = s % 8 == 3 ? words[^1] : words[random.Next(words.Count)];
+                steps.Add(s % 4 == 3 ? opens : new Step(" ", null, 0));
                 foreach (var c in word[..random.Next(1, word.Length + 1)]) steps.Add(new Step(c.ToString(), null, 0));
                 if (random.Next(3) == 0) steps.Add(new Step(null, "ArrowDown", 0));
                 steps.Add(new Step(null, random.Next(5) switch { 0 => "Escape", 1 => "Tab", _ => "Enter" }, 0));
@@ -397,18 +409,20 @@ public class CodeCompletionTwinTests
                 if (random.Next(3) == 0) steps.Add(new Step(null, "z", (int)KeyModifiers.Command));
                 if (random.Next(3) == 0) steps.Add(new Step(null, "Escape", 0));
             }
-            sessions.Add((new CodePosition(line, document.Line(line).Length), steps));
+            sessions.Add((new CodePosition(line, document.Line(line).Length), new CodePosition(line + 1, document.Line(line + 1).Length), steps));
         }
         return sessions;
     }
 
     private static string ImportProgram(string runtime, string text, IReadOnlyList<string> words,
-        IReadOnlyList<(CodePosition Caret, List<Step> Steps)> sessions)
+        IReadOnlyList<(CodePosition Caret, CodePosition Other, List<Step> Steps)> sessions)
     {
         var encoded = JsonSerializer.Serialize(sessions.Select(session => new
         {
             line = session.Caret.Line,
             column = session.Caret.Column,
+            otherLine = session.Other.Line,
+            otherColumn = session.Other.Column,
             steps = session.Steps.Select(step => new object?[] { step.Text, step.Key, step.Modifiers }),
         }));
         return $$"""
@@ -419,13 +433,14 @@ public class CodeCompletionTwinTests
             const sessions = {{encoded}};
             const importing = {
               triggerCharacters: [],
-              completeAsync: async () => {
+              completeAsync: async (document, position) => {
                 const items = [];
                 words.forEach((word, i) => {
+                  const at = new CodePosition(i === words.length - 1 ? position.line : i % 7, 0);
                   const item = new CodeCompletionItem(word).with({
                     sortText: '\0',
                     detail: `N${i}`,
-                    additionalEdits: [new CodeTextEdit(new CodeRange(new CodePosition(i % 7, 0), new CodePosition(i % 7, 0)), `using N${i};\n`)],
+                    additionalEdits: [new CodeTextEdit(new CodeRange(at, at), `using N${i};\n`)],
                   });
                   items.push(i % 3 === 1 ? item.with({ snippet: CodeSnippet.parse(word + '(${1:a}, $2)$0') }) : item);
                   if (i % 3 === 2) items.push(item.with({ detail: 'Twice' }));
@@ -451,8 +466,8 @@ public class CodeCompletionTwinTests
               editor.completion.providers.push(importing);
               editor.completion.providers.push(new CodeWordCompletionProvider());
               const caret = new CodePosition(session.line, session.column);
-              const below = new CodePosition(session.line + 1, editor.document.line(session.line + 1).length);
-              editor.selections = [new CodeRange(caret, caret), new CodeRange(below, below)];
+              const other = new CodePosition(session.otherLine, session.otherColumn);
+              editor.selections = [new CodeRange(caret, caret), new CodeRange(other, other)];
               editor.view = new Rect(0, 200, 400, 300);
               const states = [];
               for (const [typed, key, modifiers] of session.steps) {
@@ -480,7 +495,7 @@ public class CodeCompletionTwinTests
         var imported = 0;
         for (var i = 0; i < sessions.Count; i++)
         {
-            var dotnet = RunImportingOnDotNet(text, words, sessions[i].Caret, sessions[i].Steps);
+            var dotnet = RunImportingOnDotNet(text, words, sessions[i].Caret, sessions[i].Other, sessions[i].Steps);
             imported += dotnet.Count(state => state.Contains("using N", StringComparison.Ordinal));
             JsonSerializer.Deserialize<List<string>>(web[i].TrimEnd('\r')[1..])!.Should().Equal(dotnet, $"session {i} is the same on both sides");
         }

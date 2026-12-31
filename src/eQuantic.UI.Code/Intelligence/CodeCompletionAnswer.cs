@@ -54,14 +54,20 @@ internal sealed class CodeCompletionAnswer
     }
 
     /// <summary>Where <paramref name="additional"/>, what an item writes away from the caret, stands once carried through
-    /// <paramref name="edits"/>, the list's edits. As marks are: what is typed right where one goes is not part of it.</summary>
+    /// <paramref name="edits"/>, the list's edits. As marks are: what is typed right where one goes is not part of it, and goes before
+    /// it. With no word there when the provider was asked it goes after it, as the entry does: an import right at the caret is
+    /// written above the name, whether the list opened before its first letter or after it.</summary>
     public List<CodeTextEdit> CarriedAway(IReadOnlyList<CodeTextEdit> additional, IReadOnlyList<CodeEdit> edits)
     {
         var carried = new List<CodeTextEdit>(additional);
         for (var at = Asked; at < edits.Count; at++)
         {
             var shift = new CodeShift(edits[at]);
-            for (var i = 0; i < carried.Count; i++) carried[i] = carried[i] with { Range = shift.Carry(carried[i].Range) };
+            for (var i = 0; i < carried.Count; i++)
+            {
+                var range = carried[i].Range;
+                carried[i] = carried[i] with { Range = range.IsEmpty && AskedWord.Length == 0 ? new CodeRange(shift.CarryEnd(range.End)) : shift.Carry(range) };
+            }
         }
         return carried;
     }

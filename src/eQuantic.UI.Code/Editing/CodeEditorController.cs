@@ -1842,6 +1842,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             // one, and an edit it makes carries no other caret.
             _others.Clear();
             var step = _step!;
+            // What the step already holds, an import written above, has carried every caret (#2947).
+            var began = step.Count;
             var count = units.Count;
             var left = new List<List<CodeCaret>>();
             var from = new List<int>();
@@ -1866,7 +1868,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                     {
                         var carried = new List<CodeCaret>();
                         var shifts = new List<CodeShift>();
-                        foreach (var edit in step) shifts.Add(new CodeShift(edit));
+                        for (var i = began; i < step.Count; i++) shifts.Add(new CodeShift(step[i]));
                         foreach (var caret in carets)
                         {
                             var range = caret.Selection;

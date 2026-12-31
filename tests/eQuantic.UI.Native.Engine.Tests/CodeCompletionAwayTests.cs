@@ -147,6 +147,71 @@ public class CodeCompletionAwayTests : IDisposable
         editor.Caret.Should().Be(new CodePosition(1, 5));
     }
 
+    /// <summary>⌃Space before the first letter asks where the import goes, and every letter typed since goes in right there.</summary>
+    [Theory]
+    [InlineData("", 0)]
+    [InlineData("\nclass P;", 0)]
+    [InlineData("using System;\n", 1)]
+    [InlineData("using System;\n\nclass P;", 1)]
+    public void AListOpenedBeforeTheName_WritesTheImportAboveIt(string file, int line)
+    {
+        var editor = Editor(file, new CodePosition(line, 0), Regex(new CodeTextEdit(At(line, 0), Import)));
+        editor.Completion.Invoke();
+        Type(editor, "Rem");
+        Press(editor, "Backspace");
+        Type(editor, "g");
+
+        Press(editor, "Enter").Should().BeTrue();
+
+        editor.Document.Text.Should().Be(line == 0 ? Import + "Regex" + file : file.Insert(file.IndexOf('\n') + 1, Import + "Regex"));
+        editor.Caret.Should().Be(new CodePosition(line + 1, 5));
+        editor.Undo();
+        editor.Document.Line(line).Should().Be("Reg");
+    }
+
+    /// <summary>The place is another caret's, which writes there what the primary writes.</summary>
+    [Fact]
+    public void AListOpenedBeforeTheName_WritesTheImportAboveAnotherCaretsToo()
+    {
+        var editor = Editor("using System;\n\nvar a = ;", new CodePosition(2, 8), Regex(new CodeTextEdit(At(1, 0), Import)));
+        editor.Selections = [At(2, 8), At(1, 0)];
+        editor.Completion.Invoke();
+        Type(editor, "Reg");
+
+        Press(editor, "Enter");
+
+        editor.Document.Text.Should().Be("using System;\n" + Import + "Regex\nvar a = Regex;");
+        editor.Selections.Should().Equal(At(3, 13), At(2, 5));
+    }
+
+    /// <summary>Of two carets so near that the entry at one takes the text of the other, each goes where it goes with no import,
+    /// a line below.</summary>
+    [Theory]
+    [InlineData("var x = Reg,R;", 11, 13, false)]
+    [InlineData("var x = Reg,R;", 11, 13, true)]
+    [InlineData("var x = Reg;", 11, 9, false)]
+    [InlineData("var x = Reg;", 11, 9, true)]
+    public void TwoCaretsWithinOneEntry_StandWhereTheyDoWithNoImport(string line, int primary, int other, bool isSnippet)
+    {
+        CodeEditorController Accepted(CodeCompletionItem item)
+        {
+            var editor = Editor($"using System;\nusing System.Xml;\n{line}\nsecond line\nthird line", new CodePosition(2, primary),
+                isSnippet ? item with { Snippet = CodeSnippet.Parse("Regex($1)$0") } : item);
+            editor.Selections = [At(2, primary), At(2, other)];
+            editor.Completion.Invoke();
+            Press(editor, "Enter").Should().BeTrue();
+            return editor;
+        }
+
+        var bare = Accepted(new CodeCompletionItem("Regex"));
+        var imported = Accepted(Regex());
+
+        imported.Document.Text.Should().Be(bare.Document.Text.Replace("using System.Xml", Import + "using System.Xml", StringComparison.Ordinal));
+        imported.Selections.Should().Equal(bare.Selections.Select(selection => new CodeRange(
+            selection.Anchor with { Line = selection.Anchor.Line + 1 }, selection.Focus with { Line = selection.Focus.Line + 1 })));
+        imported.Snippet.IsActive.Should().Be(bare.Snippet.IsActive);
+    }
+
     /// <summary>What goes in where the word ends goes after it, and the word is still what the entry replaces.</summary>
     [Fact]
     public void AnEditWhereTheWordEnds_GoesAfterTheEntry()

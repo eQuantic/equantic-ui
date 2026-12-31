@@ -41,7 +41,10 @@ export class CodeCompletionAnswer {
         let carried: CodeTextEdit[] = $eq.collections.listCopy(additional);
         for (let at = this.asked; at < $eq.collections.count(edits); at = at + 1 | 0) {
             let shift = new CodeShift($eq.collections.item(edits, at));
-            for (let i = 0; i < carried.length; i = i + 1 | 0) $eq.collections.listSet(carried, i, $eq.withPatch(carried[i], { range: shift.carry(carried[i].range) }));
+            for (let i = 0; i < carried.length; i = i + 1 | 0) {
+                let range = carried[i].range;
+                $eq.collections.listSet(carried, i, $eq.withPatch(carried[i], { range: range.isEmpty && this.askedWord.length === 0 ? new CodeRange(shift.carryEnd(range.end)) : shift.carry(range) }));
+            }
         }
         return carried;
     }

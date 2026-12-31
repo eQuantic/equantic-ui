@@ -150,7 +150,8 @@ public class CSharpCompletionTests
     [InlineData("class P\n{\n    int M(Task t)\n    {\n        aw|\n    }\n}", "await", "2:4-2:4 async ", "2:4-2:7 Task<int>")]
     [InlineData("class P\n{\n    void M(Task t)\n    {\n        t.aw|\n    }\n}", "", "2:4-2:4 async ", "2:4-2:8 Task", "4:8-4:8 await ")]
     [InlineData("class P { async Task M(Task t) { t.aw| } }", "await t")]
-    [InlineData("class P { Action A = () => aw|; }", "async () => await")]
+    [InlineData("class P { Action A = () => aw|; }", "await", "0:21-0:21 async ")]
+    [InlineData("class P { void M(Task t) { aw| } }", "await", "0:10-0:10 async ", "0:10-0:14 Task")]
     public async Task Await_IsOffered_WithWhatItTakes(string code, string written, params string[] away)
     {
         var item = (await _file.InvokedAsync(code)).The("await");
@@ -263,6 +264,22 @@ public class CSharpCompletionTests
         resolved.Replacing.Should().Be(new CodeRange(new CodePosition(0, 21), new CodePosition(0, 25)));
         resolved.AdditionalEdits.Should().ContainSingle().Which.Text.Should().StartWith("using System.Text.Json;\n");
         (await file.InvokedAsync(word)).Labels().Should().Contain("JsonSerializer", "what throws inside Roslyn offers nothing more");
+    }
+
+    /// <summary>A name typed whole is its own type's, and a server's list, cut short, leaves out the ones the file does not import: no
+    /// character takes an entry that one of them begins, unless the place wants it.</summary>
+    [Theory]
+    [InlineData("X|", "XmlWriterTraceListener")]
+    [InlineData("Con|", "ContractHelper")]
+    [InlineData("Sw|", "SwitchExpressionException")]
+    public async Task AnEntryThatATypeNotImportedBegins_IsTakenByNoCharacter(string word, string label)
+    {
+        const string usings = "using System.Reflection;\nusing System.Runtime.CompilerServices;\nusing System.Diagnostics;\n";
+        var list = await _file.InvokedAsync($"{usings}class P {{ void M() {{ {word} }} }}");
+        list.Items.Should().Contain(item => item.Detail != null && item.Label.Length > 2 && label.StartsWith(item.Label, StringComparison.Ordinal), "the case is a type that begins it");
+
+        list.The(label).CommitCharacters.Should().BeNull();
+        list.The("Convert").CommitCharacters.Should().Contain('.');
     }
 
     /// <summary>One name in two namespaces is two entries.</summary>

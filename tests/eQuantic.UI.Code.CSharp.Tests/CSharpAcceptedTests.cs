@@ -334,6 +334,80 @@ public sealed class CSharpAcceptedTests : IDisposable
             .Where(said => said.Severity == DiagnosticSeverity.Error && said.Id != "CS5001").Should().BeEmpty(written);
     }
 
+    /// <summary>⌃Space before the first letter opens the list too, where the <c>using</c> itself goes.</summary>
+    [Theory]
+    [InlineData("using System;\n|", "using System;\nusing System.Text.Json;\nJsonSerializer")]
+    [InlineData("using System;\n|\nclass P;", "using System;\nusing System.Text.Json;\nJsonSerializer\nclass P;")]
+    [InlineData("|", "using System.Text.Json;\n\nJsonSerializer")]
+    public void ATypeThatIsNotImported_OfAListOpenedBeforeItsName_HasItsUsingAboveIt(string marked, string written)
+    {
+        var editor = Answered(marked, "");
+        editor.HandleKey(" ", KeyModifiers.Control, KeyboardConvention.Standard, null);
+        _ui.Until(() => editor.Completion.IsOpen, "the list");
+        foreach (var character in "JsonSerializer") editor.HandleText(character.ToString());
+        _ui.Until(() => editor.Completion.Items[editor.Completion.Selected].Item is { Label: "JsonSerializer", AdditionalEdits: not null }, "its using");
+
+        editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
+
+        editor.Document.Text.Should().Be(written);
+    }
+
+    /// <summary>The <c>async</c> of one method is no other caret's, whose method is another.</summary>
+    [Theory]
+    [InlineData("class P\n{\n    void M(Task t) { | }\n    void N(Task u) { | }\n}", "class P\n{\n    async Task M(Task t) { await }\n    void N(Task u) { await }\n}")]
+    [InlineData("class P\n{\n    Action A = () => |;\n    Action<int> B = given => |;\n}", "class P\n{\n    Action A = async () => await;\n    Action<int> B = given => await;\n}")]
+    public void AnAwaitAtTwoCarets_LeavesTheOtherMethodAsItIs(string marked, string written)
+    {
+        var (first, caret) = Asked.At(marked);
+        var (document, other) = Asked.At(first.Text);
+        var editor = new CodeEditorController(document.Text, CodeLanguages.CSharp);
+        editor.Completion.Providers.Add(_file);
+        editor.Selections = [new CodeRange(caret), new CodeRange(other)];
+        foreach (var character in "aw") editor.HandleText(character.ToString());
+        _ui.Until(() => editor.Completion.Items.Any(match => match.Item.Label == "await"), "a list with await");
+        while (editor.Completion.Items[editor.Completion.Selected].Item.Label != "await") editor.HandleKey("ArrowDown", KeyModifiers.None, KeyboardConvention.Standard, null);
+
+        editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
+        _ui.Until(() => !editor.Completion.IsOpen, "what it writes");
+
+        editor.Document.Text.Should().Be(written);
+    }
+
+    /// <summary>A server cuts a long list, the types nobody imported first, and a word is typed before it answers again: the type is
+    /// what was typed.</summary>
+    [Theory]
+    [InlineData("XmlWriter.")]
+    [InlineData("Contract.")]
+    [InlineData("SwitchExpression ")]
+    public void ANameTypedWhole_BeforeTheListHoldsIt_IsWrittenAsItIsTyped(string typed)
+    {
+        const string usings = "using System.Reflection;\nusing System.Runtime.CompilerServices;\nusing System.Diagnostics;\n";
+        var (document, caret) = Asked.At(usings + "class P { void M() { | } }");
+        var editor = new CodeEditorController(document.Text, CodeLanguages.CSharp);
+        editor.Completion.Providers.Add(new CutShort(_file));
+        editor.Selection = new CodeRange(caret);
+        editor.HandleText(typed[..1]);
+        _ui.Until(() => editor.Completion.IsOpen, "the first answer");
+
+        foreach (var character in typed[1..]) editor.HandleText(character.ToString());
+
+        editor.Document.Line(3).Should().Be($"class P {{ void M() {{ {typed} }} }}");
+    }
+
+    /// <summary>A server's list of its first letter, with nothing of what the file does not import, and no other answer yet.</summary>
+    private sealed class CutShort(CSharpFile file) : ICodeCompletionProvider
+    {
+        private bool _asked;
+
+        public async Task<CodeCompletionList> CompleteAsync(CodeDocument document, CodePosition position, CodeCompletionContext context, CancellationToken cancellation)
+        {
+            if (_asked) await Task.Delay(Timeout.Infinite, cancellation);
+            _asked = true;
+            var list = await file.CompleteAsync(document, position, context, cancellation);
+            return new CodeCompletionList([.. list.Items.Where(item => item.Detail is null)], IsIncomplete: true);
+        }
+    }
+
     /// <summary>What is imported is not imported again, and a name typed by hand changes no other line.</summary>
     [Fact]
     public void ANameTyped_ImportsNothingByItself()

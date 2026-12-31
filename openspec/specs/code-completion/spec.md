@@ -601,13 +601,14 @@ and accepting the entry again SHALL ask again. No character SHALL accept such an
 
 ### Requirement: An entry writes away from the caret as well
 
-An entry SHALL carry any number of edits away from the caret, handed with the list or when it is resolved, each in the document as it
-stood when its provider was asked and carried through what was typed since, what is typed right at one not being in it. Accepting
-the entry SHALL write them and what it writes at the caret as one undo step, once however many carets there are, and SHALL leave the
-caret where the entry leaves it. The caret's line SHALL stay at its height in the view, and what is folded SHALL stay folded. Edits
-that overlap each other or what the entry replaces, or that stand outside the document, SHALL be said to be the provider's failure,
-and nothing of the entry SHALL be written. A document of one line SHALL take them without their line breaks, and none of them
-with an entry whose own text breaks a line, which it refuses.
+An entry SHALL carry any number of edits away from the caret, handed with the list or when it is resolved, each in the document as
+it stood when its provider was asked and carried through what was typed since, what is typed right at one not being in it. An
+insertion that stood at the caret, with no word before it when the provider was asked, SHALL go before what is typed there since.
+Accepting the entry SHALL write them and what it writes at the caret as one undo step, once however many carets there are, and SHALL
+leave every caret where the entry leaves it. The caret's line SHALL stay at its height in the view, and what is folded SHALL stay
+folded. Edits that overlap each other or what the entry replaces, or that stand outside the document, SHALL be said to be the
+provider's failure, and nothing of the entry SHALL be written. A document of one line SHALL take them without their line breaks, and
+none of them with an entry whose own text breaks a line, which it refuses.
 
 #### Scenario: An import at the top of the file
 
@@ -620,6 +621,11 @@ with an entry whose own text breaks a line, which it refuses.
 - **WHEN** it is accepted with a caret at each of two words
 - **THEN** both words are replaced and the `using` is written once
 
+#### Scenario: Two carets in what one entry replaces
+
+- **WHEN** it is accepted at two carets so near that the entry at one takes the text of the other
+- **THEN** each caret stands where it does for an entry that writes nothing above, a line below
+
 #### Scenario: A snippet with an import
 
 - **WHEN** the entry holds a snippet with two stops
@@ -628,6 +634,12 @@ with an entry whose own text breaks a line, which it refuses.
 #### Scenario: Letters typed before it is accepted
 
 - **WHEN** a list is asked for after `R` on the first line, with an insertion at that line's start, and `egex` is typed before Enter
+- **THEN** the insertion goes before the word, whole
+
+#### Scenario: A list opened before the name
+
+- **WHEN** a list is asked for on the empty line after the `using`s, with an insertion at that line's start, and `Regex` is typed before
+  Enter
 - **THEN** the insertion goes before the word, whole
 
 #### Scenario: An empty file

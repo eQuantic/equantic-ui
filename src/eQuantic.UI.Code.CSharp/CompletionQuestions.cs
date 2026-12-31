@@ -43,11 +43,16 @@ internal sealed class CompletionQuestions(CSharpFile file)
         var replacing = DocumentChange.RangeOf(document, list.Span);
         // Where a name may be declared, a lambda's parameter, a character typed ends the name and takes no entry.
         IReadOnlyList<char>? accepting = list.SuggestionModeItem is null ? list.Rules.DefaultCommitCharacters : null;
+        // What is not imported is typed whole too: `XmlWriter` is that type, and not the entry it begins. It is listed after every
+        // name the file has, and a list cut short, as a server's is, leaves it out. So a character takes such an entry only where
+        // the place wants it.
+        var notImported = entries.Where(entry => IsNotImported(entry) && !IsSnippet(entry)).Select(entry => entry.DisplayText)
+            .ToHashSet(StringComparer.Ordinal).GetAlternateLookup<ReadOnlySpan<char>>();
         var items = new List<CodeCompletionItem>();
         foreach (var entry in entries)
         {
             // Roslyn's snippets say what they write where a namespace stands, and an editor has its own.
-            if (entry.IsComplexTextEdit && entry.Tags.Contains(WellKnownTags.Snippet)) continue;
+            if (IsSnippet(entry)) continue;
             // What is inside a string, a regular expression or a date's format, names nothing and carries no tag.
             var isEmbedded = entry.Tags.IsEmpty;
             var isOperator = entry.Tags.Contains(WellKnownTags.Operator);
@@ -58,7 +63,7 @@ internal sealed class CompletionQuestions(CSharpFile file)
             if (isEmbedded || (whole && (isOperator || entry.Tags.Contains(WellKnownTags.Keyword))))
             {
                 change = await service.GetChangeAsync(read, entry, cancellationToken: cancellation).ConfigureAwait(false);
-                if (!IsAtTheCaret(AtTheCaret(change, document, position).Replaced, position)) continue;
+                if (!IsAtTheCaret(AtTheCaret(change, document, position, list.Span).Replaced, position)) continue;
                 // `await` where it was typed is a keyword as any other.
                 if (change.TextChanges is [var only] && only == new TextChange(list.Span, entry.DisplayText)) whole = false;
             }
@@ -68,20 +73,21 @@ internal sealed class CompletionQuestions(CSharpFile file)
             {
                 // `+` is an operator and a sign, two entries of one label that what they write tells apart. One a documentation
                 // comment names is its own label.
-                InsertText = isOperator && change is not null ? AtTheCaret(change, document, position).Text : label == entry.DisplayText ? null : entry.DisplayText,
+                InsertText = isOperator && change is not null ? AtTheCaret(change, document, position, list.Span).Text : label == entry.DisplayText ? null : entry.DisplayText,
                 FilterText = entry.FilterText == label ? null : entry.FilterText,
                 SortText = isAway ? AfterEveryName : entry.SortText,
                 Detail = entry.InlineDescription.Length == 0 ? null : entry.InlineDescription,
                 Replacing = replacing,
                 Preselect = IsExpected(entry),
                 // A character typed after more than a name would go where the caret was left inside it.
-                CommitCharacters = accepting is null || whole || IsSuggested(entry) ? null : AcceptingOf(entry, accepting),
+                CommitCharacters = accepting is null || whole || IsSuggested(entry) || (!IsExpected(entry) && BeginsWithOneOf(notImported, entry.DisplayText))
+                    ? null : AcceptingOf(entry, accepting),
                 WrittenOnceResolved = whole,
             };
             // Its label is the pattern as it is read, and what is typed is the pattern as the string writes it, with its escapes.
             if (isEmbedded)
             {
-                item = Written(item, document, position, change!) with { FilterText = change!.TextChange.NewText };
+                item = Written(item, document, position, list.Span, change!) with { FilterText = change!.TextChange.NewText };
                 if (item.Snippet is not null) item = item with { CommitCharacters = null };
             }
             _entries.Add(item, new CompletionEntry(read, document, position, entry, list.Span));
@@ -105,7 +111,7 @@ internal sealed class CompletionQuestions(CSharpFile file)
         if (!item.WrittenOnceResolved) return resolved;
 
         var change = await service.GetChangeAsync(entry.Read, entry.Placed(), cancellationToken: cancellation).ConfigureAwait(false);
-        return Written(resolved, entry.Document, entry.Position, change);
+        return Written(resolved, entry.Document, entry.Position, entry.Place, change);
     }
 
     /// <summary>
@@ -134,10 +140,23 @@ internal sealed class CompletionQuestions(CSharpFile file)
     /// returned.</summary>
     private static bool IsExpected(CompletionItem entry) => entry.Rules.MatchPriority >= MatchPriority.Preselect;
 
+    /// <summary>Whether <paramref name="entry"/> is a snippet of Roslyn's: <c>for</c>, beside the keyword.</summary>
+    private static bool IsSnippet(CompletionItem entry) => entry.IsComplexTextEdit && entry.Tags.Contains(WellKnownTags.Snippet);
+
     /// <summary>Whether <paramref name="entry"/> is a type, or an extension method, of a namespace the file does not import. It says the
     /// namespace beside it, and accepting it writes the <c>using</c>.</summary>
     private static bool IsNotImported(CompletionItem entry) =>
         entry.IsComplexTextEdit && entry.InlineDescription.Length > 0 && !entry.Tags.IsEmpty && !entry.Tags.Contains(WellKnownTags.Operator);
+
+    /// <summary>Whether one of <paramref name="names"/> is the beginning of <paramref name="label"/>, and not all of it.</summary>
+    private static bool BeginsWithOneOf(HashSet<string>.AlternateLookup<ReadOnlySpan<char>> names, string label)
+    {
+        for (var length = 2; length < label.Length; length++)
+        {
+            if (names.Contains(label.AsSpan(0, length))) return true;
+        }
+        return false;
+    }
 
     /// <summary>What an entry that is not imported is sorted by: after any name, one that starts with an accented letter too. Roslyn
     /// sorts each by a text of its own, and what a server's list says once for the entries alike would be said for each.</summary>
@@ -189,20 +208,21 @@ internal sealed class CompletionQuestions(CSharpFile file)
     /// What <paramref name="change"/> writes at the caret, and what it writes away from it. A change that stands on the caret's line and
     /// stays on it is written there whole, as <c>await</c> before a call is. Of any other, the part at the caret is the entry's:
     /// the rest are the <c>using</c>s of the names it writes, the <c>async</c> of the method it awaits in, or what goes before a
-    /// call that starts on a line above.
+    /// call that starts on a line above. So is it on one line when that part takes the place of the word typed alone,
+    /// <paramref name="place"/>: an entry is written at every caret, and a method that goes with it is not every caret's.
     /// </summary>
     private static (CodeRange Replaced, string Text, int? Caret, List<CodeTextEdit> Away) AtTheCaret(CompletionChange change, CodeDocument document,
-        CodePosition position)
+        CodePosition position, TextSpan place)
     {
         var whole = change.TextChange;
         var replaced = DocumentChange.RangeOf(document, whole.Span);
         var isOnLine = replaced.Start.Line == position.Line && replaced.End.Line == position.Line;
-        if (change.TextChanges.Length < 2 || (isOnLine && !whole.NewText!.Contains('\n')))
-            return (replaced, whole.NewText ?? "", change.NewPosition - whole.Span.Start, []);
-
         var at = document.OffsetOf(position);
         // Of a name typed where a `using` goes, at the top of a file that has none, both parts are there: the name is the last.
         var here = change.TextChanges.LastOrDefault(part => part.Span.Start <= at && at <= part.Span.End, new TextChange(new TextSpan(at, 0), ""));
+        if (change.TextChanges.Length < 2 || (isOnLine && here.Span != place && !whole.NewText!.Contains('\n')))
+            return (replaced, whole.NewText ?? "", change.NewPosition - whole.Span.Start, []);
+
         var before = change.TextChanges.Where(part => part != here && part.Span.End <= here.Span.Start).Sum(part => part.NewText!.Length - part.Span.Length);
         var away = change.TextChanges.Where(part => part != here)
             .Select(part => new CodeTextEdit(DocumentChange.RangeOf(document, part.Span), part.NewText!.ReplaceLineEndings("\n"))).ToList();
@@ -223,9 +243,9 @@ internal sealed class CompletionQuestions(CSharpFile file)
     /// deep it is under the first.
     /// </para>
     /// </summary>
-    private static CodeCompletionItem Written(CodeCompletionItem item, CodeDocument document, CodePosition position, CompletionChange change)
+    private static CodeCompletionItem Written(CodeCompletionItem item, CodeDocument document, CodePosition position, TextSpan place, CompletionChange change)
     {
-        var (replaced, text, caret, away) = AtTheCaret(change, document, position);
+        var (replaced, text, caret, away) = AtTheCaret(change, document, position, place);
         // Roslyn answers a change of nothing at the top of the file for a provider of its that failed. The name alone would be code
         // that does not compile, with nothing said of it.
         if (!IsAtTheCaret(replaced, position)) throw new InvalidOperationException($"No change was made for '{item.Label}'.");

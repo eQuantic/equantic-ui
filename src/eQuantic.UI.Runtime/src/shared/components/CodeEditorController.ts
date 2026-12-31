@@ -1239,6 +1239,7 @@ export class CodeEditorController {
         return this.asOneStep(() => {
             $eq.collections.listClear(this._others);
             let step = this._step!;
+            let began = step.length;
             let count = units.length;
             let left: CodeCaret[][] = [];
             let from: number[] = [];
@@ -1259,7 +1260,7 @@ export class CodeEditorController {
                     if (reached && CodePosition.opLessThan(earliest, carets[carets.length - 1].selection.end)) {
                         let carried: CodeCaret[] = [];
                         let shifts: CodeShift[] = [];
-                        for (const edit of $eq.collections.listWalk(step)) $eq.collections.listAdd(shifts, new CodeShift(edit));
+                        for (let i = began; i < step.length; i = i + 1 | 0) $eq.collections.listAdd(shifts, new CodeShift(step[i]));
                         for (const caret of $eq.collections.listWalk(carets)) {
                             let range = caret.selection;
                             for (const shift of $eq.collections.listWalk(shifts)) range = shift.carry(range);
