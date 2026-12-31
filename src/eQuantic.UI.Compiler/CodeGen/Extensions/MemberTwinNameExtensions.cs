@@ -30,7 +30,10 @@ internal static class MemberTwinNameExtensions
         member is IFieldSymbol field ? field.TwinSlot() : TwinName.Of(member.DeclaredName());
 
     /// <summary>The name a call through an interface reaches <paramref name="member"/> by: the one it is declared under, and a
-    /// comparer's two under the ones they hold (<see cref="TwinMethodName.OfAComparer"/>).</summary>
+    /// comparer's two and a dictionary's two over a pair under the ones they hold (<see cref="TwinMethodName.OfAComparer"/>,
+    /// <see cref="TwinMethodName.OfAPair"/>).</summary>
     internal static string NameReached(this ISymbol member) =>
-        member is IMethodSymbol method && TwinMethodName.OfAComparer(TwinMethodName.Slot(method)) is { } compares ? compares : member.MemberTwinName();
+        member is IMethodSymbol method && TwinMethodName.Slot(method) is var slot && (TwinMethodName.OfAComparer(slot) ?? TwinMethodName.OfAPair(slot)) is { } held
+            ? held
+            : member.MemberTwinName();
 }

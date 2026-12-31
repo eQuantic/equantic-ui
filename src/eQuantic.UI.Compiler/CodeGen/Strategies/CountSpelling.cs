@@ -28,15 +28,15 @@ internal static class CountSpelling
     public static JsExpr Read(JsExpr receiver, ITypeSymbol? type, ConversionContext context)
     {
         type = type.UnwrapNullable();
-        if (type.IsDictionary()) return JsExpr.Member(receiver, "size");
+        if (DictionaryFace.IsTheRuntimes(type)) return JsExpr.Member(receiver, "size");
         if (BoundaryShape.CollectionClass(type) is { } kind) return JsExpr.Member(receiver, kind == "set" ? "size" : "count");
 
         // A receiver typed only as a collection may be a Set at run time, whose count is `size`.
         // `.length` on one is undefined, and `undefined > 0` is false, so the header checkbox
         // simply never noticed a selection. One typed as a list's face may be a twin of the app's own,
         // whose count is its `count` (#586): an IReadOnlyList<T> over one counted undefined, and so did an
-        // ILookup over one (#3306).
-        if (type.HasOpenCollectionShape() || type.IsListFace() || type.IsLookupFace())
+        // ILookup (#3306) and an IReadOnlyDictionary<K, V> over one (#3288).
+        if (type.HasOpenCollectionShape() || type.IsListFace() || type.IsLookupFace() || DictionaryFace.Is(type))
         {
             context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.Count), receiver);
