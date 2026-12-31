@@ -15,7 +15,7 @@
  */
 import { Decimal } from './decimal';
 import { Dictionary, type KeyEquality, type PairParts } from './dictionary';
-import { exception } from './exceptions';
+import { exception, receiver } from './exceptions';
 import { sameBy } from './key-equality';
 import { comparerOf, type Ordering } from './ordering';
 import { checked } from './overflow';
@@ -506,12 +506,7 @@ export function iterate<T = any>(
   current = 'current',
   dispose = 'dispose',
 ): IterableIterator<T> {
-  if (enumerator == null) {
-    throw exception(
-      'System.NullReferenceException',
-      'Object reference not set to an instance of an object.',
-    );
-  }
+  receiver(enumerator);
   const own = enumerator[Symbol.iterator];
   // Every iterator the platform and the runtime hand out is iterable itself, so a foreach that calls
   // the GetEnumerator() it binds walks what this answers as it is.

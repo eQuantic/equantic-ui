@@ -4,7 +4,7 @@
  * method's, which an arrow keeps and a generator does not.
  */
 
-import { exception } from './exceptions';
+import { receiver } from './exceptions';
 
 type Body<T> = (give: (item: T) => Promise<void>, ...written: any[]) => Promise<void>;
 
@@ -76,12 +76,7 @@ export function iterateAsync<T = any>(
   current = 'current',
   disposeAsync = 'disposeAsync',
 ): AsyncIterableIterator<T> {
-  if (enumerator == null) {
-    throw exception(
-      'System.NullReferenceException',
-      'Object reference not set to an instance of an object.',
-    );
-  }
+  receiver(enumerator);
   if (!(moveNextAsync in enumerator)) return enumerator[Symbol.asyncIterator]();
   const end = async (): Promise<IteratorReturnResult<undefined>> => {
     await enumerator[disposeAsync]?.();
