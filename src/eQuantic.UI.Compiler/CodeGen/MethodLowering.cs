@@ -339,7 +339,7 @@ internal sealed class MethodLowering
     /// mapped no line (#487).
     /// </para>
     /// <para>
-    /// An iterator's and an async method's of a struct that write <c>this</c> run on a copy of it, which C# makes when it is
+    /// An async method's of a struct, and an iterator's that writes <c>this</c>, run on a copy of it, which C# makes when it is
     /// called (<see cref="ValueCopies.StartsOnACopy"/>, #2857).
     /// </para>
     /// </summary>

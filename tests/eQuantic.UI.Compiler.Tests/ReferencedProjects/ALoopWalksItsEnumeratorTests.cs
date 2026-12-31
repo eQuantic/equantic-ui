@@ -158,6 +158,18 @@ public sealed class ALoopWalksItsEnumeratorTests
         else built.Module("Home").Should().Contain("return $eq.linq.produced(async ($give$) => {").And.Contain("await $give$(i);");
     }
 
+    /// <summary>A module whose iterator is all it has of the runtime imports it.</summary>
+    [Fact]
+    public void AModuleWithNothingElseOfTheRuntime_ImportsIt()
+    {
+        using var solution = Of(false, "    public async Task<int> Go() { var n = 0; await foreach (var x in new After().One(Task.CompletedTask)) n += x; return n; }",
+            more: "public sealed class After { public async IAsyncEnumerable<int> One(Task first) { await first; yield return 1; } }");
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("After").Should().Contain("$eq.linq.produced(").And.MatchRegex("import \\{[^}]*\\$eq\\b[^}]*\\} from \"@equantic/runtime\"");
+    }
+
     /// <summary>A parameter the body only reads is the function's, and the module says nothing of it.</summary>
     [Theory]
     [InlineData("while (n > 0) { await Task.Yield(); yield return n--; }", "async ($give$, n) => {", "}, () => [n]);")]

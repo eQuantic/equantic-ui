@@ -767,11 +767,13 @@ internal static class ValueCopies
 
     /// <summary>
     /// Whether a method runs on a copy of the value it is called on, whatever that is: an iterator's body and an async one's
-    /// run in an object of their own, which C# copies <c>this</c> into, so what they write to it stays there (#2857). The
-    /// body takes the copy itself (<see cref="MethodLowering"/>), so it is one however the method is reached.
+    /// run in an object of their own, which C# copies <c>this</c> into, so what they write to it stays there (#2857). An async
+    /// one that only reads it does too: it goes on after the call answered, when a member of the value that called it may have
+    /// written <c>this</c> in place, while an iterator that waits for nothing has filled its array by then. The body takes the
+    /// copy itself (<see cref="MethodLowering"/>), so it is one however the method is reached.
     /// </summary>
     internal static bool StartsOnACopy(IMethodSymbol method, Compilation? compilation) =>
-        RunsLater(method) && WritesThis(method, compilation);
+        method is { IsAsync: true, IsStatic: false } ? IsMutableValue(method.ContainingType) : RunsLater(method) && WritesThis(method, compilation);
 
     /// <summary>The copy of <c>this</c> a body that runs later starts from.</summary>
     internal static JsExpr CopyOfThis(ITypeSymbol type) => Copy(type, JsExpr.This);

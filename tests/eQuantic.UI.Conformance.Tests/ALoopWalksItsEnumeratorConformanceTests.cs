@@ -81,8 +81,21 @@ public class ALoopWalksItsEnumeratorConformanceTests
         }
         public class Under : Clock { public override async IAsyncEnumerable<int> Own() { await foreach (var x in base.Own()) yield return x + 1; yield return 5; } }
         public record Kept(int N) { public async IAsyncEnumerable<int> Up() { for (var i = 0; i < N; i++) { await Task.Yield(); yield return i; } } }
-        public struct Step { public int At; public int Next() => ++At; public async IAsyncEnumerable<int> Up() { while (At < 3) { await Task.Yield(); yield return ++At; } } }
-        public class Taking { public async IAsyncEnumerable<int> From(Step step) { while (step.At < 3) { await Task.Yield(); yield return step.Next(); } } }
+        public struct Step {
+            public int At;
+            public int Next() => ++At;
+            public async IAsyncEnumerable<int> Up() { while (At < 3) { await Task.Yield(); yield return ++At; } }
+            public async IAsyncEnumerable<int> Seen() { await Task.Yield(); yield return At; }
+            public async Task<int> Shown() { await Task.Yield(); return At; }
+            public IAsyncEnumerable<int> UpFirst() { var up = Up(); At = 2; return up; }
+            public IAsyncEnumerable<int> SeenFirst() { var seen = Seen(); At = 2; return seen; }
+            public Task<int> ShownFirst() { var shown = Shown(); At = 2; return shown; }
+        }
+        public struct Cell { public int N; public void Deconstruct(out int next, out int same) { next = ++N; same = N; } }
+        public class Taking {
+            public async IAsyncEnumerable<int> From(Step step) { while (step.At < 3) { await Task.Yield(); yield return step.Next(); } }
+            public async IAsyncEnumerable<int> Of(Cell cell) { await Task.Yield(); yield return cell is (2, _) ? 7 : 0; yield return cell.N; }
+        }
         public class Feed : IAsyncEnumerable<int> { public async IAsyncEnumerator<int> GetAsyncEnumerator(CancellationToken token = default) { await Task.Yield(); yield return 3; yield return 4; } }
         public class Both : IAsyncEnumerable<int> {
             public async IAsyncEnumerator<int> GetAsyncEnumerator() { await Task.Yield(); yield return 1; }
@@ -121,6 +134,11 @@ public class ALoopWalksItsEnumeratorConformanceTests
             ("an override that asks its base", "async Task<string> Go() => await All.Of(new Under().Own()); return Go();"),
             ("a record's", "async Task<string> Go() => await All.Of(new Kept(3).Up()); return Go();"),
             ("a struct's, on a copy each loop", "async Task<string> Go() { var p = new Step { At = 1 }; var up = p.Up(); p.At = 2; return await All.Of(up) + await All.Of(up) + p.At; } return Go();"),
+            ("a struct's, before the member that asked it writes", "async Task<string> Go() { var p = new Step { At = 1 }; return await All.Of(p.UpFirst()) + p.At; } return Go();"),
+            ("one that only reads it, before that member writes", "async Task<string> Go() { var p = new Step { At = 1 }; return await All.Of(p.SeenFirst()) + p.At; } return Go();"),
+            ("a struct's async method, before that member writes", "async Task<string> Go() { var p = new Step { At = 1 }; return await p.ShownFirst() + \"|\" + p.At; } return Go();"),
+            ("a struct a pattern writes, on a copy each loop", "async Task<string> Go() { var of = new Taking().Of(new Cell { N = 1 }); return await All.Of(of) + await All.Of(of); } return Go();"),
+            ("a struct it is handed, written after the call", "async Task<string> Go() { var p = new Step { At = 1 }; var up = new Taking().From(p); p.At = 2; return await All.Of(up) + p.At; } return Go();"),
             ("a struct it is handed, on a copy each loop", "async Task<string> Go() { var up = new Taking().From(new Step { At = 1 }); return await All.Of(up) + await All.Of(up); } return Go();"),
             ("a local function's", "async Task<string> Go() { var most = 3; async IAsyncEnumerable<int> Upto(int n) { for (var i = 0; ; i++) { await Task.Yield(); if (i > n || i == most) yield break; yield return i; } } return await All.Of(Upto(10)) + await All.Of(Upto(1)); } return Go();"),
             ("a class of the app's, itself and as the interface", "async Task<string> Go() { var n = 0; await foreach (var x in new Feed()) n += x; return n + \"|\" + await All.Of(new Feed()); } return Go();"),

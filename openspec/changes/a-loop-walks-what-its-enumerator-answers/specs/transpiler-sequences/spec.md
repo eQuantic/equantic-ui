@@ -56,6 +56,11 @@ operator of `System.Linq.AsyncEnumerable` SHALL fail the build with EQ2004.
 - **WHEN** `var down = Down(2);` is walked twice, over `while (n > 0) { await Task.Yield(); yield return n--; }`
 - **THEN** each loop has 2 and 1, as in .NET
 
+#### Scenario: A struct that writes itself after the call
+
+- **WHEN** a member of a struct at 1 runs `var seen = Seen(); At = 2; return seen;`, over an `async` iterator that yields `At`
+- **THEN** the loop has 1, as in .NET, and so does a task its `async` method answers
+
 #### Scenario: A task it yields
 
 - **WHEN** an async iterator of `Task<int>` yields a task that failed

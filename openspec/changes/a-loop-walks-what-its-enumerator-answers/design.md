@@ -17,7 +17,9 @@
   each item to and waits on (`await $give$(item)`), and `$eq.linq.produced` is the coroutine around it.
 - **A loop that leaves throws into the body where it yields.** C# lets no `catch` hold a `yield`, so what is thrown there meets only the `finally`s.
 - **A parameter the body writes is its run's own**, handed to the body again for each loop. One it only reads is the function's, and the module says
-  nothing about it. `this` of a struct whose body writes it is copied once at the call and once for each loop, as C# copies it.
+  nothing about it. A struct's `this` is copied once at the call and once for each loop, as C# copies it, whether the
+  body writes it or only reads it: a member that asked for the sequence may write `this` before the loop starts. An `async` method of a struct had
+  the same defect, so the rule is one (`ValueCopies.StartsOnACopy`).
 - **An iterator that waits for nothing stays an array.** Every sequence in the browser is one, and LINQ reads it as one. An async sequence is read by
   its loop alone, so it can be lazy.
 - **One place answers what a loop walks** (`IterableTwin.ForEachSource`), for both loops and both kinds of loop, and a class's twin carries

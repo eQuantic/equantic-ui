@@ -74,20 +74,16 @@ internal static class FunctionBody
                 ? JsExpr.ArrowBlock(parameters, body, converter.Layout, depth, isAsync: true)
                 : JsExpr.Arrow(parameters, JsExpr.Call(JsExpr.Member(
                     JsExpr.FunctionBlock(converter.TypeAnnotations ? "this: any" : "", body, converter.Layout, depth, isAsync: true), "call"), Strategies.ValueCopies.Copy(copied, JsExpr.Identifier(Self)))),
-            .. written.Count == 0 ? Array.Empty<JsExpr>() : [JsExpr.Arrow("", JsExpr.Array([.. written.Select(Handed)]))],
+            .. written.Count == 0 ? Array.Empty<JsExpr>()
+                : [JsExpr.Arrow("", JsExpr.Array([.. written.Select(parameter => JsExpr.Identifier(parameter.Name.ToJsIdentifier()))]))],
         ]));
         return JsStatement.Block(copied is null ? [produced] : [JsStatement.Const(Self, Strategies.ValueCopies.CopyOfThis(copied)), produced])
             with { Origin = function };
-
-        static JsExpr Handed(IParameterSymbol parameter)
-        {
-            var name = JsExpr.Identifier(parameter.Name.ToJsIdentifier());
-            return Strategies.ValueCopies.IsMutableValue(parameter.Type) ? Strategies.ValueCopies.Copy(parameter.Type, name) : name;
-        }
     }
 
     /// <summary>The parameters of <paramref name="function"/> its body may write: one it assigns, and a value of the app's, which a method
-    /// it calls may change.</summary>
+    /// it calls may change. Each run is handed the value itself, which the body gives a copy before it writes it
+    /// (<see cref="Strategies.ValueCopies"/>).</summary>
     private static List<IParameterSymbol> Written(SyntaxNode function, BlockSyntax block, CSharpToJsConverter converter)
     {
         if (converter.SemanticHelper.GetDeclaredSymbol(function) is not IMethodSymbol { Parameters: { Length: > 0 } parameters }
