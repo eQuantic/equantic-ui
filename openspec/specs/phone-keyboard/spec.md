@@ -390,7 +390,7 @@ text view SHALL reach that field, at its caret.
 While a keyboard is connected to something being edited, the Android shell SHALL answer a finger that lands or lifts after every
 edit the keyboard sent before that moment, and before every edit it sent after it. When a touch moves the caret to a field, what the
 keyboard types until it hears of that field SHALL be typed there, at its caret, and a change the keyboard makes to what it typed
-since the touch SHALL be made there too. When that typing rewrote a composition the touch cut, the characters that stand where the
+since the touch SHALL be made there too. What is selected in the first field SHALL be typed in no other. When that typing rewrote a composition the touch cut, the characters that stand where the
 composition stood SHALL be the first field's, and what follows them the other's. An edit that changes what the keyboard had before
 the touch SHALL change neither field, and SHALL start the keyboard over.
 
@@ -447,6 +447,11 @@ SHALL wait until nothing was typed for 400 ms. The closing of the keyboard SHALL
 
 - **WHEN** another field is tapped and "ab" is typed, and the first is tapped and "cd" is typed, all in one frame
 - **THEN** the other field holds "ab", and the first holds what it held with "cd" typed at its caret
+
+#### Scenario: A word selected in the field before
+
+- **WHEN** "it" of "send it today" is selected with a finger, and another field is tapped with nothing typed
+- **THEN** the other field holds what it held, and the first holds "send it today"
 
 ### Requirement: The keyboard waits for the finger that selects
 

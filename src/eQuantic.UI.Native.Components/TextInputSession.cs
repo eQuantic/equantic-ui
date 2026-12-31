@@ -272,6 +272,8 @@ public sealed class TextInputSession
     /// that text with something typed.</summary>
     private string? Typed(TextEditingValue left, TextEditingValue holds)
     {
+        // What is still selected is no text somebody typed: that leaves a caret after it (#3432).
+        if (holds.Text == left.Text && holds.SelectionStart < holds.SelectionEnd) return "";
         if (Between(holds.Text, left.Text[..left.SelectionStart], left.Text[left.SelectionEnd..]) is { } typed) return typed;
         if (!left.HasComposing || left.SelectionStart != left.ComposingEnd) return null;
         var (before, after) = (left.Text[..left.ComposingStart], left.Text[left.ComposingEnd..]);
