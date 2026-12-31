@@ -29,11 +29,14 @@ let it go, so a termination does not wait for the part it follows.
   whenever a balancer is in front, where today's lock says nothing at all. Asking again covers the instance, the balancer
   and a server that is restarting with the one rule the client already has.
 - **A creation is let end, rather than aborted and looked for later.** Its answer is the only name of what the server made.
-  It carries no body, so what is let go on is a few hundred bytes.
+  It carries no body, so what is let go on is a few hundred bytes. It is let go on for ten seconds, counted from the
+  pause or the cancel: a connection that dropped without closing answers nothing and fails nothing for minutes, and the
+  upload would keep its turn that long, the only one there is before a visitor's first answer.
 
 ## Risks / Trade-offs
 
-- An upload paused or cancelled during its creation keeps its turn until the server answers it. The next file starts that
+- An upload paused or cancelled during its creation keeps its turn until the server answers it, or for ten seconds. The next file starts that
   much later, and until the first answer it must: the cookie that names a visitor's browser comes with it.
+- A creation answered after its ten seconds is heard by nobody, and what the server made stays until it expires.
 - Past nineteen seconds of a busy server, or when the page is closed before the removal is answered, the upload stays until
   it expires, as every upload nobody removes does.

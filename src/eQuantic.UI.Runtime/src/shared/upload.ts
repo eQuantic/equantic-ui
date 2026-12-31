@@ -24,7 +24,8 @@
  *
  * A cancel removes the upload from the server, which is asked again while it is busy with it: it may still
  * be taking the part the cancel cut (#3387). A creation is the one request a pause and a cancel let end,
- * because its answer is all that names what the server made.
+ * because its answer is all that names what the server made, and they let it for ten seconds: past them the
+ * connection is taken for lost, and the turn it holds goes to the next file.
  */
 
 import { PickedFile } from './picked-file';
@@ -47,6 +48,8 @@ export interface UploadOptions {
   readonly slots?: UploadSlots;
   /** How long a second of the server's `Retry-After` lasts, in milliseconds: a test shortens it. */
   readonly second?: number;
+  /** How long a creation may still be answered once its upload is paused or cancelled, in milliseconds. */
+  readonly creationGrace?: number;
 }
 
 const ENDPOINT = '/api/_equantic/uploads';
@@ -57,6 +60,8 @@ const REMEMBERED = 'eq-upload:';
 
 /** The reason the client gives when it was the connection, not the server, that failed. */
 const CONNECTION_LOST = 'The connection to the server was lost.';
+/** How long a creation may still be answered once its upload is paused or cancelled, in milliseconds. */
+const CREATION_GRACE = 10_000;
 /** How many files one page sends at a time. */
 const SENDING_AT_ONCE = 3;
 /** How many seconds of the server's `Retry-After` a creation waits, in all, before it fails. */
@@ -159,6 +164,7 @@ export class Upload {
   private readonly retryDelays: readonly number[];
   private readonly slots: UploadSlots;
   private readonly second: number;
+  private readonly creationGrace: number;
   /** The turn it waits for, while it waits. */
   private turn: UploadTurn | null = null;
   /** Ends a wait for the server's Retry-After early, on a pause or a cancel. */
@@ -172,6 +178,8 @@ export class Upload {
   private inFlight: TusRequest | null = null;
   /** The creation the server has not answered yet, which whoever resumes the upload waits for too. */
   private creating: Promise<void> | null = null;
+  /** The request that creates it, which is given up only when it is not answered in the grace of a pause or a cancel. */
+  private creation: TusRequest | null = null;
   /** Bumped by a pause and a cancel, so a drive they interrupted stops where it stands. */
   private generation = 0;
 
@@ -185,6 +193,7 @@ export class Upload {
     this.retryDelays = options.retryDelays ?? RETRY_DELAYS;
     this.slots = options.slots ?? pageSlots;
     this.second = options.second ?? 1000;
+    this.creationGrace = options.creationGrace ?? CREATION_GRACE;
   }
 
   get state(): UploadStateValue {
@@ -247,6 +256,7 @@ export class Upload {
     if (this._state === 'completed' || this._state === 'cancelled') return;
     this.interrupt();
     this.change('cancelled');
+    forget(this.fingerprint());
     void this.terminate();
   }
 
@@ -293,6 +303,8 @@ export class Upload {
     const request = this.inFlight;
     this.inFlight = null;
     request?.abort();
+    const creation = this.creation;
+    if (creation !== null) setTimeout(() => creation.abort(), this.creationGrace);
   }
 
   /**
@@ -399,19 +411,26 @@ export class Upload {
   }
 
   /**
-   * Creates the upload on the server. Not a request a pause or a cancel aborts (`send`): the server may
-   * have made the upload by then, and its answer is the only thing that says where.
+   * Creates the upload on the server. Not a request a pause or a cancel aborts at once (`send`): the server
+   * may have made the upload by then, and its answer is the only thing that says where. One that is not
+   * answered in their grace is an interruption, so whoever resumed the upload by then creates it again.
    */
   private async create(): Promise<void> {
     // The server says a refusal in the culture the address names, the page's (#2026).
-    const answer = await tusRequest('POST', addressInCulture(this.endpoint), {
+    const request = tusRequest('POST', addressInCulture(this.endpoint), {
       'Upload-Length': this.file.size.toString(),
       'Upload-Metadata': tusMetadata({
         policy: this.policy.name,
         filename: this.file.name,
         filetype: this.file.mimeType,
       }),
-    }).answer;
+    });
+    this.creation = request;
+    const answer = await request.answer
+      .catch(() => {
+        throw new Interrupted();
+      })
+      .finally(() => (this.creation = null));
     const location = answer.status === 201 ? answer.header('Location') : null;
     if (location === null) throw failureOf(answer);
     this.url = new URL(location, baseAddress()).toString();
@@ -419,8 +438,9 @@ export class Upload {
     this.waited = 0;
     this.slots.open();
     // Cancelled while the server was creating it: what it made is removed rather than left to expire.
+    // Its place in the browser's memory is not its own by now: the same file may have been started again.
     if (this._state === 'cancelled') void this.terminate();
-    else remember(this.fingerprint(), this.url);
+    else if (this._state !== 'paused' || recall(this.fingerprint()) === null) remember(this.fingerprint(), this.url);
   }
 
   /** How many bytes the server holds, or null when it knows no such upload for this browser. */
@@ -467,12 +487,10 @@ export class Upload {
   }
 
   /**
-   * Forgets the address, and asks the server to remove what arrived: again, with the pauses of a part,
-   * while trying again may mend it. The page waits for none of it, and an upload the server never removed
-   * is removed at its expiry.
+   * Asks the server to remove what arrived: again, with the pauses of a part, while trying again may mend
+   * it. The page waits for none of it, and an upload the server never removed is removed at its expiry.
    */
   private async terminate(): Promise<void> {
-    forget(this.fingerprint());
     const url = this.url;
     if (url === null) return;
     for (let tries = 0; ; tries++) {

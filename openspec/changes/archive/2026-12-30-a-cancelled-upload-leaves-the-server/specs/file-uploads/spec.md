@@ -2,7 +2,7 @@
 
 ### Requirement: A page sends a file in resumable parts
 
-`IUploads.Start(file, policy)` SHALL answer at once with an `Upload` that sends the `PickedFile` to the upload endpoint under the policy, in parts of at most 8 MB, and SHALL report its `State`, its `Sent` bytes, counting the part in flight, and its `Size`. The uploads one page starts SHALL send at most three files at a time: the others SHALL stay `Waiting`, and SHALL start in the order they were started as one of the three completes, fails, is paused or is cancelled, or, for one paused or cancelled while the server creates it, once the server answers that creation. Until the server first answers one of them, they SHALL go one at a time, so the cookie that names a visitor's browser is written once, by the first. Once the last byte arrived its `State` SHALL be `Completed` and its `Result` an `UploadedFile` whose id is the last segment of the upload's address, and the upload SHALL forget the address it remembered. `Subscribe` SHALL call its listener on every change from then on and stop when disposed.
+`IUploads.Start(file, policy)` SHALL answer at once with an `Upload` that sends the `PickedFile` to the upload endpoint under the policy, in parts of at most 8 MB, and SHALL report its `State`, its `Sent` bytes, counting the part in flight, and its `Size`. The uploads one page starts SHALL send at most three files at a time: the others SHALL stay `Waiting`, and SHALL start in the order they were started as one of the three completes, fails, is paused or is cancelled, or, for one paused or cancelled while the server creates it, once the server answers that creation or ten seconds passed without an answer. Until the server first answers one of them, they SHALL go one at a time, so the cookie that names a visitor's browser is written once, by the first. Once the last byte arrived its `State` SHALL be `Completed` and its `Result` an `UploadedFile` whose id is the last segment of the upload's address, and the upload SHALL forget the address it remembered. `Subscribe` SHALL call its listener on every change from then on and stop when disposed.
 
 #### Scenario: Three parts
 
@@ -26,7 +26,7 @@
 
 ### Requirement: A reloaded page goes on with the same file
 
-The browser SHALL remember an unfinished upload's address under the policy and the file's name, size and date, and starting the same file under the same policy again SHALL ask the server's offset and send only the rest. An address the server answers 403, 404 or 410 for SHALL be forgotten and the file started over. A pause SHALL stop sending, and a resume SHALL go on from the server's offset. A pause while the server creates the upload SHALL let the creation end and remember the address it answers, and a resume SHALL go on with that upload and create no other, whether the creation was answered by then or not.
+The browser SHALL remember an unfinished upload's address under the policy and the file's name, size and date, and starting the same file under the same policy again SHALL ask the server's offset and send only the rest. An address the server answers 403, 404 or 410 for SHALL be forgotten and the file started over. A pause SHALL stop sending, and a resume SHALL go on from the server's offset. A pause while the server creates the upload SHALL let the creation end and remember the address it answers, and a resume SHALL go on with that upload and create no other, whether the creation was answered by then or not. A creation not answered within ten seconds of the pause SHALL be given up, and a resume SHALL create the upload again. A late answer SHALL NOT replace the address the browser remembers for the same file started again.
 
 #### Scenario: Reloaded halfway
 
@@ -40,7 +40,7 @@ The browser SHALL remember an unfinished upload's address under the policy and t
 
 ### Requirement: A cancelled upload is removed
 
-`Cancel` SHALL stop the part in flight, set the state to `Cancelled` at once, forget the address, and ask the server to delete the upload. While the server answers 409, 423 or a server error, or does not answer, the browser SHALL ask again after a pause of 0, 1, 3, 5 and then 10 seconds, and past the last leave the upload to its expiry. Any other answer SHALL end it. A cancel while the server creates the upload SHALL let the creation end, and then ask the server to delete what it made.
+`Cancel` SHALL stop the part in flight, set the state to `Cancelled` at once, forget the address, and ask the server to delete the upload. While the server answers 409, 423 or a server error, or does not answer, the browser SHALL ask again after a pause of 0, 1, 3, 5 and then 10 seconds, and past the last leave the upload to its expiry. Any other answer SHALL end it. A cancel while the server creates the upload SHALL let the creation end, for at most ten seconds, and then ask the server to delete what it made, leaving alone the address the browser remembers for the same file started again.
 
 #### Scenario: Cancelled after a part
 
@@ -56,6 +56,16 @@ The browser SHALL remember an unfinished upload's address under the policy and t
 
 - **WHEN** a page cancels an upload the server has made and not answered yet
 - **THEN** the upload is `Cancelled` at once, and once the creation is answered the server receives a DELETE for it and holds nothing of it
+
+#### Scenario: Cancelled in a creation nobody answers
+
+- **WHEN** a visitor's first file is cancelled over a connection that dropped without closing, and another file is started
+- **THEN** the other file is created once ten seconds passed
+
+#### Scenario: Started again while the first creation is unanswered
+
+- **WHEN** a page cancels or pauses a file as it is created, starts the same file again, and the first creation is answered last
+- **THEN** the browser still remembers the address of the second upload
 
 ## ADDED Requirements
 

@@ -450,6 +450,51 @@ describe('Upload', () => {
     await vi.waitFor(() => expect(server.uploads.size).toBe(1));
   });
 
+  it('gives its turn back when the server never answers the creation it was cancelled in', async () => {
+    // A connection that dropped without closing: nothing answers, and nothing fails either.
+    server.creationTakes = 60_000;
+    const uploads = ['a.stl', 'b.stl'].map((name) => new Upload(file(name, 8), models, { ...quick, creationGrace: 20 }).begin());
+    await vi.waitFor(() => expect(server.uploads.size).toBe(1), { interval: 1 });
+
+    server.creationTakes = 0;
+    uploads[0].cancel();
+    await vi.waitFor(() => expect(uploads[1].state).toBe('completed'));
+    expect(uploads[0].state).toBe('cancelled');
+  });
+
+  it('creates again when it is resumed and the creation it was paused in is never answered', async () => {
+    server.creationTakes = 60_000;
+    const upload = new Upload(file('bracket.stl', 20), models, { ...quick, creationGrace: 20 }).begin();
+    await vi.waitFor(() => expect(server.uploads.size).toBe(1), { interval: 1 });
+
+    server.creationTakes = 0;
+    upload.pause();
+    upload.resume();
+    await vi.waitFor(() => expect(upload.state).toBe('completed'));
+    expect(requests('POST')).toHaveLength(2);
+  });
+
+  it.each(['cancel', 'pause'] as const)('leaves the address of the same file started again after a %s, when its own creation is answered late', async (stop) => {
+    quick.slots?.open();
+    server.creationTakes = 30;
+    const first = new Upload(file('bracket.stl', 20), models, quick).begin();
+    await vi.waitFor(() => expect(server.uploads.size).toBe(1), { interval: 1 });
+    first[stop]();
+
+    server.creationTakes = 0;
+    const second = new Upload(file('bracket.stl', 20), models, quick).begin();
+    await holding(second, 8n);
+    second.pause();
+    const remembered = () => localStorage.getItem(localStorage.key(0) as string);
+    const held = remembered();
+    expect(held).toMatch(/2$/);
+
+    await vi.waitFor(() => expect(server.answeredCreations).toBe(2));
+    await milliseconds(5);
+    expect(localStorage.length).toBe(1);
+    expect(remembered()).toBe(held);
+  });
+
   describe('waitForEndAsync', () => {
     it('answers the uploaded file once the whole file arrived', async () => {
       const upload = new Upload(file('bracket.stl', 20), models, quick).begin();
