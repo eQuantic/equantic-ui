@@ -92,21 +92,36 @@ public sealed class Canvas : VisualNode
     /// <param name="draw">Called once per frame with a painter over this canvas's box.</param>
     /// <param name="width">The box's width; defaults to filling the space offered.</param>
     /// <param name="height">The box's height.</param>
-    public Canvas(Action<ICanvasPainter> draw, SizeValue width = default, SizeValue height = default)
+    /// <param name="onPointerDown">A press inside the canvas.</param>
+    /// <param name="onPointerMove">The pointer moving over it, pressed or not.</param>
+    /// <param name="onPointerUp">The press ending.</param>
+    /// <param name="onPointerLeave">The pointer leaving it.</param>
+    /// <param name="onPointerCancel">A press ending without its up.</param>
+    /// <param name="label">What a reader is told the canvas is.</param>
+    public Canvas(Action<ICanvasPainter> draw, SizeValue width = default, SizeValue height = default,
+        Action<CanvasPointer>? onPointerDown = null, Action<CanvasPointer>? onPointerMove = null,
+        Action<CanvasPointer>? onPointerUp = null, Action? onPointerLeave = null, Action? onPointerCancel = null,
+        string? label = null)
     {
         Draw = draw;
         Width = width.Kind == SizeKind.Hug ? SizeValue.Fill : width;
         Height = height.Kind == SizeKind.Hug ? SizeValue.Fill : height;
+        OnPointerDown = onPointerDown;
+        OnPointerMove = onPointerMove;
+        OnPointerUp = onPointerUp;
+        OnPointerLeave = onPointerLeave;
+        OnPointerCancel = onPointerCancel;
+        Label = label;
     }
 
     public sealed override string NodeKind => "canvas";
 
     /// <summary>How wide a box the layout should give it. Defaults to Fill: a canvas with no stated
     /// size wants the room it is offered, which is what a visualization almost always means.</summary>
-    public SizeValue Width { get; init; }
+    public SizeValue Width { get; }
 
     /// <summary>How tall a box to give it; Fill by default, for the same reason.</summary>
-    public SizeValue Height { get; init; }
+    public SizeValue Height { get; }
 
     /// <summary>The per-frame painter callback.</summary>
     public Action<ICanvasPainter> Draw { get; }
@@ -115,18 +130,18 @@ public sealed class Canvas : VisualNode
     /// A pointer press inside the canvas, in ITS coordinates. The app decides what was hit — the
     /// engine knows only that the point landed in the box.
     /// </summary>
-    public Action<CanvasPointer>? OnPointerDown { get; init; }
+    public Action<CanvasPointer>? OnPointerDown { get; }
 
     /// <summary>The pointer moving inside the canvas, pressed or not — <see cref="CanvasPointer.Pressed"/>
     /// says which, so one handler serves both hovering and dragging.</summary>
-    public Action<CanvasPointer>? OnPointerMove { get; init; }
+    public Action<CanvasPointer>? OnPointerMove { get; }
 
     /// <summary>The press ending inside the canvas.</summary>
-    public Action<CanvasPointer>? OnPointerUp { get; init; }
+    public Action<CanvasPointer>? OnPointerUp { get; }
 
     /// <summary>The pointer leaving the canvas — the moment a hover highlight must be cleared, and
     /// the one an app cannot infer from moves that simply stop arriving.</summary>
-    public Action? OnPointerLeave { get; init; }
+    public Action? OnPointerLeave { get; }
 
     /// <summary>
     /// A press the canvas took ending without its up (#2491): the system took the pointer away (a shell's cancel, a
@@ -134,11 +149,11 @@ public sealed class Canvas : VisualNode
     /// scroll. It comes once, in place of the up, and no up follows, so a drag the app draws (a selection, a stroke, a
     /// slider of its own) can be dropped rather than left open. Flutter's <c>Listener.onPointerCancel</c>.
     /// </summary>
-    public Action? OnPointerCancel { get; init; }
+    public Action? OnPointerCancel { get; }
 
     /// <summary>What assistive technology is told this canvas IS, because a drawing says nothing on
     /// its own. Null leaves it decorative, which is the honest answer for pure ornament.</summary>
-    public string? Label { get; init; }
+    public string? Label { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

@@ -10,9 +10,9 @@
  * a host that had lost its methods, and the runtime suite failed runs in which every file had passed. In an
  * app, the listener outlived what armed it.
  *
- * A guard on a document listens on its WINDOW (#2756): the app's router hears a click in the document's capture phase
- * from the page's boot, before any guard armed later on the same document, so a click on a link was followed first.
- * The window is where a click starts its capture, whoever listens below.
+ * A guard on a document listens on its WINDOW (#2756): a listener the page put on the document in the capture phase from its
+ * boot hears a click before any guard armed later on the same document, as the app's router did, and a click on a link was
+ * followed first. The window is where a click starts its capture, whoever listens below.
  *
  * The owners: the context controller for a hold (`context-request.ts`), each gesture controller's delegate for a
  * drag (`pointer-gesture.ts`), the gesture arena for a press that lost (`gesture-arena.ts`), each table for its pan

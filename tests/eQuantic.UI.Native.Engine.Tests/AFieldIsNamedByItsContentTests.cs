@@ -182,8 +182,8 @@ public class AFieldIsNamedByItsContentTests
     [Fact]
     public void AHiddenTitleWithNoSemanticLabel_IsRefused_OnBothTargets()
     {
-        var hidden = () => new TextInput("", _ => { }, title: "Email") { TitleHidden = true };
-        var blank = () => new TextInput("", _ => { }, title: "Email", semanticLabel: "   ") { TitleHidden = true };
+        var hidden = () => new TextInput("", _ => { }, title: "Email", titleHidden: true);
+        var blank = () => new TextInput("", _ => { }, title: "Email", semanticLabel: "   ", titleHidden: true);
 
         using var tester = new ComponentTester(Theme);
         var reported = new List<Exception>();

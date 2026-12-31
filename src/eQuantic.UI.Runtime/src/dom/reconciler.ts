@@ -13,6 +13,7 @@ const hasOwn = (bag: object, key: string): boolean => Object.prototype.hasOwnPro
 import { keepScrolls, noteMoved } from './kept-scroll';
 import { keepSectionValues } from './section-values';
 import { claimedByShortcut } from './shortcuts';
+import { takesThePress } from './press-owner';
 import { drawOver, usedByThePerson } from './used-fields';
 
 /** The mark a click handler of the runtime's own carries when it needs the event (#1081): see
@@ -560,6 +561,7 @@ export class Reconciler {
       // own navigate-away submission never runs — the declarative-framework norm. A form that
       // wants native submission simply has no OnSubmit.
       if (eventName === 'click') {
+        if (!takesThePress(e)) return;
         if ((handler as unknown as Record<symbol, boolean>)[WANTS_THE_EVENT]) handler(e);
         else (handler as () => void)();
         return;

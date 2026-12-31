@@ -37,14 +37,11 @@ import { clickGuards, type ClickGuard } from './click-guard';
 import { readPointer } from './held-pointer';
 import { holdNativeDrag, holdSelection, releaseSelection } from './pointer-gesture';
 import { heardAt } from './pointer-listener';
+import { pressedAt } from './press-owner';
 import { PanZoomReading } from '../shared/components/PanZoomReading';
 
 /** What the lowering marks a detector with. */
 const DETECTOR = '[data-eq-gestures]';
-/** What takes a press: an enabled `Pressable`, a drawing's input shape, and a link, a `Link`'s anchor or a run's (#2756). */
-const PRESS = '.eq-pressable, .eq-shape, a[href]';
-/** A control that takes none. One inside a link keeps the tap from it, as a disabled `Pressable` does on Photon. */
-const DISABLED = '[disabled], [aria-disabled="true"]';
 /** How long after the up the click of a press that lost is still swallowed (`followPointer`'s window). */
 const CLICK_AFTER_UP_MS = 50;
 
@@ -125,9 +122,6 @@ interface Arena {
   readonly detectors: Element[];
   /** The innermost press under the down, or null. */
   readonly press: Element | null;
-  /** Whether the press is a link and the down is on a disabled control inside it. The control keeps the tap from the link
-   * and takes none itself: the press joins no arena, and the click the browser may still send the link is stopped. */
-  readonly inert: boolean;
   /** What the browser would pan for a finger or a pen, or null when it cannot pan there (`touch-action: none`). */
   readonly scroll: Element | null;
   /** The built-ins that joined while the down was dispatched. */
@@ -209,15 +203,13 @@ function onDown(event: PointerEvent): void {
   const target = event.target instanceof Element ? event.target : null;
   const kind = kindOf(event);
   // A secondary button's release clicks nothing: a press would only take the pointer from a recognizer that wants it.
-  const press = event.button === 2 ? null : target?.closest(PRESS) ?? null;
-  const disabled = press?.matches('a[href]') ? target!.closest(DISABLED) : null;
+  const press = event.button === 2 ? null : pressedAt(target);
   const arena: Arena = {
     pointerId: event.pointerId,
     down: event,
     kind,
     detectors,
     press,
-    inert: !!disabled && press!.contains(disabled),
     scroll: kind === 'mouse' ? null : pannedBy(target),
     builtIns: [],
     closed: false,
@@ -307,7 +299,7 @@ function close(arena: Arena): void {
     slots.push({ element: detector, members: kept });
   }
   const builtIns = [...arena.builtIns];
-  if (arena.press && !arena.inert) builtIns.push(new BuiltIn(arena.press, () => swallowClick(arena), settle));
+  if (arena.press) builtIns.push(new BuiltIn(arena.press, () => swallowClick(arena), settle));
   if (arena.scroll) builtIns.push(new BuiltIn(arena.scroll, () => undefined, settle));
   for (const builtIn of builtIns) place(slots, { element: builtIn.element, members: [builtIn] });
   const members = slots.flatMap((slot) => slot.members);
@@ -318,7 +310,6 @@ function close(arena: Arena): void {
   members.forEach((member, i) => {
     if (member instanceof BuiltIn) member.close(entries[i] ?? null, arena.contested);
   });
-  if (arena.inert && arena.contested) swallowClick(arena);
   // The press and the scroll took part in the arena; the press's loss is read at the up.
   arena.builtIns.splice(0, arena.builtIns.length, ...builtIns);
   settle();

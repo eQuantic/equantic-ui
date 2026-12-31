@@ -258,7 +258,7 @@ public class TextFocusHostTests
         var sheet = new SheetController(rows: 20, cols: 5);
         var column = new Column(gap: 8);
         column.Add(new Button("Before", onPressed: () => { }));
-        column.Add(new Spreadsheet(sheet) { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(300) });
+        column.Add(new Spreadsheet(sheet, width: SizeValue.Fixed(400), height: SizeValue.Fixed(300)));
         var host = Host(column);
         Press(host, "Tab");
         Press(host, "Tab");

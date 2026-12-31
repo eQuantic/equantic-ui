@@ -23,7 +23,7 @@ public class SpreadsheetTextDoorTests
     private static (PhotonHost Host, SheetController Sheet) Open(VisualNode? around = null, SheetController? sheet = null)
     {
         sheet ??= new SheetController(rows: 40, cols: 6);
-        var host = new PhotonHost(around ?? new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        var host = new PhotonHost(around ?? new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill),
             PhotonTheme.Instance, TestSettings.Light, 600, 300)
         {
             SmoothScroll = false,
@@ -162,7 +162,7 @@ public class SpreadsheetTextDoorTests
             label: label);
 
     private static VisualNode Sheet(SheetController sheet) =>
-        new Spreadsheet(sheet) { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(200) };
+        new Spreadsheet(sheet, width: SizeValue.Fixed(400), height: SizeValue.Fixed(200));
 
     [Fact]
     public void EscapeThenTab_LeavesASheetInAPage()

@@ -69,7 +69,7 @@ describe('a Flexible of weight zero (C# cross-pin)', () => {
     const wrappers: Record<string, (box: Box) => unknown> = {
       pressable: (box) => new Pressable(box, () => {}),
       'pressable around a theme': (box) => new Pressable(new Theme({ ...photonTheme }, box) as never, () => {}),
-      group: (box) => new Group(box, { label: 'group' }),
+      group: (box) => new Group(box, 'group'),
       anchor: (box) => new Anchored(box, new Text('panel')),
     };
     for (const [name, wrap] of Object.entries(wrappers)) {
@@ -105,7 +105,7 @@ describe('a Flexible of weight zero (C# cross-pin)', () => {
     ]) {
       const arms = new AdaptiveNode(button(boxes[0]) as never, null, button(boxes[1]) as never);
       const row = new Row(0);
-      row.add(new Flexible(new Group(arms as never, { label: 'group' }) as never));
+      row.add(new Flexible(new Group(arms as never, 'group') as never));
       const group = lowerVisualNode(row as never, ctx).children[0].children[0];
       expect(effectiveStyle(group)).not.toContain('align-self');
       const styles = group.children[0].children.map((gate) => effectiveStyle(gate.children[0]) ?? '');
@@ -118,9 +118,9 @@ describe('a Flexible of weight zero (C# cross-pin)', () => {
   });
 
   it('leaves a wrapper outside a share as it was (#2590)', () => {
-    const inside = new Flexible(new Box({} as never, new Group(new Box(), { label: 'inside a box' }) as never) as never);
+    const inside = new Flexible(new Box({} as never, new Group(new Box(), 'inside a box') as never) as never);
     const row = new Row(0);
-    row.add(new Group(new Box(), { label: 'group' }) as never);
+    row.add(new Group(new Box(), 'group') as never);
     row.add(inside);
     const lowered = lowerVisualNode(row as never, ctx);
     expect(effectiveStyle(lowered.children[0])).not.toContain('grid');

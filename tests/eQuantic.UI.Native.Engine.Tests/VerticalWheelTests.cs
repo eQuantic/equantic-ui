@@ -153,7 +153,8 @@ public class VerticalWheelTests
     {
         float board = 0;
         var table = new TableView(new UniformTableSpans(20, 28), new UniformTableSpans(4, 96),
-            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM)) { Height = SizeValue.Fixed(200) };
+            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM),
+            height: SizeValue.Fixed(200));
         var host = Host(new ScrollView(Sized(900, 200, Sized(250, 200, table)), ScrollAxis.Horizontal)
         {
             Width = SizeValue.Fill, Height = 200, OnScrolled = offset => board = offset,

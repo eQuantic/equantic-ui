@@ -47,7 +47,7 @@ describe('a spreadsheet read aloud on the web (#1081)', () => {
     sheet.selection = selection;
     const host = document.createElement('div');
     document.body.append(host);
-    new Spreadsheet(sheet, { width: SizeValue.fill, height: SizeValue.fill }).mount(host);
+    new Spreadsheet(sheet, SizeValue.fill, SizeValue.fill).mount(host);
     await settle();
     const grid = host.querySelector('[role="grid"]') as HTMLElement;
     const textarea = host.querySelector('.eq-sheet-surface textarea.eq-code-input') as HTMLTextAreaElement;

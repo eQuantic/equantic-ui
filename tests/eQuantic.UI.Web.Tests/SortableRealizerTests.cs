@@ -26,13 +26,11 @@ public class SortableRealizerTests
     [Fact]
     public void AListMarksItsChild_WithItsGroupIdAxisAndReports()
     {
-        var list = Render(new Sortable(Cards("a", "b"), "todo", _ => { })
-        {
-            Group = "board",
-            Nests = true,
-            OnHovered = _ => { },
-            Accepts = _ => true,
-        });
+        var list = Render(new Sortable(Cards("a", "b"), "todo", _ => { },
+            group: "board",
+            nests: true,
+            onHovered: _ => { },
+            accepts: _ => true));
 
         list.Tag.Should().Be("div", "the column is the list: no wrapper stands between it and its parent");
         list.Attributes["data-eq-sort"].Should().Be("board");
@@ -46,7 +44,7 @@ public class SortableRealizerTests
     [Fact]
     public void ANamedListIsALabelledGroup_AndAnItemWithNoFocusOfItsOwnIsATabStop()
     {
-        var list = Render(new Sortable(Cards("a"), "todo", _ => { }) { Label = "To do" });
+        var list = Render(new Sortable(Cards("a"), "todo", _ => { }, label: "To do"));
 
         list.Attributes["role"].Should().Be("group");
         list.Attributes["aria-label"].Should().Be("To do");
@@ -59,7 +57,7 @@ public class SortableRealizerTests
     public void AnItemGivenAName_WritesItForTheKeyboardsSteps_AndOneWithoutWritesNone()
     {
         var column = new Column(gap: 0);
-        column.Add(new SortableItem(new Text("Sort by Amount"), "amount") { Name = "Amount" });
+        column.Add(new SortableItem(new Text("Sort by Amount"), "amount", name: "Amount"));
         column.Add(new SortableItem(new Text("b"), "b"));
         var list = Render(new Sortable(column, "columns", _ => { }));
 
@@ -71,7 +69,7 @@ public class SortableRealizerTests
     [Fact]
     public void AListThatHearsNoHoverAndAsksNoGuard_DeclaresNeither_AndADisabledOneSaysSo()
     {
-        var list = Render(new Sortable(Cards("a"), "todo", _ => { }) { Axis = DragAxis.Horizontal, Enabled = false });
+        var list = Render(new Sortable(Cards("a"), "todo", _ => { }, axis: DragAxis.Horizontal, enabled: false));
 
         list.Attributes["data-eq-sort-axis"].Should().Be("x");
         list.Attributes["data-eq-sort-off"].Should().Be("1");

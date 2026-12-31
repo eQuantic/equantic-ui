@@ -23,7 +23,7 @@ public class SpreadsheetCircularTests
     {
         var sheet = new SheetController(40, 6, new FormulaCalculator(FormulaCatalog.Empty));
         var page = new Column(gap: 4);
-        page.Add(new Flexible(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill }, 1));
+        page.Add(new Flexible(new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill), 1));
         page.Add(new StatusBar(sheet));
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, page),
             PhotonTheme.Instance, TestSettings.Light, 700, 400)

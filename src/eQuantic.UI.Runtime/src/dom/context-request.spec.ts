@@ -65,9 +65,11 @@ describe('a ContextTarget, asked for its menu in the browser', () => {
   });
 
   const row = (name: string, enabled = true) =>
-    new ContextTarget(new Box(new BoxStyle({ height: 40 }), new Text(name, 'bodyM', photonTheme.textPrimary)), (r) => heard.push(r), {
+    new ContextTarget(
+      new Box(new BoxStyle({ height: 40 }), new Text(name, 'bodyM', photonTheme.textPrimary)),
+      (r) => heard.push(r),
       enabled,
-    });
+    );
 
   it('hears a right-click at its point, and keeps the browser menu out', () => {
     const host = mount(row('src'));

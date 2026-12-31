@@ -23,7 +23,7 @@ export interface TusAnswer {
   readonly text: string;
 }
 
-/** Thrown when a request was aborted on purpose: a pause or a cancel. */
+/** Thrown when a request was aborted on purpose: a pause, or a cancel, of the part in flight. */
 export class TusAborted extends Error {
   constructor() {
     super('The request was aborted.');

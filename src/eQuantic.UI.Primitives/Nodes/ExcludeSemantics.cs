@@ -30,14 +30,15 @@ public sealed class ExcludeSemantics : SingleChildNode
 {
     public override string NodeKind => "excludeSemantics";
 
-    public ExcludeSemantics(VisualNode child)
+    public ExcludeSemantics(VisualNode child, bool excluding = true)
         : base(child)
     {
+        Excluding = excluding;
     }
 
     /// <summary>Whether the subtree is passed over now. True by default: false keeps the node and reads
     /// what it holds as if it were not there.</summary>
-    public bool Excluding { get; init; } = true;
+    public bool Excluding { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

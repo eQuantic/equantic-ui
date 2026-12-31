@@ -60,13 +60,11 @@ public class TouchpadWindowTests
                     Offset = 2000,
                     OnScrolled = offset => _offset = offset,
                 },
-            })
-            {
-                OnPointerScroll = Hear,
-                OnPointerPanZoomStart = Hear,
-                OnPointerPanZoomUpdate = Hear,
-                OnPointerPanZoomEnd = Hear,
-            };
+            },
+                onPointerScroll: Hear,
+                onPointerPanZoomStart: Hear,
+                onPointerPanZoomUpdate: Hear,
+                onPointerPanZoomEnd: Hear);
     }
 
     /// <summary>Moves two fingers through <paramref name="steps"/> reports, each where <paramref name="at"/> says at that part

@@ -72,7 +72,7 @@ public class SpreadsheetPerfTests
         // The window brought down to the data, as a selection made from code brings its cell into view.
         sheet.Selection = new SheetRange(new CellRef(Deep + 20, 1));
         var measurer = new CountingMeasurer();
-        var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        var host = new PhotonHost(new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill),
             PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = true }, 1440, 900, measurer)
         {
             SmoothScroll = false,

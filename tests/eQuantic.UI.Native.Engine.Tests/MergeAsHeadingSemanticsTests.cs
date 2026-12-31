@@ -140,7 +140,8 @@ public class MergeAsHeadingSemanticsTests
     public void ATitleItsAuthorNamedOverAControl_IsAHeadingByThatName_OnBothTargets(bool grouped)
     {
         VisualNode Logo() => new Link("/", new Image("logo.png", 96, 24));
-        VisualNode Build() => new AppBar(grouped ? new Group(Logo()) { Label = "Acme" } : new Semantics(Logo()) { Label = "Acme" });
+        VisualNode Build() => new AppBar(grouped ? new Group(Logo(), label: "Acme") : new Semantics(Logo(),
+            label: "Acme"));
 
         var heading = Photon(Build()).Semantics()[0];
         (heading.Role, heading.Label, heading.HeadingLevel).Should().Be((SemanticRole.StaticText, "Acme", 1));
@@ -155,7 +156,7 @@ public class MergeAsHeadingSemanticsTests
     [Fact]
     public void AGroupItsAuthorNamed_IsAHeadingByThatName_WithNoControlInIt()
     {
-        VisualNode Build() => new AppBar(new Group(new Image("logo.png", 96, 24)) { Label = "Acme" });
+        VisualNode Build() => new AppBar(new Group(new Image("logo.png", 96, 24), label: "Acme"));
 
         Photon(Build()).Semantics().Select(stop => (stop.Role, stop.Label, stop.HeadingLevel)).Should()
             .Equal((SemanticRole.StaticText, "Acme", 1));
@@ -168,7 +169,7 @@ public class MergeAsHeadingSemanticsTests
     public void ALinkItsAuthorNamed_IsAHeadingByThatName_AroundAMergeThatHoldsIt()
     {
         VisualNode Build() => new MergeSemantics(new MergeSemantics(
-            new Semantics(new Link("/", new Image("logo.png", 96, 24))) { Label = "Acme" }), headingLevel: 1);
+            new Semantics(new Link("/", new Image("logo.png", 96, 24)), label: "Acme")), headingLevel: 1);
 
         Photon(Build()).Semantics().Select(stop => (stop.Role, stop.Label, stop.HeadingLevel)).Should()
             .Equal((SemanticRole.StaticText, "Acme", 1));
@@ -196,7 +197,7 @@ public class MergeAsHeadingSemanticsTests
     {
         // A named group over a button, and a text that is a link after one: neither bears a mark of the inner merge.
         VisualNode Inner() => grouped
-            ? new Group(new Button("Choose")) { Label = "Acme" }
+            ? new Group(new Button("Choose"), label: "Acme")
             : Line(new Button("Choose"), new Text("", spans: [new TextRun("Acme") { Destination = "/home" }]));
         VisualNode Build() => new MergeSemantics(new MergeSemantics(Inner()), headingLevel: 1);
 

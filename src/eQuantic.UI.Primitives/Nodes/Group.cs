@@ -24,9 +24,10 @@ public sealed class Group : SingleChildNode
 {
     public override string NodeKind => "group";
 
-    public Group(VisualNode child)
+    public Group(VisualNode child, string label = "")
         : base(child)
     {
+        Label = label;
     }
 
     /// <summary>
@@ -34,7 +35,7 @@ public sealed class Group : SingleChildNode
     /// name is still announced as a group, which is noise to every reader, so a component that has no
     /// name for a group wraps none (a Select with a blank group label does exactly that).
     /// </summary>
-    public string Label { get; init; } = "";
+    public string Label { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

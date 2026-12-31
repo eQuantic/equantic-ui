@@ -99,6 +99,29 @@ internal static class FactoryArguments
     private static eQuantic.UI.Components.NavItem[] Destinations(int count) =>
         Enumerable.Range(0, count).Select(at => new eQuantic.UI.Components.NavItem(new Text("x"), $"x{at}")).ToArray();
 
+    /// <summary>
+    /// The other value of an argument whose type does not say which one its constructor takes: one more destination,
+    /// a loop's other repeat, a size a field has, a kind an abstract slot is one of.
+    /// </summary>
+    private static readonly Dictionary<(string Type, string Parameter), Func<object>> Another = new()
+    {
+        [("Box", "style")] = () => new BoxStyle { Width = SizeValue.Fill },
+        [("Text", "gradient")] = () =>
+            new LinearGradient(GradientDirection.ToBottom, [new ColorToken(Color.Black), new ColorToken(Color.White)]),
+        [("LayoutId", "id")] = () => "varied",
+        [("CameraPreview", "session")] = () => new StillCamera(),
+        [("LoopMotion", "repeat")] = () => AnimationRepeat.Reverse,
+        [("LoopMotion", "phase")] = () => 0.5f,
+        [("WebFrame", "content")] = () => WebContent.Url("/varied"),
+        [("TextInput", "size")] = () => SizeVariant.Medium,
+        [("NumberInput", "size")] = () => SizeVariant.Medium,
+        [("MoneyInput", "size")] = () => SizeVariant.Medium,
+        [("BottomNavigation", "items")] = () => Destinations(4),
+        [("NavigationRail", "items")] = () => Destinations(4),
+        [("Dialog", "actions")] = () =>
+            new eQuantic.UI.Components.DialogAction[] { new(new Text("x")), new(new Text("y")) },
+    };
+
     private static bool TryMake(Type type, int depth, out object? value)
     {
         value = null;
@@ -170,6 +193,18 @@ internal static class FactoryArguments
         return Expression.Lambda(delegateType, body, parameters).Compile();
     }
 
+    /// <summary>A value of <paramref name="parameter"/> its constructor takes, different from <paramref name="from"/>:
+    /// the one <see cref="Another"/> names, or one its type gives.</summary>
+    internal static bool TryVary(ParameterInfo parameter, object? from, out object? value)
+    {
+        if (parameter.Member.DeclaringType is { } owner && Another.TryGetValue((owner.Name, parameter.Name!), out var another))
+        {
+            value = another();
+            return !Equals(value, from);
+        }
+        return TryVary(parameter.ParameterType, from, 0, out value);
+    }
+
     /// <summary>
     /// A value DIFFERENT from the one omitting the argument gives, which is the only way to ask
     /// whether a body applies what it declares: a dropped tail answers with the omitted value, and
@@ -197,9 +232,20 @@ internal static class FactoryArguments
             value = Enum.GetValues(type).Cast<object>().FirstOrDefault(member => !Equals(member, from));
             return value is not null;
         }
+        // One more, or 1 where the argument left out is a bound with nothing above it: an unbounded extent
+        // (float.PositiveInfinity) or the end of a type's own range (int.MaxValue).
+        if (type == typeof(float)) { value = from is float at && MathF.Abs(at) < 1e6f ? at + 1 : 1f; return true; }
+        if (type == typeof(double)) { value = from is double at && Math.Abs(at) < 1e6 ? at + 1 : 1d; return true; }
         if (type.IsPrimitive || type == typeof(decimal))
         {
-            value = Convert.ChangeType(Convert.ToDecimal(from) + 1, type);
+            try
+            {
+                value = Convert.ChangeType(Convert.ToDecimal(from) + 1, type);
+            }
+            catch (OverflowException)
+            {
+                value = Convert.ChangeType(1, type);
+            }
             return true;
         }
         if (typeof(Delegate).IsAssignableFrom(type))
@@ -259,6 +305,18 @@ internal static class FactoryArguments
             }
         }
         return false;
+    }
+
+    /// <summary>A camera with no frame yet.</summary>
+    private sealed class StillCamera : ICameraSession
+    {
+        public string Id => "still";
+        public int FrameWidth => 0;
+        public int FrameHeight => 0;
+        public byte[]? FrameBytes => null;
+        public int FrameVersion => 0;
+        public ImageData? Capture() => null;
+        public void Dispose() { }
     }
 
     private sealed class DefaultMultiChildLayout : MultiChildLayoutDelegate;

@@ -190,7 +190,7 @@ public class AppKitAccessibilityTests
     {
         var column = new Column(gap: Space.S2);
         column.Add(new Text("Braga", TypeRole.BodyM));
-        var said = ReadBack(new Group(column) { Label = "A seguir" });
+        var said = ReadBack(new Group(column, label: "A seguir"));
 
         var group = said.First();
         (group.Role, group.Label).Should().Be(("AXGroup", "A seguir"));
@@ -211,16 +211,14 @@ public class AppKitAccessibilityTests
     public void AGridAndItsCellsReachAppKitAsATableOfCells()
     {
         var table = new TableView(new UniformTableSpans(40, 28), new UniformTableSpans(10, 96),
-            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM))
-        {
-            PinnedRows = 1,
-            PinnedColumns = 1,
-            Label = "Ledger",
-            Role = TableRole.Grid,
-            CellRole = (row, column) => row == 0 ? TableCellRole.ColumnHeader
+            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM),
+            pinnedRows: 1,
+            pinnedColumns: 1,
+            label: "Ledger",
+            role: TableRole.Grid,
+            cellRole: (row, column) => row == 0 ? TableCellRole.ColumnHeader
                 : column == 0 ? TableCellRole.RowHeader
-                : TableCellRole.Cell,
-        };
+                : TableCellRole.Cell);
 
         var said = ReadBack(table);
 

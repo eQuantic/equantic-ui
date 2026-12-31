@@ -23,34 +23,50 @@ public sealed class Listener : SingleChildNode
 {
     public override string NodeKind => "listener";
 
-    public Listener(VisualNode child)
+    public Listener(VisualNode child, Action<PointerEvent>? onPointerDown = null,
+        Action<PointerEvent>? onPointerMove = null, Action<PointerEvent>? onPointerUp = null,
+        Action<PointerEvent>? onPointerCancel = null, Action<PointerEvent>? onPointerHover = null,
+        Action<PointerEvent>? onPointerScroll = null, Action<PointerEvent>? onPointerPanZoomStart = null,
+        Action<PointerEvent>? onPointerPanZoomUpdate = null, Action<PointerEvent>? onPointerPanZoomEnd = null,
+        HitTestBehavior behavior = HitTestBehavior.DeferToChild, bool holdsPointer = false)
         : base(child)
     {
+        OnPointerDown = onPointerDown;
+        OnPointerMove = onPointerMove;
+        OnPointerUp = onPointerUp;
+        OnPointerCancel = onPointerCancel;
+        OnPointerHover = onPointerHover;
+        OnPointerScroll = onPointerScroll;
+        OnPointerPanZoomStart = onPointerPanZoomStart;
+        OnPointerPanZoomUpdate = onPointerPanZoomUpdate;
+        OnPointerPanZoomEnd = onPointerPanZoomEnd;
+        Behavior = behavior;
+        HoldsPointer = holdsPointer;
     }
 
     /// <summary>A button went down, or a finger or a pen touched, over the listener.</summary>
-    public Action<PointerEvent>? OnPointerDown { get; init; }
+    public Action<PointerEvent>? OnPointerDown { get; }
 
     /// <summary>A pointer that went down on the listener moved, wherever it is now.</summary>
-    public Action<PointerEvent>? OnPointerMove { get; init; }
+    public Action<PointerEvent>? OnPointerMove { get; }
 
     /// <summary>A pointer that went down on the listener lifted, wherever it is now.</summary>
-    public Action<PointerEvent>? OnPointerUp { get; init; }
+    public Action<PointerEvent>? OnPointerUp { get; }
 
     /// <summary>The system took away a pointer that went down on the listener: nothing it was doing lands.</summary>
-    public Action<PointerEvent>? OnPointerCancel { get; init; }
+    public Action<PointerEvent>? OnPointerCancel { get; }
 
     /// <summary>A mouse or a pen moved over the listener with nothing pressed. A finger never hovers.</summary>
-    public Action<PointerEvent>? OnPointerHover { get; init; }
+    public Action<PointerEvent>? OnPointerHover { get; }
 
     /// <summary>A wheel or a trackpad scrolled over the listener, by <see cref="PointerEvent.ScrollDelta"/>, and the
     /// event's <see cref="PointerEvent.Kind"/> says which. A listener that hears a trackpad's gesture
     /// (<see cref="OnPointerPanZoomUpdate"/>) hears the trackpad there, and only a wheel here.</summary>
-    public Action<PointerEvent>? OnPointerScroll { get; init; }
+    public Action<PointerEvent>? OnPointerScroll { get; }
 
     /// <summary>Two fingers began a gesture on a trackpad over the listener (Flutter's <c>onPointerPanZoomStart</c>,
     /// #1662).</summary>
-    public Action<PointerEvent>? OnPointerPanZoomStart { get; init; }
+    public Action<PointerEvent>? OnPointerPanZoomStart { get; }
 
     /// <summary>
     /// A trackpad's gesture that began over the listener went on: <see cref="PointerEvent.PanZoom"/> says how far it carried
@@ -60,14 +76,14 @@ public sealed class Listener : SingleChildNode
     /// In a browser, a pinch over a listener that hears any of a gesture's three events no longer zooms the page.
     /// </para>
     /// </summary>
-    public Action<PointerEvent>? OnPointerPanZoomUpdate { get; init; }
+    public Action<PointerEvent>? OnPointerPanZoomUpdate { get; }
 
     /// <summary>
     /// A trackpad's gesture that began over the listener ended: the fingers lifted. A browser does not say when they do, nor
     /// does Windows before 11 24H2, so there it ends once nothing came of it for <see cref="Touch.PanZoomQuietMs"/>, which
     /// counts what a flick leaves behind.
     /// </summary>
-    public Action<PointerEvent>? OnPointerPanZoomEnd { get; init; }
+    public Action<PointerEvent>? OnPointerPanZoomEnd { get; }
 
     /// <summary>Whether the listener hears a trackpad's gesture as one, so its movement is not told as a scroll
     /// too.</summary>
@@ -76,7 +92,7 @@ public sealed class Listener : SingleChildNode
 
     /// <summary>Where the listener hears a pointer: only where its child is hit (the default), anywhere in its
     /// box hiding the listeners behind it, or anywhere in its box letting them hear too.</summary>
-    public HitTestBehavior Behavior { get; init; } = HitTestBehavior.DeferToChild;
+    public HitTestBehavior Behavior { get; }
 
     /// <summary>
     /// Whether a drag that went down on the listener holds the pointer (#1664), so it never stops at the screen's edge:
@@ -91,7 +107,7 @@ public sealed class Listener : SingleChildNode
     /// the drag unheld, with its deltas.
     /// </para>
     /// </summary>
-    public bool HoldsPointer { get; init; }
+    public bool HoldsPointer { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

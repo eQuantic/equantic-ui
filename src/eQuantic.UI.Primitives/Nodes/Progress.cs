@@ -25,9 +25,12 @@ public sealed class Progress : SingleChildNode
 {
     public override string NodeKind => "progress";
 
-    public Progress(VisualNode child)
+    public Progress(VisualNode child, string label = "", RangeValue? value = null, string? valueText = null)
         : base(child)
     {
+        Label = label;
+        Value = value;
+        ValueText = valueText;
     }
 
     /// <summary>
@@ -35,13 +38,13 @@ public sealed class Progress : SingleChildNode
     /// is <see cref="Value"/>'s job, and a label that carried it would change every frame, which
     /// reads to a screen reader as a different control each time.
     /// </summary>
-    public string Label { get; init; } = "";
+    public string Label { get; }
 
     /// <summary>
     /// How far along, over the range it covers — or <c>null</c> for INDETERMINATE. See the type
     /// note: null here is a legitimate state, unlike on <see cref="Adjustable"/>.
     /// </summary>
-    public RangeValue? Value { get; init; }
+    public RangeValue? Value { get; }
 
     /// <summary>
     /// The value IN WORDS, when the number is not what a person would say — "3 of 7 files",
@@ -51,7 +54,7 @@ public sealed class Progress : SingleChildNode
     /// ride on the value, so a node with no value had no words either. For a bar that is INDETERMINATE that is exactly backwards: it has no number by definition, and "Estimating time remaining" is the case where a spoken description is most useful, because there is nothing to fall back on.
     /// </para>
     /// </summary>
-    public string? ValueText { get; init; }
+    public string? ValueText { get; }
 
     /// <summary>
     /// What a reader announces — the words when there are any, the number otherwise, and nothing
