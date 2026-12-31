@@ -71,6 +71,13 @@ self_test() {
   done
   mkdir -p "$work/X.Web.Tests/bin/Release"
   touch "$work/X.Web.Tests/bin/Release/Copied.Conformance.Tests.csproj"
+  # An app a script runs on an emulator builds for the phone alone, and is no project of a test job's (#3429).
+  # One that targets .NET beside the phone is.
+  mkdir -p "$work/X.PhoneApp" "$work/X.Both.Tests"
+  echo '<Project><PropertyGroup><TargetFramework>net10.0-android</TargetFramework></PropertyGroup></Project>' \
+    > "$work/X.PhoneApp/X.PhoneApp.csproj"
+  echo '<Project><PropertyGroup><TargetFrameworks>net10.0;net10.0-android</TargetFrameworks></PropertyGroup></Project>' \
+    > "$work/X.Both.Tests/X.Both.Tests.csproj"
 
   local failures=0 group got want union
   expect() {
@@ -87,7 +94,7 @@ self_test() {
   }
   expect conformance "X.Conformance.Tests/X.Conformance.Tests.csproj "
   expect web "X.Web.Tests/X.Web.Tests.csproj "
-  expect rest "X.Brand.New.Tests/X.Brand.New.Tests.csproj X.Compiler.Tests/X.Compiler.Tests.csproj X.Server.Tests/X.Server.Tests.csproj "
+  expect rest "X.Both.Tests/X.Both.Tests.csproj X.Brand.New.Tests/X.Brand.New.Tests.csproj X.Compiler.Tests/X.Compiler.Tests.csproj X.Server.Tests/X.Server.Tests.csproj "
 
   # Every project is in exactly one group: the groups' union is the tree, with nothing twice.
   union=$(for group in $GROUPS_IN_ORDER; do EQ_TESTS_ROOT="$work" bash "$self" --projects "$group"; done | sort)
