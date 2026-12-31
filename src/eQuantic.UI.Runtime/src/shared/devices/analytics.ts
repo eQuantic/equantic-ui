@@ -13,6 +13,7 @@
 
 import { adoptMember } from '../../utils/adopt-member';
 import { Dictionary } from '../../utils/dictionary';
+import { heldIn } from '../../utils/marks';
 
 /** What an installer (UseGtm) declares before boot. */
 interface AnalyticsConfig {
@@ -24,6 +25,27 @@ declare global {
   interface Window {
     __EQ_ANALYTICS__?: AnalyticsConfig;
   }
+}
+
+/**
+ * A value as a script of the page's reads it: a member, a float and a char out of their boxes (#3169), in a list, a dictionary and an
+ * object of the data's own too, and a dictionary as the object its keys name. What is none of those is handed on as it is.
+ */
+function asTheScriptReads(value: unknown): unknown {
+  const held = heldIn(value);
+  if (Array.isArray(held)) return held.map(asTheScriptReads);
+  if (typeof held !== 'object' || held === null) return held;
+  if (held instanceof Map || held instanceof Dictionary) return entriesInto({}, held as Iterable<readonly [unknown, unknown]>);
+  return Object.getPrototypeOf(held) === Object.prototype ? entriesInto({}, Object.entries(held)) : held;
+}
+
+/**
+ * Each entry DEFINED on the object, not assigned: a key the data holds may be "__proto__", which an assignment (and Object.assign)
+ * sends to the prototype's setter, dropping the field.
+ */
+function entriesInto(into: Record<string, unknown>, entries: Iterable<readonly [unknown, unknown]>): Record<string, unknown> {
+  for (const [key, value] of entries) adoptMember(into, String(heldIn(key)), asTheScriptReads(value));
+  return into;
 }
 
 export class WebAnalytics {
@@ -44,14 +66,7 @@ export class WebAnalytics {
     const w = window as unknown as Record<string, unknown[]>;
     w[name] = w[name] || [];
 
-    const entry: Record<string, unknown> = { event: eventName };
-    // Each field DEFINED, not assigned: a key the data holds may be "__proto__", which an assignment
-    // (and Object.assign) sends to the prototype's setter, dropping the field.
-    if (data instanceof Map || data instanceof Dictionary) {
-      for (const [key, value] of data) adoptMember(entry, key, value);
-    } else if (data) {
-      for (const key of Object.keys(data)) adoptMember(entry, key, data[key]);
-    }
-    w[name].push(entry);
+    const entries = data instanceof Map || data instanceof Dictionary ? data : Object.entries(data ?? {});
+    w[name].push(entriesInto({ event: eventName }, entries));
   }
 }

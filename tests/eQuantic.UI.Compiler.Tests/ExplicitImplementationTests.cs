@@ -254,6 +254,16 @@ public class ExplicitImplementationTests
             """, "Own", "'Own.Value' lowers to `value`, and so does the explicit implementation 'IVal.Value'"
         },
         {
+            "an explicit property that hands the type's own chars on as a sequence of nothing said, which boxes each (#3169)", """
+            public interface IAll { System.Collections.IEnumerable All { get; } }
+            public class Letters : IAll
+            {
+                public char[] All { get; } = ['a'];
+                System.Collections.IEnumerable IAll.All => All;
+            }
+            """, "Letters", "'Letters.All' lowers to `all`, and so does the explicit implementation 'IAll.All'"
+        },
+        {
             "an explicit one beside an override, which holds its base's slot", """
             public abstract class Abs { public abstract string Run(); }
             public class Conc : Abs, IFoo

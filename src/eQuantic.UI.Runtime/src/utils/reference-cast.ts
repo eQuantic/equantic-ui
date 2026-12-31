@@ -4,7 +4,7 @@
  * name until a member it has not was read, or for good.
  */
 
-import { Boxed, refused } from './box';
+import { refused } from './box';
 import { isPlainValue } from './key-equality';
 import { heldType } from './unboxing';
 
@@ -20,5 +20,5 @@ import { heldType } from './unboxing';
  */
 export function castTo<T>(value: unknown, is: (value: unknown) => boolean, name: string): T {
   if (value == null || is(value) || (isPlainValue(value) && !Array.isArray(value))) return value as T;
-  throw refused(value instanceof Boxed ? value.type : heldType(value), name);
+  throw refused(heldType(value), name);
 }

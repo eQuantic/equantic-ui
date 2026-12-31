@@ -36,7 +36,9 @@ public class ForEachStatementStrategy : IStatementStrategy
         {
             _ when bound is not null => bound,
             { SpecialType: SpecialType.System_String } => JsExpr.Call(JsExpr.Member(source, "split"), JsExpr.Literal("''")),
-            _ when MayHoldAString(sourceType) => Enumerable(source, context),
+            _ when MayHoldAString(sourceType) => Enumerable(source, sourceType!, context),
+            // `IList`, `ICollection` and `Array` hold no text, and hand over each element as an `object` too.
+            _ when Boxing.SaysNoItem(sourceType) => Walked(Enumerable(source, sourceType!, context), sourceType, context),
             _ => Walked(source, sourceType, context),
         });
 
@@ -106,8 +108,10 @@ public class ForEachStatementStrategy : IStatementStrategy
     {
         if (context.SemanticHelper.ForEachInfo(foreachStmt) is not { } info) return null;
         var conversion = info.ElementConversion;
-        if (!conversion.Exists || conversion.IsIdentity) return null;
+        if (!conversion.Exists) return null;
         if (context.SemanticHelper.GetDeclaredSymbol(foreachStmt) is not ILocalSymbol variable) return null;
+        // An object and a dynamic are one type to C#, whose conversion is an identity, and are held apart here (Boxing.IntoADynamic).
+        if (conversion.IsIdentity && variable.Type.TypeKind != TypeKind.Dynamic) return null;
 
         var element = JsExpr.Identifier("$" + item);
         var applied = context.ConvertingAt(foreachStmt.Type,
@@ -126,10 +130,16 @@ public class ForEachStatementStrategy : IStatementStrategy
         _ => false,
     };
 
-    private static JsExpr Enumerable(JsExpr source, ConversionContext context)
+    /// <summary>The walk of such a value. Its element is an <c>object</c> where the type names no other, so a char of a text
+    /// is boxed as <c>IEnumerator.Current</c> boxes it, and so is an element of a sequence that went into the face holding what is
+    /// boxed (<see cref="Boxing.ItemNoLongerSaid"/>, #3169). A <c>dynamic</c> boxes nothing here, so its elements are as they are held.</summary>
+    internal static JsExpr Enumerable(JsExpr source, ITypeSymbol sourceType, ConversionContext context)
     {
         context.UsedHelpers.Add(Eq.Import);
-        return JsExpr.Call(JsExpr.Identifier(Eq.LinqEnumerable), source);
+        var walk = JsExpr.Identifier(Eq.LinqEnumerable);
+        return sourceType is INamedTypeSymbol { IsGenericType: true } or { TypeKind: TypeKind.Dynamic }
+            ? JsExpr.Call(walk, source)
+            : JsExpr.Call(walk, source, JsExpr.Literal("true"));
     }
 
     public int Priority => 0;
