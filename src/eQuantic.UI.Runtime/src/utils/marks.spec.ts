@@ -3,7 +3,17 @@ import { equals } from './equals';
 import { format } from './format';
 import { hash } from './hash';
 import { sameKey } from './key-equality';
-import { anonymousObject, asReference, held, heldText, isAnonymous, isReference } from './marks';
+import {
+  anonymousObject,
+  asReference,
+  held,
+  heldText,
+  isAnonymous,
+  isReference,
+  named,
+  namedText,
+  nameOf,
+} from './marks';
 import { collectionText, membersText, tupleText } from './plain-text';
 
 describe('a value held as plain JavaScript, marked as what it is in .NET (#742, #954)', () => {
@@ -112,5 +122,36 @@ describe('a value held with the text .NET writes for it (#2883, #2992)', () => {
       expect(format(untold, null)).toBe('System.Collections.IEnumerable');
     expect(format({ *[Symbol.iterator]() {}, toString: () => 'mine' }, null)).toBe('mine');
     expect(format({ a: 1 }, null)).toBe('[object Object]');
+  });
+});
+
+describe('the name of an object of a generic type', () => {
+  class Box {
+    toString(): string {
+      return nameOf(this);
+    }
+  }
+  class Told extends Box {
+    override toString(): string {
+      return 'told';
+    }
+  }
+
+  it('is the first it is given, which is the type it was made of', () => {
+    const box = named(new Box(), 'Shop.Over`1[System.Int32]');
+    expect(namedText(box, 'Shop.Box`1[System.Int32]')).toBe('Shop.Over`1[System.Int32]');
+    expect(`${box}`).toBe('Shop.Over`1[System.Int32]');
+  });
+
+  it('is given where the object is printed, and read by whoever prints it next', () => {
+    const box = new Box();
+    expect(namedText(box, 'Shop.Box`1[System.Int32]')).toBe('Shop.Box`1[System.Int32]');
+    expect(String(box)).toBe('Shop.Box`1[System.Int32]');
+  });
+
+  it('leaves a text of its own, and nothing for a null', () => {
+    expect(namedText(new Told(), 'Shop.Box`1[System.Int32]')).toBe('told');
+    expect(namedText(null, 'Shop.Box`1[System.Int32]')).toBe('');
+    expect(named(null, 'Shop.Box`1[System.Int32]')).toBeNull();
   });
 });
