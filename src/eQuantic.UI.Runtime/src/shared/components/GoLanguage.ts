@@ -1,6 +1,7 @@
 import { $eq } from "../runtime-exports";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeStringStart } from "./CodeStringStart";
+import { CodeStringStop } from "./CodeStringStop";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class GoLanguage extends CurlyBraceLanguage {
@@ -63,10 +64,10 @@ export class GoLanguage extends CurlyBraceLanguage {
         return line[index] === '`' ? new CodeStringStart(index + 1 | 0, CurlyBraceLanguage.stateMultilineString) : super.stringAt(line, index);
     }
 
-    stringEnd(line: string, from: number, state: number, depth: number) {
-        if (state !== CurlyBraceLanguage.stateMultilineString) return super.stringEnd(line, from, state, depth);
+    stringStop(line: string, from: number, state: number, expressions: boolean) {
+        if (state !== CurlyBraceLanguage.stateMultilineString) return super.stringStop(line, from, state, expressions);
         let close = $eq.text.indexOfChar(line, '`', from);
-        return close < 0 ? -1 : close + 1 | 0;
+        return close < 0 ? null : new CodeStringStop(close, close + 1 | 0, false);
     }
 
     toJSON() {

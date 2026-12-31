@@ -1,7 +1,9 @@
 import { $CodeTokenKindValue, $eq } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeState } from "./CodeState";
 import { CodeToken } from "./CodeToken";
+import { CodeTokenLayer$add } from "./CodeTokenLayer$add";
 
 export class PythonLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
@@ -79,10 +81,10 @@ export class PythonLanguage {
         PythonLanguage.$init().words = value;
     }
 
-    tokenize(line: string, state: number, into: CodeToken[]) {
+    tokenize(line: string, state: CodeState, into: CodeToken[]) {
         let i = 0;
-        if (state !== PythonLanguage.normal) {
-            let marker = state === PythonLanguage.tripleDouble ? '"""' : '\'\'\'';
+        if (state.value !== PythonLanguage.normal) {
+            let marker = state.value === PythonLanguage.tripleDouble ? '"""' : '\'\'\'';
             let close = $eq.text.indexOf(line, marker, 'ordinal');
             if (close < 0) {
                 PythonLanguage.add(into, 0, line.length, 'string');
@@ -99,7 +101,7 @@ export class PythonLanguage {
             }
             if (c === '#') {
                 PythonLanguage.add(into, i, line.length - i | 0, 'comment');
-                return PythonLanguage.normal;
+                return CodeState.fromInt(PythonLanguage.normal);
             }
             if (PythonLanguage.tripleAt(line, i, '"') || PythonLanguage.tripleAt(line, i, '\'')) {
                 let quote = line[i];
@@ -107,7 +109,7 @@ export class PythonLanguage {
                 let close = $eq.text.indexOf(line, marker, i + 3 | 0, 'ordinal');
                 if (close < 0) {
                     PythonLanguage.add(into, i, line.length - i | 0, 'string');
-                    return quote === '"' ? PythonLanguage.tripleDouble : PythonLanguage.tripleSingle;
+                    return CodeState.fromInt(quote === '"' ? PythonLanguage.tripleDouble : PythonLanguage.tripleSingle);
                 }
                 PythonLanguage.add(into, i, (close + 3 | 0) - i | 0, 'string');
                 i = close + 3 | 0;
@@ -147,7 +149,7 @@ export class PythonLanguage {
             PythonLanguage.add(into, i, 1, '()[]{},:.'.indexOf(c) >= 0 ? 'punctuation' : 'operator');
             i = i + 1 | 0;
         }
-        return PythonLanguage.normal;
+        return CodeState.fromInt(PythonLanguage.normal);
     }
 
     static tripleAt(line: string, i: number, quote: string) {
@@ -175,12 +177,24 @@ export class PythonLanguage {
     }
 
     static add(into: CodeToken[], start: number, length: number, kind: $CodeTokenKindValue) {
-        if (length <= 0) return;
-        if (into.length > 0 && into[into.length - 1].kind === kind && into[into.length - 1].end === start) {
-            $eq.collections.listSet(into, into.length - 1, $eq.withPatch(into[into.length - 1], { length: into[into.length - 1].length + length | 0 }));
-            return;
-        }
-        $eq.collections.listAdd(into, new CodeToken(start, length, kind));
+        return CodeTokenLayer$add(into, start, length, kind);
+    }
+
+    get folds(): any {
+        return null;
+    }
+
+    opensBlock(before: string) {
+        let text = $eq.text.trimEnd(before);
+        return text.length > 0 && this.rules.indentAfter.includes(text[text.length - 1]);
+    }
+
+    closesBlock(after: string) {
+        return after.length > 0 && this.rules.outdentOn.includes(after[0]);
+    }
+
+    continues(_before: string) {
+        return '';
     }
 
     toString(): string {
