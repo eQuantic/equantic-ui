@@ -45,7 +45,7 @@ public class ExceptionConstructionTests
         TestHelper.ConvertExpression("new InvalidOperationException($\"a{Id}\")").Should().Be(
             $"$eq.exceptions.create({InvalidOperation}, `a${{$eq.text.plain(this.id, 'int32')}}`)");
         TestHelper.ConvertExpression("new InvalidOperationException(\"a\" + str)").Should().Be(
-            $"$eq.exceptions.create({InvalidOperation}, 'a' + (this.str ?? ''))");
+            $"$eq.exceptions.create({InvalidOperation}, 'a' + this.str)");
     }
 
     /// <summary>Where .NET's text is <c>Exception.Message</c>'s own, nothing is handed: the runtime

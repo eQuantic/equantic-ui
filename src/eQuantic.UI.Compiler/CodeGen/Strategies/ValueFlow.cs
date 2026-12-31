@@ -74,7 +74,7 @@ public static class ValueFlow
             settled = Convert(conversion, node, settled, context);
         }
         var given = conversion is { OperatorMethod: { ReturnType.SpecialType: SpecialType.System_String } toText } && FlowsIntoText(conversion)
-            ? StringConversion.OfConverted(toText, conversion.Operand.Type, settled)
+            ? StringConversion.OfConverted(toText, conversion.Operand.Type, settled, context)
             : settled;
         return Boxing.Handed(conversion, Tested(conversion, given, context), context);
     }

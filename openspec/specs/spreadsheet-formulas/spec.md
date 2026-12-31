@@ -36,8 +36,8 @@ calculator SHALL hold every input as #987 reads it, `=1+1` as text.
 
 A package that packs its sources with an `EqSourceLibrary.marker` at their root SHALL be compiled by an app's build
 from those sources, by every rule a project the app references is compiled by: only what the browser code reaches,
-in the package's own C# scope and with the compile items and constants its own compiler used, which the marker
-holds. A type SHALL be provided by the runtime only when its assembly is one the runtime carries, whatever its
+in the package's own C# scope and with the compile items, the constants and the nullable context its own compiler
+used, which the marker holds. A marker that does not say one of them SHALL stop the build. A type SHALL be provided by the runtime only when its assembly is one the runtime carries, whatever its
 namespace. Beside the source tree, a `ProjectReference` to a project whose directory holds the marker SHALL be
 compiled the same way, although the project is one of the SDK's.
 
