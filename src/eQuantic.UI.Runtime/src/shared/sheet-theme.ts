@@ -6,7 +6,7 @@
  */
 
 import type { AppTheme, ColorToken } from './value-types';
-import { hashesByValue } from '../utils/hash';
+import { valueTwins } from './value-twins';
 import { ReferenceTones } from './reference-tones';
 
 export class SheetTheme {
@@ -47,4 +47,4 @@ export class SheetTheme {
 }
 
 /** A record: it hashes by its members, as `equals` compares it (`ValueTwinHashTests` holds this to the C#). */
-hashesByValue(SheetTheme);
+valueTwins({ SheetTheme });

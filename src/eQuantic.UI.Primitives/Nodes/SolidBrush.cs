@@ -12,7 +12,7 @@ public sealed record SolidBrush : Brush
     public override BrushKind BrushKind => BrushKind.Solid;
 
     /// <inheritdoc/>
-    public override IReadOnlyList<ColorToken> Colors => [Color];
+    public override IReadOnlyList<ColorToken> Colors => new[] { Color };
 
     private protected override Brush Repaint(IReadOnlyList<ColorToken> colors) => this with { Color = colors[0] };
 
