@@ -1,11 +1,9 @@
 import { $eq, BuildContext, ComponentContext } from "@equantic/runtime";
 
 export class EmittedContexts {
-    constructor() {
-        this._context = null;
-    }
+    constructor() {}
 
-    _context!: BuildContext | null;
+    _context: BuildContext | null = null;
 
     for(theme: any) {
         return this._context ?? (this._context = new ComponentContext(theme));

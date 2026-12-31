@@ -1,0 +1,4 @@
+{
+  "deltaBytes": -156,
+  "bought": "Saved: a class of the library declares a field with the constant it starts at, and a statement keeps what it reads twice in a constant, with no function made for it (#3249)"
+}

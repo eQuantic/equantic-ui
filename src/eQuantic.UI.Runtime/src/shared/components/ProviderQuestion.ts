@@ -7,17 +7,13 @@ import { UiThread$run } from "./UiThread$run";
 
 export class ProviderQuestion {
     constructor(failed: (exception: Error) => void) {
-        this._failed = null!;
-        this._number = 0;
-        this._request = null;
-        this.threw = false;
         this._failed = failed;
     }
 
-    _failed!: (exception: Error) => void;
-    _number!: number;
-    _request!: CancellationTokenSource | null;
-    threw!: boolean;
+    _failed: (exception: Error) => void = null!;
+    _number: number = 0;
+    _request: CancellationTokenSource | null = null;
+    threw: boolean = false;
 
     get isOut(): boolean {
         return !(this._request == null);
