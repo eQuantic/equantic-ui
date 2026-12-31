@@ -1,0 +1,4 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.StructsBox = "$eq.structs.box" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.StructsOf = "$eq.structs.of" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.StructsOwn = "$eq.structs.own" -> string!

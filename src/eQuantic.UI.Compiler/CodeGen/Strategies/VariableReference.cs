@@ -158,7 +158,7 @@ internal static class VariableReference
         if (parameter.OriginalDefinition.Type is not ITypeParameterSymbol) return Given(parameter, given);
         var own = ValueCopies.IsMutableValue(value?.Type)
             && value is not (IObjectCreationOperation or IDefaultValueOperation or ITupleOperation or IWithOperation)
-                ? ValueCopies.Copy(value!.Type!, given) : given;
+                ? ValueCopies.Copy(value!.Type!, given, context) : given;
         // A list converted to the interface the T is says the name of its own type, which that one does not.
         var known = written is { Type: { } before, Parent: IConversionOperation { IsImplicit: true, OperatorMethod: null } }
             && parameter.Type.TypeKind == TypeKind.Interface && Boxing.IsCollection(parameter.Type) ? before : parameter.Type;
@@ -256,7 +256,7 @@ internal static class VariableReference
             held.Where(value => ValueCopies.Replaces(type, value.Type!)).Select(Object)
                 .Concat(self is not null && ValueCopies.Replaces(type, self) ? [own ??= Taken(JsExpr.This)] : [])
                 .Distinct().Select(name => $"{variable} === {name}"));
-        var read = readsACopy ? JsExprWriter.Write(ValueCopies.Copy(whole!, JsExpr.Identifier(place))) : place;
+        var read = readsACopy ? JsExprWriter.Write(ValueCopies.Copy(whole!, JsExpr.Identifier(place), context)) : place;
         if (onlyRead)
         {
             if (parameter.OriginalDefinition.Type is ITypeParameterSymbol)

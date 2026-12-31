@@ -19,6 +19,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-function-type -- a delegate IS any function: these only
    store, combine and spread them, never call one with arguments of their own. */
 
+import { boxStruct, isStructBox } from './structs';
+
 /** The invocation list of a composed delegate, kept so `remove` can rebuild it. */
 const lists = new WeakMap<Function, Function[]>();
 
@@ -93,15 +95,14 @@ const nothing = {};
 /** The delegates made over a text, by the signature and the text: a text is no key a `WeakMap` takes. */
 const madeOverTexts = new Found<string>();
 
-type Struct = { constructor?: { $zero?: unknown }; $clone?: () => unknown };
+type Struct = { constructor?: { $zero?: unknown } } | null | undefined;
 
 /** The box .NET makes of `target`, a struct, for each delegate made over it, or undefined where it is no struct: its twin
- * carries a zero (`$zero`), and one a method may write carries its copy (`$clone`). Asked where `open` says generic code
- * knows the target by a type parameter, which is where the build cannot say. */
+ * carries a zero (`$zero`). Asked where `open` says generic code knows the target by a type parameter, which is where the
+ * build cannot say, and where it may be a box already (`utils/structs.ts`), an object as any other to the delegate. */
 function boxOf<T>(target: T, open: boolean): T | undefined {
-  const value = target as Struct | null | undefined;
-  if (!open || value?.constructor?.$zero === undefined) return undefined;
-  return (value.$clone?.() ?? value) as T;
+  if (!open || (target as Struct)?.constructor?.$zero === undefined || isStructBox(target)) return undefined;
+  return boxStruct(target);
 }
 
 function madeOnce<T extends Function>(target: object, method: Function | string, make: () => T): T {

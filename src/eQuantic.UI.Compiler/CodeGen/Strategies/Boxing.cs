@@ -490,10 +490,12 @@ internal static class Boxing
     /// How a value held as <paramref name="input"/> is read once a test has said it is a <paramref name="type"/>: out of
     /// its box where that is a member, a float or a char, or a tuple that holds one, in one where such a value is read as a
     /// type it is boxed into (<c>tone is Enum e</c>), told the text its type writes where it is held as one from then on
-    /// (<see cref="AsHeld"/>), and as it is otherwise.
+    /// (<see cref="AsHeld"/>), a copy where that is a struct whose box is known for one (<see cref="ValueCopies.OutOfItsBox"/>), and
+    /// as it is otherwise.
     /// </summary>
     internal static string Read(ITypeSymbol? input, ITypeSymbol? type, string access, ConversionContext context) =>
         IsABox(input) && IsOpened(type) ? Unwrapped(type!, access, context)
+        : ValueCopies.IsTakenOutOfItsBox(input, type, context) ? JsExprWriter.Write(ValueCopies.OutOfItsBox(JsExpr.Opaque(access), context))
         : AsHeld(input, type, true, null, JsExpr.Opaque(access), context) is { } held ? JsExprWriter.Write(held)
         : access;
 

@@ -315,6 +315,7 @@ import {
 } from './utils/box';
 import { anonymousObject, asReference, boxingItems, held, sequenceOf } from './utils/marks';
 import { itemOfAny, setItemOfAny } from './utils/list-of-any';
+import { boxStruct, ownStruct, structOf } from './utils/structs';
 import { boxedAt, isPair, isTuple, pair, unboxAny } from './utils/tuples';
 import { lockGate, newObject } from './utils/net-object';
 import { comparedTo } from './utils/ordering';
@@ -776,6 +777,9 @@ export const $eq = {
   nullable: { arith: liftArith, cmp: liftCmp, unary: liftUnary, value: unwrap },
   /** `bool | bool` and `bool & bool`: both operands evaluated, a bool answered — see `or`. */
   logic: { or, and },
+  /** A mutable struct where its type is not known: the copy a generic body writes, the box an interface holds, and the struct
+   * out of it (`utils/structs.ts`). */
+  structs: { own: ownStruct, box: boxStruct, of: structOf },
   /**
    * C# multicast delegates: `+=` composes an invocation list and `-=` drops the last occurrence.
    * JavaScript has neither, and emitting `+=` literally made `null + function` a STRING. And the delegate

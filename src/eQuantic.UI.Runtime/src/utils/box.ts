@@ -28,6 +28,7 @@ import { hash } from './hash';
 import { BOXED } from './marks';
 import { NUMBER, TEXT, type TypedNumber } from './protocols';
 import { single } from './real-text';
+import { structOf } from './structs';
 import { heldType, holds } from './unboxing';
 
 /** The type name a boxed float carries, .NET's own. */
@@ -135,7 +136,7 @@ export function unboxTo<T>(value: unknown, type: abstract new (...args: never[])
     if (nullable) return null;
     throw exception('System.NullReferenceException', 'Object reference not set to an instance of an object.');
   }
-  if (value instanceof type) return value;
+  if (value instanceof type) return structOf(value);
   throw refused(heldType(value), name);
 }
 

@@ -648,6 +648,17 @@ public static class Eq
     /// <summary>A value out of the box it may be in, for a cast to a type parameter, which JavaScript does not hand the type to (#3169).</summary>
     public const string UnboxAny = "$eq.unboxAny";
 
+    /// <summary>What a type parameter's variable holds before a member of it is written there (<c>utils/structs.ts</c>): a copy of a
+    /// struct, and anything else itself, the box an interface holds among it (#3363).</summary>
+    public const string StructsOwn = "$eq.structs.own";
+
+    /// <summary>The box C# makes of a struct one of whose members an interface may write, a copy known for a box (<c>utils/structs.ts</c>).
+    /// Anything else is itself (#3363).</summary>
+    public const string StructsBox = "$eq.structs.box";
+
+    /// <summary>The struct out of such a box, a copy of it (<c>utils/structs.ts</c>), where a pattern takes it out (#3363).</summary>
+    public const string StructsOf = "$eq.structs.of";
+
     /// <summary>A sequence converted to a face that says nothing of what it holds, which keeps the box each element is handed over in
     /// (#3169).</summary>
     public const string BoxingItems = "$eq.boxingItems";

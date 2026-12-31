@@ -81,7 +81,7 @@ internal sealed class StorageWrite : IDisposable
     public static StorageWrite? Open(ExpressionSyntax node, ConversionContext context)
     {
         if (node is not (AssignmentExpressionSyntax or PrefixUnaryExpressionSyntax or PostfixUnaryExpressionSyntax or InvocationExpressionSyntax
-                or MemberAccessExpressionSyntax or ElementAccessExpressionSyntax)
+                or MemberAccessExpressionSyntax or ElementAccessExpressionSyntax or ConditionalAccessExpressionSyntax)
             || !context.Temporaries.CanBind || context.SemanticHelper.GetOperation(node) is not { } operation)
             return null;
         var write = new StorageWrite(node, context);
@@ -132,6 +132,9 @@ internal sealed class StorageWrite : IDisposable
                 return true;
             case IIncrementOrDecrementOperation step:
                 return Names(step.Target);
+            // What the tail runs is evaluated once the receiver is found, behind the test.
+            case IConditionalAccessOperation access when ValueCopies.ReceiverItWrites(access, _node, _context) is { } receiver:
+                return Into(receiver);
             case IInvocationOperation call:
                 return Runs(call, call.Instance, call.Arguments, VariableReference.TakenBy(call.TargetMethod));
             // A getter that writes its value is a call as well.
@@ -193,7 +196,7 @@ internal sealed class StorageWrite : IDisposable
     /// or an element holds.</summary>
     private bool Names(IOperation target)
     {
-        if (ValueCopies.Owner(target) is { } value && ValueCopies.IsMutableValue(value.Type))
+        if (ValueCopies.Owner(target) is { } value && ValueCopies.IsCopied(value.Type, _context) && ValueCopies.IsWrittenInto(target, _context))
         {
             var writes = Into(value);
             Keys(target);
@@ -354,7 +357,7 @@ internal sealed class StorageWrite : IDisposable
     {
         foreach (var operation in Evaluated(value))
         {
-            if (ValueCopies.IsMutableValue(operation.Type) && IsOnThePath(operation) && !ReadsAMember(operation)) return true;
+            if (ValueCopies.IsCopied(operation.Type, _context) && IsOnThePath(operation) && !ReadsAMember(operation)) return true;
             if (WrittenBy(operation).Select(RootOf).Any(written => SymbolOf(written) is ILocalSymbol or IParameterSymbol
                 ? _roots.Any(root => Same(SymbolOf(root), SymbolOf(written))) : _roots.Any(IsReached)))
                 return true;
