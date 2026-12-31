@@ -198,6 +198,10 @@ public static class ValueFlow
         if (kind.IsUnboxing && Boxing.Unbox(to, translated, context, from) is { } unboxed) return unboxed;
         if (kind is { IsReference: true, IsExplicit: true } && to?.SpecialType == SpecialType.System_String && Boxing.IsABox(from))
             return Boxing.AText(translated, context);
+        // An object of a generic type that says no text of its own keeps its name where the type it goes into no longer
+        // says the arguments, for what prints it there (#3313).
+        if ((kind.IsReference || kind.IsBoxing) && DefaultText.NameKept(from, to) is { } kept && !DefaultText.IsOnlyWalked(at))
+            translated = DefaultText.Keeping(kept, from!, translated, context);
         // A collection handed on as a sequence of a base of what it holds is no ICollection<T> of that base, which LINQ asks (#3315).
         if (kind is { IsReference: true, IsImplicit: true } && Linq.SequenceOfABase.ItemNoLongerSaid(from, to) is { } ofABase)
             translated = Linq.SequenceOfABase.Kept(ofABase, translated, context);

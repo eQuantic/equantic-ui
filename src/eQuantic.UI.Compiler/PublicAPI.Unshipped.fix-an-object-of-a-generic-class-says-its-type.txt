@@ -1,0 +1,4 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.NameOf = "$eq.nameOf" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.Named = "$eq.named" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.NamedText = "$eq.text.named" -> string!

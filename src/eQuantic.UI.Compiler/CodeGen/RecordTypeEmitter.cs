@@ -752,11 +752,10 @@ public class RecordTypeEmitter
         {
             var plainStruct = type is StructDeclarationSyntax
                 && self is not null
-                && DefaultText.Of(self) is { } fullName
-                    ? fullName
+                    ? DefaultText.Answered(self, _converter.UsedHelpers)
                     : null;
             sb.Append(plainStruct is not null
-                ? $"toString(){(tsTypeDeclarations ? ": string" : "")} {{ return {JsStringLiteral.Quote(plainStruct)}; }} "
+                ? $"toString(){(tsTypeDeclarations ? ": string" : "")} {{ return {JsExprWriter.Write(plainStruct)}; }} "
                 : OwnPrintMembers.CalledBy(self) is { } printed
                     ? $"toString() {{ {Through(printed, JsStringLiteral.Quote(printedName + " { "))} }} "
                     : $"toString() {{ return {_converter.RecordText("this", printedName, Printed(type))}; }} ");
