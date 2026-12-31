@@ -269,9 +269,9 @@ field that asks none: on iOS, `None` SHALL reach UIKit as a nil `textContentType
 - **WHEN** a signed decimal field is tapped on the iOS simulator and on the Android emulator
 - **THEN** the keyboard that opens has the minus, and `-0,5` typed on it reaches the field
 
-### Requirement: A finger on a field of several lines may be there to scroll
+### Requirement: A finger on a field may be there to scroll
 
-On Photon a finger that presses a field of several lines SHALL put the caret under it and open the keyboard when it lifts, and
+On Photon a finger that presses a field SHALL put the caret under it and open the keyboard when it lifts, and
 only if it did not go past the slop in any direction. One that did SHALL scroll the field, or the scroll view around it where
 the field has nowhere to go that way, and SHALL be no tap, whether anything scrolled under it or not. A keyboard that repeats
 the state it was told, as one does to end its composition when a finger lifts, SHALL move neither the field nor its caret.
@@ -280,6 +280,11 @@ the state it was told, as one does to end its composition when a finger lifts, S
 
 - **WHEN** a finger goes down on a field that holds more than its lines, moves up and lifts
 - **THEN** the field scrolled, and the keyboard is not open
+
+#### Scenario: A scroll that begins on a field of one line
+
+- **WHEN** a finger goes down on a field of one line in a page that scrolls, moves up and lifts
+- **THEN** the page scrolled, and the keyboard is not open
 
 #### Scenario: The keyboard speaks after the finger
 
@@ -442,3 +447,29 @@ SHALL wait until nothing was typed for 400 ms. The closing of the keyboard SHALL
 
 - **WHEN** another field is tapped and "ab" is typed, and the first is tapped and "cd" is typed, all in one frame
 - **THEN** the other field holds "ab", and the first holds what it held with "cd" typed at its caret
+
+### Requirement: The keyboard waits for the finger that selects
+
+An edit that begins under a finger that is still selecting SHALL open the keyboard when that finger lifts, and not before. A keyboard that is open
+already SHALL stay open.
+
+#### Scenario: A field near the bottom of the screen
+
+- **WHEN** a finger is held on a field the keyboard would cover, until its word is taken
+- **THEN** the session reports `None` while the finger is down, and `Began` after the first frame without it
+
+### Requirement: A field that is only read opens no keyboard
+
+A `TextEntry` whose `ReadOnly` is true SHALL take the caret and a selection, and SHALL open no keyboard on a phone: the session's target SHALL be
+`None` while it is edited, and an open keyboard SHALL close when the caret moves to it. The keys of a keyboard attached to the device SHALL go on
+reaching the app from there.
+
+#### Scenario: Copying from a field that is only read
+
+- **WHEN** a finger is held on a word of a field that is only read, and lifts
+- **THEN** the word is selected and no keyboard opens
+
+#### Scenario: An attached keyboard in a field that is only read
+
+- **WHEN** the caret is in a field that is only read on an iPhone, and ⌘A and then ⌘C are pressed on a keyboard attached to it
+- **THEN** the clipboard holds the text of the field, and no keyboard opened on the screen
