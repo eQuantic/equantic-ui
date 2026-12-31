@@ -77,6 +77,7 @@ describe('the vocabulary interface defaults (cross-pinned with VocabularyInterfa
     expect(
       ['} else', 'a }', ''].map((line) => defaults.ICodeLanguage.closesBlock(language, line)),
     ).toEqual([true, false, false]);
+    expect(defaults.ICodeLanguage.endsBlock(language, 'a ;;')).toBe(false);
     expect(defaults.ICodeLanguage.continues(language, '- a')).toBe('');
     // A trigger character is a claim about a language, so a provider makes none unless it says so.
     expect(defaults.ICodeCompletionProvider.triggerCharacters({})).toEqual([]);

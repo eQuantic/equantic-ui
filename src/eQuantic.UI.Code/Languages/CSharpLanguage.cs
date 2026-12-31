@@ -51,12 +51,12 @@ public sealed class CSharpLanguage : CurlyBraceLanguage
                 if (quotes == 0)
                 {
                     // The only escape of a verbatim string is a doubled quote.
-                    if (state == StateInterpolated || !Repeats(line, i, '"', 2)) return new CodeStringStop(i, i + 1, false);
+                    if (state == StateInterpolated || !Repeats(line, i, '"', 2)) return new CodeStringStop(i, i + 1, CodeStringStopKind.Closes);
                     i++;
                     continue;
                 }
                 var run = QuotesAt(line, i);
-                if (run >= quotes) return new CodeStringStop(i, i + run, false);
+                if (run >= quotes) return new CodeStringStop(i, i + run, CodeStringStopKind.Closes);
                 i += run - 1;
             }
             else if (line[i] == '{' && dollars > 0)
@@ -65,7 +65,7 @@ public sealed class CSharpLanguage : CurlyBraceLanguage
                 // other two of them are one of the text.
                 var run = CountOf(line, i, '{');
                 var opens = quotes > 0 ? run >= dollars : run % 2 == 1;
-                if (opens && expressions) return new CodeStringStop(i + run - dollars, i + run, true);
+                if (opens && expressions) return new CodeStringStop(i + run - dollars, i + run, CodeStringStopKind.Opens);
                 i += run - 1;
             }
         }

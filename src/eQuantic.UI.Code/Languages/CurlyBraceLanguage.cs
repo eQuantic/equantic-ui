@@ -4,10 +4,11 @@ namespace eQuantic.UI.Code;
 
 /// <summary>
 /// The shared scanner for the languages written with braces: C#, TypeScript, Java, Go, Rust and their
-/// siblings. They differ in their words and in a few shapes, so the SCANNING lives here once, and each
+/// siblings, and for the ones whose comments, strings and words have the same shapes, SQL and the shells.
+/// They differ in their words and in a few shapes, so the SCANNING lives here once, and each
 /// language brings its tables and says the shapes that are its own: how a string opens and stops
 /// (<see cref="StringAt"/>, <see cref="StringStop"/>), what a word is (<see cref="WordEnd"/>), what an
-/// attribute is (<see cref="AttributeEnd"/>).
+/// attribute is (<see cref="AttributeEnd"/>). What opens a comment is what its <see cref="Rules"/> say.
 /// <para>
 /// The carried state is what makes a construct that spans lines work: a block comment opened on
 /// one line, a C# verbatim string, a JS template literal and the expression in one. Anything else re-starts
@@ -107,6 +108,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     protected (int At, CodeState State, bool Looks) Scan(string line, int from, CodeState state, bool looks, List<CodeToken> into)
     {
         var i = from;
+        var marks = Rules.BlockComment;
         while (i < line.Length)
         {
             // What the line above left open, or the string an expression stood in, goes on first.
@@ -155,9 +157,9 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
                 i = end;
                 continue;
             }
-            if (c == '/' && i + 1 < line.Length && line[i + 1] == '*')
+            if (marks is { } comment && StartsAt(line, i, comment.Open))
             {
-                (i, var inside) = Comment(line, i, i + 2, 1, into);
+                (i, var inside) = Comment(line, i, i + comment.Open.Length, 1, into);
                 state = In(state, inside);
                 continue;
             }
@@ -182,11 +184,11 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             }
 
             // Numbers: 42, 3.14, 0xFF, 1_000, 1e-9, 10f.
-            if (char.IsDigit(c))
+            var number = NumberEnd(line, i);
+            if (number > i)
             {
-                var end = ScanNumber(line, i);
-                Add(into, i, end - i, CodeTokenKind.Number);
-                i = end;
+                Add(into, i, number - i, CodeTokenKind.Number);
+                i = number;
                 continue;
             }
 
@@ -231,7 +233,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     }
 
     /// <summary><paramref name="state"/> with <paramref name="value"/> in the place of its own.</summary>
-    private static CodeState In(CodeState state, int value) =>
+    internal static CodeState In(CodeState state, int value) =>
         state.Value == value ? state : state.Around is null ? value : state with { Value = value };
 
     /// <summary>Colours the string that opened at <paramref name="start"/>, whose text is read from <paramref name="from"/>, to where
@@ -239,19 +241,26 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// code it stands in.</summary>
     private (int At, CodeState State) Text(string line, int start, int from, int value, CodeState code, List<CodeToken> into)
     {
-        if (StringStop(line, from, value, HoldsAnother(code)) is not { } stop)
+        var expressions = HoldsAnother(code);
+        while (StringStop(line, from, value, expressions) is { } stop)
         {
-            Add(into, start, line.Length - start, CodeTokenKind.String);
-            return (line.Length, In(code, value));
+            if (stop.Kind == CodeStringStopKind.Closes)
+            {
+                Add(into, start, stop.Past - start, CodeTokenKind.String);
+                return (stop.Past, code);
+            }
+            Add(into, start, stop.At - start, CodeTokenKind.String);
+            if (stop.Kind == CodeStringStopKind.Opens)
+            {
+                Add(into, stop.At, stop.Past - stop.At, CodeTokenKind.Punctuation);
+                return (stop.Past, new CodeState(StateNormal) { Around = In(code, value) });
+            }
+            Add(into, stop.At, stop.Past - stop.At, WordKind(line[stop.At..stop.Past], line, stop.Past));
+            start = stop.Past;
+            from = stop.Past;
         }
-        if (!stop.Opens)
-        {
-            Add(into, start, stop.Past - start, CodeTokenKind.String);
-            return (stop.Past, code);
-        }
-        Add(into, start, stop.At - start, CodeTokenKind.String);
-        Add(into, stop.At, stop.Past - stop.At, CodeTokenKind.Punctuation);
-        return (stop.Past, new CodeState(StateNormal) { Around = In(code, value) });
+        Add(into, start, line.Length - start, CodeTokenKind.String);
+        return (line.Length, In(code, value));
     }
 
     /// <summary>Whether an expression may open in a string of <paramref name="code"/>, by how many it stands in.</summary>
@@ -278,19 +287,20 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     private (int At, int State) Comment(string line, int start, int from, int depth, List<CodeToken> into)
     {
         var i = from;
-        while (i + 1 < line.Length)
+        var (open, close) = Rules.BlockComment ?? ("", "");
+        while (close.Length > 0 && i + close.Length <= line.Length)
         {
-            if (line[i] == '*' && line[i + 1] == '/')
+            if (StartsAt(line, i, close))
             {
-                i += 2;
+                i += close.Length;
                 depth--;
                 if (depth > 0) continue;
                 Add(into, start, i - start, CodeTokenKind.Comment);
                 return (i, StateNormal);
             }
-            if (NestsBlockComments && line[i] == '/' && line[i + 1] == '*')
+            if (NestsBlockComments && StartsAt(line, i, open))
             {
-                i += 2;
+                i += open.Length;
                 depth++;
                 continue;
             }
@@ -316,14 +326,28 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     }
 
     /// <summary>Where the string a line is inside, by its <paramref name="state"/>, stops when it is read from <paramref name="from"/>:
-    /// at what closes it, or at an expression that opens in it, or null when it goes on past the line. With
-    /// <paramref name="expressions"/> false what would open one is text.</summary>
+    /// at what closes it, at an expression that opens in it or at a name, or null when it goes on past the line. With
+    /// <paramref name="expressions"/> false what would open one is text, and so is a name.</summary>
     protected virtual CodeStringStop? StringStop(string line, int from, int state, bool expressions) =>
         ScanQuoted(line, from, state == StateSingleQuoted ? '\'' : '"', state, expressions);
 
     /// <summary>Where what opens an expression at <paramref name="index"/>, in a string in <paramref name="state"/>, ends
     /// (<c>${</c>), or <paramref name="index"/> when nothing does there.</summary>
     protected virtual int ExpressionStart(string line, int index, int state) => index;
+
+    /// <summary>Where the name that stands at <paramref name="index"/>, in a string in <paramref name="state"/>, ends
+    /// (<c>$name</c>), or <paramref name="index"/> when none does. It is coloured as <see cref="WordKind"/> says.</summary>
+    protected virtual int NameEnd(string line, int index, int state) => index;
+
+    /// <summary>What is no text at <paramref name="index"/> in a string in <paramref name="state"/>: an expression that opens
+    /// (<see cref="ExpressionStart"/>) or a name (<see cref="NameEnd"/>). Null when it is text.</summary>
+    protected CodeStringStop? HeldAt(string line, int index, int state)
+    {
+        var past = ExpressionStart(line, index, state);
+        if (past > index) return new CodeStringStop(index, past, CodeStringStopKind.Opens);
+        past = NameEnd(line, index, state);
+        return past > index ? new CodeStringStop(index, past, CodeStringStopKind.Names) : null;
+    }
 
     /// <summary>The bracket that closes an expression in a string.</summary>
     protected virtual char ExpressionClose => '}';
@@ -345,11 +369,14 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     protected virtual bool LeavesAt(string line, int index) => false;
 
     /// <summary>Whether a comment that runs to the end of the line opens at <paramref name="index"/>.</summary>
-    protected virtual bool OpensLineComment(string line, int index) =>
-        line[index] == '/' && index + 1 < line.Length && line[index + 1] == '/';
+    protected virtual bool OpensLineComment(string line, int index) => Rules.LineComment is { } mark && StartsAt(line, index, mark);
 
     /// <summary>Where the line comment that opens at <paramref name="index"/> ends.</summary>
     protected virtual int LineCommentEnd(string line, int index) => line.Length;
+
+    /// <summary>Where the number that starts at <paramref name="index"/> ends, or <paramref name="index"/> when none starts
+    /// there. A language whose words start with a digit too says so here.</summary>
+    protected virtual int NumberEnd(string line, int index) => char.IsDigit(line[index]) ? ScanNumber(line, index) : index;
 
     /// <summary>Where the word that starts at <paramref name="index"/> ends, or <paramref name="index"/> when none starts
     /// there. A language whose words take another first character, or quotes, says so here.</summary>
@@ -398,6 +425,8 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// <summary>What a bare word means here. Overridable for a language with its own habits.</summary>
     protected virtual CodeTokenKind WordKind(string word, string line, int afterIndex)
     {
+        // A variable that carries its mark is no word of the language, whatever it is called.
+        if (word[0] == '$') return CodeTokenKind.Plain;
         if (word.Length > 1 && word[0] == '@') return CodeTokenKind.Attribute;
         var next = NextNonSpace(line, afterIndex);
         // A member may be called like a word of the language: map.get(key). Two dots are an operator, or a spread.
@@ -441,9 +470,20 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
         for (var i = from; i < line.Length; i++)
         {
             if (line[i] == '\\') { i++; continue; }
-            if (line[i] == quote) return new CodeStringStop(i, i + 1, false);
-            var past = expressions ? ExpressionStart(line, i, state) : i;
-            if (past > i) return new CodeStringStop(i, past, true);
+            if (line[i] == quote) return new CodeStringStop(i, i + 1, CodeStringStopKind.Closes);
+            if (expressions && HeldAt(line, i, state) is { } held) return held;
+        }
+        return null;
+    }
+
+    /// <summary>The first expression or name from <paramref name="from"/> in a string no mark in the line closes, a backslash escaping
+    /// what follows it (<see cref="StringStop"/>).</summary>
+    protected CodeStringStop? ScanHeld(string line, int from, int state)
+    {
+        for (var i = from; i < line.Length; i++)
+        {
+            if (HeldAt(line, i, state) is { } held) return held;
+            if (line[i] == '\\') i++;
         }
         return null;
     }
@@ -510,6 +550,15 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
         return count;
     }
 
+    /// <summary>Whether <paramref name="mark"/> stands at <paramref name="index"/>.</summary>
+    protected static bool StartsAt(string line, int index, string mark)
+    {
+        if (index + mark.Length > line.Length) return false;
+        for (var i = 0; i < mark.Length; i++)
+            if (line[index + i] != mark[i]) return false;
+        return true;
+    }
+
     /// <summary>Whether <paramref name="times"/> of <paramref name="mark"/> run from <paramref name="index"/>, whatever follows
     /// them: the three quotes of a text block, the hashes a string closes with.</summary>
     protected static bool Repeats(string line, int index, char mark, int times) => CountOf(line, index, mark, times) == times;
@@ -523,12 +572,11 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             if (line[i] == '"')
             {
                 var run = QuotesAt(line, i);
-                if (run >= quotes) return new CodeStringStop(i, i + run, false);
+                if (run >= quotes) return new CodeStringStop(i, i + run, CodeStringStopKind.Closes);
                 i += run - 1;
                 continue;
             }
-            var past = expressions ? ExpressionStart(line, i, state) : i;
-            if (past > i) return new CodeStringStop(i, past, true);
+            if (expressions && HeldAt(line, i, state) is { } held) return held;
         }
         return null;
     }
@@ -586,11 +634,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     }
 
     /// <summary>Where the white space that runs from <paramref name="index"/> ends.</summary>
-    protected static int PastSpace(string line, int index)
-    {
-        while (index < line.Length && char.IsWhiteSpace(line[index])) index++;
-        return index;
-    }
+    protected static int PastSpace(string line, int index) => CodeLineScan.PastSpace(line, index);
 
     /// <summary>Where the white space that runs up to <paramref name="index"/> starts.</summary>
     protected static int SpaceStart(string line, int index)

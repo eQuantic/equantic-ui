@@ -1,0 +1,78 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Code.CodeStringStop.CodeStringStop(int At, int Past, bool Opens) -> void
+eQuantic.UI.Code.CodeStringStop.CodeStringStop(int At, int Past, eQuantic.UI.Code.CodeStringStopKind Kind) -> void
+*REMOVED*eQuantic.UI.Code.CodeStringStop.Deconstruct(out int At, out int Past, out bool Opens) -> void
+eQuantic.UI.Code.CodeStringStop.Deconstruct(out int At, out int Past, out eQuantic.UI.Code.CodeStringStopKind Kind) -> void
+eQuantic.UI.Code.CodeStringStop.Kind.get -> eQuantic.UI.Code.CodeStringStopKind
+eQuantic.UI.Code.CodeStringStop.Kind.init -> void
+*REMOVED*eQuantic.UI.Code.CodeStringStop.Opens.get -> bool
+*REMOVED*eQuantic.UI.Code.CodeStringStop.Opens.init -> void
+eQuantic.UI.Code.CodeStringStopKind
+eQuantic.UI.Code.CodeStringStopKind.Closes = 0 -> eQuantic.UI.Code.CodeStringStopKind
+eQuantic.UI.Code.CodeStringStopKind.Names = 2 -> eQuantic.UI.Code.CodeStringStopKind
+eQuantic.UI.Code.CodeStringStopKind.Opens = 1 -> eQuantic.UI.Code.CodeStringStopKind
+eQuantic.UI.Code.CurlyBraceLanguage.HeldAt(string! line, int index, int state) -> eQuantic.UI.Code.CodeStringStop?
+eQuantic.UI.Code.CurlyBraceLanguage.ScanHeld(string! line, int from, int state) -> eQuantic.UI.Code.CodeStringStop?
+eQuantic.UI.Code.DockerfileLanguage
+eQuantic.UI.Code.DockerfileLanguage.DockerfileLanguage() -> void
+eQuantic.UI.Code.DockerfileLanguage.Keywords.get -> System.Collections.Generic.IReadOnlyList<string!>!
+eQuantic.UI.Code.DockerfileLanguage.Name.get -> string!
+eQuantic.UI.Code.DockerfileLanguage.OpensBlock(string! before) -> bool
+eQuantic.UI.Code.DockerfileLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+eQuantic.UI.Code.DockerfileLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.ICodeLanguage.EndsBlock(string! before) -> bool
+*REMOVED*eQuantic.UI.Code.IndentationFoldProvider.IndentationFoldProvider(int tabSize = 4) -> void
+eQuantic.UI.Code.IndentationFoldProvider.IndentationFoldProvider(int tabSize = 4, bool items = false) -> void
+eQuantic.UI.Code.IniLanguage
+eQuantic.UI.Code.IniLanguage.Folds.get -> eQuantic.UI.Code.ICodeFoldProvider?
+eQuantic.UI.Code.IniLanguage.IniLanguage() -> void
+eQuantic.UI.Code.IniLanguage.IniLanguage(bool hashes) -> void
+eQuantic.UI.Code.IniLanguage.Keywords.get -> System.Collections.Generic.IReadOnlyList<string!>!
+eQuantic.UI.Code.IniLanguage.Name.get -> string!
+eQuantic.UI.Code.IniLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+eQuantic.UI.Code.IniLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.PowerShellLanguage
+eQuantic.UI.Code.PowerShellLanguage.PowerShellLanguage() -> void
+eQuantic.UI.Code.ShellLanguage
+eQuantic.UI.Code.ShellLanguage.ClosesBlock(string! after) -> bool
+eQuantic.UI.Code.ShellLanguage.EndsBlock(string! before) -> bool
+eQuantic.UI.Code.ShellLanguage.OpensBlock(string! before) -> bool
+eQuantic.UI.Code.ShellLanguage.ShellLanguage() -> void
+eQuantic.UI.Code.SqlLanguage
+eQuantic.UI.Code.SqlLanguage.ClosesBlock(string! after) -> bool
+eQuantic.UI.Code.SqlLanguage.OpensBlock(string! before) -> bool
+eQuantic.UI.Code.SqlLanguage.SqlLanguage() -> void
+eQuantic.UI.Code.TomlLanguage
+eQuantic.UI.Code.TomlLanguage.Folds.get -> eQuantic.UI.Code.ICodeFoldProvider?
+eQuantic.UI.Code.TomlLanguage.Keywords.get -> System.Collections.Generic.IReadOnlyList<string!>!
+eQuantic.UI.Code.TomlLanguage.Name.get -> string!
+eQuantic.UI.Code.TomlLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+eQuantic.UI.Code.TomlLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.TomlLanguage.TomlLanguage() -> void
+eQuantic.UI.Code.YamlLanguage
+eQuantic.UI.Code.YamlLanguage.Continues(string! before) -> string?
+eQuantic.UI.Code.YamlLanguage.Folds.get -> eQuantic.UI.Code.ICodeFoldProvider?
+eQuantic.UI.Code.YamlLanguage.Keywords.get -> System.Collections.Generic.IReadOnlyList<string!>!
+eQuantic.UI.Code.YamlLanguage.Name.get -> string!
+eQuantic.UI.Code.YamlLanguage.OpensBlock(string! before) -> bool
+eQuantic.UI.Code.YamlLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+eQuantic.UI.Code.YamlLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.YamlLanguage.YamlLanguage() -> void
+override eQuantic.UI.Code.PowerShellLanguage.Name.get -> string!
+override eQuantic.UI.Code.PowerShellLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+override eQuantic.UI.Code.ShellLanguage.Name.get -> string!
+override eQuantic.UI.Code.ShellLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+override eQuantic.UI.Code.ShellLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+override eQuantic.UI.Code.SqlLanguage.Name.get -> string!
+override eQuantic.UI.Code.SqlLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+static eQuantic.UI.Code.CurlyBraceLanguage.StartsAt(string! line, int index, string! mark) -> bool
+static readonly eQuantic.UI.Code.CodeLanguages.Dockerfile -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Ini -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.PowerShell -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Properties -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Shell -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Sql -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Toml -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Yaml -> eQuantic.UI.Code.ICodeLanguage!
+virtual eQuantic.UI.Code.CurlyBraceLanguage.NameEnd(string! line, int index, int state) -> int
+virtual eQuantic.UI.Code.CurlyBraceLanguage.NumberEnd(string! line, int index) -> int
