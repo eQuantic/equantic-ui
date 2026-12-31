@@ -185,6 +185,11 @@ internal sealed class ElementFrame
     /// the component position whose build it stands in, <paramref name="within"/> for the root. A node
     /// placed at two positions keeps the first: a stateful instance placed twice builds the same tree at
     /// both.
+    /// <para>
+    /// A deferred slot is not entered: until <see cref="Show(VisualNode, VisualNode)"/> builds it, what it
+    /// holds is the last frame's, and a component kept in a field that moved would be found where it stood
+    /// (#3391).
+    /// </para>
     /// </summary>
     private void Index(Element root, ComponentElement? within)
     {
@@ -201,7 +206,11 @@ internal sealed class ElementFrame
                 below = component;
             }
 
-            element.VisitChildren(child => pending.Push((child, below)));
+            var holder = element as NodeElement;
+            element.VisitChildren(child =>
+            {
+                if (holder?.HoldsDeferred(child) != true) pending.Push((child, below));
+            });
         }
     }
 

@@ -658,8 +658,8 @@ the parity rows it closes flip.
 
    **Started by the component tester** (#1245), which needed the realizer half first:
    - `WebRealizer.LowerFrame` lowers a frame of a live tree from its positions: a component from what
-     its position built, a layer shown in its deferred slot before it lowers, an adaptive arm the
-     element does not hold lowered as a tree drawn once. Its first frame is `Lower`'s markup byte for
+     its position built, a layer shown in its deferred slot before it lowers and asked nothing until
+     then (#3391), an adaptive arm the element does not hold lowered as a tree drawn once. Its first frame is `Lower`'s markup byte for
      byte on every component parity case at every size class, save hydration's unmeasured mark,
      which counts what each component's build asked the measurer and so belongs to the owner: E4
      attributes it from a measurer the request owner keeps. The frame is a field of the lowering,

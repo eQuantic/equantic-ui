@@ -168,6 +168,67 @@ public class FrameLoweringTests
         lowering.Should().Throw<InvalidOperationException>().WithMessage("*did not build*");
     }
 
+    /// <summary>A component a page keeps in a field: the same instance in every build.</summary>
+    private sealed class Said : StatefulComponent
+    {
+        public string Says { get; set; } = "kept";
+
+        public override VisualNode Build(ComponentContext context) => new Text(Says, TypeRole.BodyM);
+    }
+
+    private static Anchored Panel(VisualNode holds) =>
+        new(new Text("anchor", TypeRole.BodyM), holds, AnchorPlacement.BottomStart, open: true, panelRole: AnchorPanelRole.Menu);
+
+    /// <summary>
+    /// What a layer held is the frame's before until the layer is shown again, so a component that moved in one, or out of
+    /// one, is drawn from where it stands now and not from where it stood (#3391).
+    /// </summary>
+    [Theory]
+    [InlineData("in a panel")]
+    [InlineData("in an overlay")]
+    [InlineData("in a builder")]
+    [InlineData("out of a panel")]
+    [InlineData("to the next panel")]
+    [InlineData("to the panel before")]
+    public void AComponentThatMovesInWhatALayerHolds_IsDrawnWhereItStandsNow(string where)
+    {
+        var host = Host();
+        var kept = new Said();
+        var moved = false;
+        VisualNode Holds() => moved ? Lines(new Text("new", TypeRole.BodyM), kept) : Lines(kept);
+        var page = new Page(() => where switch
+        {
+            "in a panel" => Panel(Holds()),
+            "in an overlay" => new Overlay(Holds()),
+            "in a builder" => new AnimatedBuilder(1, _ => Holds()),
+            "out of a panel" => Lines(moved ? kept : new Text("gone", TypeRole.BodyM), Panel(moved ? new Text("empty", TypeRole.BodyM) : Lines(kept))),
+            "to the next panel" => Lines(Panel(Lines(moved ? new Text("one", TypeRole.BodyM) : kept)), Panel(Lines(moved ? kept : new Text("two", TypeRole.BodyM)))),
+            _ => Lines(Panel(Lines(moved ? kept : new Text("one", TypeRole.BodyM))), Panel(Lines(moved ? new Text("two", TypeRole.BodyM) : kept))),
+        });
+        Texts(Frame(host, page)).Should().ContainSingle(text => text == "kept");
+
+        moved = true;
+        kept.Says = "changed";
+        var texts = Texts(Frame(host, page, rebuildAll: true));
+
+        texts.Should().ContainSingle(text => text == "changed").And.NotContain("kept");
+    }
+
+    private static Column Lines(params VisualNode[] children)
+    {
+        var column = new Column();
+        foreach (var child in children) column.Add(child);
+        return column;
+    }
+
+    private static List<string> Texts(HtmlNode node)
+    {
+        var texts = new List<string>();
+        if (node.TextContent is { Length: > 0 } text) texts.Add(text);
+        foreach (var child in node.Children) texts.AddRange(Texts(child));
+        return texts;
+    }
+
     /// <summary>The counter the tree keeps, found by walking positions, never by asking the page.</summary>
     private static Counter? KeptCounter(Element element)
     {

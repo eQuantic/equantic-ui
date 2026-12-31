@@ -136,7 +136,8 @@ export class ElementFrame {
    * Takes in the positions of a tree built BESIDE the one this frame was made from: an arm the web
    * draws next to the one an adaptive node's position holds, which the C# visitor lowers with no
    * frame and the browser builds through a structural owner for one render (`lowering/containers.ts`,
-   * `holdArm`), so every component in it still has a position the lowering can ask about.
+   * `holdArm`), so every component in it still has a position the lowering can ask about. And those
+   * of a component lowered alone, which a layer this frame does not show may hold.
    */
   include(root: Element): void {
     this.index(root, this.lowering);
@@ -147,9 +148,12 @@ export class ElementFrame {
    * position whose build it stands in, `within` for the root. A node placed at two positions keeps the
    * one indexed first: a stateful instance placed twice builds the same tree at both. The same walk as
    * the C# frame's, a stack, so the two keep the same one.
+   *
+   * A deferred slot is not entered: until `show` builds it, what it holds is the last frame's, and a
+   * component kept in a field that moved would be found where it stood (#3391).
    */
   private index(root: Element, within: Element | null): void {
-    const ComponentElement = elementEngine().ComponentElement;
+    const { ComponentElement, NodeElement } = elementEngine();
     const pending: [Element, Element | null][] = [[root, within]];
     while (pending.length > 0) {
       const [element, around] = pending.pop()!;
@@ -161,7 +165,10 @@ export class ElementFrame {
         if (!placed.has(element.configuration)) placed.set(element.configuration, element);
         below = element;
       }
-      element.visitChildren((child) => pending.push([child, below]));
+      const holder = element instanceof NodeElement ? element : null;
+      element.visitChildren((child) => {
+        if (!holder?.holdsDeferred(child)) pending.push([child, below]);
+      });
     }
   }
 }

@@ -1146,4 +1146,36 @@ describe('a component lowered alone', () => {
     await settled();
     expect(nameOf(input(container))).toBe('Email');
   });
+
+  // A shortcut that comes in a frame is the page's to declare, so the component above the builder is lowered again alone, and
+  // a layer's stands where the last frame left it (#3391).
+  for (const [holder, hold] of Object.entries({
+    'an overlay': (holds: VisualNode) => new Overlay(holds as never),
+    'an open panel': (holds: VisualNode) =>
+      new Anchored(text('anchor') as never, holds as never, 'bottomStart', null, null, true),
+    'another builder': (holds: VisualNode) => new AnimatedBuilder(1, () => holds),
+  }))
+    it(`draws a frame that brings a shortcut, in a component ${holder} holds`, async () => {
+      const { page, container } = await mounted(
+        () =>
+          hold(
+            column(
+              new Nothing(
+                column(
+                  moving((value) =>
+                    value > 0.4
+                      ? new Shortcut(text('after') as never, new KeyChord('k') as never, () => {})
+                      : text('before'),
+                  ),
+                ),
+              ),
+            ),
+          ) as unknown as VisualNode,
+      );
+      expect(document.body.textContent).toContain('before');
+      await frame(100);
+      expect(document.body.textContent).toContain('after');
+      expect(page.builds).toBe(1);
+      await heldToARender(page, container);
+    });
 });

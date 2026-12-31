@@ -301,14 +301,15 @@ function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | n
     const context: LoweringContext = { ...inputs.context, frame };
     // From the component position above the record's, where a lowering from the root stands when it
     // reaches it, so the record's own position is the one found (#1544).
-    const fresh = frame.withinParentOf(record.position, () =>
-      lowerAtPosition(
+    const fresh = frame.withinParentOf(record.position, () => {
+      frame.include(record.position);
+      return lowerAtPosition(
         record.position,
         inputs,
         () => decorate(node, lowerNodeKind(node, context, inputs.horizontalAxis, inputs.path)),
         record.parent,
-      ),
-    );
+      );
+    });
     return replay(drawn, fresh);
   });
 }
