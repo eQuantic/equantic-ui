@@ -20,7 +20,7 @@ export class CodeGoTo {
         this._query = '';
         this._mode = 'none';
         this._entries = [];
-        this._view = new Rect();
+        this._view = Rect.$zero();
         this._symbols = [];
         this._containers = [];
         this._places = [];

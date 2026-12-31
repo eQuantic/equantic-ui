@@ -2,8 +2,8 @@ import { $eq, $PointerKindValue, $PointerPhaseValue, $ScrollAxisValue, Point, Re
 
 export class TableScroll {
     constructor() {
-        this._viewport = new Size();
-        this._panAt = new Point();
+        this._viewport = Size.$zero();
+        this._panAt = Point.$zero();
     }
 
     _across: number = 0;

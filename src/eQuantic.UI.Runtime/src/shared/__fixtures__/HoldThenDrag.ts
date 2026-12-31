@@ -6,7 +6,7 @@ export class HoldThenDrag extends GestureRecognizer {
 
     constructor() {
         super();
-        this._start = new Point();
+        this._start = Point.$zero();
     }
 
     _pointer: number | null = null;

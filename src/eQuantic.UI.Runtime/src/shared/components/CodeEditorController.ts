@@ -53,7 +53,7 @@ export class CodeEditorController {
         this._selection = CodeRange.$zero();
         this._others = [];
         this.history = new CodeHistory();
-        this._view = new Rect();
+        this._view = Rect.$zero();
         this.keyBindings = [];
         this._cells = $eq.collections.dictionary<number, CodeLineCells>();
         this._advances = $eq.collections.dictionary<number, CodeLineAdvances>();

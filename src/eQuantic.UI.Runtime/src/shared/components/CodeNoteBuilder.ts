@@ -3,8 +3,8 @@ import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 
 export class CodeNoteBuilder {
     constructor(context: BuildContext, metrics: CodeBlock$CodeMetrics, windowWidth: number, tallest: number = 0) {
-        this.code = undefined!;
-        this.prose = undefined!;
+        this.code = TypeStyle.$zero();
+        this.prose = TypeStyle.$zero();
         this._context = context;
         this._tallest = tallest;
         this.code = metrics.style;

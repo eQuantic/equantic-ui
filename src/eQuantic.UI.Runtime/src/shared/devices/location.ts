@@ -9,11 +9,7 @@
  * which is also the truth.
  */
 
-export interface GeoLocationValue {
-  latitude: number;
-  longitude: number;
-  accuracyMeters: number;
-}
+import { GeoLocation } from '../primitive-values';
 
 interface Subscription {
   dispose(): void;
@@ -45,7 +41,7 @@ export class WebLocation {
     return this.state;
   }
 
-  getCurrentAsync(): Promise<GeoLocationValue | null> {
+  getCurrentAsync(): Promise<GeoLocation | null> {
     if (!this.isAvailable) return Promise.resolve(null);
     return new Promise((resolve) => {
       navigator.geolocation.getCurrentPosition(
@@ -62,7 +58,7 @@ export class WebLocation {
     });
   }
 
-  subscribe(onChanged: (location: GeoLocationValue) => void): Subscription {
+  subscribe(onChanged: (location: GeoLocation) => void): Subscription {
     if (!this.isAvailable) return { dispose: () => {} };
     const watch = navigator.geolocation.watchPosition(
       (position) => {
@@ -77,10 +73,6 @@ export class WebLocation {
   }
 }
 
-function read(position: GeolocationPosition): GeoLocationValue {
-  return {
-    latitude: position.coords.latitude,
-    longitude: position.coords.longitude,
-    accuracyMeters: position.coords.accuracy,
-  };
+function read(position: GeolocationPosition): GeoLocation {
+  return new GeoLocation(position.coords.latitude, position.coords.longitude, position.coords.accuracy);
 }

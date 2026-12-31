@@ -4,7 +4,7 @@ import { Simulation } from "./Simulation";
 
 export class ValueAnimation {
     constructor(target: number, from: number | null, motion: MotionSpec, repeat: $AnimationRepeatValue, reduced: boolean, nowMs: number) {
-        this.motion = undefined!;
+        this.motion = MotionSpec.$zero();
         this.repeat = 'none';
         this.target = target;
         this.motion = motion;

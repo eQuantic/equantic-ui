@@ -42,7 +42,7 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("import type { ColorValue, CurveValue } from './nodes';");
         ts.AppendLine("import { DataPalette, DivergingScale, StatusScale } from './data-palette';");
         ts.AppendLine("import { MotionSpec } from './primitive-values';");
-        ts.AppendLine("import { hashesByValue } from '../utils/hash';");
+        ts.AppendLine("import { valueTwins } from './value-twins';");
         // Each slot the theme fills is built by its family's builder, named for its record
         // (`ControlsTheme` → `controlsTheme`), from the JSON the bridge writes; imported only when used.
         // A record that states a fallback of its own (`ButtonTheme.Default`) is written below, whichever slots this theme fills.
@@ -154,7 +154,7 @@ public static class DesignSystemTsGenerator
         ts.AppendLine();
         ts.AppendLine("  static readonly default = new MotionRoles();");
         ts.AppendLine("}");
-        ts.AppendLine("hashesByValue(MotionRoles);");
+        ts.AppendLine("valueTwins({ MotionRoles });");
     }
 
     /// <summary>The preset a role's default is, by its own name: a default that is another value has no name to be written by.</summary>
