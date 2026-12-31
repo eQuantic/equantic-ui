@@ -38,10 +38,11 @@ apk="$(find "tests/AndroidPictures/bin/Release/net10.0-android/$rid" -name "$pac
 "${device[@]}" uninstall "$package" > /dev/null 2>&1 || true
 "${device[@]}" install -r "$apk" > "$work/install.log" 2>&1 || { cat "$work/install.log"; fail "the app did not install"; }
 "${device[@]}" shell input keyevent KEYCODE_WAKEUP
-"${device[@]}" logcat -c
+# The log is read from now on, and never emptied: a device refuses that at times ("failed to clear the 'main' log").
+since="$("${device[@]}" shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')"
 "${device[@]}" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || fail "the app did not open"
 
-said() { "${device[@]}" logcat -d -s Pictures:I -v raw | tr -d '\r' | grep -E '^(ok|WRONG|done) ' || true; }
+said() { "${device[@]}" logcat -d -T "$since" -s Pictures:I -v raw | tr -d '\r' | grep -E '^(ok|WRONG|done) ' || true; }
 for _ in $(seq 60); do
   said > "$work/said"
   if grep -q '^done ' "$work/said"; then break; fi

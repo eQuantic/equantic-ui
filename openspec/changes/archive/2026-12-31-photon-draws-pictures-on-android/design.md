@@ -25,9 +25,11 @@ loaders count it.
 **Straight alpha, from the decoder.** The engine's contract is straight sRGB. `BitmapFactory` answers it directly when told to, so
 nothing divides the alpha back out of the colours, which loses the ones under a low alpha.
 
-**Sixteen bits a channel are read here.** The configuration asked for is a hint: a picture of sixteen bits comes in half floats. On
-Android 9 they hold linear light and on Android 16 the encoded colour, and `Bitmap.copy` to eight bits writes Android 9's linear
-values as they are: a grey of 128 came to 55. The loader reads the halves itself, by the colour space the bitmap states.
+**A layout that was not asked for is read by the platform.** The configuration asked for is a hint. A picture of sixteen bits a
+channel comes in half floats, which hold linear light on Android 9 and the encoded colour on Android 16, and Android 8 leaves a GIF
+in its palette, a byte a pixel, with no configuration at all. `Bitmap.getPixels` answers straight sRGB colours for every one of
+them, a row at a time. `Bitmap.copy` to eight bits does not: Android 9's writes the linear values as they are, and a grey of 128
+came to 55. ARGB_8888, which is what a photograph comes in, is copied row by row.
 
 **The pixels go at once.** `Dispose` lets go of the reference and leaves the pixels to Java's collector, which does not count them.
 `Recycle` gives them back when the copy is done.
