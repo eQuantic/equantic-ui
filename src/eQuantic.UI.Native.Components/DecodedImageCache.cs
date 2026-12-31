@@ -15,7 +15,8 @@ namespace eQuantic.UI.Native.Components;
 /// <para>
 /// It lets go when a frame ends, and never of what that frame drew, whatever the budget: what a screen shows would
 /// otherwise be decoded again at every frame. So it holds the budget, or what the screen itself shows when that is more.
-/// Not while a frame is drawn: a picture found then to be the oldest may be the next one the same frame draws.
+/// Not while a frame is drawn: a picture found then to be the oldest may be the next one the same frame draws. A host ends
+/// its frames itself. Whoever hands a cache to <see cref="PhotonRealizer.Realize"/> calls <see cref="EndFrame"/> after it.
 /// </para>
 /// </summary>
 public sealed class DecodedImageCache
@@ -70,8 +71,8 @@ public sealed class DecodedImageCache
         loader.Load(source) is { } decoded ? TextureData.Rgba(decoded.Width, decoded.Height, decoded.Rgba) : null;
 
     /// <summary>The frame is drawn: what it did not draw goes, the longest undrawn first, until the rest is within the
-    /// budget.</summary>
-    internal void EndFrame()
+    /// budget. Called once for each frame, after everything that draws from this cache, or it never lets go.</summary>
+    public void EndFrame()
     {
         while ((Bytes > BudgetBytes || _entries.Count > MaxEntries)
             && _recency.Last is { } oldest && oldest.Value.Frame != _frame)

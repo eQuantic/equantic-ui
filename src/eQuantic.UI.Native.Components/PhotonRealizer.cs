@@ -416,6 +416,8 @@ public static class PhotonRealizer
         Framework.IIconRasterizer? iconRasterizer = null,
         IconRasterCache? iconCache = null,
         Framework.IImageLoader? imageLoader = null,
+        // The pictures the caller keeps decoded from one frame to the next (#3421); null = decoded for this frame alone. The
+        // caller ends the frame, with DecodedImageCache.EndFrame, once it drew all it draws: that is when the cache lets go.
         DecodedImageCache? imageCache = null,
         // The host's cache of the tiles its boxes' patterns composite (#1937); null = the shared one.
         PatternTileCache? patternCache = null,

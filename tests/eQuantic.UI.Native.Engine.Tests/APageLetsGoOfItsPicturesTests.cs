@@ -85,6 +85,29 @@ public class APageLetsGoOfItsPicturesTests
         photographs.Reads["photo-59"].Should().Be(1, "the last ones were never away");
     }
 
+    /// <summary>A frame drawn with no host, by a caller that keeps its own pictures: the caller ends the frame, and what is
+    /// let go is told by what the loader is asked for again. Only what is public is called here.</summary>
+    [Fact]
+    public void ACacheOfTheCallersOwn_LetsGoAsTheCallerEndsItsFrames()
+    {
+        var (photographs, cache) = (new Photographs(), new DecodedImageCache());
+
+        for (var i = 0; i < 30; i++) Show(i);
+        photographs.Read.Should().Be(30);
+
+        Show(29);
+        photographs.Read.Should().Be(30, "the last ones are kept");
+        Show(0);
+        photographs.Read.Should().Be(31, "thirty pictures of four mebibytes are past the budget, so the first went");
+
+        void Show(int picture)
+        {
+            PhotonRealizer.Realize(new Image($"photo-{picture}", 100, 100), Width, Height, PhotonTheme.Instance, TestSettings.Light,
+                new DisplayListBuilder(), imageLoader: photographs, imageCache: cache);
+            cache.EndFrame();
+        }
+    }
+
     /// <summary>A screen that shows more than the budget keeps all of it, and lets it go once it is left, whether or not
     /// anything new is decoded there.</summary>
     [Fact]

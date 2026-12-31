@@ -7,6 +7,7 @@
 A Photon host SHALL keep no more than 100 MiB of decoded pictures and 1,000 sources once a frame is drawn, unless that frame itself
 drew more, and SHALL let go of what was drawn longest ago first. It SHALL never let go of a picture the frame drew. A picture let go
 SHALL be decoded again when it is drawn again. A source that could not be read SHALL be kept as such and not read again while it is kept.
+A cache handed to `PhotonRealizer.Realize` without a host SHALL hold the same once its caller ends each frame with `EndFrame`.
 
 #### Scenario: A feed longer than the budget
 
@@ -28,6 +29,11 @@ SHALL be decoded again when it is drawn again. A source that could not be read S
 
 - **WHEN** ten sources nothing can read are in the window for five frames
 - **THEN** each is asked for once, and scrolling past 1,200 of them leaves no more than 1,000 kept
+
+#### Scenario: A frame drawn without a host
+
+- **WHEN** thirty such pictures are drawn one to a frame, by a caller that ends each frame, and then the last and the first again
+- **THEN** the last is not decoded again, and the first is
 
 ### Requirement: What the window does not show is not decoded
 
