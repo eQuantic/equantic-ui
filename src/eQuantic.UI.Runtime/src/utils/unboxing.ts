@@ -7,12 +7,15 @@
  * The answer is what the value itself shows. An int is a number with no fraction, inside the int's range, and a
  * narrower integer inside its own; a long and a ulong are BigInts inside theirs; a double and a float are numbers; a
  * char is a string of one code unit; a bool is a boolean. What the browser holds alike is not told apart, as the
- * wiki states: an int and a double of one value are one number, and a char and a string of one character one
- * string, so `(double)o` over a boxed int is not refused. A float is boxed with its type (`utils/box.ts`), and one
- * boxed through a type parameter or an interface is the plain number underneath, which a float takes.
+ * wiki states: an int and a double of one value are one number, so `(double)o` over a boxed int is not refused. A float
+ * and a char are boxed with their type (`utils/box.ts`), and one boxed through a type parameter is the plain number or text
+ * underneath, which a float and a char take. A tuple and a pair are arrays, which no primitive takes.
  */
 
+import { exception } from './exceptions';
+import { BOXED, heldIn } from './marks';
 import { typeOf } from './protocols';
+import { isPair, isTuple } from './tuples';
 
 /** The range of each integer the browser holds as a number. */
 const NUMBERS: Readonly<Record<string, readonly [number, number]>> = {
@@ -31,8 +34,8 @@ const BIGINTS: Readonly<Record<string, readonly [bigint, bigint]>> = {
 };
 
 /**
- * Whether `value`, held outside a box, can be a boxed value of the primitive `type` (its .NET full name): true for
- * a type this module does not know, whose own unboxing decides.
+ * Whether `value`, held outside a box, can be a boxed value of the primitive `type` (its .NET full name), or the text a cast to
+ * `string` asks for: true for a type this module does not know, whose own unboxing decides.
  */
 export function holds(value: unknown, type: string): boolean {
   const numbers = NUMBERS[type];
@@ -46,6 +49,8 @@ export function holds(value: unknown, type: string): boolean {
       return typeof value === 'number';
     case 'System.Char':
       return typeof value === 'string' && value.length === 1;
+    case 'System.String':
+      return typeof value === 'string';
     case 'System.Boolean':
       return typeof value === 'boolean';
     case 'System.Decimal':
@@ -55,7 +60,7 @@ export function holds(value: unknown, type: string): boolean {
   }
 }
 
-/** The .NET type a value held outside a box reads as, for the words of a refusal. */
+/** The .NET type a value held as `object` reads as, for the words of a refusal: a box's own, and what any other value shows. */
 export function heldType(value: unknown): string {
   switch (typeof value) {
     case 'string':
@@ -67,10 +72,34 @@ export function heldType(value: unknown): string {
     case 'number':
       return Number.isInteger(value) ? 'System.Int32' : 'System.Double';
     default: {
+      const box = value as { [BOXED]?: boolean; type: string } | null;
+      if (box?.[BOXED] === true) return box.type;
+      if (isPair(value)) return `System.Collections.Generic.KeyValuePair\`2[${value.map(heldType).join()}]`;
+      if (isTuple(value)) return tupleType(value);
       const said = typeOf(value);
       if (said !== undefined) return said;
       const name = (value as { constructor?: { name?: string } } | null)?.constructor?.name;
       return name !== undefined && name !== 'Object' ? name : 'System.Object';
     }
   }
+}
+
+/** A tuple's closed type as .NET writes it: an eighth item and those after it are a tuple of their own. */
+function tupleType(items: readonly unknown[]): string {
+  const said = items.slice(0, 7).map(heldType);
+  if (items.length > 7) said.push(tupleType(items.slice(7)));
+  return `System.ValueTuple\`${said.length}[${said.join()}]`;
+}
+
+/**
+ * What `Convert` throws for a value held as `object` that has no conversion to the type `to` names. A type with conversions
+ * of its own names itself and the target, an enum's member as `Enum`; any other value has none to ask.
+ */
+export function noConversion(value: unknown, to: string): Error {
+  const held = heldType(value);
+  const boxed = heldIn(value) !== value;
+  if (typeof value === 'object' && !boxed && held !== 'System.Decimal' && held !== 'System.DateTime')
+    return exception('System.InvalidCastException', `Unable to cast object of type '${held}' to type 'System.IConvertible'.`);
+  const from = boxed && (value as { shape?: unknown }).shape !== undefined ? 'Enum' : held.replace('System.', '');
+  return exception('System.InvalidCastException', `Invalid cast from '${from}' to '${to}'.`);
 }

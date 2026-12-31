@@ -126,7 +126,7 @@ public class ATypeTestAsksTheValueConformanceTests
     }
 
     /// <summary>A type nothing in the browser says a value is one of is refused with the line of the C#: a Guid is a string there,
-    /// every delegate a function, a tuple an array, and it has no Uri.</summary>
+    /// every delegate a function, and it has no Uri. A tuple and a pair are asked what each of their items is (#3169).</summary>
     [SkippableTheory]
     [InlineData("object o = \"x\"; return o is Uri;")]
     [InlineData("object o = \"x\"; return o is Guid;")]
@@ -134,8 +134,6 @@ public class ATypeTestAsksTheValueConformanceTests
     [InlineData("object o = \"x\"; return o switch { Delegate => 1, _ => 2 };")]
     [InlineData("object o = \"x\"; return o is Array;")]
     [InlineData("object o = \"x\"; return o is Enum;")]
-    [InlineData("object o = \"x\"; return o is ValueTuple<int, string>;")]
-    [InlineData("object o = \"x\"; return o is KeyValuePair<string, int>;")]
     [InlineData("object o = \"x\"; return o is System.Threading.Tasks.Task;")]
     [InlineData("object o = \"x\"; return o is EventArgs;")]
     [InlineData("object o = \"x\"; return o is Lookup<string, int>;")]

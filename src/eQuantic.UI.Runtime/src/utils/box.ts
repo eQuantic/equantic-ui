@@ -1,13 +1,15 @@
 /**
  * A value C# boxed into `object`, `ValueType`, `Enum` or an interface whose .NET type the browser cannot read from
- * the value itself (#552, #768, #954, #2499): an enum member, held as its camelCase key (or its number, for a flags enum), and a float, held as a
- * number. Boxed as itself, a member was a string of its name, a float printed a double's digits, and a member of
- * another enum spelled the same was that member.
+ * the value itself (#552, #768, #954, #2499, #3169): an enum member, held as its camelCase key (or its number, for a flags
+ * enum), a float, held as a number, and a char, held as a string of one character. Boxed as itself, a member was a string
+ * of its name, a float printed a double's digits, a member of another enum spelled the same was that member, and a char
+ * was the text of it: equal to it, under it in a dictionary and in its place in an order.
  *
  * The box carries the type, so it answers `Equals`, `GetHashCode` and `ToString` as .NET's boxed value does, an
  * unboxing to anything but its own type (or, for an enum, its underlying type) is refused, and JSON writes the
- * value it holds, so the wire does not move. An int and a double, a char and a string, a long and a ulong held
- * as `object` stay one kind each: boxing every number would cost every `object` of an app.
+ * value it holds, so the wire does not move. An int and a double, a long and a ulong held as `object` stay one kind each:
+ * boxing every number would cost every `object` of an app. A value tuple and a pair, arrays here, are boxed item by item,
+ * an array of their own whose items carry their types (`utils/tuples.ts`).
  */
 import {
   hold,
@@ -31,14 +33,17 @@ import { heldType, holds } from './unboxing';
 /** The type name a boxed float carries, .NET's own. */
 export const SINGLE = 'System.Single';
 
-/** An enum member or a float held as `object`, with its type. */
+/** The type name a boxed char carries. */
+export const CHAR = 'System.Char';
+
+/** An enum member, a float or a char held as `object`, with its type. */
 export class Boxed {
   constructor(
-    /** What the browser holds for the value unboxed: a member's key or number, or the float's number. */
+    /** What the browser holds for the value unboxed: a member's key or number, the float's number, or the char. */
     readonly value: unknown,
     /** The .NET type's full name, which an unboxing and an equality compare. */
     readonly type: string,
-    /** The enum's shape, which writes its text and gives its number; none for a float. */
+    /** The enum's shape, which writes its text and gives its number; none for a float and a char. */
     readonly shape?: EnumShape,
   ) {}
 
@@ -50,7 +55,7 @@ export class Boxed {
   /** `Equals(object)`: a box of the same type holding the same value; a float's NaN equal to itself, as .NET's. */
   equals(other: unknown): boolean {
     if (!(other instanceof Boxed) || other.type !== this.type) return false;
-    return other.value === this.value || (this.shape === undefined && Number.isNaN(this.value) && Number.isNaN(other.value));
+    return other.value === this.value || (Number.isNaN(this.value) && Number.isNaN(other.value));
   }
 
   /** `GetHashCode()`: the hash the value has unboxed, an enum's being its underlying value's. */
@@ -61,25 +66,26 @@ export class Boxed {
 
   /** `ToString()` in the invariant culture, for a caller that is no formatter; the formatter writes it in the culture in force. */
   toString(): string {
-    return this.shape === undefined ? single(this.value as number) : enumText(this.value, this.shape);
+    if (this.shape !== undefined) return enumText(this.value, this.shape);
+    return this.type === SINGLE ? single(this.value as number) : (this.value as string);
   }
 
-  /** A boxed float is a number of its type to the formatter, which writes a member by {@link TEXT} (#768). */
+  /** A boxed float is a number of its type to the formatter, which writes a member and a char by {@link TEXT} (#768). */
   get [NUMBER](): TypedNumber | undefined {
-    return this.shape === undefined ? { value: this.value as number, kind: 'single' } : undefined;
+    return this.type === SINGLE ? { value: this.value as number, kind: 'single' } : undefined;
   }
 
-  /** A member's name, or the format its enum takes. */
+  /** A member's name, or the format its enum takes. A char takes any format and writes itself. */
   [TEXT](format: string | null): string {
     return this.shape === undefined ? this.toString() : enumText(this.value, this.shape, format);
   }
 
   /**
-   * What an order reads (`<`, `>`, a sort by a key held as `IComparable`): the number, a member's by its value. It read
-   * the text, so a sort put 10 before 9. Joined to a text it is still its text.
+   * What an order reads (`<`, `>`, a sort by a key held as `IComparable`): the number, a member's by its value, and a
+   * char, whose text is its code unit. It read the text, so a sort put 10 before 9. Joined to a text it is still its text.
    */
   [Symbol.toPrimitive](hint: string): string | EnumValue {
-    return hint === 'number' ? (unboxed(this) as EnumValue) : this.toString();
+    return hint === 'number' ? (unboxed(this) as string | EnumValue) : this.toString();
   }
 
   /** What JSON writes: the value itself, as it was written before it was boxed. */
@@ -88,7 +94,7 @@ export class Boxed {
   }
 }
 
-/** A boxing conversion of an enum member (with its shape) or a float: null stays null, and a box stays itself. */
+/** A boxing conversion of an enum member (with its shape), a float or a char: null stays null, and a box stays itself. */
 export function box(value: unknown, type: string, shape?: EnumShape): unknown {
   if (value == null || value instanceof Boxed) return value;
   return new Boxed(value, type, shape);
@@ -98,9 +104,9 @@ export function box(value: unknown, type: string, shape?: EnumShape): unknown {
  * An unboxing to a primitive value type (`(float)o`, `(int)o`): a box gives what it holds when it holds that
  * type, and an enum's box gives its number to the enum's underlying type, as the runtime unboxes it; anything
  * else in a box is refused with .NET's InvalidCastException. A null is refused with the NullReferenceException
- * .NET throws, unless the target is nullable. A value the browser never boxed (an int, a double, a string) is
+ * .NET throws, unless the target is nullable. A value the browser never boxed (an int, a double, a text) is
  * refused when it cannot be the target's, as its kind, its fraction or its range shows (`utils/unboxing.ts`), and
- * passes as it is otherwise (#2488).
+ * passes as it is otherwise (#2488). A cast to `string` asks the same: a text, or a null, and nothing else (#3169).
  */
 export function unbox(value: unknown, type: string, nullable = false): unknown {
   if (value == null) {
@@ -130,17 +136,47 @@ export function unboxTo<T>(value: unknown, type: abstract new (...args: never[])
     throw exception('System.NullReferenceException', 'Object reference not set to an instance of an object.');
   }
   if (value instanceof type) return value;
-  throw refused(value instanceof Boxed ? value.type : heldType(value), name);
+  throw refused(heldType(value), name);
+}
+
+/**
+ * The unboxing to a value tuple or a pair (`((int, char))o`): `test` says whether the value is one of its items' types, and
+ * `read` makes the tuple of what each item's box holds, where one is boxed. A null and a value of any other type are
+ * refused as {@link unbox} refuses them (#3169).
+ */
+export function unboxTuple<T>(
+  value: unknown,
+  test: (held: unknown) => boolean,
+  name: string,
+  nullable = false,
+  read?: (held: unknown) => T,
+): T | null {
+  if (value == null) {
+    if (nullable) return null;
+    throw exception('System.NullReferenceException', 'Object reference not set to an instance of an object.');
+  }
+  if (!test(value)) throw refused(heldType(value), name);
+  return read === undefined ? (value as T) : read(value);
+}
+
+/**
+ * Whether an item of a tuple that is unboxed may be one of `type`: its box says so. One in no box, from code that knows no type of it
+ * (a type parameter's, a server's), is asked what the same value alone is asked, and a text whether it is a member's key.
+ */
+export function isItemOf(value: unknown, type: string, shape?: EnumShape): boolean {
+  if (value instanceof Boxed) return value.type === type;
+  if (shape === undefined) return holds(value, type);
+  return typeof value === 'string' ? shape.keys?.includes(value) === true : holds(value, underlying(shape));
 }
 
 /** .NET's InvalidCastException for an unboxing of a value of type `held` to type `type`. */
-function refused(held: string, type: string): Error {
+export function refused(held: string, type: string): Error {
   return exception('System.InvalidCastException', `Unable to cast object of type '${held}' to type '${type}'.`);
 }
 
 /**
  * What a `Convert` of an `object` reads from a box: an enum member's number, through the enum's IConvertible,
- * and a float's own number; anything else as it is.
+ * and a float's own number and a char as they are; anything else as it is.
  */
 export function unboxed(value: unknown): unknown {
   if (!(value instanceof Boxed)) return value;
@@ -203,8 +239,8 @@ export function hasFlag(given: unknown, flag: unknown): boolean {
 }
 
 /**
- * `CompareTo(object)` of a member held as `Enum`, or of a member or a float whose argument is held in a box: by its
- * value, a null before it, a float's NaN before every number, and another type's value refused.
+ * `CompareTo(object)` of a member held as `Enum`, or of a member, a float or a char whose argument is held in a box: by its
+ * value, a null before it, a float's NaN before every number, a char by its code, and another type's value refused.
  */
 export function compareTo(given: unknown, other: unknown): number {
   const held = member(given);
@@ -214,13 +250,20 @@ export function compareTo(given: unknown, other: unknown): number {
     throw exception(
       'System.ArgumentException',
       held.shape === undefined
-        ? 'Object must be of type Single.'
+        ? `Object must be of type ${held.type.slice('System.'.length)}.`
         : `Object must be the same type as the enum. The type passed in was '${type}'; the enum type was '${held.type}'.`,
     );
+  // A char answers the difference of the two codes, as `char.CompareTo` does.
+  if (type === CHAR) return codeOf(held) - codeOf(other as Boxed);
   const value = unboxed(held) as EnumValue;
   const against = unboxed(other) as EnumValue;
   if (Number.isNaN(value) || Number.isNaN(against)) return Number(Number.isNaN(against)) - Number(Number.isNaN(value));
   return value < against ? -1 : value > against ? 1 : 0;
+}
+
+/** The code of the char a box holds. */
+export function codeOf(held: Boxed): number {
+  return (held.value as string).charCodeAt(0);
 }
 
 /** What a box holds, where the enum statics take only their own enum's box, in .NET's words otherwise. */

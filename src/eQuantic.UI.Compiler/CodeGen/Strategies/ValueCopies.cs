@@ -100,6 +100,9 @@ internal static class ValueCopies
         // class or a text is no boxing: what arrives is what the operator answered, which has nothing to copy (#2665).
         || value.Parent is IConversionOperation { Type.IsReferenceType: true, OperatorMethod: null } boxing
             && ReferenceEquals(boxing.Operand, value) && !ValueFlow.FlowsIntoText(value) && !IsBoxedAsACopy(boxing)
+            // A tuple whose items are boxed one by one is an array of its own by now, which says which of them are in a box:
+            // a copy would not (#3169).
+            && !Boxing.IsRemade(boxing.Operand.Type, boxing.Type)
         // A delegate made from a method of a value is made over a copy of it, as C# boxes the receiver when
         // it makes the delegate: `Action<int> f = p.Move; f(4);` moves the delegate's copy and leaves `p` as
         // it was, where the twin bound the delegate to `p` itself (found by Copilot's second review of #697).
@@ -114,7 +117,8 @@ internal static class ValueCopies
     /// <summary>Whether the conversion of a tuple writes the copy itself (<see cref="Boxed"/>). A cast is written around the
     /// value it converts, which is copied already.</summary>
     private static bool IsBoxedAsACopy(IConversionOperation conversion) =>
-        conversion is { IsImplicit: true, Operand.Type.IsTupleType: true } && !Boxing.ReadThrough(conversion)
+        conversion is { IsImplicit: true, Operand.Type.IsTupleType: true } && !Boxing.IsRemade(conversion.Operand.Type, conversion.Type)
+        && !Boxing.ReadThrough(conversion) && !Boxing.IsPrinted(conversion)
         && Boxing.IsKept(conversion.Operand.Type, conversion.Type, conversion);
 
     /// <summary>

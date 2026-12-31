@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Operations;
 using System.Linq;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
+using eQuantic.UI.Compiler.CodeGen.Strategies.Statements;
 using eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
@@ -99,7 +100,7 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
                 : JsExpr.Call(set, array);
         }
 
-        return context.SemanticHelper.GetOperation(collection) is ICollectionExpressionOperation made ? Boxing.Made(made, array, context) : array;
+        return context.SemanticHelper.GetOperation(collection) is ICollectionExpressionOperation listed ? Boxing.Made(listed, array, context) : array;
     }
 
     private static JsExpr ConvertElement(CollectionElementSyntax element, ITypeSymbol? held, ConversionContext context)
@@ -111,8 +112,10 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
             case SpreadElementSyntax spread:
                 var before = context.Diagnostics.Count;
                 var spreadExpr = context.Converter.ConvertIr(spread.Expression);
-                if (context.Diagnostics.Count == before)
-                    IterableTwin.FenceEnumeration(context.SemanticHelper.GetType(spread.Expression), spread.Expression, context);
+                var sequence = context.SemanticHelper.GetType(spread.Expression);
+                if (context.Diagnostics.Count == before) IterableTwin.FenceEnumeration(sequence, spread.Expression, context);
+                // A sequence that says nothing of what it holds hands each element over as an object, in its box (#3169).
+                if (Boxing.SaysNoItem(sequence)) spreadExpr = ForEachStatementStrategy.Enumerable(spreadExpr, sequence!, context);
                 return JsExpr.Spread(Converted(spread, held, spreadExpr, context));
             default:
                 return JsExpr.Opaque(context.Unhandled(element, "collection expression"));
