@@ -45,7 +45,7 @@ public class MaterialButtonSizesTests
             var box = Built(size, density);
             box.Style.Height.Should().Be((SizeValue)height, $"{size} {density}: ContainerHeight");
             box.Style.Padding.Should().Be(EdgeInsets.Symmetric(padding, 0), $"{size} {density}: LeadingSpace and TrailingSpace");
-            ((Row)box.Child!).Gap.Should().Be(gap, $"{size} {density}: IconLabelSpace");
+            ((Row)box.Child!).Gap.Should().Be((Space)gap, $"{size} {density}: IconLabelSpace");
             box.Style.Content!.IconSize.Should().Be(icon, $"{size} {density}: IconSize");
             box.Style.CornerRadius.Should().Be(new CornerRadii(M.Shape(ShapeScale.Full)), $"{size}: ContainerShapeRound");
             box.Style.Pressed!.CornerRadius.Should().Be(new CornerRadii(pressed), $"{size}: PressedContainerShape");

@@ -228,6 +228,10 @@ public class CSharpToJsConverter
     internal string RecordText(string value, string name, IEnumerable<(string Name, ITypeSymbol? Type)> members) =>
         JsExprWriter.Write(StringConversion.RecordText(Eq.RecordText, JsExpr.Identifier(value), name, members, _context));
 
+    /// <summary>The members alone of a record's text, for the <c>PrintMembers</c> C# writes a record.</summary>
+    internal string MembersText(string value, IEnumerable<(string Name, ITypeSymbol? Type)> members) =>
+        JsExprWriter.Write(StringConversion.MembersText(JsExpr.Identifier(value), members, _context));
+
     /// <summary>What a dictionary is told of its key's text, as <c>StringConversion.PairParts</c> says it, for a
     /// writer outside the expression tree: the spec a value hydrates by.</summary>
     internal string? PairParts(ITypeSymbol dictionary) =>
@@ -371,6 +375,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<NullableStrategy>();
         _strategyRegistry.Register<StructuralEqualsStrategy>();
         _strategyRegistry.Register<GetHashCodeStrategy>();
+        _strategyRegistry.Register<PrintMembersStrategy>(); // the base's one C# writes, called by a record's own (#3176)
         _strategyRegistry.Register<KeyValuePairStrategy>();
         _strategyRegistry.Register<ReferenceEqualsStrategy>();
         _strategyRegistry.Register<EventSubscriptionStrategy>();

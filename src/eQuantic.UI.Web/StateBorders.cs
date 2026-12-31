@@ -16,27 +16,33 @@ namespace eQuantic.UI.Web;
 internal readonly struct StateBorders
 {
     private readonly CssBorder _resting;
-    private readonly EdgeInsets _own;
+    private readonly EdgeInsets _padding;
+    // The padding in dp: whether a state's side fits in it is a matter of numbers, and what is written keeps its steps.
+    private readonly ResolvedInsets _own;
     // Whether CSS draws a border at rest or in a state, which a state that draws none takes away.
     private readonly bool _bordered;
 
-    internal StateBorders(in BoxStyle style)
+    /// <summary>The borders of <paramref name="style"/>'s states, its padding measured on <paramref name="scale"/>, the
+    /// scale of the section the box is drawn in.</summary>
+    internal StateBorders(in BoxStyle style, SpaceScale scale)
     {
         _resting = new CssBorder(style.Border);
-        _own = style.Padding;
+        _padding = style.Padding;
+        _own = style.Padding.Resolve(scale);
         var moves = false;
         var insets = false;
         var sides = false;
         var outlined = _resting.IsOutline;
-        var bordered = _resting.Widths != EdgeInsets.Zero;
+        var bordered = _resting.Widths != default(ResolvedInsets);
         foreach (var diff in (ReadOnlySpan<StyleDiff?>)[style.Hover, style.Focus, style.Pressed, style.Scrolled, style.Populated])
         {
             if (diff?.Border is not { } border) continue;
             outlined |= new CssBorder(border).IsOutline;
-            moves |= PaddingUnder(border) != _resting.Padding(_own);
-            bordered |= WidthsUnder(border) != EdgeInsets.Zero;
+            var widths = WidthsUnder(border);
+            moves |= widths != _resting.Widths;
+            bordered |= widths != default(ResolvedInsets);
             var excess = ExcessOf(border);
-            if (excess == EdgeInsets.Zero) continue;
+            if (excess == default) continue;
             insets = true;
             sides |= !IsSpread(excess, border);
         }
@@ -68,12 +74,12 @@ internal readonly struct StateBorders
 
     /// <summary>The widths CSS's border takes under <paramref name="state"/>: the state's where the padding and the room
     /// hold them, the resting CSS border's where they do not, or where the state draws an outline or nothing.</summary>
-    internal EdgeInsets WidthsUnder(Border state)
+    internal ResolvedInsets WidthsUnder(Border state)
     {
         var resting = _resting.Widths;
         if (state.IsNone || new CssBorder(state).IsOutline) return resting;
         var room = _resting.Border.Room;
-        return new EdgeInsets(
+        return new ResolvedInsets(
             state.Start.Width <= _own.Start + room.Start ? state.Start.Width : resting.Start,
             state.Top.Width <= _own.Top + room.Top ? state.Top.Width : resting.Top,
             state.End.Width <= _own.End + room.End ? state.End.Width : resting.End,
@@ -90,14 +96,14 @@ internal readonly struct StateBorders
             // The resting CSS border keeps its width, which is the content's place, and draws nothing under the state.
             if (HoldsPadding)
                 foreach (var declaration in CssBorder.Wide(_resting.Widths, collapse: true)) yield return declaration;
-            if (_resting.Widths != EdgeInsets.Zero) yield return ("border-color", "transparent");
+            if (_resting.Widths != default(ResolvedInsets)) yield return ("border-color", "transparent");
             if (css.IsOutline)
                 foreach (var declaration in css.Declarations()) yield return declaration;
         }
         else
         {
             var widths = WidthsUnder(state);
-            if (widths == EdgeInsets.Zero && _bordered) yield return ("border-width", "0");
+            if (widths == default && _bordered) yield return ("border-width", "0");
             else
             {
                 var drawn = new Border(
@@ -109,15 +115,8 @@ internal readonly struct StateBorders
         if (HasOutline && !css.IsOutline) yield return ("outline", "none");
 
         if (!HoldsPadding) yield break;
-        var padding = PaddingUnder(state);
-        if (padding.Start == padding.End)
-            yield return ("padding", $"{TokenCss.Px(padding.Top)} {TokenCss.Px(padding.End)} "
-                + $"{TokenCss.Px(padding.Bottom)} {TokenCss.Px(padding.Start)}");
-        else
-        {
-            yield return ("padding-block", TokenCss.Pair(TokenCss.Px(padding.Top), TokenCss.Px(padding.Bottom)));
-            yield return ("padding-inline", TokenCss.Pair(TokenCss.Px(padding.Start), TokenCss.Px(padding.End)));
-        }
+        foreach (var declaration in CssPadding.Of(_padding, _resting.KeptBeside(WidthsUnder(state))).Declarations())
+            yield return declaration;
     }
 
     /// <summary>
@@ -132,7 +131,7 @@ internal readonly struct StateBorders
         Array.Fill(layers, ShadowLayer.Blank(inner: true));
         if (state is not { } border || SlotLayers == 0) return layers;
         var excess = ExcessOf(border);
-        if (excess == EdgeInsets.Zero) return layers;
+        if (excess == default) return layers;
         foreach (var (width, side) in (ReadOnlySpan<(float, BorderSide)>)[(excess.Start, border.Start),
                      (excess.Top, border.Top), (excess.End, border.End), (excess.Bottom, border.Bottom)])
             if (width > 0 && side.Line != BorderLine.Solid)
@@ -158,7 +157,7 @@ internal readonly struct StateBorders
 
     /// <summary>Whether <paramref name="excess"/> on the four sides of <paramref name="state"/> is one spread shadow: the
     /// same on each, in one colour.</summary>
-    private static bool IsSpread(EdgeInsets excess, Border state) =>
+    private static bool IsSpread(ResolvedInsets excess, Border state) =>
         excess.Top == excess.Bottom && excess.Top == excess.Start && excess.Top == excess.End
         && state.Top.Color == state.Bottom.Color && state.Top.Color == state.Start.Color
         && state.Top.Color == state.End.Color;
@@ -169,22 +168,11 @@ internal readonly struct StateBorders
     /// <summary>A side of <paramref name="width"/> in <paramref name="side"/>'s colour and line.</summary>
     private static BorderSide Widened(BorderSide side, float width) => new(width, side.Color, side.Line);
 
-    private EdgeInsets PaddingUnder(Border state)
+    private ResolvedInsets ExcessOf(Border state)
     {
-        var room = _resting.Border.Room;
+        if (state.IsNone || new CssBorder(state).IsOutline) return default;
         var widths = WidthsUnder(state);
-        return new EdgeInsets(
-            _own.Start + room.Start - widths.Start,
-            _own.Top + room.Top - widths.Top,
-            _own.End + room.End - widths.End,
-            _own.Bottom + room.Bottom - widths.Bottom);
-    }
-
-    private EdgeInsets ExcessOf(Border state)
-    {
-        if (state.IsNone || new CssBorder(state).IsOutline) return EdgeInsets.Zero;
-        var widths = WidthsUnder(state);
-        return new EdgeInsets(
+        return new ResolvedInsets(
             state.Start.Width - widths.Start,
             state.Top.Width - widths.Top,
             state.End.Width - widths.End,

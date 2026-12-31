@@ -87,6 +87,8 @@ public class ReferenceCastConformanceTests
         ("an interface", Tried("new Dog { Name = \"Rex\" }", "((IBark)o).Bark()")),
         ("a class without it to an interface", Tried("new Cat()", "((IBark)o).Bark()")),
         ("an int to an interface", Tried("2", "((IBark)o).Bark()")),
+        // The list goes into an interface, which also tells it the text .NET writes for it: neither takes the other's place.
+        ("a list to an interface it has not", """var list = new List<int> { 1 }; try { return ((IBark)list).Bark(); } catch (InvalidCastException) { return "refused"; }"""),
         ("a source of cancellation to IDisposable", """
             var source = new CancellationTokenSource();
             object o = source;

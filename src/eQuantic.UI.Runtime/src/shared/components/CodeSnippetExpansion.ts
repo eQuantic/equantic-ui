@@ -151,7 +151,7 @@ export class CodeSnippetExpansion {
                 $eq.collections.listRemoveAt(this._enclosing, this._enclosing.length - 1 | 0);
                 $eq.collections.remove(this._writing, index);
             } else this.append(this.defaultOf(index));
-            $eq.collections.listAdd(this._places, new CodeSnippetPlace(index, start, this.end, $eq.collections.listCopy(this._enclosing), part.choices));
+            $eq.collections.listAdd(this._places, new CodeSnippetPlace(index, start, this.end, $eq.held($eq.collections.listCopy(this._enclosing), 'System.Collections.Generic.List`1[System.Int32]'), part.choices));
         }
     }
 

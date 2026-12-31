@@ -59,7 +59,7 @@ public class TwinMembersTsGeneratorTests
     {
         var generated = Generate();
 
-        Members(generated, "EdgeInsets").Should().Contain("Reads<EdgeInsets, ").And.Contain("'horizontal'");
+        Members(generated, "ResolvedInsets").Should().Contain("Reads<ResolvedInsets, ").And.Contain("'horizontal'");
         Members(generated, "VectorPaint").Should().MatchRegex(@"Reads<typeof VectorPaint, [^>]*'none'");
         Members(generated, "EdgeInsets").Should().MatchRegex(@"Calls<typeof EdgeInsets, [^>]*'symmetric'");
         Members(generated, "Pressable").Should().MatchRegex(@"MayHold<Pressable, [^>]*'onPressed'");
