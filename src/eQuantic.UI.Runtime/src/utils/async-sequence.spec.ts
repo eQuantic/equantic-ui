@@ -78,6 +78,17 @@ describe('produced', () => {
     ).rejects.toThrow('closing');
   });
 
+  it('is over once its body threw, and does not begin again', async () => {
+    let begun = 0;
+    const walk = produced<number>(async () => {
+      begun++;
+      throw new Error('no');
+    })[Symbol.asyncIterator]();
+    await expect(walk.next()).rejects.toThrow('no');
+    expect(await walk.next()).toEqual({ value: undefined, done: true });
+    expect(begun).toBe(1);
+  });
+
   it('hands on what closing a loop of the body throws, when the loop over it leaves', async () => {
     const items = {
       moveNext: () => true,
