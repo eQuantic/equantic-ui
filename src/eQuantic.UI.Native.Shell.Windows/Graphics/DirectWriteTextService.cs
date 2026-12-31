@@ -417,9 +417,14 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
     }
 
     /// <summary>
-    /// Every line's width WITHOUT its trailing whitespace, and its length in code units. DirectWrite
-    /// gives the layout's ink width as one number and each line's length but not its width, so the
-    /// widths are summed from the cluster metrics line by line — the same clusters it broke on.
+    /// Every line's width, and its length in code units. DirectWrite gives the layout's ink width as one number and each
+    /// line's length but not its width, so the widths are summed from the cluster metrics line by line — the same clusters
+    /// it broke on.
+    /// <para>
+    /// The spaces a wrap falls on take no room, and those a paragraph ends with take their advance, up to the room there is:
+    /// a rich text asks for the gap between two of its words as a lone space, and a field's caret stands after a text that
+    /// may end in one. They took none, so a rich text drew its words one against the other (#@@SPACE@@).
+    /// </para>
     /// </summary>
     private static (float Width, int Length)[] Lines(void* layout)
     {
@@ -439,6 +444,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
                 Com.Check(DWrite.GetClusterMetrics(layout, clusterPtr, clusterCount, &clusterCount), "cluster metrics");
         }
 
+        var room = DWrite.GetMaxWidth(layout);
         var result = new (float Width, int Length)[lineCount];
         var cluster = 0;
         for (var line = 0; line < lineCount; line++)
@@ -450,13 +456,18 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             {
                 var c = clusters[cluster++];
                 remaining -= c.Length;
+                if (c.IsNewline) continue;
                 advance += c.Width;
-                if (!c.IsWhitespace && !c.IsNewline) ink = advance;
+                if (!c.IsWhitespace) ink = advance;
             }
-            result[line] = (ink, (int)lines[line].Length);
+            var wrapped = line + 1 < lineCount && lines[line].NewlineLength == 0;
+            result[line] = (wrapped ? ink : WithItsLastSpaces(ink, advance, room), (int)lines[line].Length);
         }
         return result;
     }
+
+    /// <summary>The width of a line that ends its paragraph: the spaces it ends with take what the room leaves them.</summary>
+    private static float WithItsLastSpaces(float ink, float advance, float room) => MathF.Min(advance, MathF.Max(ink, room));
 
     /// <summary>Where line <paramref name="index"/> starts in the content, in code units.</summary>
     private static int StartOf((float Width, int Length)[] lines, int index)
@@ -502,7 +513,9 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         var answered = DWrite.GetMetrics(layout, &metrics);
         if (answered < 0) Com.Release(layout);
         Com.Check(answered, "trimmed line metrics");
-        return ((nint)layout, metrics.Width, first.IsTrimmed != 0);
+        return first.IsTrimmed != 0
+            ? ((nint)layout, metrics.Width, true)
+            : ((nint)layout, WithItsLastSpaces(metrics.Width, metrics.WidthIncludingTrailingWhitespace, maxWidth), false);
     }
 
     /// <summary>One line of <paramref name="text"/>, unwrapped and trimmed at a character to
