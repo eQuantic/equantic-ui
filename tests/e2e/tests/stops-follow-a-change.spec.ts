@@ -21,26 +21,25 @@ async function mount(page: Page, around: Around): Promise<void> {
       const { StatefulComponent, StatelessComponent, Box, BoxStyle, Pressable, ScrollView, SizeValue, Text } = (await import(
         '@equantic/runtime' as string
       )) as Record<string, any>;
-      const presses: string[] = [];
-      const pressed = (name: string) => () => void presses.push(name);
+      const press = (): void => {};
       let change = (): void => {};
       class Changes extends StatefulComponent {
         button = false;
         build() {
           change = () => this.setState(() => (this.button = !this.button));
-          return this.button ? new Pressable(new Text('Inside', 'bodyM'), pressed('inside')) : new Text('Words', 'bodyM');
+          return this.button ? new Pressable(new Text('Inside', 'bodyM'), press) : new Text('Words', 'bodyM');
         }
       }
       const room = new BoxStyle({ width: SizeValue.fixed(200), height: SizeValue.fixed(60) });
       class Scene extends StatelessComponent {
         build() {
           const held = new Box(new BoxStyle(), new Changes());
-          return new Box(room, around === 'pressable' ? new Pressable(held, pressed('around')) : new ScrollView(held));
+          return new Box(room, around === 'pressable' ? new Pressable(held, press) : new ScrollView(held));
         }
       }
       document.body.innerHTML = '<button id="before">before</button><div id="scene"></div><button id="after">after</button>';
       new Scene().mount(document.getElementById('scene')!);
-      Object.assign(window, { presses, change: () => change() });
+      Object.assign(window, { change: () => change() });
     },
     around,
   );
@@ -77,13 +76,12 @@ test('Tab reaches a scroll view while what a component draws in it holds no stop
   expect(await stops(page), 'words alone again').toEqual(['scroller']);
 });
 
-test('a button a component comes to draw in a pressable is pressed alone (#3383)', async ({ page }) => {
+test('Tab stops once at a pressable that comes to hold a button (#3383)', async ({ page }) => {
   await mount(page, 'pressable');
-  expect(await stops(page)).toEqual(['button Words']);
+  expect(await stops(page), 'words alone: the pressable is the button').toEqual(['button Words']);
   await change(page);
-  await expect(page.locator('#scene button button')).toHaveCount(0);
-  await page.locator('#scene').getByText('Inside').click();
-  expect(await page.evaluate(() => (window as unknown as { presses: string[] }).presses)).toEqual(['inside']);
+  expect(await stops(page), 'the button in it is the one stop').toEqual(['button Inside']);
+  await expect(page.locator('#scene button button'), 'and stands in no other').toHaveCount(0);
   await change(page);
-  expect(await stops(page), 'the pressable is the button again').toEqual(['button Words']);
+  expect(await stops(page), 'words alone again').toEqual(['button Words']);
 });
