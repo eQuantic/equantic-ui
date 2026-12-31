@@ -621,7 +621,7 @@ public sealed class DesignSession
         {
             var argumentList = Construction.ListOf(construction);
 
-            var addition = $"{property}: {value}";
+            var addition = $"{WrittenName(symbol.Parameters[parameterIndex])}: {value}";
 
             // `new Row { AlignSelf = … }` has no argument list at all. Writing one is not a change of
             // form — it is the same `new`, with the arguments it was always allowed to take.
@@ -1480,9 +1480,7 @@ public sealed class DesignSession
         {
             if (ElementOf(parameter.Type).IsVisualNode() && TakesACollectionExpression(parameter.Type))
             {
-                // A symbol's name has no `@`, which a parameter called by a keyword is written with.
-                var name = SyntaxFacts.GetKeywordKind(parameter.Name) == SyntaxKind.None ? parameter.Name : "@" + parameter.Name;
-                arguments.Add($"{name}: []");
+                arguments.Add($"{WrittenName(parameter)}: []");
                 continue;
             }
 
@@ -1502,6 +1500,11 @@ public sealed class DesignSession
 
         return $"{call ?? factory.Name}({string.Join(", ", arguments)})";
     }
+
+    /// <summary>A parameter's name as a named argument writes it. A symbol's name has no <c>@</c>, which one called by a
+    /// keyword is written with, as <c>Pinned</c>'s <c>@float</c> is.</summary>
+    private static string WrittenName(IParameterSymbol parameter) =>
+        SyntaxFacts.GetKeywordKind(parameter.Name) == SyntaxKind.None ? parameter.Name : "@" + parameter.Name;
 
     /// <summary>What a list's elements are: an array's, or those of a type with one type argument.</summary>
     private static ITypeSymbol? ElementOf(ITypeSymbol? type) => type switch

@@ -31,6 +31,8 @@ public sealed class SetPropertyTests : IDisposable
             {
                 var box = new Box(new BoxStyle { Padding = EdgeInsets.All(Space.S2) });
                 var empty = new Row();
+                var pinned = new Pinned(empty);
+                var lifted = Pinned(box);
                 return Row(gap: Space.S2, children: [
                     Text("hello", TypeRole.BodyM, context.Theme.TextPrimary),
                     box,
@@ -123,14 +125,29 @@ public sealed class SetPropertyTests : IDisposable
     }
 
     /// <summary>
-    /// The fence. `Width` is init-only on a factory call, so setting it needs an object initializer
+    /// A parameter called by a keyword is written with its <c>@</c>, in the constructor and in the factory: `float: true`
+    /// is no argument, so the panel offered a header's `float` and refused every value given to it (#2146).
+    /// </summary>
+    [Theory]
+    [InlineData("new Pinned(empty)", "new Pinned(empty, @float: true)")]
+    [InlineData("Pinned(box)", "Pinned(box, @float: true)")]
+    public void AddingAnArgumentCalledByAKeyword_WritesItsAt(string call, string expected)
+    {
+        var edit = _session.SetProperty(_probe, Source, OriginOf(call), "float", "true");
+
+        edit.Applied.Should().BeTrue(edit.Reason);
+        Apply(Source, edit).Should().Contain(expected);
+    }
+
+    /// <summary>
+    /// The fence. `AlignSelf` is init-only and no parameter of the factory, so setting it needs an object initializer
     /// the call does not have — and adding one rewrites `Row(…)` into `new Row(…) { … }`, which is a
     /// decision about how the file is authored. The panel says so instead of doing it.
     /// </summary>
     [Fact]
     public void SettingAnInitOnlyMemberOnAFactoryCall_IsRefusedWithTheReason()
     {
-        var edit = _session.SetProperty(_probe, Source, OriginOf("Row(gap:"), "Width", "SizeValue.Fill");
+        var edit = _session.SetProperty(_probe, Source, OriginOf("Row(gap:"), "AlignSelf", "CrossAlign.Center");
 
         edit.Applied.Should().BeFalse();
         edit.Reason.Should().Contain("factory call").And.Contain("authored");
