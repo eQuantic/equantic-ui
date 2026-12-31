@@ -73,6 +73,10 @@ export abstract class CurlyBraceLanguage {
         return false;
     }
 
+    get hasRegexLiterals(): boolean {
+        return false;
+    }
+
     get nestsBlockComments(): boolean {
         return false;
     }
@@ -172,6 +176,14 @@ export abstract class CurlyBraceLanguage {
                 [i, inside] = this.comment(line, i, i + 2 | 0, 1, into);
                 if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside, depth];
                 continue;
+            }
+            if (this.hasRegexLiterals && c === '/' && depth < CurlyBraceLanguage.mostNested && CurlyBraceLanguage.aValueStartsAfter(line, into)) {
+                let end = CurlyBraceLanguage.scanRegex(line, i + 1 | 0);
+                if (end < 0) depth = CurlyBraceLanguage.mostNested; else {
+                    CurlyBraceLanguage.add(into, i, end - i | 0, 'string');
+                    i = end;
+                    continue;
+                }
             }
             let opened: any; 
             if ((opened = this.stringAt(line, i)) != null) {
@@ -379,6 +391,37 @@ export abstract class CurlyBraceLanguage {
             let past = this.pastExpression(line, i, quote, depth);
             if (past < 0) return -1;
             if (past > i) i = past - 1 | 0;
+        }
+        return -1;
+    }
+
+    literalEnd(line: string, index: number) {
+        let text: any; 
+        if (!((text = this.stringAt(line, index)) != null)) return index;
+        let end = this.stringEnd(line, text.textStart, text.state, 0);
+        return end < 0 ? line.length : end;
+    }
+
+    static aValueStartsAfter(line: string, read: CodeToken[]) {
+        let last = read.length - 1 | 0;
+        while (last >= 0 && read[last].kind === 'comment') last = last - 1 | 0;
+        if (last < 0) return true;
+        let token = read[last];
+        if (token.kind === 'keyword') return (($0) => !(($0 === 'this' || $0 === 'super')))(line.slice(token.start, token.end));
+        if (token.kind !== 'operator' && token.kind !== 'punctuation') return false;
+        let before = line[token.end - 1 | 0];
+        let twice = token.length > 1 ? line[token.end - 2 | 0] : '\u0000';
+        return (() => { const $s = before; if (((($s === ')' || $s === ']') || $s === '}') || $s === '<')) return false; if ($s === '>') return twice === '='; if (($s === '+' || $s === '-')) return twice !== before; return true; })();
+    }
+
+    static scanRegex(line: string, from: number) {
+        let inClass = false;
+        for (let i = from; i < line.length; i = i + 1 | 0) {
+            if (line[i] === '\\') i = i + 1 | 0; else if (line[i] === '[') inClass = true; else if (line[i] === ']') inClass = false; else if (line[i] === '/' && !inClass) {
+                i = i + 1 | 0;
+                while (i < line.length && (/^\p{L}$/u.test(line[i]))) i = i + 1 | 0;
+                return i;
+            }
         }
         return -1;
     }
