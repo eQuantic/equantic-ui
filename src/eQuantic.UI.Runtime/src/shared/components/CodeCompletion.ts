@@ -106,7 +106,7 @@ export class CodeCompletion {
         if (this._editor.readOnly || this._active || $eq.collections.count(this.providers) === 0 || !this._editor.selection.isEmpty) return;
         let triggered: any[] = [];
         for (const provider of $eq.collections.sequenceWalk(this.providers)) {
-            if (provider.triggerCharacters.includes(typed)) $eq.collections.listAdd(triggered, provider);
+            if ($eq.query.contains(provider.triggerCharacters, typed)) $eq.collections.listAdd(triggered, provider);
         }
         if (triggered.length > 0) {
             this.open(this._editor.caret, 'character', typed, triggered);
@@ -402,7 +402,7 @@ export class CodeCompletion {
         if (!this.takesKeys || this._selected < 0) return false;
         let offer = this._shown[this._selected];
         let characters: any; 
-        if (!((characters = offer.item.commitCharacters) != null) || !characters.includes(typed)) return false;
+        if (!((characters = offer.item.commitCharacters) != null) || !$eq.query.contains(characters, typed)) return false;
         if (this.isAskedFor(offer.item)) return true;
         return offer.typed.length > 1 && $eq.query.any(offer.typed, $eq.delegates.ofStatic('bool char.IsLetterOrDigit(char)', (c: string) => (/^[\p{L}\p{Nd}]$/u.test(c)))) && (CodeFuzzyMatch.of(offer.typed, offer.filter)?.isShort(offer.typed, offer.filter) ?? null) === true;
     }

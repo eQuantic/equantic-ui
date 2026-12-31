@@ -51,7 +51,7 @@ public class DistinctStrategy : IExpressionIrStrategy
         // `Distinct(StringComparer.OrdinalIgnoreCase)` kept "a" and "A" in the browser alone.
         foreach (var argument in invocation.ArgumentList.Arguments)
         {
-            if (context.SemanticHelper.GetOperation(argument.Expression) is not { } comparer)
+            if (context.SemanticHelper.GetOperation(argument.Expression.Bare()) is not { } comparer)
                 return JsExpr.Opaque(context.Unhandled(invocation, "Distinct with a comparer"));
             if (comparer.RefusesAsUntranslatable("Distinct", context)) return JsExpr.Opaque(invocation.ToString());
         }

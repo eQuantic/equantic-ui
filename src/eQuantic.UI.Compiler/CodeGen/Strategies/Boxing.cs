@@ -114,14 +114,15 @@ internal static class Boxing
     /// <summary>Whether a sequence is converted to a face that says nothing of what it holds only for C# to bind what reads it by the
     /// type it had: the array a <c>foreach</c> walks, the source of a LINQ operator, and the array of an <c>Array</c> static but the two
     /// that compare its elements as objects. An argument that is one element of the sequence is none of these: the list handed to
-    /// <c>Append</c> over objects is an object as any other is.</summary>
+    /// <c>Append</c> over objects is an object as any other is. Nor is the source of <c>Contains</c>, which asks a collection of the
+    /// type it seeks and walks one of another (<see cref="Linq.SequenceOfABase"/>).</summary>
     private static bool IsReadByItsType(IConversionOperation conversion) =>
         conversion.IsImplicit
         && (conversion.Parent is IForEachLoopOperation
             || conversion.Parent is IArgumentOperation { Parameter.OriginalDefinition.Type: not (ITypeParameterSymbol or { SpecialType: SpecialType.System_Object }),
                 Parent: IInvocationOperation { TargetMethod: { ContainingType: var home, Name: var name } } }
             && (home.SpecialType == SpecialType.System_Array && name is not ("IndexOf" or "LastIndexOf")
-                || home.ToDisplayString() == "System.Linq.Enumerable"));
+                || home.ToDisplayString() == "System.Linq.Enumerable" && name != "Contains"));
 
     /// <summary>Whether a boxing is of a char or a tuple a call of .NET's is handed to print, whose lowering writes it by its
     /// type: <c>string.Format("{0}", c)</c> and its siblings. Nothing else reads the box, so none is made (#3169). The console
