@@ -69,7 +69,8 @@ async function mount(page: Page, layer: Layer, under: Under = 'a button'): Promi
       'a field': () => new v.Positioned(new v.Box(new v.BoxStyle({ width: 100 }), new v.TextEntry('')), 0, null, null, 0),
       'a canvas that listens': () => new v.Positioned(new v.Canvas(() => undefined, 100, 48, () => void pressed.push('canvas')), 0, null, null, 0),
       'an opaque listener': () => new v.Positioned(
-        new v.Listener(new v.Box(new v.BoxStyle({ width: 100, height: 48 })), () => void pressed.push('listener'), null, null, null, null, null, 'opaque'), 0, null, null, 0),
+        new v.Listener(new v.Box(new v.BoxStyle({ width: 100, height: 48 })), () => void pressed.push('listener'),
+          null, null, null, null, null, null, null, null, 'opaque'), 0, null, null, 0),
       'a scroll view': () => new v.Positioned(new v.ScrollView(filled(100, 400), 'vertical', { height: 48 }), 0, null, null, 0),
       'an empty box': () => new v.Box(new v.BoxStyle({ width: v.SizeValue.fill, height: v.SizeValue.fill })),
     };
