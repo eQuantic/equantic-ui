@@ -10,6 +10,14 @@ public sealed class CSharpLanguage : CurlyBraceLanguage
     protected override bool HasRawStrings => true;
     protected override bool HasBracketAttributes => true;
 
+    /// <summary>What a region is called, and what an error or a warning of the preprocessor says.</summary>
+    protected override bool TextFollows(string line, int start, int end)
+    {
+        var mark = SpaceStart(line, start) - 1;
+        return mark >= 0 && line[mark] == '#' && IsLineHead(line, mark)
+            && line[start..end] is "region" or "endregion" or "error" or "warning";
+    }
+
     protected override IReadOnlySet<string> ReservedWords { get; } = new HashSet<string>
     {
         "abstract", "as", "async", "await", "base", "break", "case", "catch", "checked", "class",

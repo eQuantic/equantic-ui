@@ -66,6 +66,8 @@
   "CodeHistory",
   "CodeHover",
   "CodeHoverSession",
+  "CodeIndentGuide",
+  "CodeIndentGuides",
   "CodeInlayHint",
   "CodeInlayHints",
   "CodeInnerChange",

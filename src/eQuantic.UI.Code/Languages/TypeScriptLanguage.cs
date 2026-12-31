@@ -7,6 +7,7 @@ public sealed class TypeScriptLanguage : CurlyBraceLanguage
 
     protected override bool HasTemplateStrings => true;
     protected override bool HasAtDecorators => true;
+    protected override bool HasRegexLiterals => true;
 
     /// <summary>A template holds expressions, which may hold templates.</summary>
     protected override int ExpressionEnd(string line, int index, char quote, int depth) =>

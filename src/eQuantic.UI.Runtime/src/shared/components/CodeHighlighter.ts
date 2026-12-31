@@ -1,17 +1,26 @@
 import { $eq } from "../runtime-exports";
+import { CodeBracketLayer } from "./CodeBracketLayer";
 import { CodeDocument } from "./CodeDocument";
+import { CodeLaidLine } from "./CodeLaidLine";
 import { CodeSemanticLayer } from "./CodeSemanticLayer";
 import { CodeToken } from "./CodeToken";
+import { CodeTokenLayer$over } from "./CodeTokenLayer$over";
 
 export class CodeHighlighter {
     constructor(language: any) {
         this._tokens = [];
         this._endStates = [];
+        this._brackets = new CodeBracketLayer();
+        this._laid = $eq.collections.dictionary<number, CodeLaidLine>();
+        this._nothing = [];
         this.language = language;
     }
 
     _tokens!: CodeToken[][];
     _endStates!: number[];
+    _brackets!: CodeBracketLayer;
+    _laid!: any;
+    _nothing!: CodeToken[];
     semantics: CodeSemanticLayer | null = null;
     language: any = null;
     languageChanged: (() => void) | null = null;
@@ -26,12 +35,22 @@ export class CodeHighlighter {
     invalidate() {
         $eq.collections.listClear(this._tokens);
         $eq.collections.listClear(this._endStates);
+        this._brackets.trimTo(0);
+        this._laid.clear();
     }
 
-    tokensFor(document: CodeDocument, line: number) {
+    tokensFor(document: CodeDocument, line: number, colorBrackets: boolean = false) {
         let grammar = this.grammarFor(document, line);
-        let said: any; 
-        return (said = this.semantics) != null ? said.over(grammar, line) : grammar;
+        let names = this.semantics?.of(line) ?? this._nothing;
+        let brackets = colorBrackets ? this._brackets.of(this, document, line) : this._nothing;
+        if ($eq.collections.count(names) === 0 && $eq.collections.count(brackets) === 0) return grammar;
+        let kept!: CodeLaidLine; 
+        { const $0 = this._laid; ($0.has(line) ? ((kept = $0.get(line)), true) : ((kept = null!), false)); }
+        if (!(kept == null) && kept.isOf(grammar, names, brackets)) return kept.tokens;
+        let tokens = CodeTokenLayer$over(CodeTokenLayer$over(grammar, names), brackets);
+        if (!(kept == null) && $eq.linq.sequenceEqual(kept.tokens, tokens, true)) tokens = kept.tokens;
+        $eq.mapSet(this._laid, line, new CodeLaidLine(grammar, names, brackets, tokens));
+        return tokens;
     }
 
     grammarFor(document: CodeDocument, line: number) {
@@ -41,6 +60,7 @@ export class CodeHighlighter {
     }
 
     lineChanged(document: CodeDocument, line: number, linesInserted: number = 0, linesRemoved: number = 0) {
+        this._brackets.trimTo(line);
         if (linesInserted !== linesRemoved) {
             this.trimTo(line);
             return document.lineCount - 1 | 0;

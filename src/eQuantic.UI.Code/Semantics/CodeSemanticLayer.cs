@@ -61,40 +61,9 @@ internal sealed class CodeSemanticLayer
         return place != 0 ? place : ((int)a.Kind).CompareTo((int)b.Kind);
     }
 
-    /// <summary>
-    /// The colours of <paramref name="line"/>: <paramref name="grammar"/>'s tokens, and over them what the service said.
-    /// </summary>
-    internal IReadOnlyList<CodeToken> Over(IReadOnlyList<CodeToken> grammar, int line)
-    {
-        var said = line >= 0 && line < _lines.Count ? _lines[line] : null;
-        if (said is null || said.Count == 0) return grammar;
-        var colours = new List<CodeToken>();
-        var at = 0;
-        var next = 0;
-        foreach (var token in said)
-        {
-            next = Between(grammar, next, at, token.Start, colours);
-            if (token.Kind != CodeTokenKind.Plain) colours.Add(token);
-            at = token.End;
-        }
-        Between(grammar, next, at, int.MaxValue, colours);
-        return colours;
-    }
-
-    /// <summary>Adds what <paramref name="grammar"/> says from column <paramref name="from"/> to <paramref name="to"/>, its
-    /// tokens cut there, and answers the first token that may go on past it. Tokens before <paramref name="next"/> end
-    /// before <paramref name="from"/>.</summary>
-    private static int Between(IReadOnlyList<CodeToken> grammar, int next, int from, int to, List<CodeToken> colours)
-    {
-        while (next < grammar.Count && grammar[next].End <= from) next++;
-        for (var i = next; i < grammar.Count && grammar[i].Start < to; i++)
-        {
-            var start = Math.Max(grammar[i].Start, from);
-            var end = Math.Min(grammar[i].End, to);
-            if (end > start) colours.Add(new CodeToken(start, end - start, grammar[i].Kind));
-        }
-        return next;
-    }
+    /// <summary>What the service said of <paramref name="line"/>, or null for nothing. An edit gives a line it changes another
+    /// list, and leaves the one it had as it was.</summary>
+    internal IReadOnlyList<CodeToken>? Of(int line) => line >= 0 && line < _lines.Count ? _lines[line] : null;
 
     /// <summary>
     /// Takes <paramref name="edit"/>, which the document just took: the tokens after it shift, and one it reaches keeps

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { endFrames } from './test-environment';
 
 // The environment the setup file restores, held as the standard states it: if happy-dom drops the
 // method or the setup file stops loading, this file fails on its own, not a spreadsheet spec that
@@ -50,7 +51,9 @@ describe('the test environment draws a frame after the timers already due, as a 
     } finally {
       delete hook.__eqFrameHandedOver;
     }
-    expect(handedOver, 'the late frame was handed to the DOM before it was cancelled').toContain(late);
+    expect(handedOver, 'the late frame was handed to the DOM before it was cancelled').toContain(
+      late,
+    );
     expect(handedOver, 'the early frame never reached its timer turn').not.toContain(early);
     expect(drawn).toEqual([]);
   });
@@ -77,5 +80,28 @@ describe('the test environment follows Web Animations', () => {
     motion.cancel();
     await expect(finished).rejects.toMatchObject({ name: 'AbortError' });
     mark.remove();
+  });
+});
+
+// The last of the file, since no frame is drawn after it. The setup file does the same once a file's own hooks are done, when
+// nothing can look any more: a frame that outlived its file failed the run and no test.
+describe('a spec file that ends', () => {
+  it('leaves no frame behind it, whether asked for before it or after', async () => {
+    const drawn: string[] = [];
+    requestAnimationFrame(() => drawn.push('handed to the DOM'));
+    await new Promise<void>((resolve) => {
+      const page = globalThis as { __eqFrameHandedOver?: (id: number) => void };
+      page.__eqFrameHandedOver = () => {
+        delete page.__eqFrameHandedOver;
+        resolve();
+      };
+    });
+    requestAnimationFrame(() => drawn.push('waiting for its timer'));
+
+    endFrames();
+    requestAnimationFrame(() => drawn.push('asked for after it'));
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(drawn).toEqual([]);
   });
 });

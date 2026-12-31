@@ -249,6 +249,128 @@ public class CodeTokenizerTests
         KindAt(CodeLanguages.TypeScript, "let x: number = 1;", 7).Should().Be(CodeTokenKind.Type);
     }
 
+    /// <summary>A slash opens a regular expression where a value can start, and divides after one.</summary>
+    [Theory]
+    [InlineData("x = /a\"b/g;", "/a\"b/g")]
+    [InlineData("f(/[/]/)", "/[/]/")]
+    [InlineData("return /a/", "/a/")]
+    [InlineData("a => /b\\/c/.test(a)", "/b\\/c/")]
+    [InlineData("/a/.test(b)", "/a/")]
+    [InlineData("/* a */ /b/", "/b/")]
+    [InlineData("a / b / c", "")]
+    [InlineData("f(a) / b / c", "")]
+    [InlineData("a[0] / b / c", "")]
+    [InlineData("a++ / b / c", "")]
+    [InlineData("{a} / b / c", "")]
+    [InlineData("this / b / c", "")]
+    [InlineData("a = b / 2;", "")]
+    [InlineData("a = / 2;", "")]
+    [InlineData("<b>c</b><i>d</i>", "")]
+    [InlineData("<b>/c/</b>", "")]
+    // A value stands after the second slash, or right before the first, so the two divide.
+    [InlineData("f(total! / (a / b))", "")]
+    [InlineData("/ (a + b) / 2;", "")]
+    [InlineData("range.from / (a / b)", "")]
+    [InlineData("from / (a / b)", "")]
+    [InlineData("a?.type / b / (c)", "")]
+    [InlineData("/></div>", "")]
+    [InlineData("/>{a}</s>", "")]
+    [InlineData("x = !/a/.test(b)", "/a/")]
+    [InlineData("return!/a/.test(b)", "/a/")]
+    [InlineData("if(a)!/[(]/.test(b)&&c()", "/[(]/")]
+    [InlineData("if(a){}!/[(]/.test(b)", "/[(]/")]
+    [InlineData("f(a)! / (b / c)", "")]
+    [InlineData("f(a)! / b / 2", "")]
+    [InlineData("x = (f(a)! / (b / -c));", "")]
+    [InlineData("x = (f(a)! / (b / [c][0]));", "")]
+    [InlineData("x = (f(a)!/(b/-c));", "")]
+    [InlineData("a[0]! / b / [c]", "")]
+    [InlineData("a! / b, c.replace(/[(]/g, d)", "/[(]/g")]
+    [InlineData("/ (a / b), c.replace(/[(]/g, d)", "/[(]/g")]
+    [InlineData("[.../a/g[b]]", "/a/g")]
+    [InlineData("x = [...new /a/]", "/a/")]
+    [InlineData("/>/g, b", "/>/g")]
+    [InlineData("a = /b/ // c", "/b/")]
+    [InlineData("a = /b/ /* c */", "/b/")]
+    [InlineData("a = /b/ as RegExp", "/b/")]
+    [InlineData("a = /b/ instanceof c ? d : e", "/b/")]
+    public void TypeScript_ReadsARegularExpressionAsOneLiteral(string line, string literal)
+    {
+        var tokens = new List<CodeToken>();
+        CodeLanguages.TypeScript.Tokenize(line, 0, tokens).Should().Be(0);
+        string.Concat(tokens.Where(token => token.Kind == CodeTokenKind.String).Select(token => line[token.Start..token.End]))
+            .Should().Be(literal);
+    }
+
+    /// <summary>One that does not close is no literal, and none is looked for after it: a line of them is read once, and not
+    /// to its end at each slash.</summary>
+    [Fact]
+    public void TypeScript_LooksOnceForWhereARegularExpressionCloses()
+    {
+        var tokens = new List<CodeToken>();
+        CodeLanguages.TypeScript.Tokenize("x = /[a(; y = /b/", 0, tokens).Should().Be(0);
+        tokens.Should().NotContain(token => token.Kind == CodeTokenKind.String);
+    }
+
+    /// <summary>What a directive says is a text, and what stands before it is what it was.</summary>
+    [Theory]
+    [InlineData("csharp", "#region 1) Setup, and what isn't", "1) Setup, and what isn't")]
+    [InlineData("csharp", "    #  endregion (one", "(one")]
+    [InlineData("csharp", "#error Not (yet", "Not (yet")]
+    [InlineData("csharp", "#region", "")]
+    [InlineData("csharp", "#if (A) // region (b", "")]
+    [InlineData("csharp", "a # region (b", "")]
+    [InlineData("c", "#error \"a (\" b", "\"a (\" b")]
+    [InlineData("cpp", "#  warning (a", "(a")]
+    [InlineData("cpp", "#define error (a", "")]
+    public void ADirective_SaysAText(string language, string line, string text)
+    {
+        var tokens = new List<CodeToken>();
+        CodeLanguages.For(language).Tokenize(line, 0, tokens).Should().Be(0);
+        string.Concat(tokens.Where(token => token.Kind == CodeTokenKind.String).Select(token => line[token.Start..token.End]))
+            .Should().Be(text);
+    }
+
+    /// <summary>What an error of C's preprocessor says goes on after a backslash that ends its line, and ends where a comment
+    /// opens, which is read as any other is.</summary>
+    [Theory]
+    [InlineData("#error See (a \\|b) instead \\|c) d|int e;", "String See (a \\|String b) instead \\|String c) d|")]
+    [InlineData("#error \\|(a|(b", "String \\|String (a|")]
+    [InlineData("#warning Old /* kept for|the (series */ int a;", "String Old  Comment /* kept for|Comment the (series */")]
+    [InlineData("#warning Old // a (b|c", "String Old  Comment // a (b|")]
+    [InlineData("#error // a (b|c", "Comment // a (b|")]
+    [InlineData("#error a /* b ( */ c (|d", "String a /* b ( */ c (|")]
+    [InlineData("#error \"http://a (\" /* b|c */", "String \"http://a (\"  Comment /* b|Comment c */")]
+    [InlineData("#error 5\" wide // b|c", "String 5\" wide  Comment // b|")]
+    [InlineData("#error a \\||(b", "String a \\||")]
+    public void AMessageOfC_GoesOnAfterABackslash_AndEndsAtAComment(string lines, string texts)
+    {
+        var state = 0;
+        var said = new List<string>();
+        foreach (var line in lines.Split('|'))
+        {
+            var tokens = new List<CodeToken>();
+            state = CodeLanguages.For("c").Tokenize(line, state, tokens);
+            said.Add(string.Join(" ", tokens.Where(token => token.Kind is CodeTokenKind.String or CodeTokenKind.Comment)
+                .Select(token => $"{token.Kind} {line[token.Start..token.End]}")));
+        }
+        said.Should().Equal(texts.Split('|'));
+        state.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("[A(\"]\")] B", "[A(\"]\")]")]
+    [InlineData("[A(']')] B", "[A(']')]")]
+    [InlineData("[A(@\"\\\", \"]\")] B", "[A(@\"\\\", \"]\")]")]
+    [InlineData("[A(\"\"\"a\"]\"\"\")] B", "[A(\"\"\"a\"]\"\"\")]")]
+    public void CSharp_AnAttributeEndsPastTheStringsItIsGiven(string line, string attribute)
+    {
+        var tokens = new List<CodeToken>();
+        CodeLanguages.CSharp.Tokenize(line, 0, tokens);
+        line[tokens[0].Start..tokens[0].End].Should().Be(attribute);
+        tokens[0].Kind.Should().Be(CodeTokenKind.Attribute);
+    }
+
     [Fact]
     public void Python_DocstringsCommentsAndDecorators()
     {
