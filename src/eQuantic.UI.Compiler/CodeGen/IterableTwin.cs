@@ -116,22 +116,12 @@ internal static class IterableTwin
         if (enumerator is not null && Strategies.ValueCopies.IsMutableValue(bound.ReturnType)) enumerator = Strategies.ValueCopies.Copy(bound.ReturnType, enumerator);
         context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(info.IsAsynchronous ? Eq.LinqIterateAsync : Eq.LinqIterate),
-            [enumerator ?? source, .. Strategies.Expressions.ImpliedCall.Told(Steps(info, bound.ReturnType), info.IsAsynchronous ? AsyncSteps : PlainSteps)]);
+            [enumerator ?? source, .. Strategies.Expressions.ImpliedCall.Told([info.MoveNextMethod, info.CurrentProperty, info.DisposeMethod], info.IsAsynchronous ? AsyncSteps : PlainSteps)]);
     }
 
-    /// <summary>The names the runtime steps an enumerator by, as <see cref="Steps"/> lists the members.</summary>
+    /// <summary>The names the runtime steps an enumerator by, its next item's method, its item's property and its disposal. A method that
+    /// answers an interface's holds the interface's name, or its type is refused (EQ1007), so what C# binds there names it too.</summary>
     private static readonly string[] PlainSteps = ["moveNext", "current", "dispose"], AsyncSteps = ["moveNextAsync", "current", "disposeAsync"];
-
-    /// <summary>The members a loop steps <paramref name="enumerator"/> by: those C# binds, and the type's own answer to one it binds on
-    /// an interface.</summary>
-    private static IReadOnlyList<ISymbol?> Steps(ForEachStatementInfo info, ITypeSymbol enumerator)
-    {
-        return [Own(info.MoveNextMethod), Own(info.CurrentProperty), Own(info.DisposeMethod)];
-
-        ISymbol? Own(ISymbol? step) => step is { ContainingType.TypeKind: TypeKind.Interface } && enumerator is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } type
-            ? type.FindImplementationForInterfaceMember(step) ?? step
-            : step;
-    }
 
     private static JsExpr Refused(CommonForEachStatementSyntax loop, IMethodSymbol method, string instead, ConversionContext context)
     {

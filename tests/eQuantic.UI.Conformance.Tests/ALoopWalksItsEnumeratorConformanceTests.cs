@@ -56,6 +56,11 @@ public class ALoopWalksItsEnumeratorConformanceTests
             void IDisposable.Dispose() => Said += "asked";
         }
         public class Turned { public Short GetEnumerator() => new(); }
+        public struct Held { public int At; public string Loops() { var s = ""; foreach (var x in this) { At += 5; s += x + ","; } return s + At; } }
+        public class Holding(Held held) { private int _step; public int Current => held.At + _step; public bool MoveNext() => ++_step < 3; }
+        public static class Holds { public static Holding GetEnumerator(this Held held) => new(held); }
+        public struct Read { public int At; public string Loops() { var s = ""; foreach (var x in this) { At += 5; s += x + ","; } return s + At; } }
+        public static class Reads { public static IEnumerator<int> GetEnumerator(this Read read) { yield return read.At; yield return read.At + 1; } }
         public class Listed { }
         public static class Lists { public static IEnumerator<string> GetEnumerator(this Listed listed, string mark = "m", params int[] more) { yield return mark + more.Length; } }
         public struct Bag {
@@ -86,7 +91,9 @@ public class ALoopWalksItsEnumeratorConformanceTests
             ("a struct its own method writes, held by two", "var a = new Bag(); var b = a; foreach (var x in b) { } return a.Asked + \"|\" + b.Asked;"),
             ("one in a field, one nothing may write and one a property answers", "var h = new Holder(); foreach (var x in h.Field) { } foreach (var x in h.Kept) { } foreach (var x in h.Prop) { } return h.Field.Asked + \"|\" + h.Kept.Asked + \"|\" + h.Prop.Asked;"),
             ("one in an array, and a loop's own variable", "var many = new Bag[1]; var s = \"\"; foreach (var x in many[0]) { } foreach (var each in many) { foreach (var x in each) { } foreach (var x in each) { } s += each.Asked; } return s + many[0].Asked;"),
-            ("the struct itself, inside it", "var b = new Bag(); var n = b.Loops(); return n + \"|\" + b.Asked;"));
+            ("the struct itself, inside it", "var b = new Bag(); var n = b.Loops(); return n + \"|\" + b.Asked;"),
+            ("the struct itself, inside it, kept by an extension's cursor", "var h = new Held { At = 1 }; return h.Loops() + \"|\" + h.At;"),
+            ("the struct itself, inside it, read by an extension's iterator", "var h = new Read { At = 1 }; return h.Loops() + \"|\" + h.At;"));
 
     private const string Waiting = """
         using System;
