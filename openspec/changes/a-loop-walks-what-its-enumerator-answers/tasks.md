@@ -16,7 +16,7 @@
 
 - [x] 3.1 Conformance rows, both sides run
 - [x] 3.2 Build tests: the module an extension brings, the refusals and where they are
-- [ ] 3.3 Each decision taken back and killed by a row
+- [x] 3.3 Each decision taken back and killed by a row
 
 ## 4. The words
 

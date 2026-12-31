@@ -67,7 +67,6 @@ internal static class FunctionBody
             with { Origin = function };
         var written = Written(function, block, converter);
         var parameters = string.Join(", ", [Giver, .. written.Select(parameter => parameter.Name.ToJsIdentifier())]);
-        converter.UsedHelpers.Add(Eq.Import);
         var produced = JsStatement.Return(JsExpr.Call(JsExpr.Identifier(Eq.LinqProduced),
         [
             copied is null
