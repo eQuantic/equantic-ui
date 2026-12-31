@@ -21,8 +21,8 @@ Feature #2339, one pull request per group, in this order. The last one archives 
 
 ## 4. The core holds what it calls (#3047)
 
-- [ ] 4.1 The calendar's twins are entries of the set
-- [ ] 4.2 The metafile test: a page with no date and no decimal downloads neither
+- [x] 4.1 The calendar's twins are entries of the set
+- [x] 4.2 The metafile test: a page with no date and no decimal downloads neither
 - [ ] 4.3 The benchmark's `/` measured again, its bytes and its requests
 - [ ] 4.4 A page of the samples in a browser: a date, a decimal, a hot reload that adds the first `decimal` of a page
 

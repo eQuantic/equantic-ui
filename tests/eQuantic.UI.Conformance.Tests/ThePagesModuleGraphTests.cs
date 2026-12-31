@@ -142,6 +142,80 @@ public class ThePagesModuleGraphTests
             "a page that asks the browser for nothing downloads nothing it can do");
     }
 
+    /// <summary>
+    /// A page downloads the .NET semantics its code uses (#2339): the dates, the calendar of a culture and the decimal were in the
+    /// core, so a page with none of them downloaded all three. What a page downloads is the core and its graph, read as the
+    /// source modules those files were bundled from, and one that is there and should not be is named with what imports it.
+    /// </summary>
+    [SkippableFact]
+    public void APageDownloadsTheDatesAndTheDecimal_WhereItsCodeUsesThem()
+    {
+        var bun = JsExecutor.RequireBun();
+        var set = Path.Combine(RepoRoot.Find()!, "src", "eQuantic.UI.Server", "wwwroot", "runtime");
+        using var solution = new Solution().App("App", files:
+        [
+            ("Pages/Plain.cs", Holding("Plain", "int", "$\"{_held + 1} of {new[] { 3, 1, 2 }.Length}\"")),
+            ("Pages/Dated.cs", Holding("Dated", "DateTime", "$\"{_held.Year}\"")),
+            ("Pages/Priced.cs", Holding("Priced", "decimal", "(_held * 2).ToString()")),
+            ("Pages/Planned.cs", Page("Planned", "public override VisualNode Build(ComponentContext context) => new Calendar(null, _ => { });")),
+        ]);
+
+        var built = solution.Build(bun: bun, runtimeModules: Path.Combine(set, "runtime.modules.json"));
+
+        built.Failed.Should().BeFalse($"the app builds and bundles:\n{built.Errors}");
+        using var graph = JsonDocument.Parse(File.ReadAllText(Path.Combine(built.OutputDirectory, "modules.graph.json")));
+        using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(set, "runtime.modules.json")));
+        using var metafile = JsonDocument.Parse(File.ReadAllText(Path.Combine(set, "runtime.meta.json")));
+        var core = manifest.RootElement.GetProperty("closure").EnumerateArray().Select(file => file.GetString()!).ToList();
+        const string date = "utils/datetime", counted = "shared/culture-calendar", money = "utils/decimal";
+        string[] Of(string page)
+        {
+            var held = Sources(metafile, core.Concat(Files(graph.RootElement.GetProperty("modules").GetProperty(page), "runtime")));
+            return new[] { date, counted, money }.Where(held.ContainsKey).Select(module => $"{module} (imported by {string.Join(", ", held[module])})").ToArray();
+        }
+
+        Of("Plain").Should().BeEmpty("a page that writes a count uses neither, and one in the core is in every page");
+        Of("Dated").Should().ContainSingle("a page that holds a date brings the dates and no decimal").Which.Should().StartWith(date);
+        Of("Priced").Should().ContainSingle("a page that holds a price brings the decimal and no date").Which.Should().StartWith(money);
+        Of("Planned").Select(held => held.Split(' ')[0]).Should().Equal([date, counted], "a page that draws a calendar brings what it counts days with");
+    }
+
+    /// <summary>A page whose state holds one value, which the server hands over, and whose text is <paramref name="text"/>.</summary>
+    private static string Holding(string name, string type, string text) => Page(name, $$"""
+        private {{type}} _held;
+            public override VisualNode Build(ComponentContext context) => new Text({{text}}, TypeRole.BodyM);
+        """, "StatefulComponent");
+
+    private static string Page(string name, string members, string kind = "StatelessComponent") => $$"""
+        using System;
+        using eQuantic.UI.Components;
+        using eQuantic.UI.Primitives;
+
+        namespace App.Pages;
+
+        [Page("/{{name.ToLowerInvariant()}}")]
+        public sealed class {{name}} : {{kind}}
+        {
+            {{members}}
+        }
+        """;
+
+    /// <summary>The source modules <paramref name="files"/> of the set were bundled from, named as the runtime's source names them,
+    /// each with the modules among them that import it.</summary>
+    private static Dictionary<string, List<string>> Sources(JsonDocument metafile, IEnumerable<string> files)
+    {
+        static string Named(string input) => Regex.Replace(input, @"^.*/eQuantic\.UI\.Runtime/src/|^.*\.\./src/|\.ts$", "");
+        var outputs = metafile.RootElement.GetProperty("outputs");
+        var inputs = metafile.RootElement.GetProperty("inputs");
+        var held = files.Distinct()
+            .SelectMany(file => outputs.GetProperty("./" + file).GetProperty("inputs").EnumerateObject())
+            .Where(input => input.Value.GetProperty("bytesInOutput").GetInt32() > 0)
+            .Select(input => input.Name).Distinct().ToList();
+        return held.ToDictionary(Named, input => held
+            .Where(other => inputs.GetProperty(other).GetProperty("imports").EnumerateArray().Any(import => import.GetProperty("path").GetString() == input))
+            .Select(Named).ToList(), StringComparer.Ordinal);
+    }
+
     private static List<string> Files(JsonElement module, string half) =>
         module.GetProperty(half).EnumerateArray().Select(file => file.GetString()!).ToList();
 
