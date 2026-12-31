@@ -6,14 +6,27 @@ import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
 
 export class ProviderQuestion {
-    constructor(failed: (exception: Error) => void) {
+    constructor(failed: (exception: Error) => void, check: (() => void) | null = null) {
         this._failed = failed;
+        this._check = check;
     }
 
     _failed: (exception: Error) => void = null!;
+    _check: (() => void) | null = null;
+    _enabled: boolean = false;
     _number: number = 0;
     _request: CancellationTokenSource | null = null;
     threw: boolean = false;
+
+    get enabled(): boolean {
+        return this._enabled;
+    }
+
+    set enabled(value: boolean) {
+        if (value === this._enabled) return;
+        this._enabled = value;
+        this._check?.();
+    }
 
     get isOut(): boolean {
         return !(this._request == null);
@@ -22,7 +35,7 @@ export class ProviderQuestion {
     static aboutText(editor: CodeEditorController, edited: (codeChange: CodeChange) => void, check: () => void, failed: (exception: Error) => void) {
         editor.changed = $eq.delegates.combine(editor.changed, edited);
         editor.highlighter.languageChanged = $eq.delegates.combine(editor.highlighter.languageChanged, check);
-        return new ProviderQuestion(failed);
+        return new ProviderQuestion(failed, check);
     }
 
     drop() {
@@ -43,6 +56,10 @@ export class ProviderQuestion {
         this.threw = false;
         let number = this._number;
         if ((pause.compareTo($eq.time.timeSpan.zero) > 0)) this.rest(pause, ask, number, request.token); else ask(number);
+    }
+
+    typed(asks: boolean, pause: TimeSpan, ask: (int: number) => void) {
+        if (asks) this.start(pause, ask); else this.drop();
     }
 
     async rest(pause: TimeSpan, ask: (int: number) => void, number: number, cancellation: CancellationToken) {

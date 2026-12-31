@@ -14,6 +14,10 @@ export class CodeSymbols {
     providers!: any[];
     failed: ((exception: Error) => void) | null = null;
 
+    fail(error: Error) {
+        return this.failed?.(error);
+    }
+
     async requestAsync(cancellation: CancellationToken) {
         let document = this._editor.document;
         let asked: any[] = [];
