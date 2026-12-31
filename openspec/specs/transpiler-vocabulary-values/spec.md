@@ -32,13 +32,19 @@ the value.
 ### Requirement: The text of a value the browser holds as data is .NET's
 
 The text of such a value, from `ToString()`, an interpolation hole or a concatenation, SHALL be
-the text .NET writes for it.
+the text .NET writes for it, held as its own type, as an `object` or an interface, in a list or a tuple of objects, and by code of the app's
+that takes it as a type parameter.
 
 #### Scenario: ToString and an interpolation hole
 
 - **WHEN** a component's browser-side code evaluates `Color.FromRgba(1, 2, 3, 4).ToString()` and
   `$"{Color.FromRgba(1, 2, 3, 4)}"`
 - **THEN** both are `Color { R = 1, G = 2, B = 3, A = 4 }`
+
+#### Scenario: Held as an object
+
+- **WHEN** it evaluates `object o = Color.White;` and writes `"" + o`, `o.ToString()`, `string.Join("|", new object[] { o })` and `new List<object> { o }[0]`
+- **THEN** each is `Color { R = 255, G = 255, B = 255, A = 255 }`, as in .NET; they were `[object Object]`
 
 ### Requirement: Only the vocabulary's type is the vocabulary's
 
@@ -210,7 +216,17 @@ realizer reading it lowers the same element on both sides.
 #### Scenario: A canvas whose initializer names its size
 
 - **WHEN** a component builds `new Canvas(draw) { Width = 96, Height = 48 }`
-- **THEN** the browser's node holds a fixed size of 96 by 48
+- **THEN** it does not compile, since a canvas takes its size as an argument, `Canvas(draw, width: 96, height: 48)`
+
+#### Scenario: A box style whose initializer names its size
+
+- **WHEN** a component builds `new BoxStyle { Width = 96, Height = 48 }`
+- **THEN** the browser's style holds a fixed size of 96 by 48
+
+#### Scenario: A canvas given one size
+
+- **WHEN** a component builds `Canvas(draw, height: 48)`
+- **THEN** the browser's node holds a fixed height of 48 and fills across, as in .NET
 
 #### Scenario: Its page hydrates
 

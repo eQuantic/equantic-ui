@@ -20,18 +20,19 @@ public sealed class ContextTarget : SingleChildNode
     /// press. A finger that travels first is scrolling. The browser's controller holds the same figure.</summary>
     public const float HoldMs = 500;
 
-    public ContextTarget(VisualNode child, Action<ContextRequest> onRequested)
+    public ContextTarget(VisualNode child, Action<ContextRequest> onRequested, bool enabled = true)
         : base(child)
     {
         OnRequested = onRequested;
+        Enabled = enabled;
     }
 
     /// <summary>Where the menu was asked for, in this target's own box, or nowhere when the keyboard asked.</summary>
-    public Action<ContextRequest> OnRequested { get; init; }
+    public Action<ContextRequest> OnRequested { get; }
 
     /// <summary>Whether the target answers. A disabled one answers nothing, and the request goes to no target
     /// around it either.</summary>
-    public bool Enabled { get; init; } = true;
+    public bool Enabled { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

@@ -19,19 +19,22 @@ public sealed class RawGestureDetector : SingleChildNode
 
     /// <param name="child">What the gestures are over.</param>
     /// <param name="gestures">One factory per recognizer, each kept by its place in the list across rebuilds.</param>
-    public RawGestureDetector(VisualNode child, IReadOnlyList<GestureRecognizerFactory> gestures)
+    /// <param name="behavior">Where a pointer has to be for the detector to hear it.</param>
+    public RawGestureDetector(VisualNode child, IReadOnlyList<GestureRecognizerFactory> gestures,
+        HitTestBehavior behavior = HitTestBehavior.DeferToChild)
         : base(child)
     {
         Gestures = gestures;
+        Behavior = behavior;
     }
 
     /// <summary>The recognizers' factories, each kept by its place: a place whose factory makes another type of
     /// recognizer than the one it keeps makes a new one.</summary>
-    public IReadOnlyList<GestureRecognizerFactory> Gestures { get; init; }
+    public IReadOnlyList<GestureRecognizerFactory> Gestures { get; }
 
     /// <summary>Where the detector is hit: only where its child is (the default), or anywhere in its box, hiding the
     /// detectors and listeners behind it or letting them be hit too.</summary>
-    public HitTestBehavior Behavior { get; init; } = HitTestBehavior.DeferToChild;
+    public HitTestBehavior Behavior { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

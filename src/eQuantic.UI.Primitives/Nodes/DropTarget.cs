@@ -18,23 +18,26 @@ public sealed class DropTarget : SingleChildNode
 {
     public override string NodeKind => "dropTarget";
 
-    public DropTarget(VisualNode child, Action<IReadOnlyList<PickedFile>> onDropped)
+    public DropTarget(VisualNode child, Action<IReadOnlyList<PickedFile>> onDropped,
+        Action<bool>? onDragOverChanged = null, bool enabled = true)
         : base(child)
     {
         OnDropped = onDropped;
+        OnDragOverChanged = onDragOverChanged;
+        Enabled = enabled;
     }
 
     /// <summary>The files that landed on the area, in the order the target listed them. Never empty.</summary>
-    public Action<IReadOnlyList<PickedFile>> OnDropped { get; init; }
+    public Action<IReadOnlyList<PickedFile>> OnDropped { get; }
 
     /// <summary>
     /// <c>true</c> when files are carried over the area and <c>false</c> when they leave it or land on
     /// it. Reported for a disabled area too, so it can show why it takes nothing.
     /// </summary>
-    public Action<bool>? OnDragOverChanged { get; init; }
+    public Action<bool>? OnDragOverChanged { get; }
 
     /// <summary>Whether the area takes what is dropped on it. A disabled one refuses the drop.</summary>
-    public bool Enabled { get; init; } = true;
+    public bool Enabled { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

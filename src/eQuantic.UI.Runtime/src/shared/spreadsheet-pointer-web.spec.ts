@@ -63,8 +63,20 @@ function build(calculator: ISheetCalculator | null = null): Built {
   const sheet = new SheetController(400, 8, calculator);
   const scroll = new TableScroll();
   sheet.grid = new SheetGrid(scroll, HEADER_WIDTH, HEADER_HEIGHT);
-  const table = new TableViewport(new LeadingSpans(sheet.document.rowSpans, HEADER_HEIGHT),
-    new LeadingSpans(sheet.document.columnSpans, HEADER_WIDTH), scroll, { pinnedRows: 1, pinnedColumns: 1, canRequestFocus: false });
+  const table = new TableViewport(
+    new LeadingSpans(sheet.document.rowSpans, HEADER_HEIGHT),
+    new LeadingSpans(sheet.document.columnSpans, HEADER_WIDTH),
+    scroll,
+    1,
+    1,
+    undefined,
+    undefined,
+    null,
+    null,
+    null,
+    null,
+    false,
+  );
   for (let row = 0; row < 24; row++)
     for (let column = 0; column < 9; column++) table.add(new TableViewCell(row, column, new Text(`${row}:${column}`)));
   const lowered = lowerVisualNode(new SheetSurface(table, sheet) as never, context);
@@ -358,7 +370,7 @@ describe('the spreadsheet pointer on the web', () => {
     document.body.appendChild(container);
 
     const sheet = new SheetController(30, 6);
-    new Spreadsheet(sheet, { width: SizeValue.fill, height: SizeValue.fixed(240) }).hydrate(container);
+    new Spreadsheet(sheet, SizeValue.fill, SizeValue.fixed(240)).hydrate(container);
     await Promise.resolve();
 
     const drawn = container.firstElementChild as HTMLElement;

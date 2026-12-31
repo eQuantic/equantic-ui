@@ -59,7 +59,7 @@ public class LayoutVocabularySpaceTests
         { "Sortable.Indent", () => Outline(), ["data-eq-sort-indent=\"24\""] },
     };
 
-    private static Sortable Outline() => new(new Column { new SortableItem(Leaf(), "a") }, "outline", _ => { }) { Indent = S4 };
+    private static Sortable Outline() => new(new Column { new SortableItem(Leaf(), "a") }, "outline", _ => { }, indent: S4);
 
     [Theory]
     [MemberData(nameof(Members))]

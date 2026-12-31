@@ -262,6 +262,17 @@ public class AnchoredRealizerTests
         ((HtmlElement)element.Children[0]).AriaDescribedBy.Should().BeNull();
     }
 
+    [Fact]
+    public void AnOpenPanel_TakesThePointer_WhateverTheRowItHangsInSays_AndOneShownByAHoverTakesNone()
+    {
+        // A row paints nothing and says `pointer-events: none`, which inherits: a panel that holds words and no box let a
+        // press through to the page under it (#2747), where Photon's panel takes it over its whole box (#2321).
+        var css = ThemeStylesheet.Generate(Theme);
+
+        css.Should().MatchRegex(@"\n\.eq-anchor-panel \{[^}]*pointer-events: auto; \}");
+        css.Should().MatchRegex(@"\n\.eq-hoverreveal > \.eq-anchor-panel \{[^}]*pointer-events: none;");
+    }
+
     /// <summary>The web's panel is an element standing over the page and over its scrim: a press on what is in it, or on
     /// its padding, is the panel's, whether or not an <see cref="Anchored.OnDismiss"/> put a scrim behind it. Photon
     /// answers the same from the regions of its frame (<c>AnchoredPanelPressTests</c>) (#989).</summary>

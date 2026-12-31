@@ -717,6 +717,7 @@ public class TypeScriptEmitter
         {
             TwinOwnMembers.RefuseKeptOnTheServer(componentClass, semanticModel, _converter);
             TwinBase.RefuseOneWithNoTwin(componentClass, semanticModel, _converter);
+            DefaultText.RefuseANameNotHeld(componentClass, semanticModel, _converter);
         }
 
         // Note: We'll emit imports AFTER generating component code
@@ -2429,7 +2430,7 @@ public class TypeScriptEmitter
     /// </summary>
     private bool EmitGetter(PropertyDeclarationSyntax p, TypeScriptCodeBuilder.ClassBuilder c, string qualifier)
     {
-        var pn = p.Identifier.ValueText.ToCamelCase();
+        var pn = p.MemberTwinName(ModelFor(p));
         // Recorded where a getter is written, and only there (#2040): an auto-property has none, and its type
         // recorded here as well was a write the module never made.
         var annotation = Annotation(DeclaredTypeOf(p.Type));
@@ -2461,7 +2462,7 @@ public class TypeScriptEmitter
     /// </summary>
     private void EmitSetter(PropertyDeclarationSyntax p, TypeScriptCodeBuilder.ClassBuilder c, string qualifier)
     {
-        var pn = p.Identifier.ValueText.ToCamelCase();
+        var pn = p.MemberTwinName(ModelFor(p));
         var setter = p.AccessorList?.Accessors.FirstOrDefault(a => a.Keyword.Text is "set" or "init");
         if (setter?.ExpressionBody != null)
             c.Member(JsClassMember.Setter(qualifier, pn, $"value{Annotation(DeclaredType(p.Type))}",
@@ -2764,12 +2765,7 @@ public class TypeScriptEmitter
         JsExpr Convert(ExpressionSyntax argument)
         {
             JsExpr Written() => _converter.InConstructor(ConstructorPhase.BeforeTheBase, () => _converter.ConvertConstructorArgument(argument));
-            // Found among what the call binds: the model answers nothing of `mark!` by itself.
-            return services is not null
-                && invoked!.Arguments.FirstOrDefault(bound => bound.ArgumentKind == Microsoft.CodeAnalysis.Operations.ArgumentKind.Explicit
-                    && bound.Value.Syntax == argument) is { Parameter: { } parameter } handed
-                    ? services.Handed(handed.Value, parameter, Written)
-                    : Written();
+            return services?.Handed(invoked!.Arguments, argument, Written) ?? Written();
         }
         var bound = BoundArguments.Of(called, Convert);
         if (bound is null)
@@ -2826,17 +2822,19 @@ public class TypeScriptEmitter
         var clause = cls.BaseList?.Types.OfType<PrimaryConstructorBaseTypeSyntax>().FirstOrDefault();
         var state = InstanceState(cls);
         var hasBase = HasEmittedBase(cls);
-        c.Member(twin.Build(cls, state.Select(member => twin.StartOf(member.Slot, member.Declaration, member.TsType, hasBase)).ToList(),
-            hasBase, hasBase ? clause : null, first: null), cls);
-        // The same members, each a class field JavaScript defines on the instance before the constructor
-        // writes it, so the write never reaches an accessor of its name (ClassBuilder.State). An override's
+        var hands = hasBase && HandedStarts.AreHandedBy(ModelFor(cls)?.GetDeclaredSymbol(cls) as INamedTypeSymbol);
+        var starts = state.Select(member => (Member: member, Start: twin.StartOf(member.Slot, member.Declaration, member.TsType, hasBase)))
+            .Select(started => started.Member.OfAnOverride || hands ? started : started with { Start = started.Start.Declared() }).ToList();
+        c.Member(twin.Build(cls, starts.Select(started => started.Start).ToList(), hasBase, hasBase ? clause : null, first: null), cls);
+        // The same members, each a class field JavaScript defines on the instance, with the constant it starts at or
+        // before the constructor writes it, so no write reaches an accessor of its name (ClassBuilder.State). An override's
         // store is declared for TypeScript only: defined, it would be undefined once `super()` returned,
         // whatever the base's constructor had written to the property. So is every member a base's constructor is
         // handed (HandedStarts), which is written before `super()` returns.
-        var hands = hasBase && HandedStarts.AreHandedBy(ModelFor(cls)?.GetDeclaredSymbol(cls) as INamedTypeSymbol);
-        foreach (var member in state)
+        foreach (var (member, start) in starts)
         {
             if (member.OfAnOverride || hands) c.Field(member.Slot, member.TsType, null, member.Declaration, isDeclare: true);
+            else if (start.DeclaredWith is { } constant) c.Field(member.Slot, member.TsType, constant, member.Declaration);
             else c.State(member.Slot, member.TsType, member.Declaration);
         }
     }
@@ -3587,6 +3585,7 @@ public class TypeScriptEmitter
         BeginModule(semanticModel, name);
         TwinOwnMembers.RefuseKeptOnTheServer(cls, semanticModel, _converter);
         TwinBase.RefuseOneWithNoTwin(cls, semanticModel, _converter);
+        DefaultText.RefuseANameNotHeld(cls, semanticModel, _converter);
 
         // The BASE class travels. Dropping it is how `CSharpLanguage : CurlyBraceLanguage` came out
         // as an empty class that answered "tokenize is not a function" — from very far away from the
@@ -3623,6 +3622,11 @@ public class TypeScriptEmitter
                     && DefaultText.Of(declared) is { } fullName)
                     c.Member(JsClassMember.Method("", "toString", "", "", TypeAnnotations ? ": string" : "",
                         JsStatement.Block([JsStatement.Return(JsExpr.Literal(JsStringLiteral.Quote(fullName)))])), cls);
+                // What `base.ToString()` answers of it, where the class or a base of it writes one (#2985).
+                if (!asStatic && semanticModel?.GetDeclaredSymbol(cls) is INamedTypeSymbol named
+                    && DefaultText.NameAsked(named) is { } asked)
+                    c.Member(JsClassMember.Method("", DefaultText.NameMember, "", "", TypeAnnotations ? ": string" : "",
+                        JsStatement.Block([JsStatement.Return(JsExpr.Literal(JsStringLiteral.Quote(asked)))])), cls);
             },
             // A static class has no instance, and TypeScript refuses a static member that reads its class's type
             // parameters (TS2302), so a static generic class declares none (#1855): ErasedTypeParameters below.
@@ -3811,6 +3815,7 @@ public class TypeScriptEmitter
         var isAsync = method.SyntaxNode is { } declaration
             ? Lowering.IsAsync(declaration)
             : method.ReturnType != null && method.ReturnType.StartsWith("Task");
+        if (method.SyntaxNode is { } written) Lowering.RefuseItsBuilder(written);
         var asyncPrefix = isAsync ? "async " : "";
         var promiseReturnType = isAsync && returnType == "void" ? "Promise<void>" : 
                                  isAsync ? $"Promise<{returnType}>" : returnType;

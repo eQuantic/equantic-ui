@@ -22,7 +22,8 @@ import { num } from './css-values';
 import { elementEngine } from './element-engine';
 import type { Element as Position } from './components/Element';
 import type { VisualNodeValue } from './nodes';
-import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
+import { nodeStateFor, type NodeState } from './node-states';
+import { DISPOSABLE } from '../utils/protocols';
 import { passInvalidator } from './pass-invalidator';
 import { registerSurface } from './surfaces';
 

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { photograph, type Picture } from '../support/png';
-import { hydration, open } from '../support/pages';
+import { hydration, open, settled } from '../support/pages';
 
 /**
  * A box's borders in the browser (#712), on the sample's `/borders`: a side drawn alone read pixel by pixel as Photon's
@@ -22,6 +22,7 @@ test.describe('A box’s borders', () => {
 
   test('a side alone tapers around the corners it meets', async ({ page }) => {
     await open(page, '/borders');
+    await settled(page);
     const scene = await photograph(page, 'border-side-alone');
 
     expect(at(scene, 24, 70), '10 above the bottom edge and 4 in, the band reaches up the corner').toBe('0,0,0');
@@ -31,6 +32,7 @@ test.describe('A box’s borders', () => {
 
   test('a hover that widens the border leaves the content where it stood', async ({ page }) => {
     await open(page, '/borders');
+    await settled(page);
     const content = page.locator('#border-hover-content');
     const box = page.locator('#border-hover');
     const rest = { content: await content.boundingBox(), box: await box.boundingBox() };

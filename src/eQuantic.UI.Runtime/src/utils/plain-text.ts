@@ -6,6 +6,7 @@
  * What JavaScript has of its own is written here, and any other value is asked for its text ({@link TEXT}).
  */
 import { activeFormatLocale, cultureFormat, inInvariantCulture, symbols } from './format-culture';
+import { heldText, isAnArray, isReference } from './marks';
 import { answers, NUMBER, TEXT } from './protocols';
 import { double, single } from './real-text';
 
@@ -63,7 +64,34 @@ function ownText(value: unknown, kind: NumberKind): string {
   // A number held with its type: one of string.Format's, or a boxed float, which writes its own digits (#768).
   if (answers(value, NUMBER)) return shortest(value[NUMBER].value, value[NUMBER].kind);
   if (answers(value, TEXT)) return value[TEXT](null);
-  return isPair(value) ? pairText(value) : String(value);
+  // Any other value writes the text its type told where it became an object, and else what it holds, a tuple's items or a
+  // pair's halves.
+  const told = heldText(value);
+  if (told !== undefined) return told;
+  if (isPair(value)) return pairText(value);
+  if (Array.isArray(value)) return isReference(value) ? ANY_COLLECTION : tupleText(value);
+  if (isUntoldCollection(value)) return ANY_COLLECTION;
+  // A ToString may answer null, which is no text.
+  return typeof value === 'object' ? ((value as object).toString() ?? '') : String(value);
+}
+
+/** The text of a collection nobody told the type of, by the interface every one is: never its items. */
+const ANY_COLLECTION = 'System.Collections.IEnumerable';
+
+/** Whether `value` is a set, a dictionary, a query or the platform's bytes, which write no text of their own. */
+function isUntoldCollection(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  return ArrayBuffer.isView(value) || (Symbol.iterator in value && value.toString === Object.prototype.toString);
+}
+
+/**
+ * The text of a value held as an interface of a collection's, `IReadOnlyList<int>` or `IEnumerable<string>`, which says
+ * no type: the one it was told where it was given (#2987), a class of the app's own by its `toString`, and any other,
+ * an array, a set or a query, by the interface it is.
+ */
+export function collectionText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return isAnArray(value) ? (heldText(value) ?? ANY_COLLECTION) : plain(value);
 }
 
 /**
@@ -133,13 +161,19 @@ export function printed(value: unknown, how: Printed | null | undefined): string
  */
 export function recordText(value: unknown, name: string, members: readonly PrintedMember[]): string {
   if (value === null || value === undefined) return '';
-  const data = value as Record<string, unknown>;
-  const written = members.map((member) => {
-    const [label, how] = typeof member === 'string' ? [member, undefined] : member;
-    return `${label} = ${printed(data[label.charAt(0).toLowerCase() + label.slice(1)], how)}`;
-  });
-  const body = written.length === 0 ? '{ }' : `{ ${written.join(', ')} }`;
+  const body = members.length === 0 ? '{ }' : `{ ${membersText(value, members)} }`;
   return name === '' ? body : `${name} ${body}`;
+}
+
+/** The members alone of a {@link recordText}, `A = 1, B = x`, which a `PrintMembers` of the app's own is written beside. */
+export function membersText(value: unknown, members: readonly PrintedMember[]): string {
+  const data = value as Record<string, unknown>;
+  return members
+    .map((member) => {
+      const [label, how] = typeof member === 'string' ? [member, undefined] : member;
+      return `${label} = ${printed(data[label.charAt(0).toLowerCase() + label.slice(1)], how)}`;
+    })
+    .join(', ');
 }
 
 /**

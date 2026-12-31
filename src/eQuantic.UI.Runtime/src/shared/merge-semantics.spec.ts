@@ -143,8 +143,8 @@ describe('a merge and a part that names', () => {
   };
   const containers: [string, string, (content: unknown, label?: string) => unknown][] = [
     ['a set of radios', 'radiogroup', (content, label) => new Adjustable(content as never, () => {}, null, 'radiogroup', null, 'vertical', label)],
-    ['a group', 'group', (content, label) => Object.assign(new Group(content as never), { label })],
-    ['a live region', 'status', (content, label) => Object.assign(new LiveRegion(content as never), { label })],
+    ['a group', 'group', (content, label) => new Group(content as never, label)],
+    ['a live region', 'status', (content, label) => new LiveRegion(content as never, 'polite', label)],
   ];
   for (const [what, role, container] of containers)
     for (const level of [undefined, 2]) {
@@ -220,7 +220,7 @@ describe('a merge and a part that names', () => {
   });
 
   it('names a dialog by a title that is a merge around a named group, by that name alone, as with no merge', () => {
-    const group = Object.assign(new Group(line(text('beta'))), { label: 'Acme' });
+    const group = new Group(line(text('beta')), 'Acme');
     const tree = lower(new Overlay(column(new LabelPart(new MergeSemantics(line(group, new Group(text('cloud')))))) ));
 
     expect(heard(withRole(tree, 'dialog'), tree)).toBe('Acme cloud');

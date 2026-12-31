@@ -235,6 +235,11 @@ public static class Eq
     /// <summary>The record text .NET writes (<c>Color { R = 1, G = 2, B = 3, A = 4 }</c>) for a value the
     /// browser holds as plain data, and the empty string for a null one.</summary>
     public const string RecordText = "$eq.text.record";
+    /// <summary>The members alone of a record's text (<c>R = 1, G = 2</c>), which a <c>PrintMembers</c> of the app's own
+    /// is written beside.</summary>
+    public const string MembersText = "$eq.text.members";
+    /// <summary>The text of a value held as an interface of a collection's: what it was told, or one text of its own.</summary>
+    public const string CollectionText = "$eq.text.collection";
     /// <summary>The method group <c>value.ToString</c> of a value the browser holds as plain data: a
     /// delegate writing <see cref="RecordText"/> of the value it was made with.</summary>
     public const string RecordTextGroup = "$eq.text.recordGroup";
@@ -326,6 +331,10 @@ public static class Eq
     /// <summary><c>Task.FromCanceled</c> (<c>utils/cancellation.ts</c>): a task that ended canceled by a
     /// token that was, refused as .NET refuses one that was not.</summary>
     public const string TaskFromCanceled = "$eq.task.fromCanceled";
+
+    /// <summary>What an <c>await</c> of a type of the app's awaits, given the awaiter its <c>GetAwaiter</c> answered (#3294). One
+    /// arg, and then the names the awaiter holds its members under, up to the last that is not C#'s.</summary>
+    public const string TaskAwaited = "$eq.task.awaited";
 
     /// <summary>The delegate of a method over a target (<c>utils/delegates.ts</c>): one function for a target
     /// and a method, so two delegates made over the same ones are equal, as .NET compares them.</summary>
@@ -630,12 +639,18 @@ public static class Eq
     /// twin (#2488).</summary>
     public const string UnboxTo = "$eq.unboxTo";
 
+    /// <summary>A cast to a reference type, which refuses a value of another one (#3050).</summary>
+    public const string CastTo = "$eq.castTo";
+
     /// <summary><c>o is Tone</c> and <c>o is float</c> over a value held as <c>object</c>.</summary>
     public const string IsBox = "$eq.isBox";
 
     /// <summary>A list or an array converted to <c>object</c> or an interface, compared and hashed by its
     /// identity from then on (#954).</summary>
     public const string Reference = "$eq.reference";
+
+    /// <summary>A value on its way into <c>object</c> with the text .NET writes for it, which only its static type says.</summary>
+    public const string Held = "$eq.held";
 
     /// <summary>An anonymous object, never equal to a value held as data of the same members (#742).</summary>
     public const string Anonymous = "$eq.anonymous";

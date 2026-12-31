@@ -95,10 +95,11 @@ public class EveryFingerHoldsItsOwnTests
     {
         var heard = new List<(PointerPhase Phase, int Pointer, Point Delta)>();
         void Hear(PointerEvent e) => heard.Add((e.Phase, e.Pointer, e.Delta));
-        var host = Open(new Listener(Tall(200))
-        {
-            OnPointerDown = Hear, OnPointerMove = Hear, OnPointerUp = Hear, OnPointerCancel = Hear,
-        });
+        var host = Open(new Listener(Tall(200),
+            onPointerDown: Hear,
+            onPointerMove: Hear,
+            onPointerUp: Hear,
+            onPointerCancel: Hear));
 
         Down(host, 5, 10, 10);
         Down(host, 9, 100, 100);
@@ -131,6 +132,68 @@ public class EveryFingerHoldsItsOwnTests
 
         Up(host, 11, 20, 20);
         _said.Should().Equal("key");
+    }
+
+    public enum Pressed { ALink, APressableAroundALink, APressableWithRoomAroundALink, APressableWithRoomAroundAButton }
+
+    /// <summary>A link is one control as a button is, and a pressable that holds one of them and nothing else is that one, so
+    /// a finger on each part of the pair is two on one control. The first one's press runs alone: on the link or the button it
+    /// is both of them, and on the room around it the pressable's own (#2747).</summary>
+    [Theory]
+    [InlineData(Pressed.ALink, 50, 60, "/orders")]
+    [InlineData(Pressed.APressableAroundALink, 50, 60, "close /orders")]
+    [InlineData(Pressed.APressableWithRoomAroundALink, 10, 60, "close")]
+    [InlineData(Pressed.APressableWithRoomAroundALink, 60, 10, "close /orders")]
+    [InlineData(Pressed.APressableWithRoomAroundAButton, 10, 60, "close")]
+    [InlineData(Pressed.APressableWithRoomAroundAButton, 60, 10, "pin close")]
+    public void ASecondFingerOnAHeldLink_OrOnThePressableThatIsIt_RunsNothingMore(Pressed pressed, float x, float other, string heard)
+    {
+        var link = new Link("/orders", Tall(100));
+        void Close() => _said.Add("close");
+        VisualNode Roomy(VisualNode child) => new Box(new BoxStyle { Padding = EdgeInsets.All(20) }, child);
+        var host = Open(new Row(cross: CrossAlign.Start)
+        {
+            pressed switch
+            {
+                Pressed.ALink => link,
+                Pressed.APressableAroundALink => new Pressable(link, Close),
+                Pressed.APressableWithRoomAroundALink => new Pressable(Roomy(link), Close),
+                _ => new Pressable(Roomy(Key("pin")), Close),
+            },
+        });
+        host.NavigationRequested = _said.Add;
+
+        Down(host, 11, x, 50);
+        Down(host, 12, other, 50);
+        Up(host, 12, other, 50);
+        _said.Should().BeEmpty("the control is the first finger's");
+
+        Up(host, 11, x, 50);
+        _said.Should().Equal(heard.Split(' '));
+
+        // The control is free again once the first finger lifts.
+        _said.Clear();
+        Down(host, 13, x, 50);
+        Up(host, 13, x, 50);
+        _said.Should().Equal(heard.Split(' '));
+    }
+
+    /// <summary>The links of one paragraph share its position, and each is a control of its own.</summary>
+    [Fact]
+    public void TwoFingersOnTwoLinksOfAParagraph_FollowEachItsOwn()
+    {
+        var host = Open(new Text("", spans: [new TextRun("Terms") { Destination = "/terms" }, new TextRun(" and "),
+            new TextRun("privacy") { Destination = "/privacy" }]));
+        host.NavigationRequested = _said.Add;
+        var terms = host.LastFrame!.LinkRegions[0].Bounds.Center;
+        var privacy = host.LastFrame!.LinkRegions[^1].Bounds.Center;
+
+        Down(host, 11, terms.X, terms.Y);
+        Down(host, 12, privacy.X, privacy.Y);
+        Up(host, 12, privacy.X, privacy.Y);
+        Up(host, 11, terms.X, terms.Y);
+
+        _said.Should().Equal("/privacy", "/terms");
     }
 
     [Fact]
@@ -215,14 +278,11 @@ public class EveryFingerHoldsItsOwnTests
     [Fact]
     public void ACanvasHearsEachFinger_AndThatItLeft_AsItLifts()
     {
-        Canvas Pad(string name) => new(_ => { })
-        {
-            Width = 200, Height = 200,
-            OnPointerDown = _ => _said.Add($"{name} down"),
-            OnPointerMove = _ => _said.Add($"{name} move"),
-            OnPointerUp = _ => _said.Add($"{name} up"),
-            OnPointerLeave = () => _said.Add($"{name} leave"),
-        };
+        Canvas Pad(string name) => new(_ => { }, width: 200, height: 200,
+            onPointerDown: _ => _said.Add($"{name} down"),
+            onPointerMove: _ => _said.Add($"{name} move"),
+            onPointerUp: _ => _said.Add($"{name} up"),
+            onPointerLeave: () => _said.Add($"{name} leave"));
         var host = Open(new Row { Pad("left"), Pad("right") });
 
         Down(host, 11, 50, 100);
@@ -408,7 +468,7 @@ public class EveryFingerHoldsItsOwnTests
     [Fact]
     public void AFingerThatLands_LeavesTheMouseOverItsCanvas_UntilItLifts()
     {
-        var pad = new Canvas(_ => { }) { Width = 200, Height = 200, OnPointerLeave = () => _said.Add("left the canvas") };
+        var pad = new Canvas(_ => { }, width: 200, height: 200, onPointerLeave: () => _said.Add("left the canvas"));
         var host = Open(new Row { new Hoverable(pad, over => _said.Add(over ? "over" : "out")), Key("beside") });
         host.PointerMove(50, 100);
 
@@ -426,7 +486,7 @@ public class EveryFingerHoldsItsOwnTests
     [InlineData(PointerKind.Stylus)]
     public void APointerThatLeaves_TakesNothingFromTheMousesDrag(PointerKind kind)
     {
-        var pad = new Canvas(_ => { }) { Width = 200, Height = 200, OnPointerLeave = () => _said.Add("left the canvas") };
+        var pad = new Canvas(_ => { }, width: 200, height: 200, onPointerLeave: () => _said.Add("left the canvas"));
         var host = Open(new Row { new Hoverable(pad, over => _said.Add(over ? "over" : "out")), Tall(200) });
         host.PointerMove(50, 100);
         host.PressDown(50, 100);

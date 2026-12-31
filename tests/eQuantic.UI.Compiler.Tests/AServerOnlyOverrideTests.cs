@@ -46,6 +46,16 @@ public sealed class AServerOnlyOverrideTests
                 """),
         ]);
 
+    /// <summary>A record's own <c>PrintMembers</c> is what its text is written by, with no override of <c>ToString</c> (#3176).</summary>
+    [Fact]
+    public void AServerOnlyPrintMembers_FailsTheBuild_WhereItIsDeclared()
+    {
+        using var solution = App("a record", "[ServerOnly] private bool PrintMembers(System.Text.StringBuilder builder) => System.IO.File.Exists(\"r.txt\");");
+        solution.Build().ErrorsIn("App").Should().ContainSingle()
+            .Which.Should().StartWith(solution.FileOf("App", "Model/Receipt.cs") + "(")
+            .And.Contain("error EQ2010").And.Contain("'Receipt.PrintMembers'");
+    }
+
     [Theory]
     [InlineData("a class", "ToString")]
     [InlineData("a class", "Equals")]

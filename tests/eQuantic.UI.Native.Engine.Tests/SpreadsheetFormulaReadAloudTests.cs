@@ -33,7 +33,7 @@ public class SpreadsheetFormulaReadAloudTests
         var sheet = new SheetController(40, 6, new FormulaCalculator(FormulaCatalog.Empty));
         sheet.Document.SetCell(At("A1"), "7");
         sheet.Document.SetCell(At("B1"), "=A1*6");
-        var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        var host = new PhotonHost(new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill),
             PhotonTheme.Instance, TestSettings.Light, 700, 400)
         {
             SmoothScroll = false,

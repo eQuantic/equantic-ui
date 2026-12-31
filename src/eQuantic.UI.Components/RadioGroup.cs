@@ -17,7 +17,8 @@ namespace eQuantic.UI.Components;
 public sealed class RadioGroup : StatelessComponent
 {
     public RadioGroup(IReadOnlyList<string> options, int selected, Action<int>? onChanged = null,
-        VisualNode? title = null, Func<int, VisualNode>? optionBuilder = null, SelectionControlsTheme? style = null)
+        VisualNode? title = null, Func<int, VisualNode>? optionBuilder = null, SelectionControlsTheme? style = null,
+        bool disabled = false)
     {
         Options = options;
         Selected = selected;
@@ -25,13 +26,14 @@ public sealed class RadioGroup : StatelessComponent
         Title = title;
         OptionBuilder = optionBuilder;
         Style = style;
+        Disabled = disabled;
     }
 
     /// <summary>The options' names: each one's accessible name, and what it shows when no
     /// <see cref="OptionBuilder"/> draws it.</summary>
-    public IReadOnlyList<string> Options { get; init; }
-    public int Selected { get; init; }
-    public Action<int>? OnChanged { get; init; }
+    public IReadOnlyList<string> Options { get; }
+    public int Selected { get; }
+    public Action<int>? OnChanged { get; }
 
     /// <summary>
     /// The group's heading, drawn above the options: its words, or a node of the developer's own (#1607). A
@@ -39,23 +41,23 @@ public sealed class RadioGroup : StatelessComponent
     /// <see cref="TypeRole.Caption"/> on one line, in the muted colour. It names the group, as a field's label names
     /// the field: the heading is the part beside the group (#1916).
     /// </summary>
-    public VisualNode? Title { get; init; }
+    public VisualNode? Title { get; }
 
-    public bool Disabled { get; init; }
+    public bool Disabled { get; }
 
     /// <summary>
     /// Draws what an option shows, by its index, beside the ring the group keeps: an icon and a line
     /// of help, a price beside the name. The option's name in <see cref="Options"/> stays its accessible
     /// name, and the content takes the option's colour where it names none. Null draws the name.
     /// </summary>
-    public Func<int, VisualNode>? OptionBuilder { get; init; }
+    public Func<int, VisualNode>? OptionBuilder { get; }
 
     /// <summary>
     /// This group's own style, member by member ahead of the theme's
     /// <see cref="IAppTheme.SelectionControls"/> slot: a member left null is the slot's, and one the slot
     /// leaves null is the default.
     /// </summary>
-    public SelectionControlsTheme? Style { get; init; }
+    public SelectionControlsTheme? Style { get; }
 
     public override VisualNode Build(ComponentContext context)
     {

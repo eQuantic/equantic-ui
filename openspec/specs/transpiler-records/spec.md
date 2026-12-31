@@ -1243,3 +1243,76 @@ variable while the member runs is not covered.
 - **WHEN** a method runs `Value++; void Add() { Holder.At.Value += 10; } Holder.Then = () => Add(); Value++;` on `Holder.At`,
   `var kept = Holder.At;` follows, and `Holder.Then()` runs
 - **THEN** `kept.Value` is 3 and `Holder.At.Value` 13, as in .NET
+
+### Requirement: A record writes its text through the PrintMembers it declares
+
+A record that declares `PrintMembers(StringBuilder)`, and a record derived from one, SHALL write its text as C# does: its name, `{ `, what `PrintMembers` appends, a
+space where it answers true, and `}`. A record of that chain that declares none SHALL print its base's first and its own members after, and a `base.PrintMembers(builder)`
+SHALL append what the base's prints and answer whether it printed any, over a base that declares none too. A record that declares `ToString` SHALL keep it. A
+record whose own code calls the `PrintMembers` C# writes SHALL find it. A `PrintMembers` of another shape is the app's own method, which the text SHALL NOT
+call and which SHALL be called as any other.
+
+#### Scenario: A member kept out of the text
+
+- **WHEN** `record Secret(string Key) { protected virtual bool PrintMembers(StringBuilder b) { b.Append("***"); return true; } }` and `record Kept(string Key, int N) : Secret(Key)`
+- **THEN** `new Secret("k")` prints `Secret { *** }` and `new Kept("k", 2)` prints `Kept { ***, N = 2 }`, as in .NET; they printed the key
+
+#### Scenario: A method of the same name and another shape
+
+- **WHEN** `record Shaped(int A) { public string PrintMembers(int depth) => "d" + depth; public string Say() => PrintMembers(2); }`
+- **THEN** `new Shaped(1).Say()` answers `d2` and `new Shaped(1)` prints `Shaped { A = 1 }`, as in .NET
+
+#### Scenario: One that prints nothing
+
+- **WHEN** `record None(string Key) { protected virtual bool PrintMembers(StringBuilder b) => false; }`
+- **THEN** `new None("k")` prints `None { }`, as in .NET
+
+#### Scenario: A base that declares none
+
+- **WHEN** `record Mid(int A, int B) : Low(A, 0.1f)` overrides it with `b.Append('['); var any = base.PrintMembers(b); b.Append(']'); return any;` over `record Low(int A, float F)`
+- **THEN** `new Mid(1, 2)` prints `Mid { [A = 1, F = 0.1] }`, as in .NET
+
+### Requirement: A base's text is the base's, or the name of what the object is
+
+`base.ToString()` SHALL answer the text the app's base writes, a record's synthesized one included, and where no base of the app's
+says one, the full name of what the object is, as `Object.ToString` and `ValueType.ToString` answer it: a class derived from the one
+that asks answers its own. The text C# writes for a record SHALL be the base's name over the members of what the object is, or over
+what a `PrintMembers` of the app's appends for it, since the one it calls is virtual. A record over one whose `ToString` is sealed SHALL have that one's text, since C# writes it none
+of its own. In a generic type, whose name carries type arguments the browser does not hold, in a component, and over a class of
+.NET's that writes a text of its own, an exception, it SHALL fail the build with EQ1004, which says to write the text, and so SHALL
+a generic type derived from one whose text is its name. An abstract generic type SHALL be written, since no object is ever one, and
+what a member kept on the server asks its base SHALL refuse nothing. `base.Equals` and `base.GetHashCode` SHALL answer as `Object`
+and `ValueType` answer them: a struct's compares its fields, and never asks the `Equals` the struct wrote over it, and the
+`Equals(object)` C# writes for a record compares what the object is, since the `Equals` it calls is virtual.
+
+#### Scenario: A class with no base of the app's
+
+- **WHEN** `class Quoted { public override string ToString() => "[" + base.ToString() + "]"; }` and `class OverQuoted : Quoted { }`
+  are declared in `My.App`
+- **THEN** their texts are `[My.App.Quoted]` and `[My.App.OverQuoted]`, where the bundle failed on a `super` handed on as a value
+
+#### Scenario: A base that writes its own
+
+- **WHEN** a record `OverRec(int B) : Rec(B)`, over `Rec(int A)`, overrides `ToString` with `"of " + base.ToString()`
+- **THEN** `new OverRec(2)` writes `of Rec { A = 2, B = 2 }`
+
+#### Scenario: A record over one whose text is sealed
+
+- **WHEN** a record `Last(string N) : OverSealed(0.1f)` is written, over `OverSealed(float W) : Rec(1)`, which seals
+  `ToString() => base.ToString() + "!"`
+- **THEN** `new Last("n")` writes `Rec { A = 1, W = 0.1, N = n }!`, where it wrote a text of its own
+
+#### Scenario: A base's text over a PrintMembers of the app's
+
+- **WHEN** `record Closed(int A) : Low(A)` seals `ToString() => "of " + base.ToString()`, and `record Under(int A) : Closed(A)` declares a `PrintMembers` that appends `under`
+- **THEN** `new Under(1)` writes `of Low { under }`, as in .NET
+
+#### Scenario: A record that asks its base whether another is equal
+
+- **WHEN** a record `Upper(int A, int B) : Lower(A)` writes `public bool Same(object o) => base.Equals(o);`
+- **THEN** `new Upper(1, 2).Same(new Upper(1, 3))` is false, where it was true
+
+#### Scenario: A struct whose Equals asks its base
+
+- **WHEN** a struct `Pair` writes `public override bool Equals(object? other) => base.Equals(other);`
+- **THEN** two of the same fields are equal and two of different ones are not, where the call ran the stack out

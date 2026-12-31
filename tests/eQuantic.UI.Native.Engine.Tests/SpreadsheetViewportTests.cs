@@ -24,7 +24,7 @@ public class SpreadsheetViewportTests
         float height = 600, IAppTheme? theme = null)
     {
         var sheet = new SheetController(rows, cols);
-        var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        var host = new PhotonHost(new Spreadsheet(sheet, width: SizeValue.Fill, height: SizeValue.Fill),
             theme ?? PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = true }, width, height)
         {
             SmoothScroll = false,

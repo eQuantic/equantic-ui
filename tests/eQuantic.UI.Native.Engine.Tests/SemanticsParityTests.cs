@@ -196,7 +196,8 @@ public class SemanticsParityTests(ITestOutputHelper output)
         yield return new("case merge a heading over a picture named with spaces", () => new MergeSemantics(
             new Image("logo.png", 96, 24, label: "  "), headingLevel: 1));
         yield return new("case merge a heading of a named group", () => new MergeSemantics(new Group(
-            Line(new Image("logo.png", 96, 24), new Text("beta"))) { Label = "Acme" }, headingLevel: 1));
+            Line(new Image("logo.png", 96, 24), new Text("beta")),
+            label: "Acme"), headingLevel: 1));
         yield return new("case merge a heading of controls alone", () => new MergeSemantics(
             Line(new Button("Mute"), new Button("Leave")), headingLevel: 1));
         yield return new("case merge a heading that is a link", () => new MergeSemantics(
@@ -212,7 +213,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
         yield return new("case exclude", () => Line(
             new ExcludeSemantics(new Text("Decoration", TypeRole.BodyM)), new Text("Shown", TypeRole.BodyM)));
         yield return new("case exclude, not excluding",
-            () => new ExcludeSemantics(new Text("Read", TypeRole.BodyM)) { Excluding = false });
+            () => new ExcludeSemantics(new Text("Read", TypeRole.BodyM), excluding: false));
 
         // A dialog named by the part that titles it (#1916): a part that is a composite, a part beside a label and
         // one that says nothing beside it, two parts, a part inside a layer that is no dialog, and a dialog panel.
@@ -283,18 +284,16 @@ public class SemanticsParityTests(ITestOutputHelper output)
 
     private static VisualNode Table(TableRole role) =>
         new TableView(new UniformTableSpans(6, 28), new UniformTableSpans(4, 96),
-            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM))
-        {
-            PinnedRows = 1,
-            PinnedColumns = 1,
-            Label = "Ledger",
-            Role = role,
-            CellRole = (row, column) => row == 0 ? TableCellRole.ColumnHeader
+            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM),
+            pinnedRows: 1,
+            pinnedColumns: 1,
+            label: "Ledger",
+            role: role,
+            cellRole: (row, column) => row == 0 ? TableCellRole.ColumnHeader
                 : column == 0 ? TableCellRole.RowHeader
                 : TableCellRole.Cell,
-            Selected = (row, column) => column == 2 && row >= 2 && row <= 3,
-            Current = new TableRange(3, 2),
-        };
+            selected: (row, column) => column == 2 && row >= 2 && row <= 3,
+            current: new TableRange(3, 2));
 
     /// <summary>A text field a listbox hangs from, the code editor's go-to in small (#1088): an editable
     /// combobox, the keyboard on its second option.</summary>
@@ -321,7 +320,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
         var columns = new UniformTableSpans(2, 96);
         var scroll = new TableScroll();
         scroll.Arrange(new Size(400, 300), columns.Total, rows.Total, 96, 28, reduceMotion: true);
-        var viewport = new TableViewport(rows, columns, scroll) { Label = "Ledger", Role = TableRole.Table };
+        var viewport = new TableViewport(rows, columns, scroll, label: "Ledger", role: TableRole.Table);
         foreach (var (row, column) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) })
             viewport.Add(new TableViewCell(row, column, new Text($"{row}:{column}", TypeRole.BodyM)));
         return viewport;
@@ -334,7 +333,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
         var columns = new UniformTableSpans(1, 240);
         var scroll = new TableScroll();
         scroll.Arrange(new Size(400, 300), columns.Total, rows.Total, 240, 96, reduceMotion: true);
-        var viewport = new TableViewport(rows, columns, scroll) { Label = "Order", Role = TableRole.Table };
+        var viewport = new TableViewport(rows, columns, scroll, label: "Order", role: TableRole.Table);
         viewport.Add(new TableViewCell(0, 0, Lines(new LabelPart(new Text("Quantity", TypeRole.Label)),
             new TextEntry("", _ => { }))));
         return viewport;

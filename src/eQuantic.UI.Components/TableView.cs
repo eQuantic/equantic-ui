@@ -32,7 +32,7 @@ public sealed class TableView : StatefulComponent
     private readonly TableScroll _ownScroll = new();
 
     /// <summary>The configuration of the latest build: a parent that builds again hands a new one, and
-    /// everything is read from it, its init-only settings included.</summary>
+    /// everything is read from it.</summary>
     private TableView _config;
 
     private Size _viewport;
@@ -41,11 +41,33 @@ public sealed class TableView : StatefulComponent
     private int _firstColumn;
     private int _lastColumn = -1;
 
-    public TableView(TableSpans rows, TableSpans columns, Func<int, int, VisualNode?> cellBuilder)
+    public TableView(TableSpans rows, TableSpans columns, Func<int, int, VisualNode?> cellBuilder,
+        int pinnedRows = 0, int pinnedColumns = 0, int overscan = 3, SizeValue width = default,
+        SizeValue height = default, IReadOnlyList<TableViewCell>? marks = null, TableScrollRequest? request = null,
+        Action<TableOffset>? onScrolled = null, Action<Size>? onViewportChanged = null, string? label = null,
+        bool canRequestFocus = true, TableScroll? scroll = null, TableRole role = TableRole.Group,
+        Func<int, int, TableCellRole>? cellRole = null, Func<int, int, bool>? selected = null,
+        TableRange? current = null)
     {
         Rows = rows;
         Columns = columns;
         CellBuilder = cellBuilder;
+        PinnedRows = pinnedRows;
+        PinnedColumns = pinnedColumns;
+        Overscan = overscan;
+        Width = width;
+        Height = height;
+        Marks = marks;
+        Request = request;
+        OnScrolled = onScrolled;
+        OnViewportChanged = onViewportChanged;
+        Label = label;
+        CanRequestFocus = canRequestFocus;
+        Scroll = scroll;
+        Role = role;
+        CellRole = cellRole;
+        Selected = selected;
+        Current = current;
         _config = this;
     }
 
@@ -60,31 +82,31 @@ public sealed class TableView : StatefulComponent
     public Func<int, int, VisualNode?> CellBuilder { get; }
 
     /// <summary>How many leading rows stay at the top while the others scroll.</summary>
-    public int PinnedRows { get; init; }
+    public int PinnedRows { get; }
 
     /// <summary>How many leading columns stay at the leading edge while the others scroll.</summary>
-    public int PinnedColumns { get; init; }
+    public int PinnedColumns { get; }
 
     /// <summary>Rows and columns built past each edge of the window, so a scroll shows cells, not blank.</summary>
-    public int Overscan { get; init; } = 3;
+    public int Overscan { get; }
 
-    public SizeValue Width { get; init; }
-    public SizeValue Height { get; init; }
+    public SizeValue Width { get; }
+    public SizeValue Height { get; }
 
     /// <summary>The marks to draw above the cells, each a <see cref="TableViewCell"/> over its range.</summary>
-    public IReadOnlyList<TableViewCell>? Marks { get; init; }
+    public IReadOnlyList<TableViewCell>? Marks { get; }
 
     /// <summary>A scroll to an offset, or a range to reveal, honoured once per version.</summary>
-    public TableScrollRequest? Request { get; init; }
+    public TableScrollRequest? Request { get; }
 
     /// <summary>Where the grid stands under the window, each time that changes.</summary>
-    public Action<TableOffset>? OnScrolled { get; init; }
+    public Action<TableOffset>? OnScrolled { get; }
 
     /// <summary>The size of the part of the window the cells scroll in, each time that changes.</summary>
-    public Action<Size>? OnViewportChanged { get; init; }
+    public Action<Size>? OnViewportChanged { get; }
 
     /// <summary>Accessible name.</summary>
-    public string? Label { get; init; }
+    public string? Label { get; }
 
     /// <summary>
     /// The scroll to keep the grid's offset in, when what composes the table must read it between builds
@@ -92,29 +114,29 @@ public sealed class TableView : StatefulComponent
     /// against it. Null keeps one the table owns. <em>How does Flutter solve it?</em> The
     /// <c>ScrollController</c> a scrollable is handed, kept by its owner across rebuilds.
     /// </summary>
-    public TableScroll? Scroll { get; init; }
+    public TableScroll? Scroll { get; }
 
     /// <summary>Whether the table is a stop of the Tab order itself and scrolls by the keys
     /// (<see cref="TableViewport.CanRequestFocus"/>): false leaves the keyboard to what composes it.</summary>
-    public bool CanRequestFocus { get; init; } = true;
+    public bool CanRequestFocus { get; }
 
     /// <summary>What the table is to a reader (<see cref="TableViewport.Role"/>): a group, as by default, a
     /// table or a grid.</summary>
-    public TableRole Role { get; init; }
+    public TableRole Role { get; }
 
     /// <summary>What the cell at a row and a column is in a table or a grid
     /// (<see cref="TableViewCell.Role"/>); null makes every one a cell. <em>How does Flutter solve it?</em>
     /// Its builder returns a <c>TableViewCell</c> that says it; here the table builds the cell around what
     /// its builder returns, so it asks this beside it.</summary>
-    public Func<int, int, TableCellRole>? CellRole { get; init; }
+    public Func<int, int, TableCellRole>? CellRole { get; }
 
     /// <summary>Whether the cell at a row and a column is in a grid's selection
     /// (<see cref="TableViewCell.Selected"/>); null selects none.</summary>
-    public Func<int, int, bool>? Selected { get; init; }
+    public Func<int, int, bool>? Selected { get; }
 
     /// <summary>A grid's current cell (<see cref="TableViewCell.Current"/>), a range of one cell; null has
     /// none.</summary>
-    public TableRange? Current { get; init; }
+    public TableRange? Current { get; }
 
     public override void AdoptConfig(UiComponent next)
     {
@@ -144,19 +166,17 @@ public sealed class TableView : StatefulComponent
         // the end, and is chosen again rather than asking the builder for rows the grid no longer has.
         if (!Covers(scroll.Offset) || _lastRow >= rows.Count || _lastColumn >= columns.Count) Window(scroll.Offset);
 
-        var viewport = new TableViewport(rows, columns, scroll)
-        {
-            PinnedRows = pinnedRows,
-            PinnedColumns = pinnedColumns,
-            Width = config.Width,
-            Height = config.Height,
-            Request = config.Request,
-            OnScrolled = Scrolled,
-            OnViewportChanged = ViewportChanged,
-            Label = config.Label,
-            CanRequestFocus = config.CanRequestFocus,
-            Role = config.Role,
-        };
+        var viewport = new TableViewport(rows, columns, scroll,
+            pinnedRows: pinnedRows,
+            pinnedColumns: pinnedColumns,
+            width: config.Width,
+            height: config.Height,
+            request: config.Request,
+            onScrolled: Scrolled,
+            onViewportChanged: ViewportChanged,
+            label: config.Label,
+            canRequestFocus: config.CanRequestFocus,
+            role: config.Role);
 
         // The corner, the pinned rows over the columns in the window, the pinned columns down the rows
         // in the window, and the window itself.

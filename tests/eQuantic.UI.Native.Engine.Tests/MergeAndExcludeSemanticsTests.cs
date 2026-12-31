@@ -102,8 +102,8 @@ public class MergeAndExcludeSemanticsTests
             return new MergeSemantics(Line(kind switch
             {
                 "radiogroup" => new Adjustable(content, _ => { }, role: AdjustableRole.Radiogroup, label: label),
-                "group" => new Group(content) { Label = label },
-                _ => new LiveRegion(content) { Label = label },
+                "group" => new Group(content, label),
+                _ => new LiveRegion(content, label: label),
             }, new Text("Billing")), level);
         }
 
@@ -196,10 +196,8 @@ public class MergeAndExcludeSemanticsTests
     public void AnExcludedSubtree_IsHeardByNoOne_AndOneNotExcludingIsReadAsIfItWereNotThere()
     {
         VisualNode Build(bool excluding) => Line(
-            new ExcludeSemantics(Line(new Icon(Icons.Check, IconSize.Sm, label: "Done"), new Text("Decoration", TypeRole.BodyM)))
-            {
-                Excluding = excluding,
-            },
+            new ExcludeSemantics(Line(new Icon(Icons.Check, IconSize.Sm, label: "Done"), new Text("Decoration", TypeRole.BodyM)),
+                excluding: excluding),
             new Text("Shown", TypeRole.BodyM));
 
         Photon(Build(true)).Semantics().Select(stop => stop.Label).Should().Equal("Shown");

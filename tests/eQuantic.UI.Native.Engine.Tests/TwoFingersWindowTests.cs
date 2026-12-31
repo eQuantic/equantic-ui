@@ -58,12 +58,10 @@ public class TwoFingersWindowTests
                     () =>
                     {
                         lock (_gate) _pressed.Add($"{key}");
-                    }))
-                {
-                    OnPointerDown = e => Hear(key, e),
-                    OnPointerUp = e => Hear(key, e),
-                    OnPointerCancel = e => Hear(key, e),
-                });
+                    }),
+                    onPointerDown: e => Hear(key, e),
+                    onPointerUp: e => Hear(key, e),
+                    onPointerCancel: e => Hear(key, e)));
             }
             return row;
         }

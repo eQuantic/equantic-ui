@@ -55,7 +55,7 @@ export class Spreadsheet extends SheetView {
         return this.controller.editing && this.controller.entryView === 'cell' && (this.controller.entry.completion.isOpen || this.controller.entry.signatureHelp.isOpen);
     }
 
-    constructor(controller?: any, props?: any) {
+    constructor(controller?: any, width?: any, height?: any, overscan: any = 3, props?: any) {
         const $$_scroll: TableScroll = new TableScroll();
         const $$_offers: CodeOffers = new CodeOffers();
         const $$_runs: any = $eq.collections.dictionary<bigint, number>();
@@ -65,7 +65,10 @@ export class Spreadsheet extends SheetView {
         if (this._offers === undefined) this._offers = $$_offers;
         if (this._runs === undefined) this._runs = $$_runs;
         if (this._before === undefined) this._before = $$_before;
-        if (this.overscan === undefined) this.overscan = 3;
+        if (this.overscan === undefined) this.overscan = 0;
+        this.width = width;
+        this.height = height;
+        this.overscan = overscan;
         this._config = this;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -99,7 +102,8 @@ export class Spreadsheet extends SheetView {
         let revealed = this.controller.revealCell;
         let ranges = this.controller.ranges;
         let active = this.controller.activeCell;
-        let table = new TableView(this._rows, this._columns, (row: number, column: number) => this.cell(row, column, document, palette, numbers), { pinnedRows: 1, pinnedColumns: 1, overscan: this._config.overscan, width: SizeValue.fill, height: SizeValue.fill, scroll: this._scroll, marks: this.marks(palette, theme), request: $eq.withPatch(new TableScrollRequest(this.controller.revealVersion), { reveal: new TableRange(revealed.row + 1 | 0, revealed.col + 1 | 0) }), onScrolled: $eq.delegates.bound(this, this.scrolled), onViewportChanged: $eq.delegates.bound(this, this.viewportChanged), canRequestFocus: false, role: 'grid', label: SdkStrings.spreadsheet, cellRole: (row: number, column: number) => Spreadsheet.cellRoleAt(row, column), selected: (row: number, column: number) => row > 0 && column > 0 && Spreadsheet.inAny(ranges, new CellRef(row - 1 | 0, column - 1 | 0)), current: new TableRange(active.row + 1 | 0, active.col + 1 | 0) });
+        let $n1: any; let $n2: any; let $n3: any; let $n4: any; let $n5: any; let $n6: any; let $n7: any; let $n8: any; let $n9: any; let $n10: any; 
+        let table = new TableView(($n1 = this._rows, $n2 = this._columns, $n3 = this._config.overscan, $n4 = this._scroll, $n5 = this.marks(palette, theme), $n6 = $eq.withPatch(new TableScrollRequest(this.controller.revealVersion), { reveal: new TableRange(revealed.row + 1 | 0, revealed.col + 1 | 0) }), $n7 = $eq.delegates.bound(this, this.scrolled), $n8 = $eq.delegates.bound(this, this.viewportChanged), $n9 = SdkStrings.spreadsheet, $n10 = new TableRange(active.row + 1 | 0, active.col + 1 | 0), $n1), $n2, (row: number, column: number) => this.cell(row, column, document, palette, numbers), 1, 1, $n3, SizeValue.fill, SizeValue.fill, $n5, $n6, $n7, $n8, $n9, false, $n4, 'grid', (row: number, column: number) => Spreadsheet.cellRoleAt(row, column), (row: number, column: number) => row > 0 && column > 0 && Spreadsheet.inAny(ranges, new CellRef(row - 1 | 0, column - 1 | 0)), $n10);
         let offers = this.offers(context, numbers);
         return new Box(new BoxStyle({ width: this._config.width, height: this._config.height, border: new Border(1, palette.gridline), clip: true }), new SheetSurface(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }), table), this.controller, { onChanged: () => this.controller.refresh(), label: SdkStrings.spreadsheet, caretColor: palette.cellText, announcement: this.announcement(document), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3], onRoomChanged: (room) => this._offers.keep(room, this.offering, (change: () => void) => this.setState(change)) }));
     }
@@ -115,7 +119,7 @@ export class Spreadsheet extends SheetView {
         let entry = this.controller.entry;
         if (!this.offering) {
             this._offers.forget();
-            return [null, Point.zero, -1, []];
+            return [null, Point.zero, -1, $eq.held([], 'System.Collections.Generic.List`1[eQuantic.UI.Primitives.Positioned]')];
         }
         this.controller.cellEditorGrid;
         let editor = this.controller.editorBounds;
@@ -367,8 +371,8 @@ export class Spreadsheet extends SheetView {
         $eq.collections.listAdd(marks, Spreadsheet.mark(new SheetRange(this.controller.activeCell), new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, border: new Border(2, focused ? palette.activeOutline : palette.dimmedOutline) })), Spreadsheet.cursorKey, Motion.state));
         let corner = new Stack();
         corner.add(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill })));
-        let $n1: any; let $n2: any; let $n3: any; 
-        corner.add(new Positioned(($n1 = new Box(new BoxStyle({ width: SizeValue.fixed(Spreadsheet.fillHandle), height: SizeValue.fixed(Spreadsheet.fillHandle), background: focused ? palette.fillHandle : palette.dimmedOutline, border: new Border(1, palette.cellBackground) })), $n2 = -1, $n3 = -1, $n1), null, $n3, $n2));
+        let $n11: any; let $n12: any; let $n13: any; 
+        corner.add(new Positioned(($n11 = new Box(new BoxStyle({ width: SizeValue.fixed(Spreadsheet.fillHandle), height: SizeValue.fixed(Spreadsheet.fillHandle), background: focused ? palette.fillHandle : palette.dimmedOutline, border: new Border(1, palette.cellBackground) })), $n12 = -1, $n13 = -1, $n11), null, $n13, $n12));
         $eq.collections.listAdd(marks, Spreadsheet.mark(new SheetRange(new CellRef(selection.bottomRow, selection.rightCol)), corner));
         return marks;
     }

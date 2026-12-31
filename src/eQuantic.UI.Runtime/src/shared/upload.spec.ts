@@ -4,6 +4,7 @@ import { FileFilter, UploadPolicy, UploadedFile } from './primitive-values';
 import { Upload, UploadSlots, type UploadOptions } from './upload';
 import { WebUploads } from './devices/uploads';
 import { installCulture } from '../utils/culture';
+import { CancellationTokenSource } from '../utils/cancellation';
 
 /**
  * The browser's `Upload`, against a tus server of its own in memory. What a page relies on is the
@@ -18,6 +19,8 @@ interface Received {
   headers: Record<string, string>;
   offset?: number;
   length?: number;
+  /** When the server read it, in milliseconds of the page's clock. */
+  at: number;
 }
 
 /** The server: its uploads by id, every request it received, and failures a test plans. */
@@ -27,6 +30,8 @@ class TusServer {
   /** For each creation the browser sent, how many creations had been answered when it was sent. */
   readonly answeredWhenCreated: number[] = [];
   answeredCreations = 0;
+  /** How long the server takes to answer a creation it already made, in milliseconds. */
+  creationTakes = 0;
   /** Answers the next requests of a method with this, before the server reads them. */
   readonly planned: { method: string; status: number; body?: string; headers?: Record<string, string> }[] = [];
   private next = 0;
@@ -40,6 +45,7 @@ class TusServer {
       headers,
       offset: offset === undefined ? undefined : Number(offset),
       length: body?.size,
+      at: performance.now(),
     });
     const plan = this.planned.findIndex((planned) => planned.method === method);
     if (plan >= 0) {
@@ -53,7 +59,10 @@ class TusServer {
       case 'POST': {
         const created = `${(++this.next).toString(16).padStart(32, '0')}`;
         this.uploads.set(created, { length: Number(headers['Upload-Length']), bytes: [] });
-        return xhr.reply(201, { Location: `http://localhost/api/_equantic/uploads/${created}` });
+        const answer = () => xhr.reply(201, { Location: `http://localhost/api/_equantic/uploads/${created}` });
+        if (this.creationTakes === 0) return answer();
+        setTimeout(answer, this.creationTakes);
+        return;
       }
       case 'HEAD': {
         const upload = this.uploads.get(id);
@@ -169,6 +178,20 @@ function settled(upload: Upload, ...states: string[]): Promise<Upload> {
 }
 
 const patches = () => server.received.filter((request) => request.method === 'PATCH');
+const requests = (method: string) => server.received.filter((request) => request.method === method);
+
+/** Resolves once the server holds this many of the upload's bytes. */
+function holding(upload: Upload, bytes: bigint): Promise<void> {
+  return new Promise((resolve) => {
+    const subscription = upload.subscribe((changed) => {
+      if (changed.sent < bytes) return;
+      subscription.dispose();
+      resolve();
+    });
+  });
+}
+
+const milliseconds = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
 
 describe('Upload', () => {
   beforeEach(() => {
@@ -328,6 +351,212 @@ describe('Upload', () => {
     expect(localStorage.length).toBe(0);
     upload.resume();
     expect(upload.state).toBe('cancelled');
+  });
+
+  it('asks again to remove a cancelled upload while the server is busy with it, or does not answer', async () => {
+    // The server is still taking the part the cancel cut, and holds the upload while it does (#3387).
+    server.planned.push({ method: 'DELETE', status: 423 }, { method: 'DELETE', status: 0 }, { method: 'DELETE', status: 503 });
+    const upload = new Upload(file('bracket.stl', 20), models, quick).begin();
+    await holding(upload, 8n);
+
+    upload.cancel();
+    expect(upload.state).toBe('cancelled');
+    await vi.waitFor(() => expect(server.uploads.size).toBe(0));
+
+    expect(requests('DELETE')).toHaveLength(4);
+    expect(new Set(requests('DELETE').map((request) => request.url)).size).toBe(1);
+    expect(upload.state).toBe('cancelled');
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('waits between the tries of a removal as between those of a part, and stops past the last', async () => {
+    for (let i = 0; i < 9; i++) server.planned.push({ method: 'DELETE', status: 423 });
+    const upload = new Upload(file('bracket.stl', 20), models, { ...quick, retryDelays: [0, 60, 0] }).begin();
+    await holding(upload, 8n);
+
+    upload.cancel();
+    await vi.waitFor(() => expect(requests('DELETE')).toHaveLength(4));
+    await milliseconds(20);
+    // One and three more: what is left is the server's to remove at its expiry.
+    const removals = requests('DELETE');
+    expect(removals).toHaveLength(4);
+    expect(removals[2].at - removals[1].at).toBeGreaterThanOrEqual(55);
+  });
+
+  it.each([204, 403, 404, 410])('asks once for a removal the server answers %i', async (status) => {
+    server.planned.push({ method: 'DELETE', status });
+    const upload = new Upload(file('bracket.stl', 20), models, quick).begin();
+    await holding(upload, 8n);
+
+    upload.cancel();
+    await milliseconds(20);
+    expect(requests('DELETE')).toHaveLength(1);
+  });
+
+  it('cancels while the server creates the upload, and removes what it made', async () => {
+    server.creationTakes = 15;
+    const upload = new Upload(file('bracket.stl', 20), models, quick).begin();
+    await vi.waitFor(() => expect(server.uploads.size).toBe(1), { interval: 1 });
+
+    upload.cancel();
+    expect(upload.state).toBe('cancelled');
+    await vi.waitFor(() => expect(requests('DELETE')).toHaveLength(1));
+
+    expect(server.uploads.size).toBe(0);
+    expect(patches()).toHaveLength(0);
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('pauses while the server creates the upload, and goes on with the one it made', async () => {
+    server.creationTakes = 15;
+    const upload = new Upload(file('bracket.stl', 20), models, quick).begin();
+    await vi.waitFor(() => expect(server.uploads.size).toBe(1), { interval: 1 });
+
+    upload.pause();
+    await vi.waitFor(() => expect(localStorage.length).toBe(1));
+    expect(upload.state).toBe('paused');
+    expect(patches()).toHaveLength(0);
+
+    upload.resume();
+    await settled(upload, 'completed', 'failed');
+    expect(requests('POST')).toHaveLength(1);
+    expect([...server.uploads.values()].map((held) => held.bytes.length)).toEqual([20]);
+  });
+
+  it('resumes before the creation it was paused in is answered, and creates no other', async () => {
+    server.creationTakes = 15;
+    const upload = new Upload(file('bracket.stl', 20), models, quick).begin();
+    await vi.waitFor(() => expect(server.uploads.size).toBe(1), { interval: 1 });
+
+    upload.pause();
+    upload.resume();
+    await settled(upload, 'completed', 'failed');
+
+    expect(upload.state).toBe('completed');
+    expect(requests('POST')).toHaveLength(1);
+    expect(patches().map((patch) => patch.offset)).toEqual([0, 8, 16]);
+  });
+
+  it("holds the next file until a visitor's first creation is answered, though the first was cancelled", async () => {
+    server.creationTakes = 15;
+    const uploads = ['a.stl', 'b.stl'].map((name) => new Upload(file(name, 8), models, quick).begin());
+    await vi.waitFor(() => expect(server.uploads.size).toBe(1), { interval: 1 });
+
+    uploads[0].cancel();
+    await settled(uploads[1], 'completed', 'failed');
+
+    // The answer to the first is what names the browser, so the second goes after it.
+    expect(server.answeredWhenCreated).toEqual([0, 1]);
+    await vi.waitFor(() => expect(server.uploads.size).toBe(1));
+  });
+
+  it('gives its turn back when the server never answers the creation it was cancelled in', async () => {
+    // A connection that dropped without closing: nothing answers, and nothing fails either.
+    server.creationTakes = 60_000;
+    const uploads = ['a.stl', 'b.stl'].map((name) => new Upload(file(name, 8), models, { ...quick, creationGrace: 20 }).begin());
+    await vi.waitFor(() => expect(server.uploads.size).toBe(1), { interval: 1 });
+
+    server.creationTakes = 0;
+    uploads[0].cancel();
+    await vi.waitFor(() => expect(uploads[1].state).toBe('completed'));
+    expect(uploads[0].state).toBe('cancelled');
+  });
+
+  it('creates again when it is resumed and the creation it was paused in is never answered', async () => {
+    server.creationTakes = 60_000;
+    const upload = new Upload(file('bracket.stl', 20), models, { ...quick, creationGrace: 20 }).begin();
+    await vi.waitFor(() => expect(server.uploads.size).toBe(1), { interval: 1 });
+
+    server.creationTakes = 0;
+    upload.pause();
+    upload.resume();
+    await vi.waitFor(() => expect(upload.state).toBe('completed'));
+    expect(requests('POST')).toHaveLength(2);
+  });
+
+  it.each(['cancel', 'pause'] as const)('leaves the address of the same file started again after a %s, when its own creation is answered late', async (stop) => {
+    quick.slots?.open();
+    server.creationTakes = 30;
+    const first = new Upload(file('bracket.stl', 20), models, quick).begin();
+    await vi.waitFor(() => expect(server.uploads.size).toBe(1), { interval: 1 });
+    first[stop]();
+
+    server.creationTakes = 0;
+    const second = new Upload(file('bracket.stl', 20), models, quick).begin();
+    await holding(second, 8n);
+    second.pause();
+    const remembered = () => localStorage.getItem(localStorage.key(0) as string);
+    const held = remembered();
+    expect(held).toMatch(/2$/);
+
+    await vi.waitFor(() => expect(server.answeredCreations).toBe(2));
+    await milliseconds(5);
+    expect(localStorage.length).toBe(1);
+    expect(remembered()).toBe(held);
+  });
+
+  describe('waitForEndAsync', () => {
+    it('answers the uploaded file once the whole file arrived', async () => {
+      const upload = new Upload(file('bracket.stl', 20), models, quick).begin();
+      const uploaded = await upload.waitForEndAsync();
+
+      expect(upload.state).toBe('completed');
+      expect(uploaded).toBeInstanceOf(UploadedFile);
+      expect(uploaded).toBe(upload.result);
+      // Asked again of an upload that has ended, it answers at once.
+      expect(await upload.waitForEndAsync()).toBe(uploaded);
+    });
+
+    it('answers null for an upload that failed, the policy having refused it or the server', async () => {
+      const refused = new Upload(file('setup.exe', 20), models, quick).begin();
+      expect(await refused.waitForEndAsync()).toBeNull();
+      expect(refused.state).toBe('failed');
+
+      server.planned.push({ method: 'POST', status: 429, body: 'At most 100 uploads may be kept at a time.' });
+      const upload = new Upload(file('bracket.stl', 20), models, quick).begin();
+      expect(await upload.waitForEndAsync()).toBeNull();
+      expect(upload.error).toBe('At most 100 uploads may be kept at a time.');
+    });
+
+    it('answers null for an upload that was cancelled', async () => {
+      const upload = new Upload(file('bracket.stl', 20), models, quick).begin();
+      const ended = upload.waitForEndAsync();
+      await holding(upload, 8n);
+      upload.cancel();
+      expect(await ended).toBeNull();
+      expect(upload.state).toBe('cancelled');
+    });
+
+    it('goes on waiting while the upload is paused', async () => {
+      const upload = new Upload(file('bracket.stl', 20), models, quick).begin();
+      let ended = false;
+      const waiting = upload.waitForEndAsync().then((uploaded) => {
+        ended = true;
+        return uploaded;
+      });
+      await holding(upload, 8n);
+      upload.pause();
+      await milliseconds(10);
+      expect(ended).toBe(false);
+
+      upload.resume();
+      expect(await waiting).toBe(upload.result);
+      expect(upload.state).toBe('completed');
+    });
+
+    it('ends the wait, and not the upload, when its token cancels', async () => {
+      const upload = new Upload(file('bracket.stl', 20), models, quick).begin();
+      const source = new CancellationTokenSource();
+      const waiting = upload.waitForEndAsync(source.token);
+      source.cancel();
+      await expect(waiting).rejects.toMatchObject({ message: 'A task was canceled.', cancellationToken: source.token });
+      await expect(upload.waitForEndAsync(source.token)).rejects.toMatchObject({ message: 'A task was canceled.' });
+
+      expect(await upload.waitForEndAsync()).toBe(upload.result);
+      expect(upload.state).toBe('completed');
+      // An upload that has ended answers, whatever the token says, as Process.WaitForExitAsync does.
+      expect(await upload.waitForEndAsync(source.token)).toBe(upload.result);
+    });
   });
 
   it("shows the server's reason for a refusal, and does not try again", async () => {

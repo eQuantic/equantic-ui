@@ -6,43 +6,23 @@ export class ProgressBar extends StatefulComponent {
     static sweepToX: number = 1.0499999523162842;
     static sweepDurationMs: number = 1200;
     _snapNext: boolean = false;
-    _prominent: boolean = false;
-    _label: string = '';
-    _valueText: any = null;
     declare value: any;
     declare variant: $VariantValue;
     declare style: any;
+    declare prominent: boolean;
+    declare label: string;
+    declare valueText: any;
 
-    get prominent() {
-        return this._prominent;
-    }
-
-    set prominent(value) {
-        this._prominent = value;
-    }
-
-    get label() {
-        return this._label;
-    }
-
-    set label(value) {
-        this._label = value;
-    }
-
-    get valueText() {
-        return this._valueText;
-    }
-
-    set valueText(value) {
-        this._valueText = value;
-    }
-
-    constructor(value: any = null, variant: any = 'primary', style: any = null, props?: any) {
+    constructor(value: any = null, variant: any = 'primary', style: any = null, label: any = '', valueText: any = null, prominent: any = false, props?: any) {
         super();
         if (this.variant === undefined) this.variant = 'primary';
+        if (this.prominent === undefined) this.prominent = false;
         this.value = value;
         this.variant = variant;
         this.style = style;
+        this.label = label;
+        this.valueText = valueText;
+        this.prominent = prominent;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -65,12 +45,12 @@ export class ProgressBar extends StatefulComponent {
             if (filledWeight < 1000) {
                 track.add(new Spacer(1000 - filledWeight | 0, { animateChanges: animate }));
             }
-            return new Progress(track, { label: this.label, value: new RangeValue(Math.fround(Math.fround(filledWeight) / 1000), 0, 1), valueText: this.valueText });
+            return new Progress(track, this.label, new RangeValue(Math.fround(Math.fround(filledWeight) / 1000), 0, 1), this.valueText);
         }
         let segment = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: height });
         segment.add(new Flexible(new Box(new BoxStyle({ height: height, background: theme.colors(this.variant).base, cornerRadius: ends })), 300));
         segment.add(new Spacer(700));
-        return new Progress(new Box(new BoxStyle({ width: SizeValue.fill, height: height, background: trackColor, cornerRadius: ends, clip: true }), new LoopMotion(segment, 'slideX', ProgressBar.sweepFromX, ProgressBar.sweepToX, ProgressBar.sweepDurationMs)), { label: this.label, valueText: this.valueText });
+        return new Progress(new Box(new BoxStyle({ width: SizeValue.fill, height: height, background: trackColor, cornerRadius: ends, clip: true }), new LoopMotion(segment, 'slideX', ProgressBar.sweepFromX, ProgressBar.sweepToX, ProgressBar.sweepDurationMs)), this.label, null, this.valueText);
     }
 
     adoptConfig(next: UiComponent) {
@@ -81,9 +61,9 @@ export class ProgressBar extends StatefulComponent {
         this.value = fresh.value;
         this.variant = fresh.variant;
         this.style = fresh.style;
-        this._label = fresh.label;
-        this._valueText = fresh.valueText;
-        this._prominent = fresh.prominent;
+        this.label = fresh.label;
+        this.valueText = fresh.valueText;
+        this.prominent = fresh.prominent;
     }
 }
 

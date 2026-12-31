@@ -20,13 +20,11 @@ internal sealed class PanZoomStage
             row.Add(new Listener(new Box(new BoxStyle { Width = 200, Height = 100 })
             {
                 Child = new ScrollView(new Box(new BoxStyle { Width = 200, Height = 5000 })),
-            })
-            {
-                OnPointerScroll = scrolls ? hears : null,
-                OnPointerPanZoomStart = panZooms ? hears : null,
-                OnPointerPanZoomUpdate = panZooms ? hears : null,
-                OnPointerPanZoomEnd = panZooms ? hears : null,
-            });
+            },
+                onPointerScroll: scrolls ? hears : null,
+                onPointerPanZoomStart: panZooms ? hears : null,
+                onPointerPanZoomUpdate: panZooms ? hears : null,
+                onPointerPanZoomEnd: panZooms ? hears : null));
             row.Add(new Box(new BoxStyle { Width = 100, Height = 100 }));
             return row;
         }

@@ -54,8 +54,8 @@ public class AMergeAroundWhatNamesTests
     private static VisualNode Container(string role, VisualNode content, string label = "") => role switch
     {
         "radiogroup" => new Adjustable(content, _ => { }, role: AdjustableRole.Radiogroup, label: label),
-        "group" => new Group(content) { Label = label },
-        _ => new LiveRegion(content) { Label = label },
+        "group" => new Group(content, label),
+        _ => new LiveRegion(content, label: label),
     };
 
     /// <summary>The roles a reader meets in a tree: of no element that is hidden, nor inside one that is.</summary>
@@ -157,7 +157,7 @@ public class AMergeAroundWhatNamesTests
     [Fact]
     public void ADialog_IsNamedByATitleThatIsAMergeAroundANamedGroup_ByThatNameAlone_AsWithNoMerge()
     {
-        var title = new MergeSemantics(Line(new Group(Line(Words("beta"))) { Label = "Acme" }, new Group(Words("cloud"))));
+        var title = new MergeSemantics(Line(new Group(Line(Words("beta")), "Acme"), new Group(Words("cloud"))));
         var tree = Lower(new Overlay(Stacked(new LabelPart(title))));
 
         Heard(WithRole(tree, "dialog"), tree).Should().Be("Acme cloud");

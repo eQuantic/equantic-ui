@@ -193,7 +193,10 @@ the type walk, and one `Current`. eqc SHALL refuse with EQ1007 a type that imple
 or `IEnumerator<T>`, over two types, and a non-generic `IEnumerable.GetEnumerator()` or a `Current` the
 twin holds as one with the member it keeps, where that member does not hand back what the kept one
 answers. One that returns what the kept member returns, through it, a cast to the interface included,
-SHALL be held as one and SHALL NOT be refused.
+SHALL be held as one and SHALL NOT be refused, declared by the type or by an interface it takes, and
+through a member that interface gives a body to, whose answer is the type's own. A type
+whose generic `GetEnumerator()` is an interface's SHALL be walked as that says, and the first class that takes both members from interfaces SHALL be refused
+where they disagree, and no class below it again.
 
 #### Scenario: Two IEnumerable<T>
 
@@ -219,6 +222,21 @@ SHALL be held as one and SHALL NOT be refused.
   `IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable<string>)this).GetEnumerator();` and
   `object IEnumerator.Current => Current;`
 - **THEN** each is held as one with the member it hands back, and the type builds
+
+#### Scenario: An interface that hands back the generic one's answer
+
+- **WHEN** `interface ISeq : IEnumerable<int> { IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }` is taken by a class whose `GetEnumerator()` yields 1 and 2
+- **THEN** the class builds, and a `foreach` and `Sum()` over it answer `3`, as in .NET, where the build failed with EQ1007
+
+#### Scenario: An interface whose two enumerators disagree
+
+- **WHEN** an interface over `IEnumerable<int>` yields 1 from `GetEnumerator()` and 9 from its `IEnumerable.GetEnumerator()`, a class takes it, and another derives from that class
+- **THEN** the build fails with one EQ1007, at the first class, where a `foreach` over it as `IEnumerable` answered 1 for .NET's 9
+
+#### Scenario: An interface that answers both
+
+- **WHEN** an interface over `IEnumerable<int>` implements both `GetEnumerator()` and a class takes it with none of its own
+- **THEN** a `foreach`, a spread and LINQ over the class walk the interface's sequence, as in .NET
 
 ### Requirement: A LINQ overload answers as its own .NET overload
 
@@ -360,7 +378,9 @@ as the lookup's indexer and `ToLookup` compare them, by the key type's default c
 date by value, a float or a double NaN equal to itself, a class by its own `Equals` where it overrides one, and a
 null key a key like any other. The key SHALL be evaluated once, and a null lookup reached through `?.` SHALL answer
 null. A receiver typed as the concrete `Lookup<TKey, TElement>`, the class `ToLookup` builds, reached by a cast, an
-`as` or a type pattern, SHALL answer its `Contains(key)` and its indexer `lookup[key]` as the interface does. A LINQ
+`as` or a type pattern, SHALL answer its `Contains(key)` and its indexer `lookup[key]` as the interface does. A value of a
+class of the app's held as `ILookup<TKey, TElement>` SHALL answer `Count`, `Contains(key)` and the indexer through that
+class's own members, an explicit implementation's among them, with the receiver and the key read once each. A LINQ
 `Contains` over a lookup's groups, `Enumerable.Contains(lookup, group)`, is outside this requirement: it looks for
 a group, as it does over any sequence.
 
@@ -393,6 +413,16 @@ a group, as it does over any sequence.
 
 - **WHEN** browser-side code casts `new[] { 1, 2, 3 }.ToLookup(x => x % 2 == 0 ? "e" : "o")` to `Lookup<string, int>` and reads `l["o"]` and `l["z"].Count()`
 - **THEN** they answer the group `1, 3` and `0`, as in .NET, where the browser threw
+
+#### Scenario: A class of the app's held as the interface
+
+- **WHEN** a class of the app's implements `ILookup<string, int>` with a `Count` of 2, a `Contains` that answers `key == "a"` and an indexer that answers `1, 2` for `"a"`, and browser-side code holding it as the interface reads `held.Count`, `held.Contains("a")`, `held.Contains("z")` and `held["a"]`
+- **THEN** they answer `2`, `True`, `False` and `1, 2`, as in .NET, where the browser answered `undefined` for the count and threw for the others
+
+#### Scenario: One method over both
+
+- **WHEN** one browser-side method reads the three members of an `ILookup<string, int>` it is handed, once with what `ToLookup` made and once with a class of the app's
+- **THEN** each answers its own, as in .NET
 
 ### Requirement: A LINQ query reads its source when it is walked, one element at a time
 

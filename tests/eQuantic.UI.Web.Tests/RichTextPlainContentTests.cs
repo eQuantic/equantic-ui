@@ -77,7 +77,7 @@ public class RichTextPlainContentTests
             return ((HtmlElement)WebRealizer.Lower(tooltip, PhotonTheme.Instance).Children[^1]).Id!;
         }
 
-        TooltipId(new Group(Styled("saves the draft")) { Label = "Hint" })
+        TooltipId(new Group(Styled("saves the draft"), label: "Hint"))
             .Should().Be(TooltipId(Styled("saves the draft")));
         TooltipId(new Group(Styled("saves the draft"))).Should().NotBe(TooltipId(new Group(Styled("discards"))));
     }

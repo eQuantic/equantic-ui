@@ -17,6 +17,7 @@
 import { describe, expect, it } from 'vitest';
 import fixture from './component-parity.fixture.json';
 import { photonTheme } from './design-system.generated';
+import type { HitTestBehaviorValue } from './enums.generated';
 import { lowerVisualNode } from './lowering';
 import { measurePhotonText, setPhotonTheme } from './photon-context';
 import { StatelessComponent } from '../core/component';
@@ -233,7 +234,29 @@ function spreadsheet(): unknown {
   sheet.document.setCell(new CellRef(0, 0), 'Ledger');
   sheet.document.setCell(new CellRef(1, 1), '42');
   sheet.selection = new SheetRange(new CellRef(1, 1), new CellRef(2, 2));
-  return new Spreadsheet(sheet, { width: SizeValue.fill, height: SizeValue.fixed(240) });
+  return new Spreadsheet(sheet, SizeValue.fill, SizeValue.fixed(240));
+}
+
+/** A `Listener` over a box, with only how it is hit, whether it holds the pointer and a trackpad's gesture stated. */
+function heard(
+  behavior: HitTestBehaviorValue,
+  holdsPointer = false,
+  onPointerPanZoomUpdate: (() => void) | null = null,
+): unknown {
+  return new Listener(
+    new Box(new BoxStyle({ height: 40 })),
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    onPointerPanZoomUpdate,
+    null,
+    behavior,
+    holdsPointer,
+  );
 }
 
 /** The C# `UnlabelledGroup`: a table view of three rows and two columns with no label and no role. */
@@ -251,7 +274,19 @@ function unlabelled(): unknown {
     new UniformTableSpans(3, 28),
     new UniformTableSpans(2, 96),
     (row: number, column: number) => new Text(`${row}:${column}`, 'caption', photonTheme.textPrimary),
-    { role: 'table' },
+    0,
+    0,
+    3,
+    undefined,
+    undefined,
+    null,
+    null,
+    null,
+    null,
+    null,
+    true,
+    null,
+    'table',
   );
 }
 
@@ -264,16 +299,22 @@ function tableAs(role: 'table' | 'grid'): unknown {
     new UniformTableSpans(4, 96),
     (row: number, column: number) =>
       row === 4 && column === 3 ? null : new Text(`${row}:${column}`, 'caption', photonTheme.textPrimary),
-    {
-      pinnedRows: 1,
-      pinnedColumns: 1,
-      label: 'ledger',
-      role,
-      cellRole: (row: number, column: number) =>
-        row === 0 ? 'columnHeader' : column === 0 ? 'rowHeader' : 'cell',
-      selected: (row: number, column: number) => column === 2 && row >= 2 && row <= 3,
-      current: new TableRange(3, 2),
-    },
+    1,
+    1,
+    3,
+    undefined,
+    undefined,
+    null,
+    null,
+    null,
+    null,
+    'ledger',
+    true,
+    null,
+    role,
+    (row: number, column: number) => (row === 0 ? 'columnHeader' : column === 0 ? 'rowHeader' : 'cell'),
+    (row: number, column: number) => column === 2 && row >= 2 && row <= 3,
+    new TableRange(3, 2),
   );
 }
 
@@ -328,11 +369,24 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     line(false, new LabelPart(body('Wi-Fi')), new DescriptionPart(body('Connects by itself')), ticked());
   // The C# Cells: a table of one column, a cell a row.
   const cells = (...held: unknown[]) =>
-    new TableView(new UniformTableSpans(held.length, 40), new UniformTableSpans(1, 300), (row: number) => held[row] as never, {
-      role: 'table',
-      width: SizeValue.fixed(400),
-      height: SizeValue.fixed(200),
-    });
+    new TableView(
+      new UniformTableSpans(held.length, 40),
+      new UniformTableSpans(1, 300),
+      (row: number) => held[row] as never,
+      0,
+      0,
+      3,
+      SizeValue.fixed(400),
+      SizeValue.fixed(200),
+      null,
+      null,
+      null,
+      null,
+      null,
+      true,
+      null,
+      'table',
+    );
   // The C# NamedByItsPart: a container a part inside it names, beside words of its own.
   const namedByItsPart = (container: (content: never) => unknown) =>
     line(
@@ -703,17 +757,17 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     ),
     'drop-target': still(new DropTarget(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })), () => {})),
     'drop-target-disabled': still(
-      new DropTarget(new Box(new BoxStyle({ height: 40 })), () => {}, { enabled: false }),
+      new DropTarget(new Box(new BoxStyle({ height: 40 })), () => {}, null, false),
     ),
     'context-target': still(new ContextTarget(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })), () => {})),
     'context-target-disabled': still(
-      new ContextTarget(new Box(new BoxStyle({ height: 40 })), () => {}, { enabled: false }),
+      new ContextTarget(new Box(new BoxStyle({ height: 40 })), () => {}, false),
     ),
     listener: still(new Listener(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })))),
-    'listener-opaque': still(new Listener(new Box(new BoxStyle({ height: 40 })), { behavior: 'opaque' })),
-    'listener-translucent': still(new Listener(new Box(new BoxStyle({ height: 40 })), { behavior: 'translucent' })),
-    'listener-holds': still(new Listener(new Box(new BoxStyle({ height: 40 })), { holdsPointer: true })),
-    'listener-pan-zoom': still(new Listener(new Box(new BoxStyle({ height: 40 })), { onPointerPanZoomUpdate: () => {} })),
+    'listener-opaque': still(heard('opaque')),
+    'listener-translucent': still(heard('translucent')),
+    'listener-holds': still(heard('deferToChild', true)),
+    'listener-pan-zoom': still(heard('deferToChild', false, () => {})),
     'raw-gesture-detector': still(new RawGestureDetector(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })), [])),
     focus: still(new Focus(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })))),
     'focus-around-a-control': still(new Focus(new Pressable(new Box(new BoxStyle({ width: 40, height: 40 })), () => {}))),
@@ -971,6 +1025,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'pressable-with-an-empty-label-around-a-button': still(
       new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}, ''),
     ),
+    'pressable-around-a-trigger': still(
+      new Pressable(new Anchored(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), new Text('the panel')), () => {}, 'Open'),
+    ),
     'pressable-around-a-link': still(
       new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, 'Help'),
     ),
@@ -1050,10 +1107,10 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'pressable-around-a-host-around-a-control': still(
       column(
         8,
-        new Pressable(new Group(new Pressable(new Text('Go'), () => {}), { label: 'Trip' }), () => {}, 'Open', true),
+        new Pressable(new Group(new Pressable(new Text('Go'), () => {}), 'Trip'), () => {}, 'Open', true),
         new Pressable(new Group(new Pressable(new Text('Go'), () => {})), () => {}, 'Open'),
         new Pressable(new LiveRegion(new Pressable(new Text('Go'), () => {})), () => {}, 'Open'),
-        new Pressable(new Semantics(new Pressable(new Text('Go'), () => {}), { label: 'Trip' }), () => {}, 'Open'),
+        new Pressable(new Semantics(new Pressable(new Text('Go'), () => {}), 'Trip'), () => {}, 'Open'),
         new Pressable(new Adjustable(new Pressable(new Text('Go'), () => {}, null, null, false, null, 'radio'), () => {}, null, 'radiogroup'), () => {}, 'Open'),
       ),
     ),
@@ -1259,14 +1316,18 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new UniformTableSpans(6, 28),
         new UniformTableSpans(4, 96),
         (row: number, column: number) => new Text(`${row}:${column}`, 'caption', photonTheme.textPrimary),
-        {
-          pinnedRows: 1,
-          pinnedColumns: 1,
-          label: 'grid',
-          marks: [
-            new TableViewCell(0, 0, new Box(new BoxStyle({ border: new Border(2, photonTheme.focusRing) })), true, 2, 2),
-          ],
-        },
+        1,
+        1,
+        3,
+        undefined,
+        undefined,
+        [
+          new TableViewCell(0, 0, new Box(new BoxStyle({ border: new Border(2, photonTheme.focusRing) })), true, 2, 2),
+        ],
+        null,
+        null,
+        null,
+        'grid',
       ),
     ),
     'table-view-table': still(tableAs('table')),
@@ -1276,11 +1337,21 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new UniformTableSpans(3, 28),
         new UniformTableSpans(2, 96),
         (row: number, column: number) => new Text(`${row}:${column}`, 'caption', photonTheme.textPrimary),
-        { pinnedRows: 1, canRequestFocus: false },
+        1,
+        0,
+        3,
+        undefined,
+        undefined,
+        null,
+        null,
+        null,
+        null,
+        null,
+        false,
       ),
     ),
     spreadsheet: still(spreadsheet()),
-    'spreadsheet-editing': still(new Spreadsheet(editing(), { width: SizeValue.fill, height: SizeValue.fixed(240) })),
+    'spreadsheet-editing': still(new Spreadsheet(editing(), SizeValue.fill, SizeValue.fixed(240))),
     // Two spreadsheets on one page, two tables with no label, two group table views with none and two grids of
     // one label (the same month twice), each owning its own cells (#1115, #1426).
     'two-spreadsheets': still(column(8, spreadsheet(), spreadsheet())),
@@ -1354,19 +1425,19 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     ),
     // Named by its author, over a control or not, and what an inner merge already made one control of.
     'merge-a-heading-of-a-group-over-a-picture': still(
-      new MergeSemantics(new Group(new Image('/logo.png', 96, 24), { label: 'Acme' }), 1),
+      new MergeSemantics(new Group(new Image('/logo.png', 96, 24), 'Acme'), 1),
     ),
     'merge-a-heading-around-a-merged-group': still(
       new MergeSemantics(
         new MergeSemantics(
-          new Group(new Pressable(new Text('Choose', 'bodyM', photonTheme.textPrimary), () => {}), { label: 'Acme' }),
+          new Group(new Pressable(new Text('Choose', 'bodyM', photonTheme.textPrimary), () => {}), 'Acme'),
         ),
         1,
       ),
     ),
     'merge-a-heading-around-a-merged-named-link': still(
       new MergeSemantics(
-        new MergeSemantics(new Semantics(new Link('/', new Image('/logo.png', 96, 24)), { label: 'Acme' })),
+        new MergeSemantics(new Semantics(new Link('/', new Image('/logo.png', 96, 24)), 'Acme')),
         1,
       ),
     ),
@@ -1374,7 +1445,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new MergeSemantics(new Image('/logo.png', 96, 24, 'cover', '  '), 1),
     ),
     'merge-a-heading-named-over-a-link': still(
-      new MergeSemantics(new Semantics(new Link('/', new Image('/logo.png', 96, 24)), { label: 'Acme' }), 1),
+      new MergeSemantics(new Semantics(new Link('/', new Image('/logo.png', 96, 24)), 'Acme'), 1),
     ),
     'merge-a-heading-of-a-named-group': still(
       new MergeSemantics(
@@ -1384,7 +1455,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             new Text('beta', 'caption', photonTheme.textPrimary),
             new Pressable(new Text('Choose', 'bodyM', photonTheme.textPrimary), () => {}),
           ),
-          { label: 'Acme' },
+          'Acme',
         ),
         1,
       ),
@@ -1466,7 +1537,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'exclude-not-excluding': still(
-      new ExcludeSemantics(new Text('Read', 'bodyM', photonTheme.textPrimary), { excluding: false }),
+      new ExcludeSemantics(new Text('Read', 'bodyM', photonTheme.textPrimary), false),
     ),
     'layer-titled-by-its-part': still(
       new Overlay(
@@ -1517,7 +1588,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         false,
         new Semantics(
           line(false, new Icon(IconGlyph.fromIcons('mail')), new Box(new BoxStyle({ width: 8, height: 8 }))),
-          { label: 'Inbox' },
+          'Inbox',
         ),
         new Text('Shown', 'bodyM', photonTheme.textPrimary),
       ),
@@ -1529,7 +1600,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           false,
           new Semantics(
             line(false, new Icon(IconGlyph.fromIcons('warning')), new Box(new BoxStyle({ width: 8, height: 8 }))),
-            { label: 'Warning' },
+            'Warning',
           ),
           new Text('Disk almost full', 'bodyM', photonTheme.textPrimary),
         ),
@@ -1547,13 +1618,13 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new MergeSemantics(
         line(
           false,
-          Object.assign(new Group(new Text('Monthly', 'bodyM', photonTheme.textPrimary)), { label: 'Plan' }),
+          new Group(new Text('Monthly', 'bodyM', photonTheme.textPrimary), 'Plan'),
           new Text('Billing', 'bodyM', photonTheme.textPrimary),
         ),
       ),
     ),
     'merge-a-group-named-twice': still(
-      new MergeSemantics(namedByItsPart((content) => Object.assign(new Group(content), { label: 'Settings' }))),
+      new MergeSemantics(namedByItsPart((content) => new Group(content, 'Settings'))),
     ),
     'merge-a-group-that-holds-a-control': still(
       new MergeSemantics(
@@ -1604,7 +1675,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         line(
           false,
           new Pressable(body('Go'), () => {}),
-          new MergeSemantics(Object.assign(new Group(line(false, body('Monthly'), ticked())), { label: 'Plan' })),
+          new MergeSemantics(new Group(line(false, body('Monthly'), ticked()), 'Plan')),
         ),
       ),
     ),
@@ -1617,7 +1688,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             line(
               false,
               new MergeSemantics(body('Backup')),
-              Object.assign(new Group(line(false, body('Monthly'), new Pressable(body('Change'), () => {}))), { label: 'Plan' }),
+              new Group(line(false, body('Monthly'), new Pressable(body('Change'), () => {})), 'Plan'),
             ),
           ),
         ),
@@ -1696,7 +1767,10 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           'Back <{0}>.',
         ),
         null,
-        { group: 'board', onHovered: () => undefined },
+        'board',
+        'vertical',
+        false,
+        () => undefined,
       ),
     ),
     // A list with a look of its own (#1602): each member it sets on its element, for the controller.
@@ -2145,12 +2219,19 @@ function withAll<T extends { add(child: never): void }>(container: T, ...childre
 /** A list whose items have depths, each a step in (C# twin: `Outline`). */
 function outline(id: string): Sortable {
   return new Sortable(
-    withAll(new Column(0), new SortableItem(leaf(), 'a', { depth: 1 })),
+    withAll(new Column(0), new SortableItem(leaf(), 'a', true, '', 1)),
     id,
     () => undefined,
     null,
     null,
-    { indent: S4 },
+    '',
+    'vertical',
+    false,
+    null,
+    null,
+    true,
+    '',
+    S4,
   );
 }
 

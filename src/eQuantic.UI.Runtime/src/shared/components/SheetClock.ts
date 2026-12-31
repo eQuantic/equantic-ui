@@ -3,26 +3,19 @@ import { SheetCalendarNames } from "./SheetCalendarNames";
 
 export class SheetClock {
     constructor(text: string, names: SheetCalendarNames, start: number) {
-        this._text = null!;
-        this._names = null!;
-        this._afternoon = null;
-        this.start = 0;
-        this.end = 0;
-        this.isRead = false;
-        this.days = 0;
         this._text = text;
         this._names = names;
         this.start = start;
         this.end = start;
     }
 
-    _text!: string;
-    _names!: SheetCalendarNames;
-    _afternoon!: boolean | null;
-    start!: number;
-    end!: number;
-    isRead!: boolean;
-    days!: number;
+    _text: string = null!;
+    _names: SheetCalendarNames = null!;
+    _afternoon: boolean | null = null;
+    start: number = 0;
+    end: number = 0;
+    isRead: boolean = false;
+    days: number = 0;
     static millisecondsInADay: number = 86400000;
 
     static in(text: string, names: SheetCalendarNames) {

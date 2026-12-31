@@ -87,7 +87,7 @@ public class FlexibleWeightTests
         {
             "a pressable" => new Pressable(box, () => { }),
             "a pressable around a theme" => new Pressable(new Theme(PhotonTheme.Instance, box), () => { }),
-            "a group" => new Group(box) { Label = "group" },
+            "a group" => new Group(box, label: "group"),
             "an anchor" => new Anchored(box, new Text("panel")),
             _ => new Pinned(box),
         };
@@ -136,7 +136,7 @@ public class FlexibleWeightTests
             new Pressable(fixedBox ? new Box(new BoxStyle { Width = 60, Height = 24 }) : new Box(), () => { });
         var row = new Row(gap: 0);
         row.Add(new Flexible(
-            new Group(new AdaptiveNode(Button(fixedArms[0]), expanded: Button(fixedArms[1]))) { Label = "group" }));
+            new Group(new AdaptiveNode(Button(fixedArms[0]), expanded: Button(fixedArms[1])), label: "group")));
 
         var group = WebRealizer.Lower(row, PhotonTheme.Instance).Render().Children[0].Children[0];
 
@@ -150,8 +150,8 @@ public class FlexibleWeightTests
     public void AWrapperOutsideAShare_IsNoCell()
     {
         var row = new Row(gap: 0);
-        row.Add(new Group(new Box()) { Label = "group" });
-        row.Add(new Flexible(new Box(default, new Group(new Box()) { Label = "inside a box" })));
+        row.Add(new Group(new Box(), label: "group"));
+        row.Add(new Flexible(new Box(default, new Group(new Box(), label: "inside a box"))));
 
         var lowered = WebRealizer.Lower(row, PhotonTheme.Instance).Render();
 

@@ -80,14 +80,19 @@ class Week extends StatefulComponent {
             0,
           ) as never,
         );
-      return new DropZone(grid as never, id, (drop: ZoneDrop) => dropped.push(drop), this.words, {
+      return new DropZone(
+        grid as never,
+        id,
+        (drop: ZoneDrop) => dropped.push(drop),
+        this.words,
         group,
-        step: new Size(0, 24),
-        label: id,
-        onHovered: (drop: ZoneDrop | null) => this.hover(drop),
-        accepts: this.guard,
-        describes: this.describes,
-      });
+        new Size(0, 24),
+        (drop: ZoneDrop | null) => this.hover(drop),
+        this.guard,
+        this.describes,
+        true,
+        id,
+      );
     };
     row.add(day('mon', ['dentist']) as never);
     row.add(day('tue', []) as never);
@@ -311,16 +316,16 @@ describe('items carried over a zone', () => {
           new Positioned(new DragItem(new Text('dentist') as never, 'dentist') as never, 48, null, null, 0) as never,
         );
         row.add(
-          new DropZone(mon as never, 'mon', (drop: ZoneDrop) => dropped.push(drop), null, { group: 'week' }) as never,
+          new DropZone(mon as never, 'mon', (drop: ZoneDrop) => dropped.push(drop), null, 'week') as never,
         );
         // Neither node draws an element of its own: the zone marks the element its disabled item draws.
         row.add(
           new DropZone(
-            new DragItem(new Text('lid') as never, 'lid', { enabled: false }) as never,
+            new DragItem(new Text('lid') as never, 'lid', false) as never,
             'tue',
             (drop: ZoneDrop) => dropped.push(drop),
             null,
-            { group: 'week' },
+            'week',
           ) as never,
         );
         return row as never;
@@ -544,9 +549,18 @@ describe('items carried over a zone', () => {
             new Positioned(new DragItem(new Text('dentist') as never, 'dentist') as never, 48, null, null, 0) as never,
           );
           row.add(
-            new DropZone(grid as never, 'mon', (drop: ZoneDrop) => dropped.push(drop), SdkStrings.zones, {
-              enabled: false,
-            }) as never,
+            new DropZone(
+              grid as never,
+              'mon',
+              (drop: ZoneDrop) => dropped.push(drop),
+              SdkStrings.zones,
+              '',
+              undefined,
+              null,
+              null,
+              null,
+              false,
+            ) as never,
           );
           return row as never;
         }

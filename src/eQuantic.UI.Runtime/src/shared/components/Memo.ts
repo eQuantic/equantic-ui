@@ -12,7 +12,7 @@ export class Memo extends StatefulComponent {
 
     constructor(value?: any, builder?: any, props?: any) {
         super();
-        $eq.guard.throwIfNull(builder, 'builder');
+        $eq.guard.throwIfNull($eq.held(builder, 'System.Func`1[eQuantic.UI.Primitives.VisualNode]'), 'builder');
         this.value = value;
         this._builder = builder;
         if (props && typeof props === 'object') Object.assign(this, props);

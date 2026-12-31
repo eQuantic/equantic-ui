@@ -32,7 +32,7 @@ public class LiveRegionSemanticsTests
     }
 
     private static LiveRegion Region(LiveRegionUrgency urgency) =>
-        new(new Text("saved", TypeRole.BodyM)) { Label = "Upload status", Urgency = urgency };
+        new(new Text("saved", TypeRole.BodyM), label: "Upload status", urgency: urgency);
 
     [Theory]
     [InlineData(LiveRegionUrgency.Polite)]
@@ -59,7 +59,7 @@ public class LiveRegionSemanticsTests
         var column = new Column(gap: 0);
         column.Add(new Text("plain", TypeRole.BodyM));
         column.Add(new Pressable(new Text("press", TypeRole.BodyM), () => { }, label: "Press"));
-        column.Add(new Progress(new Text("bar", TypeRole.BodyM)) { Label = "Uploading" });
+        column.Add(new Progress(new Text("bar", TypeRole.BodyM), label: "Uploading"));
         column.Add(new Adjustable(new Text("x", TypeRole.BodyM), _ => { }, label: "Volume"));
         column.Add(new Navigable(_ => { }, [new Text("row", TypeRole.BodyM)], label: "July 2026"));
         column.Add(Region(LiveRegionUrgency.Polite));

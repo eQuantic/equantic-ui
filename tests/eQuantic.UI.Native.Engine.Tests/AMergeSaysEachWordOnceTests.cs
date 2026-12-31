@@ -37,10 +37,8 @@ public class AMergeSaysEachWordOnceTests
         new(content ?? new Row(), () => { }, selected: true, role: PressableRole.Checkbox);
 
     private static VisualNode Cells(params VisualNode[] cells) =>
-        new TableView(new UniformTableSpans(cells.Length, 40), new UniformTableSpans(1, 300), (row, _) => cells[row])
-        {
-            Role = TableRole.Table, Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(200),
-        };
+        new TableView(new UniformTableSpans(cells.Length, 40), new UniformTableSpans(1, 300), (row, _) => cells[row],
+            width: SizeValue.Fixed(400), height: SizeValue.Fixed(200), role: TableRole.Table);
 
     private static string Said(object role, string? name, string? description) =>
         $"{role} \"{name}\"{(string.IsNullOrEmpty(description) ? "" : $" ({description})")}";
@@ -117,10 +115,10 @@ public class AMergeSaysEachWordOnceTests
             () => Merged(new Pressable(Words("Go"), () => { }), Merged(Words("Monthly"), Check(Words("Paid")))),
             ["Button \"Go\"", "Checkbox \"Monthly Paid\""]),
         ["a dialog titled by a merge around a named group"] = (
-            () => new Overlay(new LabelPart(Merged(new Group(Words("beta")) { Label = "Acme" }, Words("cloud")))),
+            () => new Overlay(new LabelPart(Merged(new Group(Words("beta"), "Acme"), Words("cloud")))),
             ["Dialog \"Acme cloud\"", "Group \"Acme beta cloud\""]),
         ["a group with a blank part over its label"] = (
-            () => Merged(new Group(Line(new LabelPart(Words("  ")), Words("Monthly"))) { Label = "Plan" }),
+            () => Merged(new Group(Line(new LabelPart(Words("  ")), Words("Monthly")), "Plan")),
             ["Group \"Plan Monthly\""]),
         ["a table whose cell holds a group a part names"] = (
             () => Merged(Cells(new Group(Line(new LabelPart(Words("Plan")), Words("Monthly"))), Words("Total")), Words("today")),
@@ -203,7 +201,7 @@ public class AMergeSaysEachWordOnceTests
     public void AGroupNamedByAControlAlone_SaysItsOwnNameInTheMerge()
     {
         static VisualNode Screen() =>
-            Merged(new Group(new LabelPart(new Pressable(Words("Monthly"), () => { }))) { Label = "Plan" }, Words("today"));
+            Merged(new Group(new LabelPart(new Pressable(Words("Monthly"), () => { })), "Plan"), Words("today"));
 
         OnPhoton(Screen()).Should().Equal("Button \"Plan Monthly today\"");
         OnTheWeb(Screen()).Should().Equal("Group \"Monthly\"", "Button \"Plan Monthly today\"");
@@ -215,7 +213,7 @@ public class AMergeSaysEachWordOnceTests
     public void AGroupNamedByAButtonWhoseWordsAreAMerge_SaysItsOwnNameInTheMerge()
     {
         static VisualNode Screen() => Merged(
-            new Group(new LabelPart(new Pressable(Merged(Words("Monthly")), () => { }))) { Label = "Plan" }, Words("today"));
+            new Group(new LabelPart(new Pressable(Merged(Words("Monthly")), () => { })), "Plan"), Words("today"));
 
         OnPhoton(Screen()).Should().Equal("Button \"Plan Monthly today\"");
         OnTheWeb(Screen()).Should().Equal("Group \"Monthly\"", "Button \"Plan Monthly today\"");
@@ -227,7 +225,7 @@ public class AMergeSaysEachWordOnceTests
     public void AControlNamedByAPartAroundANamedGroup_SaysTheGroupByItsNameAlone()
     {
         static VisualNode Part() => new LabelPart(
-            Line(Merged(Words("Backup")), new Group(Line(Words("Monthly"), new Pressable(Words("Change"), () => { }))) { Label = "Plan" }));
+            Line(Merged(Words("Backup")), new Group(Line(Words("Monthly"), new Pressable(Words("Change"), () => { })), "Plan")));
         static VisualNode First() => Merged(Line(Check(), Part()));
         static VisualNode Last() => Merged(Line(Part(), Check()));
 
@@ -242,7 +240,7 @@ public class AMergeSaysEachWordOnceTests
     [Fact]
     public void ALinkInsideAPartItsAuthorNamed_IsNotTheMergesControl()
     {
-        static VisualNode Screen() => Merged(new Semantics(new Link("/", Words("logo"))) { Label = "Acme" }, Words("Open"));
+        static VisualNode Screen() => Merged(new Semantics(new Link("/", Words("logo")), label: "Acme"), Words("Open"));
 
         OnPhoton(Screen()).Should().Equal("Group \"Acme Open\"");
         OnTheWeb(Screen()).Should().Equal("Group \"Acme Open\"", "Image \"Acme\"");
@@ -268,7 +266,7 @@ public class AMergeSaysEachWordOnceTests
     {
         static VisualNode Screen() => Merged(
             new Pressable(Words("Go"), () => { }),
-            Merged(new Group(Line(Words("Monthly"), Check(Words("Paid")))) { Label = "Plan" }));
+            Merged(new Group(Line(Words("Monthly"), Check(Words("Paid"))), "Plan")));
 
         OnPhoton(Screen()).Should().Equal("Button \"Go\"", "Checkbox \"Plan Monthly Paid\"");
         OnTheWeb(Screen()).Should().Equal("Button \"Go\"", "Group \"Plan\"", "Checkbox \"Plan Monthly Paid\"");

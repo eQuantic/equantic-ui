@@ -249,7 +249,8 @@ public static class PatternConverter
         var read = Strategies.Boxing.Read(input, narrowed, access, context);
         // A value matched as an interface or an object is boxed, a copy of its own that every pattern of the operation asks.
         if ((input.UnwrapNullable() ?? input) is var held && Strategies.ValueCopies.IsMutableValue(held) && narrowed.IsReferenceType)
-            return context.MatchParts.Copy(access, narrowed, JsExprWriter.Write(Strategies.ValueCopies.Copy(held, JsExpr.Opaque(access))));
+            return context.MatchParts.Copy(access, narrowed, Strategies.Boxing.Read(input, narrowed,
+                JsExprWriter.Write(Strategies.ValueCopies.Copy(held, JsExpr.Opaque(access))), context));
         // The value a box or a nullable holds is out of it here, and a copy of it by then.
         return SymbolEqualityComparer.Default.Equals(input, narrowed) ? read : Own(read, narrowed, matched, context);
     }
@@ -705,8 +706,8 @@ public static class PatternConverter
                         ?? Strategies.TypesTheirValuesSay.Test(named, access, context)) is { } answered) return answered;
                 if (ExceptionTypes.Is(named)) return ExceptionTypes.Test(access, named, context);
                 if (VocabularyTest(named, access, context) is { } vocabulary) return vocabulary;
-                return IsAJsClass(named) && !named.IsPackages() && !named.IsKeptOut() && !named.IsHostOnly()
-                    && !named.IsAShape() && !named.TwinIsData() && TwinBase.RefusalOf(named) is null
+                return IsAJsClass(named) && Strategies.Expressions.CastExpressionStrategy.NamesATwin(named) && !named.IsPackages() && !named.IsHostOnly()
+                    && !named.IsAShape() && !named.TwinIsData()
                     ? byName ? InterfaceTests.Declares(access, TypesAskedByName.NameOf(named), context) : $"{access} instanceof {named.IntroduceTwin(context)}"
                     : null;
             default:

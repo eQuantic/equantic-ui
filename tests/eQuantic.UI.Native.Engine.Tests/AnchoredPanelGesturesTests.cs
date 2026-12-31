@@ -62,13 +62,11 @@ public class AnchoredPanelGesturesTests
     /// <paramref name="probe"/> whatever it hears.</summary>
     private static VisualNode Page(Kind kind, Probe probe) => kind switch
     {
-        Kind.Canvas => new Canvas(_ => { }, 400, 300) { OnPointerDown = _ => probe.Heard.Add("canvas down") },
-        Kind.Listener => new Listener(Filled(400, 300))
-        {
-            OnPointerDown = _ => probe.Heard.Add("listener down"),
-            OnPointerUp = _ => probe.Heard.Add("listener up"),
-            Behavior = HitTestBehavior.Opaque,
-        },
+        Kind.Canvas => new Canvas(_ => { }, 400, 300, onPointerDown: _ => probe.Heard.Add("canvas down")),
+        Kind.Listener => new Listener(Filled(400, 300),
+            onPointerDown: _ => probe.Heard.Add("listener down"),
+            onPointerUp: _ => probe.Heard.Add("listener up"),
+            behavior: HitTestBehavior.Opaque),
         Kind.Detector => new RawGestureDetector(Filled(400, 300),
             [new GestureRecognizerFactoryWithHandlers<Recorder>(() => new Recorder(probe), _ => { })]),
         Kind.Drag => new Draggable(Filled(400, 300), offset => probe.Heard.Add($"drag released at {offset}"),
@@ -100,9 +98,9 @@ public class AnchoredPanelGesturesTests
         var scroll = new TableScroll();
         probe.Settled.Add(() => scroll.Offset.Down != 0 ? $"table panned to {scroll.Offset.Down}" : null);
         return new Box(new BoxStyle { Width = 400, Height = 300 },
-            new TableViewport(new UniformTableSpans(100, 40), new UniformTableSpans(4, 100), scroll)
+            new TableViewport(new UniformTableSpans(100, 40), new UniformTableSpans(4, 100), scroll,
+                role: TableRole.Table)
             {
-                Role = TableRole.Table,
                 Cells = { new TableViewCell(0, 0, Filled(100, 40)) },
             });
     }
@@ -252,7 +250,7 @@ public class AnchoredPanelGesturesTests
             new Text("only text", TypeRole.Label));
         root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }), panel, open: true));
         root.Add(Filled(400, 300));
-        var host = Realized(new Listener(root) { OnPointerDown = _ => probe.Heard.Add("around down") });
+        var host = Realized(new Listener(root, onPointerDown: _ => probe.Heard.Add("around down")));
 
         Drive(host, Kind.Listener, new Point(200, 300));
         probe.Heard.Should().Equal(["around down"], "below the panel, the page the listener wraps takes the press");
