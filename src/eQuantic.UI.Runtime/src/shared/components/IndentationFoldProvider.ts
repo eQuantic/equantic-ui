@@ -7,11 +7,10 @@ export class IndentationFoldProvider {
     static $interfaces = ['eQuantic.UI.Code.ICodeFoldProvider'];
 
     constructor(tabSize: number = 4) {
-        this._tabSize = 0;
         this._tabSize = tabSize;
     }
 
-    _tabSize!: number;
+    _tabSize: number = 0;
 
     async foldsAsync(document: CodeDocument, _cancellation: CancellationToken) {
         return Promise.resolve(this.foldsOf(document));

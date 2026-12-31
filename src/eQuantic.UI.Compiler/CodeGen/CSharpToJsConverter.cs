@@ -952,7 +952,9 @@ public class CSharpToJsConverter
             var stmt = statements[i];
             if (Strategies.Statements.LocalFunctionScopes.UsingOf(stmt) is not { } usingDecl)
             {
-                result.Add(ConvertStatementIr(stmt));
+                var converted = ConvertStatementIr(stmt);
+                if (i > from) result[^1] = Strategies.SettledRun.Before(statements[i - 1], result[^1], stmt, converted, _context);
+                result.Add(converted);
                 continue;
             }
             var next = i + 1;

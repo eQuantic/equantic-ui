@@ -408,7 +408,7 @@ public class RealWorldUITests
         // neither is evaluated twice.
         result.Should().Contain("this.cache ?? (this.cache = $eq.collections.dictionary())");
         result.Should().Contain("$eq.mapGet($0, $1) ?? $eq.mapSet($0, $1, this.fetchValue(this.key))");
-        result.Should().Contain("(this.cache, this.key)");
+        result.Should().Contain("{ const $0 = this.cache, $1 = this.key; (");
     }
 
     // ============ Real Component State Management ============

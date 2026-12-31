@@ -1,13 +1,9 @@
 export class MermaidArrowhead {
-    constructor() {
-        this.x = 0;
-        this.y = 0;
-        this.direction = 0;
-    }
+    constructor() {}
 
-    x!: number;
-    y!: number;
-    direction!: number;
+    x: number = 0;
+    y: number = 0;
+    direction: number = 0;
 
     toString(): string {
         return 'eQuantic.UI.Components.MermaidArrowhead';

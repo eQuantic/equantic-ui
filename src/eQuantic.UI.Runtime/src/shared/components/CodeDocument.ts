@@ -4,11 +4,10 @@ import { CodeRange } from "./CodeRange";
 
 export class CodeDocument {
     constructor(lines: string[]) {
-        this._lines = null!;
         this._lines = lines;
     }
 
-    _lines!: string[];
+    _lines: string[] = null!;
 
     get lines(): string[] {
         return this._lines;

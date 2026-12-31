@@ -4,15 +4,9 @@ import { SheetDateParts } from "./SheetDateParts";
 
 export class SheetCalendarNames {
     constructor(key: string) {
-        this._key = null!;
         this._months = [];
         this._shortMonths = [];
         this._days = [];
-        this._longDate = null!;
-        this.morning = null!;
-        this.afternoon = null!;
-        this.writesAfternoon = false;
-        this.afternoonFirst = false;
         this.order = '';
         this.tail = '';
         this._key = key;
@@ -35,15 +29,15 @@ export class SheetCalendarNames {
         this.readOrder(SheetCalendarNames.written(SheetCalendarNames.sample, 'd'));
     }
 
-    _key!: string;
+    _key: string = null!;
     _months!: string[];
     _shortMonths!: string[];
     _days!: string[];
-    _longDate!: string;
-    morning!: string;
-    afternoon!: string;
-    writesAfternoon!: boolean;
-    afternoonFirst!: boolean;
+    _longDate: string = null!;
+    morning: string = null!;
+    afternoon: string = null!;
+    writesAfternoon: boolean = false;
+    afternoonFirst: boolean = false;
     order!: string;
     tail!: string;
 

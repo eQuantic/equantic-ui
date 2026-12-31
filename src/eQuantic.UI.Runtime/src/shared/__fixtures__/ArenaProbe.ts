@@ -6,16 +6,6 @@ export class ArenaProbe extends GestureRecognizer {
 
     constructor(name: string, heard: string[], deadlineMs: number = 0, atDeadline: $GestureDispositionValue | null = null, onAdd: $GestureDispositionValue | null = null, onMove: $GestureDispositionValue | null = null, primaryOnly: boolean = false, thenDeadlineMs: number = 0) {
         super();
-        this._name = null!;
-        this._heard = null!;
-        this._deadlineMs = 0;
-        this._atDeadline = null;
-        this._onAdd = null;
-        this._primaryOnly = false;
-        this._onMove = null;
-        this._thenDeadlineMs = 0;
-        this.onDeadline = null;
-        this.onRejected = null;
         this._name = name;
         this._heard = heard;
         this._deadlineMs = deadlineMs;
@@ -26,16 +16,16 @@ export class ArenaProbe extends GestureRecognizer {
         this._thenDeadlineMs = thenDeadlineMs;
     }
 
-    _name!: string;
-    _heard!: string[];
-    _deadlineMs!: number;
-    _atDeadline!: $GestureDispositionValue | null;
-    _onAdd!: $GestureDispositionValue | null;
-    _primaryOnly!: boolean;
-    _onMove!: $GestureDispositionValue | null;
-    _thenDeadlineMs!: number;
-    onDeadline!: ((string: string) => void) | null;
-    onRejected!: (() => void) | null;
+    _name: string = null!;
+    _heard: string[] = null!;
+    _deadlineMs: number = 0;
+    _atDeadline: $GestureDispositionValue | null = null;
+    _onAdd: $GestureDispositionValue | null = null;
+    _primaryOnly: boolean = false;
+    _onMove: $GestureDispositionValue | null = null;
+    _thenDeadlineMs: number = 0;
+    onDeadline: ((string: string) => void) | null = null;
+    onRejected: (() => void) | null = null;
 
     isPointerAllowed(down: PointerEvent) {
         return !this._primaryOnly || (down.buttons & 1) !== 0;
