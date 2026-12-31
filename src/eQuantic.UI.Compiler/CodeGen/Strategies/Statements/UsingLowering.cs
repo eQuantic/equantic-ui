@@ -58,20 +58,21 @@ public static class UsingLowering
         var declared = origin is not null && context.DeclaredAhead.Contains(origin) ? "" : ExpressionVariableScanner.Declarations(value, context).TrimEnd();
         var made = value is null ? JsExpr.Literal("null") : context.Converter.ConvertIr(value);
         var dispose = DisposeOf(type, isAsync, context);
-        dispose?.ReportIfHostOnly(value ?? at, context, (INamedTypeSymbol)type.UnwrapNullable()!);
-        var copied = dispose is not null && ValueCopies.Mutates(dispose, context)
-            ? JsStatement.Expression(ValueCopies.Owned(type.UnwrapNullable()!, JsExpr.Identifier(name)))
+        var held = type.UnwrapNullable();
+        if (held is INamedTypeSymbol named) dispose?.ReportIfHostOnly(value ?? at, context, named);
+        var copied = dispose is not null && ValueCopies.WritesA(held, dispose, context)
+            ? JsStatement.Expression(ValueCopies.Owned(held!, JsExpr.Identifier(name), context))
             : null;
 
-        IReadOnlyList<JsStatement> held;
+        IReadOnlyList<JsStatement> body;
         context.Depth++;
-        try { held = rest(); }
+        try { body = rest(); }
         finally { context.Depth--; }
 
         var statements = new List<JsStatement>();
         if (declared.Length > 0) statements.Add(JsStatement.Raw(declared) with { Origin = origin });
         statements.Add((isWritten || copied is not null ? JsStatement.Let(name, "", made) : JsStatement.Const(name, made)) with { Origin = origin });
-        statements.Add(JsStatement.Try(JsStatement.Block(held), null, JsStatement.Block([Dispose(name, copied, isAsync)])) with { Origin = origin });
+        statements.Add(JsStatement.Try(JsStatement.Block(body), null, JsStatement.Block([Dispose(name, copied, isAsync)])) with { Origin = origin });
         return statements;
     }
 
@@ -87,15 +88,16 @@ public static class UsingLowering
     }
 
     /// <summary>The method a <c>using</c> calls on a resource of <paramref name="resourceType"/>: what answers the interface,
-    /// or the type's own by name.</summary>
+    /// or the type's own by name, and the interface's on one of a type parameter.</summary>
     private static IMethodSymbol? DisposeOf(ITypeSymbol? resourceType, bool isAsync, ConversionContext context)
     {
-        if (resourceType.UnwrapNullable() is not INamedTypeSymbol type) return null;
         var methodName = isAsync ? "DisposeAsync" : "Dispose";
         var interfaceName = isAsync ? "System.IAsyncDisposable" : "System.IDisposable";
         var contract = (context.ProjectCompilation ?? context.SemanticModel?.Compilation)
             ?.GetTypeByMetadataName(interfaceName)
             ?.GetMembers(methodName).OfType<IMethodSymbol>().FirstOrDefault();
+        if (resourceType.UnwrapNullable() is not INamedTypeSymbol type)
+            return resourceType.UnwrapNullable() is ITypeParameterSymbol ? contract : null;
         return type.TypeKind == TypeKind.Interface
             ? OwnDispose(type, methodName) ?? contract
             : (contract is not null && type.AllInterfaces.Any(face =>
