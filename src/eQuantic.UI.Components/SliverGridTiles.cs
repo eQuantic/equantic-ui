@@ -12,12 +12,12 @@ namespace eQuantic.UI.Components;
 [ToldByWhatItHolds]
 internal sealed class SliverGridTiles
 {
-    public SliverGridTiles(float mainAxisSpacing, float crossAxisSpacing, float childAspectRatio, float? mainAxisExtent)
+    public SliverGridTiles(Space mainAxisSpacing, Space crossAxisSpacing, float childAspectRatio, float? mainAxisExtent)
     {
-        if (!(mainAxisSpacing >= 0) || !float.IsFinite(mainAxisSpacing))
+        if (!(mainAxisSpacing.Value >= 0) || !float.IsFinite(mainAxisSpacing.Value))
             throw new ArgumentOutOfRangeException(nameof(mainAxisSpacing),
                 "The spacing between two rows is a finite number of points, zero or more.");
-        if (!(crossAxisSpacing >= 0) || !float.IsFinite(crossAxisSpacing))
+        if (!(crossAxisSpacing.Value >= 0) || !float.IsFinite(crossAxisSpacing.Value))
             throw new ArgumentOutOfRangeException(nameof(crossAxisSpacing),
                 "The spacing between two columns is a finite number of points, zero or more.");
         if (!(childAspectRatio > 0) || !float.IsFinite(childAspectRatio))
@@ -32,9 +32,9 @@ internal sealed class SliverGridTiles
         MainAxisExtent = mainAxisExtent;
     }
 
-    public float MainAxisSpacing { get; }
+    public Space MainAxisSpacing { get; }
 
-    public float CrossAxisSpacing { get; }
+    public Space CrossAxisSpacing { get; }
 
     public float ChildAspectRatio { get; }
 
@@ -42,16 +42,19 @@ internal sealed class SliverGridTiles
 
     /// <summary>The layout of <paramref name="crossAxisCount"/> columns sharing <paramref name="crossAxisExtent"/>: what
     /// the spacings leave of the width, divided equally, and a tile's main-axis extent as stated or by the aspect ratio
-    /// (Flutter's <c>getLayout</c>, the same in both of its delegates).</summary>
-    public SliverGridLayout LayOut(int crossAxisCount, float crossAxisExtent)
+    /// (Flutter's <c>getLayout</c>, the same in both of its delegates). A spacing is resolved here, against the theme the
+    /// view builds in.</summary>
+    public SliverGridLayout LayOut(int crossAxisCount, float crossAxisExtent, SliverContext context)
     {
-        var usable = Math.Max(0, crossAxisExtent - CrossAxisSpacing * (crossAxisCount - 1));
+        var betweenRows = context.Theme.Spacing.Resolve(MainAxisSpacing);
+        var betweenColumns = context.Theme.Spacing.Resolve(CrossAxisSpacing);
+        var usable = Math.Max(0, crossAxisExtent - betweenColumns * (crossAxisCount - 1));
         var childCrossAxisExtent = usable / crossAxisCount;
         var childMainAxisExtent = MainAxisExtent ?? childCrossAxisExtent / ChildAspectRatio;
         return new SliverGridLayout(
             CrossAxisCount: crossAxisCount,
-            MainAxisStride: childMainAxisExtent + MainAxisSpacing,
-            CrossAxisStride: childCrossAxisExtent + CrossAxisSpacing,
+            MainAxisStride: childMainAxisExtent + betweenRows,
+            CrossAxisStride: childCrossAxisExtent + betweenColumns,
             ChildMainAxisExtent: childMainAxisExtent,
             ChildCrossAxisExtent: childCrossAxisExtent);
     }

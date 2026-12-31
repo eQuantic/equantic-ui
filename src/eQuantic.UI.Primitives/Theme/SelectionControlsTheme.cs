@@ -40,7 +40,7 @@ public sealed record SelectionControlsTheme
     public float? RadioRowHeight { get; init; }
 
     /// <summary>The gap between a box or a ring and its label (12).</summary>
-    public float? LabelGap { get; init; }
+    public Space? LabelGap { get; init; }
 
     /// <summary>The switch's track width (52, 44 compact).</summary>
     public DensityPair? SwitchWidth { get; init; }
@@ -52,7 +52,7 @@ public sealed record SelectionControlsTheme
     public DensityPair? SwitchThumb { get; init; }
 
     /// <summary>The knob's inset from every edge of the track (3); its travel is the track's slack.</summary>
-    public float? SwitchInset { get; init; }
+    public Space? SwitchInset { get; init; }
 
     /// <summary>The track of a switch that is off (<see cref="IAppTheme.BorderStrong"/>).</summary>
     public ColorToken? SwitchOffTrack { get; init; }

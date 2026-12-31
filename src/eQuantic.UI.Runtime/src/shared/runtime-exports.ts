@@ -127,6 +127,8 @@ export { SheetTheme } from './sheet-theme';
 export {
   SizeLadder,
   DensityLadder,
+  SpaceLadder,
+  SpaceDensityLadder,
   ControlsTheme,
   ButtonTheme,
   ColorRoleExtensions,

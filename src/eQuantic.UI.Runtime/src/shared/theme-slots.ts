@@ -27,6 +27,7 @@ import {
   TypeScaling,
   TypeStop,
   TypeStyle,
+  distances,
   type AppTheme,
 } from './value-types';
 import { hydrate, type HydratableConstructor, type HydrationSpec } from '../utils/hydrate';
@@ -53,6 +54,9 @@ import type {
   VariantValue,
 } from './enums.generated';
 
+/** What builds a slot: its members, each distance as eqc writes it too, the bare number C# converts (`distances`). */
+type SlotConfig<T> = { [K in keyof T]?: T[K] | (Space extends T[K] ? number : never) };
+
 /** A value per size, each optional (`small` · `medium` · `large` · `xLarge` · `xSmall`). */
 export class SizeLadder {
   small: number | null = null;
@@ -67,20 +71,7 @@ export class SizeLadder {
 
   /** C# `SizeLadder.Of(size)`: the rung, or null where the ladder states none; a value that is no size is refused. */
   of(size: SizeVariantValue): number | null {
-    switch (size) {
-      case 'small':
-        return this.small;
-      case 'medium':
-        return this.medium;
-      case 'large':
-        return this.large;
-      case 'xLarge':
-        return this.xLarge;
-      case 'xSmall':
-        return this.xSmall;
-      default:
-        throw noSize(size, 'A size this ladder has no rung for.');
-    }
+    return rungOf(this, size);
   }
 
   /** C# `SizeLadder.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -109,8 +100,71 @@ export class DensityLadder {
   }
 }
 
+/** A distance per size, each optional (C# `SpaceLadder`): a step of the theme's scale, or a number of dp. */
+export class SpaceLadder {
+  small: Space | null = null;
+  medium: Space | null = null;
+  large: Space | null = null;
+  xLarge: Space | null = null;
+  xSmall: Space | null = null;
+
+  constructor(config?: SlotConfig<SpaceLadder>) {
+    if (config) Object.assign(this, config);
+    distances<SpaceLadder>(this, ['small', 'medium', 'large', 'xLarge', 'xSmall']);
+  }
+
+  /** C# `SpaceLadder.Of(size)`: the rung, or null where the ladder states none; a value that is no size is refused. */
+  of(size: SizeVariantValue): Space | null {
+    return rungOf(this, size);
+  }
+
+  /** C# `SpaceLadder.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: SpaceLadder | null, over: SpaceLadder | null): SpaceLadder | null {
+    return mergeSlot(under, over);
+  }
+}
+
+/** A `SpaceLadder` per density: both ride, since the density is the browser's to report. */
+export class SpaceDensityLadder {
+  comfortable: SpaceLadder | null = null;
+  compact: SpaceLadder | null = null;
+
+  constructor(config?: Partial<SpaceDensityLadder>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `SpaceDensityLadder.Of(size, density)`: the rung on the density's side. */
+  of(size: SizeVariantValue, density: DensityValue): Space | null {
+    return ((density === 'compact' ? this.compact : this.comfortable) ?? unstatedSpaces).of(size);
+  }
+
+  /** C# `SpaceDensityLadder.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: SpaceDensityLadder | null, over: SpaceDensityLadder | null): SpaceDensityLadder | null {
+    return mergeSlot(under, over);
+  }
+}
+
 /** What a `DensityLadder` side left null reads, so a value that is no size is refused there too. */
 const unstatedLadder = new SizeLadder();
+const unstatedSpaces = new SpaceLadder();
+
+/** The rung of a ladder that a size names, or null where it states none; a value that is no size is refused. */
+function rungOf<T>(ladder: Readonly<Record<SizeVariantValue, T | null>>, size: SizeVariantValue): T | null {
+  switch (size) {
+    case 'small':
+      return ladder.small;
+    case 'medium':
+      return ladder.medium;
+    case 'large':
+      return ladder.large;
+    case 'xLarge':
+      return ladder.xLarge;
+    case 'xSmall':
+      return ladder.xSmall;
+    default:
+      throw noSize(size, 'A size this ladder has no rung for.');
+  }
+}
 
 const noSize = (size: SizeVariantValue, message: string): Error => refusedValue('size', size, message, String);
 
@@ -118,8 +172,8 @@ const noSize = (size: SizeVariantValue, message: string): Error => refusedValue(
 export class ControlsTheme {
   defaultSize: SizeVariantValue | null = null;
   height: DensityLadder | null = null;
-  paddingX: DensityLadder | null = null;
-  gap: SizeLadder | null = null;
+  paddingX: SpaceDensityLadder | null = null;
+  gap: SpaceLadder | null = null;
   outlineWidth: SizeLadder | null = null;
   container: SizeStyles | null = null;
   compactContainer: SizeStyles | null = null;
@@ -180,7 +234,7 @@ let defaultButtonTheme: ButtonTheme | null = null;
 
 /** The slot records a merge recurses into: a member holding one is merged member by member, as the C#
  * `Merge` of the record that holds it does. A family adds its records here. */
-export const slotClasses = new Set<unknown>([SizeLadder, DensityLadder, ControlsTheme, ButtonTheme]);
+export const slotClasses = new Set<unknown>([SizeLadder, DensityLadder, SpaceLadder, SpaceDensityLadder, ControlsTheme, ButtonTheme]);
 
 /** C# `SizeStyles`: a part look per size and one laid under them all (#2570). */
 export class SizeStyles {
@@ -1099,10 +1153,10 @@ export class IconButtonTheme {
 /** The fields' slot: TextInput, SearchField, Select and TimePicker (E6b, #1242). */
 export class InputTheme {
   controls: ControlsTheme | null = null;
-  paddingX: number | null = null;
-  pickerPaddingX: number | null = null;
-  gap: number | null = null;
-  pickerGap: number | null = null;
+  paddingX: Space | null = null;
+  pickerPaddingX: Space | null = null;
+  gap: Space | null = null;
+  pickerGap: Space | null = null;
   borderWidth: number | null = null;
   focusBorderWidth: number | null = null;
   borderColor: ColorToken | null = null;
@@ -1112,16 +1166,17 @@ export class InputTheme {
   disabledFill: ColorToken | null = null;
   searchFill: ColorToken | null = null;
   iconSize: number | null = null;
-  labelGap: number | null = null;
-  captionGap: number | null = null;
+  labelGap: Space | null = null;
+  captionGap: Space | null = null;
   labelRole: TypeRoleValue | null = null;
   captionRole: TypeRoleValue | null = null;
   panelElevation: number | null = null;
   panelBorderColor: ColorToken | null = null;
   panelRowHeight: number | null = null;
 
-  constructor(config?: Partial<InputTheme>) {
+  constructor(config?: SlotConfig<InputTheme>) {
     if (config) Object.assign(this, config);
+    distances<InputTheme>(this, ['paddingX', 'pickerPaddingX', 'gap', 'pickerGap', 'labelGap', 'captionGap']);
   }
 
   /** C# `InputTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1139,11 +1194,11 @@ export class SelectionControlsTheme {
   checkboxRadius: number | null = null;
   radioDot: DensityPair | null = null;
   radioRowHeight: number | null = null;
-  labelGap: number | null = null;
+  labelGap: Space | null = null;
   switchWidth: DensityPair | null = null;
   switchHeight: DensityPair | null = null;
   switchThumb: DensityPair | null = null;
-  switchInset: number | null = null;
+  switchInset: Space | null = null;
   switchOffTrack: ColorToken | null = null;
   thumbFill: ColorToken | null = null;
   switchThumbElevation: number | null = null;
@@ -1155,8 +1210,9 @@ export class SelectionControlsTheme {
   sliderRestTrack: ColorToken | null = null;
   sliderMinWidth: number | null = null;
 
-  constructor(config?: Partial<SelectionControlsTheme>) {
+  constructor(config?: SlotConfig<SelectionControlsTheme>) {
     if (config) Object.assign(this, config);
+    distances<SelectionControlsTheme>(this, ['labelGap', 'switchInset']);
   }
 
   /** C# `SelectionControlsTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1168,7 +1224,7 @@ export class SelectionControlsTheme {
 /** The segmented controls' slot: SegmentedControl and Stepper (E6b, #1242). */
 export class SegmentedTheme {
   controls: ControlsTheme | null = null;
-  inset: number | null = null;
+  inset: Space | null = null;
   trackFill: ColorToken | null = null;
   thumbFill: ColorToken | null = null;
   thumbElevation: number | null = null;
@@ -1178,8 +1234,9 @@ export class SegmentedTheme {
   borderColor: ColorToken | null = null;
   iconSize: number | null = null;
 
-  constructor(config?: Partial<SegmentedTheme>) {
+  constructor(config?: SlotConfig<SegmentedTheme>) {
     if (config) Object.assign(this, config);
+    distances<SegmentedTheme>(this, ['inset']);
   }
 
   /** C# `SegmentedTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1191,8 +1248,8 @@ export class SegmentedTheme {
 /** The Chip's slot (E6b, #1242). */
 export class ChipTheme {
   controls: ControlsTheme | null = null;
-  paddingX: number | null = null;
-  gap: number | null = null;
+  paddingX: Space | null = null;
+  gap: Space | null = null;
   labelSize: number | null = null;
   labelLineHeight: number | null = null;
   labelWeight: string | null = null;
@@ -1206,8 +1263,9 @@ export class ChipTheme {
   iconSize: number | null = null;
   removeIconSize: number | null = null;
 
-  constructor(config?: Partial<ChipTheme>) {
+  constructor(config?: SlotConfig<ChipTheme>) {
     if (config) Object.assign(this, config);
+    distances<ChipTheme>(this, ['paddingX', 'gap']);
   }
 
   /** C# `ChipTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1222,22 +1280,23 @@ export class ModalTheme {
   dialogShape: ShapeScaleValue | null = null;
   dialogElevation: number | null = null;
   dialogPadding: EdgeInsets | null = null;
-  dialogGap: number | null = null;
-  dialogTextGap: number | null = null;
-  dialogActionGap: number | null = null;
-  dialogGutter: number | null = null;
+  dialogGap: Space | null = null;
+  dialogTextGap: Space | null = null;
+  dialogActionGap: Space | null = null;
+  dialogGutter: Space | null = null;
   bottomSheetShape: ShapeScaleValue | null = null;
   bottomSheetElevation: number | null = null;
   bottomSheetPadding: EdgeInsets | null = null;
-  bottomSheetGap: number | null = null;
+  bottomSheetGap: Space | null = null;
   handleWidth: number | null = null;
   handleHeight: number | null = null;
   handleColor: ColorToken | null = null;
   drawerElevation: number | null = null;
   drawerPadding: EdgeInsets | null = null;
 
-  constructor(config?: Partial<ModalTheme>) {
+  constructor(config?: SlotConfig<ModalTheme>) {
     if (config) Object.assign(this, config);
+    distances<ModalTheme>(this, ['dialogGap', 'dialogTextGap', 'dialogActionGap', 'dialogGutter', 'bottomSheetGap']);
   }
 
   /** C# `ModalTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1255,14 +1314,15 @@ export class MenuTheme {
   menuMinWidth: number | null = null;
   menuPadding: EdgeInsets | null = null;
   itemPadding: EdgeInsets | null = null;
-  itemGap: number | null = null;
+  itemGap: Space | null = null;
   tooltipShape: ShapeScaleValue | null = null;
   tooltipPadding: EdgeInsets | null = null;
   tooltipFill: ColorToken | null = null;
   tooltipText: ColorToken | null = null;
 
-  constructor(config?: Partial<MenuTheme>) {
+  constructor(config?: SlotConfig<MenuTheme>) {
     if (config) Object.assign(this, config);
+    distances<MenuTheme>(this, ['itemGap']);
   }
 
   /** C# `MenuTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1280,12 +1340,12 @@ export class NoticeTheme {
   toastPadding: EdgeInsets | null = null;
   toastMaxWidth: number | null = null;
   toastDot: number | null = null;
-  toastGap: number | null = null;
+  toastGap: Space | null = null;
   toastMargin: EdgeInsets | null = null;
   bannerShape: ShapeScaleValue | null = null;
   bannerPadding: EdgeInsets | null = null;
-  bannerIconGap: number | null = null;
-  bannerGap: number | null = null;
+  bannerIconGap: Space | null = null;
+  bannerGap: Space | null = null;
   bannerTextSize: number | null = null;
   bannerLineHeight: number | null = null;
   bannerTitleWeight: FontWeightValue | null = null;
@@ -1295,8 +1355,9 @@ export class NoticeTheme {
   consentBorderWidth: number | null = null;
   consentPadding: EdgeInsets | null = null;
 
-  constructor(config?: Partial<NoticeTheme>) {
+  constructor(config?: SlotConfig<NoticeTheme>) {
     if (config) Object.assign(this, config);
+    distances<NoticeTheme>(this, ['toastGap', 'bannerIconGap', 'bannerGap']);
   }
 
   /** C# `NoticeTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1357,11 +1418,11 @@ export class NavigationTheme {
   tabSelectedLabelWeight: string | null = null;
   tabLabelTracking: number | null = null;
   indicatorThickness: number | null = null;
-  indicatorInset: number | null = null;
+  indicatorInset: Space | null = null;
   indicatorRadius: number | null = null;
   pillRadius: number | null = null;
   pillPressOpacity: number | null = null;
-  pillLabelGap: number | null = null;
+  pillLabelGap: Space | null = null;
   barHeight: number | null = null;
   barIconSize: number | null = null;
   barPillWidth: number | null = null;
@@ -1371,8 +1432,8 @@ export class NavigationTheme {
   barLabelWeight: string | null = null;
   barLabelTracking: number | null = null;
   railWidth: number | null = null;
-  railPaddingY: number | null = null;
-  railGap: number | null = null;
+  railPaddingY: Space | null = null;
+  railGap: Space | null = null;
   railItemHeight: number | null = null;
   railIconSize: number | null = null;
   railPillWidth: number | null = null;
@@ -1383,33 +1444,46 @@ export class NavigationTheme {
   railBorderWidth: number | null = null;
   railBorderColor: ColorToken | null = null;
   appBarHeight: number | null = null;
-  appBarPaddingX: number | null = null;
+  appBarPaddingX: Space | null = null;
   titleSize: number | null = null;
   titleLineHeight: number | null = null;
   titleWeight: string | null = null;
   titleColor: ColorToken | null = null;
-  titleInset: number | null = null;
-  titleGap: number | null = null;
+  titleInset: Space | null = null;
+  titleGap: Space | null = null;
   scrolledElevation: number | null = null;
-  crumbGap: number | null = null;
+  crumbGap: Space | null = null;
   crumbColor: ColorToken | null = null;
   currentCrumbColor: ColorToken | null = null;
   separatorSize: number | null = null;
   separatorColor: ColorToken | null = null;
   pageCellSize: number | null = null;
-  pageGap: number | null = null;
-  paginationGap: number | null = null;
+  pageGap: Space | null = null;
+  paginationGap: Space | null = null;
   pageRadius: number | null = null;
   pageColor: ColorToken | null = null;
   ellipsisColor: ColorToken | null = null;
   dotSize: number | null = null;
   currentDotWidth: number | null = null;
-  dotGap: number | null = null;
+  dotGap: Space | null = null;
   dotRadius: number | null = null;
   dotColor: ColorToken | null = null;
 
-  constructor(config?: Partial<NavigationTheme>) {
+  constructor(config?: SlotConfig<NavigationTheme>) {
     if (config) Object.assign(this, config);
+    distances<NavigationTheme>(this, [
+      'indicatorInset',
+      'pillLabelGap',
+      'railPaddingY',
+      'railGap',
+      'appBarPaddingX',
+      'titleInset',
+      'titleGap',
+      'crumbGap',
+      'pageGap',
+      'paginationGap',
+      'dotGap',
+    ]);
   }
 
   /** C# `NavigationTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1424,10 +1498,10 @@ export class ListTheme {
   itemHeight: number | null = null;
   twoLineItemHeight: number | null = null;
   threeLineItemHeight: number | null = null;
-  itemPaddingX: number | null = null;
-  itemPaddingY: number | null = null;
-  itemGap: number | null = null;
-  textGap: number | null = null;
+  itemPaddingX: Space | null = null;
+  itemPaddingY: Space | null = null;
+  itemGap: Space | null = null;
+  textGap: Space | null = null;
   titleSize: number | null = null;
   titleLineHeight: number | null = null;
   titleWeight: string | null = null;
@@ -1435,27 +1509,41 @@ export class ListTheme {
   subtitleColor: ColorToken | null = null;
   dividerThickness: number | null = null;
   dividerColor: ColorToken | null = null;
-  dividerInset: number | null = null;
+  dividerInset: Space | null = null;
   headerHeight: number | null = null;
-  sectionPaddingX: number | null = null;
-  sectionPaddingBottom: number | null = null;
-  headerGap: number | null = null;
+  sectionPaddingX: Space | null = null;
+  sectionPaddingBottom: Space | null = null;
+  headerGap: Space | null = null;
   chevronSize: number | null = null;
   chevronColor: ColorToken | null = null;
   swipeActionWidth: number | null = null;
-  swipeActionGap: number | null = null;
+  swipeActionGap: Space | null = null;
   swipeIconSize: number | null = null;
   swipeSurface: ColorToken | null = null;
   treeRowHeight: number | null = null;
-  treeIndent: number | null = null;
-  treePaddingX: number | null = null;
-  treeGap: number | null = null;
+  treeIndent: Space | null = null;
+  treePaddingX: Space | null = null;
+  treeGap: Space | null = null;
   treeRowShape: ShapeScaleValue | null = null;
   treeIconColor: ColorToken | null = null;
   treeDropColor: ColorToken | null = null;
 
-  constructor(config?: Partial<ListTheme>) {
+  constructor(config?: SlotConfig<ListTheme>) {
     if (config) Object.assign(this, config);
+    distances<ListTheme>(this, [
+      'itemPaddingX',
+      'itemPaddingY',
+      'itemGap',
+      'textGap',
+      'dividerInset',
+      'sectionPaddingX',
+      'sectionPaddingBottom',
+      'headerGap',
+      'swipeActionGap',
+      'treeIndent',
+      'treePaddingX',
+      'treeGap',
+    ]);
   }
 
   /** C# `ListTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1466,10 +1554,10 @@ export class ListTheme {
 
 /** The table family's slot: Table and DataTable. */
 export class TableTheme {
-  cellPaddingX: number | null = null;
-  cellPaddingY: number | null = null;
+  cellPaddingX: Space | null = null;
+  cellPaddingY: Space | null = null;
   hoverFill: ColorToken | null = null;
-  columnGap: number | null = null;
+  columnGap: Space | null = null;
   rowMinHeight: number | null = null;
   tableHeaderColor: ColorToken | null = null;
   dataRowHeight: number | null = null;
@@ -1478,15 +1566,16 @@ export class TableTheme {
   dataHeaderColor: ColorToken | null = null;
   sortedHeaderColor: ColorToken | null = null;
   headerUppercase: boolean | null = null;
-  headerIconGap: number | null = null;
+  headerIconGap: Space | null = null;
   sortIconSize: number | null = null;
   borderWidth: number | null = null;
   borderColor: ColorToken | null = null;
   columnDropColor: ColorToken | null = null;
   resizeHandleColor: ColorToken | null = null;
 
-  constructor(config?: Partial<TableTheme>) {
+  constructor(config?: SlotConfig<TableTheme>) {
     if (config) Object.assign(this, config);
+    distances<TableTheme>(this, ['cellPaddingX', 'cellPaddingY', 'columnGap', 'headerIconGap']);
   }
 
   /** C# `TableTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1501,7 +1590,7 @@ export class BadgeTheme {
   ringWidth: number | null = null;
   dotSize: number | null = null;
   countHeight: number | null = null;
-  countPaddingX: number | null = null;
+  countPaddingX: Space | null = null;
   countLabelSize: number | null = null;
   countLabelLineHeight: number | null = null;
   countLabelWeight: string | null = null;
@@ -1518,20 +1607,29 @@ export class BadgeTheme {
   wellFill: ColorToken | null = null;
   wellIconSize: number | null = null;
   wellIconColor: ColorToken | null = null;
-  emptyPaddingX: number | null = null;
-  emptyPaddingY: number | null = null;
-  wellGap: number | null = null;
-  bodyGap: number | null = null;
-  actionsGap: number | null = null;
-  actionSpacing: number | null = null;
+  emptyPaddingX: Space | null = null;
+  emptyPaddingY: Space | null = null;
+  wellGap: Space | null = null;
+  bodyGap: Space | null = null;
+  actionsGap: Space | null = null;
+  actionSpacing: Space | null = null;
   emptyTitleSize: number | null = null;
   emptyTitleLineHeight: number | null = null;
   emptyTitleWeight: string | null = null;
   emptyTitleColor: ColorToken | null = null;
   emptyBodyColor: ColorToken | null = null;
 
-  constructor(config?: Partial<BadgeTheme>) {
+  constructor(config?: SlotConfig<BadgeTheme>) {
     if (config) Object.assign(this, config);
+    distances<BadgeTheme>(this, [
+      'countPaddingX',
+      'emptyPaddingX',
+      'emptyPaddingY',
+      'wellGap',
+      'bodyGap',
+      'actionsGap',
+      'actionSpacing',
+    ]);
   }
 
   /** C# `BadgeTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1544,8 +1642,8 @@ export class BadgeTheme {
 export class CalendarTheme {
   cellSize: number | null = null;
   weekdayHeight: number | null = null;
-  headerGap: number | null = null;
-  gap: number | null = null;
+  headerGap: Space | null = null;
+  gap: Space | null = null;
   titleRole: TypeRoleValue | null = null;
   titleColor: ColorToken | null = null;
   weekdayRole: TypeRoleValue | null = null;
@@ -1559,12 +1657,13 @@ export class CalendarTheme {
   panelBorderWidth: number | null = null;
   panelBorderColor: ColorToken | null = null;
   panelElevation: number | null = null;
-  panelPadding: number | null = null;
+  panelPadding: Space | null = null;
   openerIconSize: number | null = null;
   openerColor: ColorToken | null = null;
 
-  constructor(config?: Partial<CalendarTheme>) {
+  constructor(config?: SlotConfig<CalendarTheme>) {
     if (config) Object.assign(this, config);
+    distances<CalendarTheme>(this, ['headerGap', 'gap', 'panelPadding']);
   }
 
   /** C# `CalendarTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1580,33 +1679,46 @@ export class MarkdownTheme {
   heading3: TypeRoleValue | null = null;
   heading4: TypeRoleValue | null = null;
   body: TypeRoleValue | null = null;
-  blockGap: number | null = null;
+  blockGap: Space | null = null;
   codeLineNumbers: boolean | null = null;
   codeInverse: boolean | null = null;
-  headingSpace: number | null = null;
-  subheadingSpace: number | null = null;
+  headingSpace: Space | null = null;
+  subheadingSpace: Space | null = null;
   headingColor: ColorToken | null = null;
   bodyColor: ColorToken | null = null;
   inlineCodeMaxSize: number | null = null;
   inlineCodeColor: ColorToken | null = null;
-  quoteIndent: number | null = null;
-  quotePaddingY: number | null = null;
+  quoteIndent: Space | null = null;
+  quotePaddingY: Space | null = null;
   quoteRuleWidth: number | null = null;
   quoteRuleColor: ColorToken | null = null;
-  listGap: number | null = null;
-  markerGap: number | null = null;
-  listIndent: number | null = null;
+  listGap: Space | null = null;
+  markerGap: Space | null = null;
+  listIndent: Space | null = null;
   markerColor: ColorToken | null = null;
   tableRadius: number | null = null;
   tableBorderWidth: number | null = null;
   tableBorderColor: ColorToken | null = null;
   tableHeaderFill: ColorToken | null = null;
-  tableCellPaddingX: number | null = null;
-  tableHeaderPaddingY: number | null = null;
-  tableCellPaddingY: number | null = null;
+  tableCellPaddingX: Space | null = null;
+  tableHeaderPaddingY: Space | null = null;
+  tableCellPaddingY: Space | null = null;
 
-  constructor(config?: Partial<MarkdownTheme>) {
+  constructor(config?: SlotConfig<MarkdownTheme>) {
     if (config) Object.assign(this, config);
+    distances<MarkdownTheme>(this, [
+      'blockGap',
+      'headingSpace',
+      'subheadingSpace',
+      'quoteIndent',
+      'quotePaddingY',
+      'listGap',
+      'markerGap',
+      'listIndent',
+      'tableCellPaddingX',
+      'tableHeaderPaddingY',
+      'tableCellPaddingY',
+    ]);
   }
 
   /** C# `MarkdownTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1644,6 +1756,8 @@ export class SortableTheme {
 // Records: each hashes by its members, as `equals` compares it (`ValueTwinHashTests` holds this to the C#).
 hashesByValue(SizeLadder);
 hashesByValue(DensityLadder);
+hashesByValue(SpaceLadder);
+hashesByValue(SpaceDensityLadder);
 hashesByValue(ControlsTheme);
 hashesByValue(ButtonTheme);
 hashesByValue(ThemeColor);
@@ -1780,6 +1894,9 @@ export const slotToken = (t: unknown): ColorToken | null => (t ? wireToken(t as 
 /** A distance as the bridge wrote it (C# `ThemeBridge.Distance`). */
 const slotSpace = (wire: SpaceWire): Space => (typeof wire === 'number' ? Space.from(wire) : new Space(wire[0], wire[1]));
 
+/** A slot's distance, null where the theme states none. */
+export const slotDistance = (wire: unknown): Space | null => (wire == null ? null : slotSpace(wire as SpaceWire));
+
 export const slotInsets = (t: unknown): EdgeInsets | null => {
   if (!t) return null;
   const [start, top, end, bottom] = t as InsetsTuple;
@@ -1800,13 +1917,31 @@ export const slotDensityLadder = (data: unknown): DensityLadder | null => {
   return new DensityLadder({ comfortable: slotSizeLadder(d.comfortable), compact: slotSizeLadder(d.compact) });
 };
 
+export const slotSpaceLadder = (data: unknown): SpaceLadder | null => {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new SpaceLadder({
+    small: slotDistance(d.small),
+    medium: slotDistance(d.medium),
+    large: slotDistance(d.large),
+    xLarge: slotDistance(d.xLarge),
+    xSmall: slotDistance(d.xSmall),
+  });
+};
+
+export const slotSpaceDensityLadder = (data: unknown): SpaceDensityLadder | null => {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new SpaceDensityLadder({ comfortable: slotSpaceLadder(d.comfortable), compact: slotSpaceLadder(d.compact) });
+};
+
 /** The control ladder the bridge wrote. */
 export function controlsTheme(data: SlotData): ControlsTheme {
   return new ControlsTheme({
     defaultSize: slotValue<SizeVariantValue>(data.defaultSize),
     height: slotDensityLadder(data.height),
-    paddingX: slotDensityLadder(data.paddingX),
-    gap: slotSizeLadder(data.gap),
+    paddingX: slotSpaceDensityLadder(data.paddingX),
+    gap: slotSpaceLadder(data.gap),
     outlineWidth: slotSizeLadder(data.outlineWidth),
     container: slotSizeStyles(data.container),
     compactContainer: slotSizeStyles(data.compactContainer),
@@ -2015,10 +2150,10 @@ export function iconButtonTheme(data: SlotData): IconButtonTheme {
 export function inputTheme(data: SlotData): InputTheme {
   return new InputTheme({
     controls: slotControls(data.controls),
-    paddingX: slotValue<number>(data.paddingX),
-    pickerPaddingX: slotValue<number>(data.pickerPaddingX),
-    gap: slotValue<number>(data.gap),
-    pickerGap: slotValue<number>(data.pickerGap),
+    paddingX: slotDistance(data.paddingX),
+    pickerPaddingX: slotDistance(data.pickerPaddingX),
+    gap: slotDistance(data.gap),
+    pickerGap: slotDistance(data.pickerGap),
     borderWidth: slotValue<number>(data.borderWidth),
     focusBorderWidth: slotValue<number>(data.focusBorderWidth),
     borderColor: slotToken(data.borderColor),
@@ -2028,8 +2163,8 @@ export function inputTheme(data: SlotData): InputTheme {
     disabledFill: slotToken(data.disabledFill),
     searchFill: slotToken(data.searchFill),
     iconSize: slotValue<number>(data.iconSize),
-    labelGap: slotValue<number>(data.labelGap),
-    captionGap: slotValue<number>(data.captionGap),
+    labelGap: slotDistance(data.labelGap),
+    captionGap: slotDistance(data.captionGap),
     labelRole: slotValue<TypeRoleValue>(data.labelRole),
     captionRole: slotValue<TypeRoleValue>(data.captionRole),
     panelElevation: slotValue<number>(data.panelElevation),
@@ -2048,11 +2183,11 @@ export function selectionControlsTheme(data: SlotData): SelectionControlsTheme {
     checkboxRadius: slotValue<number>(data.checkboxRadius),
     radioDot: slotDensityPair(data.radioDot),
     radioRowHeight: slotValue<number>(data.radioRowHeight),
-    labelGap: slotValue<number>(data.labelGap),
+    labelGap: slotDistance(data.labelGap),
     switchWidth: slotDensityPair(data.switchWidth),
     switchHeight: slotDensityPair(data.switchHeight),
     switchThumb: slotDensityPair(data.switchThumb),
-    switchInset: slotValue<number>(data.switchInset),
+    switchInset: slotDistance(data.switchInset),
     switchOffTrack: slotToken(data.switchOffTrack),
     thumbFill: slotToken(data.thumbFill),
     switchThumbElevation: slotValue<number>(data.switchThumbElevation),
@@ -2070,7 +2205,7 @@ export function selectionControlsTheme(data: SlotData): SelectionControlsTheme {
 export function segmentedTheme(data: SlotData): SegmentedTheme {
   return new SegmentedTheme({
     controls: slotControls(data.controls),
-    inset: slotValue<number>(data.inset),
+    inset: slotDistance(data.inset),
     trackFill: slotToken(data.trackFill),
     thumbFill: slotToken(data.thumbFill),
     thumbElevation: slotValue<number>(data.thumbElevation),
@@ -2086,8 +2221,8 @@ export function segmentedTheme(data: SlotData): SegmentedTheme {
 export function chipTheme(data: SlotData): ChipTheme {
   return new ChipTheme({
     controls: slotControls(data.controls),
-    paddingX: slotValue<number>(data.paddingX),
-    gap: slotValue<number>(data.gap),
+    paddingX: slotDistance(data.paddingX),
+    gap: slotDistance(data.gap),
     labelSize: slotValue<number>(data.labelSize),
     labelLineHeight: slotValue<number>(data.labelLineHeight),
     labelWeight: slotValue<string>(data.labelWeight),
@@ -2110,14 +2245,14 @@ export function modalTheme(data: SlotData): ModalTheme {
     dialogShape: slotValue<ShapeScaleValue>(data.dialogShape),
     dialogElevation: slotValue<number>(data.dialogElevation),
     dialogPadding: slotInsets(data.dialogPadding),
-    dialogGap: slotValue<number>(data.dialogGap),
-    dialogTextGap: slotValue<number>(data.dialogTextGap),
-    dialogActionGap: slotValue<number>(data.dialogActionGap),
-    dialogGutter: slotValue<number>(data.dialogGutter),
+    dialogGap: slotDistance(data.dialogGap),
+    dialogTextGap: slotDistance(data.dialogTextGap),
+    dialogActionGap: slotDistance(data.dialogActionGap),
+    dialogGutter: slotDistance(data.dialogGutter),
     bottomSheetShape: slotValue<ShapeScaleValue>(data.bottomSheetShape),
     bottomSheetElevation: slotValue<number>(data.bottomSheetElevation),
     bottomSheetPadding: slotInsets(data.bottomSheetPadding),
-    bottomSheetGap: slotValue<number>(data.bottomSheetGap),
+    bottomSheetGap: slotDistance(data.bottomSheetGap),
     handleWidth: slotValue<number>(data.handleWidth),
     handleHeight: slotValue<number>(data.handleHeight),
     handleColor: slotToken(data.handleColor),
@@ -2136,7 +2271,7 @@ export function menuTheme(data: SlotData): MenuTheme {
     menuMinWidth: slotValue<number>(data.menuMinWidth),
     menuPadding: slotInsets(data.menuPadding),
     itemPadding: slotInsets(data.itemPadding),
-    itemGap: slotValue<number>(data.itemGap),
+    itemGap: slotDistance(data.itemGap),
     tooltipShape: slotValue<ShapeScaleValue>(data.tooltipShape),
     tooltipPadding: slotInsets(data.tooltipPadding),
     tooltipFill: slotToken(data.tooltipFill),
@@ -2154,12 +2289,12 @@ export function noticeTheme(data: SlotData): NoticeTheme {
     toastPadding: slotInsets(data.toastPadding),
     toastMaxWidth: slotValue<number>(data.toastMaxWidth),
     toastDot: slotValue<number>(data.toastDot),
-    toastGap: slotValue<number>(data.toastGap),
+    toastGap: slotDistance(data.toastGap),
     toastMargin: slotInsets(data.toastMargin),
     bannerShape: slotValue<ShapeScaleValue>(data.bannerShape),
     bannerPadding: slotInsets(data.bannerPadding),
-    bannerIconGap: slotValue<number>(data.bannerIconGap),
-    bannerGap: slotValue<number>(data.bannerGap),
+    bannerIconGap: slotDistance(data.bannerIconGap),
+    bannerGap: slotDistance(data.bannerGap),
     bannerTextSize: slotValue<number>(data.bannerTextSize),
     bannerLineHeight: slotValue<number>(data.bannerLineHeight),
     bannerTitleWeight: slotValue<FontWeightValue>(data.bannerTitleWeight),
@@ -2199,39 +2334,42 @@ export function progressTheme(data: SlotData): ProgressTheme {
 
 /**
  * A family's slot the bridge wrote, read member by member into its mirror. The wire has one form per
- * kind, so a member's shape says how to read it: a light/dark tuple is a colour, an object is a size
- * ladder (the only record these slots nest), and anything else (a number, a flag, an enum's name)
- * crosses as itself. A name the mirror does not declare is skipped, so a page whose runtime is older
+ * kind, so a member's shape says how to read it: a light/dark tuple is a colour, a rung and how many times over is a
+ * distance, an object is a size ladder (the only record these slots nest), and anything else (a number, a flag, an enum's
+ * name) crosses as itself, a number that is a distance made one by the mirror's own constructor. A name the mirror does not declare is skipped, so a page whose runtime is older
  * than its server's theme keeps every look it can read: `theme-bridge.spec.ts` holds the mirrors to
  * every member the server writes, where a refusal would fail the test and not a page.
  */
-function familySlot<T extends object>(slot: T, data: SlotData): T {
-  const members = slot as unknown as Record<string, unknown>;
+function familySlot<T extends object>(mirror: new (config?: SlotConfig<T>) => T, data: SlotData): T {
+  const declared = new mirror();
+  const members: SlotData = {};
   for (const [name, value] of Object.entries(data)) {
-    if (!(name in members)) continue;
+    if (!(name in declared)) continue;
     members[name] = Array.isArray(value)
-      ? slotToken(value)
+      ? typeof value[0] === 'string'
+        ? slotDistance(value)
+        : slotToken(value)
       : value !== null && typeof value === 'object'
         ? slotSizeLadder(value)
         : slotValue(value);
   }
-  return slot;
+  return new mirror(members as SlotConfig<T>);
 }
 
 /** The navigation family's slot the bridge wrote. */
-export const navigationTheme = (data: SlotData): NavigationTheme => familySlot(new NavigationTheme(), data);
+export const navigationTheme = (data: SlotData): NavigationTheme => familySlot(NavigationTheme, data);
 /** The list family's slot the bridge wrote. */
-export const listTheme = (data: SlotData): ListTheme => familySlot(new ListTheme(), data);
+export const listTheme = (data: SlotData): ListTheme => familySlot(ListTheme, data);
 /** The table family's slot the bridge wrote. */
-export const tableTheme = (data: SlotData): TableTheme => familySlot(new TableTheme(), data);
+export const tableTheme = (data: SlotData): TableTheme => familySlot(TableTheme, data);
 /** The badge family's slot the bridge wrote. */
-export const badgeTheme = (data: SlotData): BadgeTheme => familySlot(new BadgeTheme(), data);
+export const badgeTheme = (data: SlotData): BadgeTheme => familySlot(BadgeTheme, data);
 /** The calendar family's slot the bridge wrote. */
-export const calendarTheme = (data: SlotData): CalendarTheme => familySlot(new CalendarTheme(), data);
+export const calendarTheme = (data: SlotData): CalendarTheme => familySlot(CalendarTheme, data);
 /** The rendered document's slot the bridge wrote. */
-export const markdownTheme = (data: SlotData): MarkdownTheme => familySlot(new MarkdownTheme(), data);
+export const markdownTheme = (data: SlotData): MarkdownTheme => familySlot(MarkdownTheme, data);
 /** The look of a carried item the bridge wrote. */
-export const sortableTheme = (data: SlotData): SortableTheme => familySlot(new SortableTheme(), data);
+export const sortableTheme = (data: SlotData): SortableTheme => familySlot(SortableTheme, data);
 
 /**
  * Every slot the browser's theme carries, by the name the bridge writes it under and the builder that
