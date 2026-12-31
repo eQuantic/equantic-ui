@@ -1,3 +1,6 @@
+using System.Runtime.InteropServices;
+using eQuantic.UI.Native.Engine;
+
 namespace eQuantic.UI.Native.Framework;
 
 /// <summary>A decoded image: straight sRGB RGBA bytes (4 per pixel).</summary>
@@ -26,6 +29,40 @@ public sealed record RgbaImage(int Width, int Height, byte[] Rgba)
             throw new NotSupportedException(
                 $"An image of {width} × {height} pixels needs {(System.Numerics.BigInteger)pixels * 4} bytes of RGBA, more than an array holds ({Array.MaxLength}).");
         return (int)(pixels * 4);
+    }
+
+    /// <summary>
+    /// The picture as it is shown, from pixels decoded as they are stored: turned and mirrored by
+    /// <paramref name="orientation"/>, and itself when that is upright (#3072). The platforms' decoders leave the turn to
+    /// their caller, so every loader asks for it here.
+    /// </summary>
+    public RgbaImage Turned(ImageOrientation orientation)
+    {
+        if (orientation == ImageOrientation.Upright) return this;
+
+        // Where the first pixel shown is stored, and how far apart two are stored that are shown side by side and one
+        // above the other.
+        var (first, across, down) = orientation.Exif switch
+        {
+            2 => (Width - 1, -1, Width),
+            3 => (Width * Height - 1, -1, -Width),
+            4 => (Width * (Height - 1), 1, -Width),
+            5 => (0, Width, 1),
+            6 => (Width * (Height - 1), -Width, 1),
+            7 => (Width * Height - 1, -Width, -1),
+            _ => (Width - 1, Width, -1),
+        };
+        var (width, height) = orientation.Shown(Width, Height);
+        var turned = new byte[Rgba.Length];
+        var stored = MemoryMarshal.Cast<byte, uint>(Rgba.AsSpan());
+        var shown = MemoryMarshal.Cast<byte, uint>(turned.AsSpan());
+        var next = 0;
+        for (var y = 0; y < height; y++)
+        {
+            var from = first + y * down;
+            for (var x = 0; x < width; x++, from += across) shown[next++] = stored[from];
+        }
+        return new RgbaImage(width, height, turned);
     }
 }
 

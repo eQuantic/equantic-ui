@@ -1,10 +1,11 @@
 using System.Buffers.Binary;
+using eQuantic.UI.Native.Engine;
 
 namespace eQuantic.UI.Build;
 
 /// <summary>
 /// A JPEG states its size in its first frame header (<c>SOFn</c>), of the pixels as they are stored. A browser turns
-/// the picture by the EXIF orientation of its <c>APP1</c>, so where that lies on a side (5 to 8) the two are swapped.
+/// the picture by the orientation its EXIF states, which <see cref="ImageHeader.OrientationOf"/> reads.
 /// </summary>
 public sealed class JpegHeader : PictureHeader
 {
@@ -13,7 +14,6 @@ public sealed class JpegHeader : PictureHeader
     {
         if (head[0] != 0xFF || head[1] != 0xD8) return ImageRead.Refused("it is not a JPEG");
 
-        var turned = false;
         var at = 2;
         while (true)
         {
@@ -31,11 +31,10 @@ public sealed class JpegHeader : PictureHeader
             {
                 var height = BinaryPrimitives.ReadUInt16BigEndian(head[(at + 3)..(at + 5)]);
                 var width = BinaryPrimitives.ReadUInt16BigEndian(head[(at + 5)..(at + 7)]);
-                return turned ? ImageRead.Of(height, width) : ImageRead.Of(width, height);
+                var shown = (ImageHeader.OrientationOf(head) ?? ImageOrientation.Upright).Shown(width, height);
+                return ImageRead.Of(shown.Width, shown.Height);
             }
 
-            if (marker == 0xE1 && head[(at + 2)..(at + length)] is var app1 && app1.Length > 6 && app1[..6].SequenceEqual("Exif\0\0"u8))
-                turned = ExifOrientation.LaysOnItsSide(app1[6..]);
             at += length;
         }
     }

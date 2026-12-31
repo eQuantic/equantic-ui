@@ -3,6 +3,7 @@ using Android.Graphics;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Native.Framework;
 using ColorSpace = Android.Graphics.ColorSpace;
+using ExifInterface = Android.Media.ExifInterface;
 
 namespace eQuantic.UI.Native.Shell.Android;
 
@@ -19,9 +20,28 @@ namespace eQuantic.UI.Native.Shell.Android;
 public sealed class AndroidImageLoader : IImageLoader
 {
     public RgbaImage? Load(string source) =>
-        DataUri.TryDecode(source, out var inline)
-            ? Decode(options => BitmapFactory.DecodeByteArray(inline!, 0, inline!.Length, options))
-            : File.Exists(source) ? Decode(options => BitmapFactory.DecodeFile(source, options)) : null;
+        DataUri.BytesOf(source) is { } encoded
+            ? Decode(options => BitmapFactory.DecodeByteArray(encoded, 0, encoded.Length, options))
+                ?.Turned(ImageHeader.OrientationOf(encoded) ?? OrientationOf(encoded))
+            : null;
+
+    /// <summary>
+    /// What Android says of a format the header's reader does not know, a HEIF and an AVIF, whose turn is in their
+    /// container. <see cref="BitmapFactory"/> decodes both as they are stored, as it does the others.
+    /// </summary>
+    private static ImageOrientation OrientationOf(byte[] encoded)
+    {
+        try
+        {
+            using var stream = new MemoryStream(encoded, writable: false);
+            using var exif = new ExifInterface(stream);
+            return new ImageOrientation(exif.GetAttributeInt(ExifInterface.TagOrientation, 1));
+        }
+        catch (Java.IO.IOException)
+        {
+            return ImageOrientation.Upright;     // a format this version's reader does not know either
+        }
+    }
 
     private static RgbaImage? Decode(Func<BitmapFactory.Options, Bitmap?> decode)
     {

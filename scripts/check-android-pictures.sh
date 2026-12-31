@@ -16,7 +16,7 @@ device=(adb)
 if [ $# -gt 0 ]; then device=(adb -s "$1"); fi
 package=tech.equantic.tests.pictures
 # How many cases tests/AndroidPictures/LoaderCheck.cs reads. The app counts none: one that lost its table would agree with itself.
-cases=19
+cases=33
 work="$(mktemp -d)"
 trap '"${device[@]}" uninstall "$package" > /dev/null 2>&1 || true; rm -rf "$work"' EXIT
 fail() { echo "::error::$1"; exit 1; }
