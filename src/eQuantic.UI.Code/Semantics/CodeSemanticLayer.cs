@@ -61,14 +61,9 @@ internal sealed class CodeSemanticLayer
         return place != 0 ? place : ((int)a.Kind).CompareTo((int)b.Kind);
     }
 
-    /// <summary>
-    /// The colours of <paramref name="line"/>: <paramref name="grammar"/>'s tokens, and over them what the service said.
-    /// </summary>
-    internal IReadOnlyList<CodeToken> Over(IReadOnlyList<CodeToken> grammar, int line)
-    {
-        var said = line >= 0 && line < _lines.Count ? _lines[line] : null;
-        return said is null ? grammar : CodeTokenLayer.Over(grammar, said);
-    }
+    /// <summary>What the service said of <paramref name="line"/>, or null for nothing. An edit gives a line it changes another
+    /// list, and leaves the one it had as it was.</summary>
+    internal IReadOnlyList<CodeToken>? Of(int line) => line >= 0 && line < _lines.Count ? _lines[line] : null;
 
     /// <summary>
     /// Takes <paramref name="edit"/>, which the document just took: the tokens after it shift, and one it reaches keeps

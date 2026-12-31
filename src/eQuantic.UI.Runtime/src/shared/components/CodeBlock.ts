@@ -243,7 +243,7 @@ export class CodeBlock extends StatelessComponent {
             }
         }
         this.addMarks(marks, CodeBlock.outlinePass, metrics, theme, first, last, firstLine, lastLine, width);
-        if (!this.standalone || $eq.collections.count(this.activeLines) > 0 || $eq.collections.count(this.selectionBands) > 0 || $eq.collections.count(this.decorations) > 0 || $eq.collections.count(this.fillerDecorations) > 0) {
+        if (!this.standalone || this.showIndentGuides || $eq.collections.count(this.activeLines) > 0 || $eq.collections.count(this.selectionBands) > 0 || $eq.collections.count(this.decorations) > 0 || $eq.collections.count(this.fillerDecorations) > 0) {
             let layered = new Stack('topStart', { width: SizeValue.fill });
             layered.add(marks);
             layered.add(content);

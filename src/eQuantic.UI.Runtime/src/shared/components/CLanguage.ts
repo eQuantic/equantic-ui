@@ -72,6 +72,10 @@ export class CLanguage extends CurlyBraceLanguage {
         return end > name ? end : index;
     }
 
+    textFollows(line: string, start: number, end: number) {
+        return line[start] === '#' && (($0) => ($0 === 'error' || $0 === 'warning'))(line.slice(CurlyBraceLanguage.pastSpace(line, start + 1 | 0), end));
+    }
+
     attributeEnd(line: string, index: number) {
         return line[index] === '[' && (index + 1 | 0) < line.length && line[index + 1 | 0] === '[' ? this.bracketsEnd(line, index) : index;
     }

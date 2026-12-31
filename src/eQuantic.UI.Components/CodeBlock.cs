@@ -421,7 +421,7 @@ public sealed class CodeBlock : StatelessComponent
         // The layer stands for as long as the block can be marked, and not only while a mark is in the window: taken out
         // with the last one, it gave the lines another parent, and a browser made every one of them again as the caret's
         // line left the view and as it came back (#3114).
-        if (!Standalone || ActiveLines.Count > 0 || SelectionBands.Count > 0 || Decorations.Count > 0
+        if (!Standalone || ShowIndentGuides || ActiveLines.Count > 0 || SelectionBands.Count > 0 || Decorations.Count > 0
             || FillerDecorations.Count > 0)
         {
             var layered = new Stack { Width = SizeValue.Fill };

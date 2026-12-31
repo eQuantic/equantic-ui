@@ -16,7 +16,8 @@ steps of the shallower, so that a block's guide reaches the line that closes it.
 `BlocksEndByIndentation` is true, an empty line before shallower code SHALL have that code's guides. One before the first
 code or after the last SHALL have none. A guide SHALL stand on a whole dp, over the caret line's wash and under the
 selection and the text, and a folded line SHALL leave no gap in it. A line SHALL draw at most 32.
-`ShowIndentGuides = false` SHALL draw none, and a `CodeBlock` SHALL draw none until told to.
+`ShowIndentGuides = false` SHALL draw none, and a `CodeBlock` SHALL draw none until told to, and then all of them, whether
+it stands by itself or in an editor.
 
 #### Scenario: A block in a block
 
@@ -63,8 +64,9 @@ of scrolling SHALL NOT read again the lines between the view and the caret.
 are around it, the first again after the third, counted from the start of the document. A closing bracket SHALL pair with
 the last of its own kind that is open, and what was opened inside that pair and not closed SHALL be dropped. One with
 none open SHALL be drawn in `BracketUnpaired`. A bracket in what the grammar calls a string or a comment, in a
-quoted key, in a regular expression, or in the strings and characters an attribute is given, SHALL have none of these
-colours and SHALL count for no depth. The pairs SHALL be the language's
+quoted key, in a regular expression, in what a directive says (the title of a C# `#region`, the message of a C `#error`),
+in the markup around code, or in the strings and characters an attribute is given, SHALL have none of these colours and
+SHALL count for no depth. A line whose colours an edit leaves as they were SHALL NOT be drawn again. The pairs SHALL be the language's
 `ColoredBrackets`, or its `Brackets` when it says none of its own, and markup and plain text SHALL have none. The colours
 SHALL follow every edit. The four SHALL differ from each other and from the punctuation's, and read at 4.5:1 or more on
 the code's surface, in every theme the SDK ships, in both modes and at both contrasts. `ColorBrackets = false` SHALL leave
@@ -89,6 +91,21 @@ brackets in the grammar's colours, and so SHALL a `CodeBlock` until told otherwi
 
 - **WHEN** a C# line is `[InlineData(')')]`, a JSON one `{ "1) a": 1 }` and a TypeScript one `a.replace(/\)/g, "")`
 - **THEN** the bracket in the text has no colour of a pair's, and none on the line is `BracketUnpaired`
+
+#### Scenario: Two divisions, and a region's title
+
+- **WHEN** a TypeScript line is `f(total! / (a / b))` and a C# one `#region 1) Setup`
+- **THEN** every bracket of the first has the colour of its depth, and the one of the second has no colour of a pair's
+
+#### Scenario: A page around code
+
+- **WHEN** a PHP file starts with `<p>a) first :-(</p>` and goes on with `<?php f(1);`
+- **THEN** the page's two brackets have no colour of a pair's, and those of the call are `BracketFirst`
+
+#### Scenario: A key in a line of calls
+
+- **WHEN** a letter is typed in a line, and every line in view has brackets
+- **THEN** that line is drawn again, and no other
 
 #### Scenario: An edit above
 

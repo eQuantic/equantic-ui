@@ -5,7 +5,6 @@ import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeSemanticToken } from "./CodeSemanticToken";
 import { CodeToken } from "./CodeToken";
-import { CodeTokenLayer$over } from "./CodeTokenLayer$over";
 
 export class CodeSemanticLayer {
     constructor(answer: CodeSemanticToken[], document: CodeDocument) {
@@ -46,9 +45,8 @@ export class CodeSemanticLayer {
         return place !== 0 ? place : Math.sign((($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12, 'bracketFirst': 13, 'bracketSecond': 14, 'bracketThird': 15, 'bracketUnpaired': 16 } as Record<string, number>)[$0] ?? $0))(a.kind) - (($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12, 'bracketFirst': 13, 'bracketSecond': 14, 'bracketThird': 15, 'bracketUnpaired': 16 } as Record<string, number>)[$0] ?? $0))(b.kind));
     }
 
-    over(grammar: CodeToken[], line: number) {
-        let said = line >= 0 && line < this._lines.length ? this._lines[line] : null;
-        return said == null ? grammar : CodeTokenLayer$over(grammar, said);
+    of(line: number) {
+        return line >= 0 && line < this._lines.length ? this._lines[line] : null;
     }
 
     carry(edit: CodeEdit) {

@@ -26,6 +26,14 @@ public class CodeBracketColoursTests
 
     private static CodeEditorController Editor(string text, string language = "csharp") => new(text, CodeLanguages.For(language));
 
+    /// <summary>Says that the third character of every line is a parameter.</summary>
+    private sealed class Names : ICodeSemanticTokenProvider
+    {
+        public Task<IReadOnlyList<CodeSemanticToken>?> TokensAsync(CodeDocument document, CancellationToken cancellation) =>
+            Task.FromResult<IReadOnlyList<CodeSemanticToken>?>([.. Enumerable.Range(0, document.LineCount).Select(line =>
+                new CodeSemanticToken(new CodeRange(new CodePosition(line, 2), new CodePosition(line, 3)), CodeTokenKind.Parameter))]);
+    }
+
     [Theory]
     [InlineData("f(a[b(c{d(e)})])", ".1.2.3.1.2.21321")]
     [InlineData("()()[]{}", "11111111")]
@@ -127,11 +135,26 @@ public class CodeBracketColoursTests
     [InlineData("typescript", "f(a.b(/\\)/g, c));", ".1...2........21.")]
     [InlineData("typescript", "const a = /[(/]\\(/;", "...................")]
     [InlineData("typescript", "const a = b / (c) / d;", "..............1.1.....")]
+    [InlineData("typescript", "f(total! / (a / b));", ".1.........2.....21.")]
+    [InlineData("typescript", "/ (a + b) / (c);", "..1.....1...1.1.")]
+    [InlineData("csharp", "#region 1) Setup", "................")]
+    [InlineData("csharp", "#region Setup (part one", ".......................")]
+    [InlineData("c", "#error Not (yet", "...............")]
     public void ABracketInText_IsNone(string language, string code, string depths)
     {
         var editor = Editor(code + "\n()", language);
         Depths(editor, 0).Should().Be(depths);
         Depths(editor, 1).Should().Be("11", "nothing is left open over it");
+    }
+
+    /// <summary>The page around PHP's code is prose, whose brackets are text on a line of its own and on one with code.</summary>
+    [Fact]
+    public void ThePageAroundCode_HasNoneOfItsOwn()
+    {
+        var editor = Editor("<p>a) first :-(</p>\n<p>(<?= f($a) ?></p> [\n<?php g($b);", "php");
+        Depths(editor, 0).Should().Be("...................");
+        Depths(editor, 1).Should().Be(".........1..1.........");
+        Depths(editor, 2).Should().Be(".......1..1.");
     }
 
     [Theory]
@@ -153,6 +176,39 @@ public class CodeBracketColoursTests
         public string Name => "Angles";
         public int Tokenize(string line, int state, List<CodeToken> into) => 0;
         public CodeLanguageRules Rules { get; } = new() { ColoredBrackets = [('<', '>')] };
+    }
+
+    /// <summary>A row is kept while its tokens are the list they were, so what an edit says nothing new of is the same list, with
+    /// what a service said of its names or without.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ALineThatSaysTheSame_HasTheSameList(bool named)
+    {
+        var editor = Editor("f(a);\ng(b);\nh(c);");
+        if (named)
+        {
+            editor.SemanticTokens.Delay = TimeSpan.Zero;
+            editor.SemanticTokens.Providers.Add(new Names());
+            editor.SemanticTokens.Check();
+            // Asked once: what is held here is the list an edit leaves, and not that of another answer.
+            editor.SemanticTokens.Providers.Clear();
+        }
+        IReadOnlyList<CodeToken>[] Lists() =>
+            [.. Enumerable.Range(0, 3).Select(line => editor.Highlighter.TokensFor(editor.Document, line, colorBrackets: true))];
+        void Differ(IReadOnlyList<CodeToken>[] before, params bool[] differ) =>
+            Lists().Zip(before, (now, then) => !ReferenceEquals(now, then)).Should().Equal(differ);
+
+        var first = Lists();
+        first[1].Count(token => token.Kind == CodeTokenKind.Parameter).Should().Be(named ? 1 : 0);
+        Differ(first, false, false, false);
+
+        editor.Apply(new CodeRange(new CodePosition(0, 5)), " // d");
+        Differ(first, true, false, false);
+
+        var second = Lists();
+        editor.Apply(new CodeRange(new CodePosition(1, 0)), "(");
+        Differ(second, false, true, true);
     }
 
     /// <summary>An attribute of an app's own language may hold a quote that opens nothing, and what follows it is code.</summary>

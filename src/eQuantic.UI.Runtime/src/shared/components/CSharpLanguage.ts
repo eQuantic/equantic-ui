@@ -58,6 +58,11 @@ export class CSharpLanguage extends CurlyBraceLanguage {
         this.$constantWords$CSharpLanguage = value;
     }
 
+    textFollows(line: string, start: number, end: number) {
+        let mark = CurlyBraceLanguage.spaceStart(line, start) - 1 | 0;
+        return mark >= 0 && line[mark] === '#' && CurlyBraceLanguage.isLineHead(line, mark) && (($0) => ((($0 === 'region' || $0 === 'endregion') || $0 === 'error') || $0 === 'warning'))(line.slice(start, end));
+    }
+
     toJSON() {
         return $eq.json(this);
     }

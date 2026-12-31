@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -22,7 +24,8 @@ public sealed record CodeLanguageRules
         [('(', ')'), ('[', ']'), ('{', '}')];
 
     /// <summary>The pairs coloured by how deep they are (#1125), or null, the default, for <see cref="Brackets"/>. None
-    /// where a bracket nests nothing: a tag's angle brackets, prose.</summary>
+    /// where a bracket nests nothing: a tag's angle brackets, prose. One the grammar calls a string, a comment or
+    /// <see cref="CodeTokenKind.Plain"/> is text, and has none either.</summary>
     public IReadOnlyList<(char Open, char Close)>? ColoredBrackets { get; init; }
 
     /// <summary>Quotes that auto-close around a caret (and never inside a word).</summary>

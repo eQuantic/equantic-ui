@@ -42,7 +42,8 @@ internal sealed class CodeBracketLayer
     }
 
     /// <summary>Reads the brackets of <paramref name="text"/> into <paramref name="found"/>, <paramref name="open"/> being
-    /// the innermost open before it, and answers the innermost open after it. What the grammar calls a string or a comment has none.</summary>
+    /// the innermost open before it, and answers the innermost open after it. What the grammar calls a string, a comment or plain
+    /// has none: a name holds no bracket, and a page's own text is plain where code stands in it (PHP).</summary>
     private static CodeOpenBracket? Read(string text, IReadOnlyList<CodeToken> grammar, CurlyBraceLanguage literals,
         IReadOnlyList<(char Open, char Close)> pairs, CodeOpenBracket? open, List<CodeToken> found)
     {
@@ -53,7 +54,8 @@ internal sealed class CodeBracketLayer
             if (next < grammar.Count && grammar[next].Start <= column)
             {
                 // A quoted key is a string, whatever colour a key has.
-                if (grammar[next].Kind is CodeTokenKind.String or CodeTokenKind.Comment || text[grammar[next].Start] == '"')
+                if (grammar[next].Kind is CodeTokenKind.String or CodeTokenKind.Comment or CodeTokenKind.Plain
+                    || text[grammar[next].Start] == '"')
                 {
                     column = grammar[next].End - 1;
                     continue;

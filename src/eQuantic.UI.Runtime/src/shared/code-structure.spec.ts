@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Reconciler } from '../dom/reconciler';
 import { resetShortcuts } from '../dom/shortcuts';
 import type { HtmlNode } from '../core/types';
+import { CodeBlock } from './components/CodeBlock';
 import { CodeEditor } from './components/CodeEditor';
 import { CodePosition } from './components/CodePosition';
 import { CodeRange } from './components/CodeRange';
@@ -110,6 +111,39 @@ describe('the indentation guides and the colours of the brackets', () => {
     const closing = page.inks(')');
     expect(closing.slice(0, 2)).toEqual([third, first]);
     expect(new Set([first, second, third, closing[2]]).size).toBe(4);
+  });
+
+  it('draws them in a block by itself, which has no caret and nothing marked', () => {
+    const block = new CodeBlock(SOURCE, 'csharp', { showIndentGuides: true });
+    const parent = document.createElement('div');
+    document.body.appendChild(parent);
+    const drawn = rendersOfOnePage()(() =>
+      lowerVisualNode(block.build(context as never) as never, context as never),
+    );
+    new Reconciler().reconcile(parent, null, drawn);
+
+    const guides = [...parent.querySelectorAll<HTMLElement>('div')].filter(
+      (box) => getComputedStyle(box).getPropertyValue('width') === '1px',
+    );
+    expect(guides).toHaveLength(2);
+  });
+
+  it('hands a line the very list it had while its colours are the same, and another once a bracket moves them', () => {
+    const { editor } = new Page('f(a);\ng(b);\nh(c);').editor;
+    const lists = () =>
+      [0, 1, 2].map((line) => editor.highlighter.tokensFor(editor.document, line, true));
+    const kept = (before: ReturnType<typeof lists>) =>
+      lists().map((list, line) => list === before[line]);
+
+    const first = lists();
+    editor.selection = new CodeRange(new CodePosition(0, 1));
+    editor.insert('x');
+    expect(kept(first)).toEqual([false, true, true]);
+
+    const second = lists();
+    editor.selection = new CodeRange(new CodePosition(1, 1));
+    editor.insert('(');
+    expect(kept(second)).toEqual([true, false, false]);
   });
 
   it('draws neither when told not to', () => {

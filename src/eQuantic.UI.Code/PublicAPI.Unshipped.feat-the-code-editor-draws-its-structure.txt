@@ -22,9 +22,11 @@ eQuantic.UI.Code.CodeLanguageRules.BlocksEndByIndentation.init -> void
 eQuantic.UI.Code.CodeLanguageRules.ColoredBrackets.get -> System.Collections.Generic.IReadOnlyList<(char Open, char Close)>?
 eQuantic.UI.Code.CodeLanguageRules.ColoredBrackets.init -> void
 eQuantic.UI.Code.PlainTextLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+override eQuantic.UI.Code.CLanguage.TextFollows(string! line, int start, int end) -> bool
 override eQuantic.UI.Code.CodeIndentGuide.GetHashCode() -> int
 static eQuantic.UI.Code.CodeIndentGuide.operator !=(eQuantic.UI.Code.CodeIndentGuide left, eQuantic.UI.Code.CodeIndentGuide right) -> bool
 static eQuantic.UI.Code.CodeIndentGuide.operator ==(eQuantic.UI.Code.CodeIndentGuide left, eQuantic.UI.Code.CodeIndentGuide right) -> bool
 ~override eQuantic.UI.Code.CodeIndentGuide.Equals(object obj) -> bool
 ~override eQuantic.UI.Code.CodeIndentGuide.ToString() -> string
 virtual eQuantic.UI.Code.CurlyBraceLanguage.HasRegexLiterals.get -> bool
+virtual eQuantic.UI.Code.CurlyBraceLanguage.TextFollows(string! line, int start, int end) -> bool

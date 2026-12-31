@@ -40,7 +40,7 @@ export class CodeBracketLayer {
         for (let column = 0; column < text.length; column = column + 1 | 0) {
             while (next < $eq.collections.count(grammar) && $eq.collections.item(grammar, next).end <= column) next = next + 1 | 0;
             if (next < $eq.collections.count(grammar) && $eq.collections.item(grammar, next).start <= column) {
-                if ((($0) => ($0 === 'string' || $0 === 'comment'))($eq.collections.item(grammar, next).kind) || text[$eq.collections.item(grammar, next).start] === '"') {
+                if ((($0) => (($0 === 'string' || $0 === 'comment') || $0 === 'plain'))($eq.collections.item(grammar, next).kind) || text[$eq.collections.item(grammar, next).start] === '"') {
                     column = $eq.collections.item(grammar, next).end - 1 | 0;
                     continue;
                 }

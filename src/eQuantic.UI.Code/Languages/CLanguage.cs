@@ -37,6 +37,10 @@ public class CLanguage : CurlyBraceLanguage
         return end > name ? end : index;
     }
 
+    /// <summary>What an error or a warning of the preprocessor says.</summary>
+    protected override bool TextFollows(string line, int start, int end) =>
+        line[start] == '#' && line[PastSpace(line, start + 1)..end] is "error" or "warning";
+
     /// <summary><c>[[nodiscard]]</c>, which C took from C++.</summary>
     protected override int AttributeEnd(string line, int index) =>
         line[index] == '[' && index + 1 < line.Length && line[index + 1] == '[' ? BracketsEnd(line, index) : index;

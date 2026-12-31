@@ -112,6 +112,9 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     protected (int At, int State, int Depth) Scan(string line, int from, int state, int depth, List<CodeToken> into)
     {
         var i = from;
+        // Where the second of two divisions stands that were looked at as a regular expression: none is looked for before it, so
+        // a line is still read a fixed number of times.
+        var divided = from;
 
         // A construct carried over from the line above owns the head of this line.
         if (CommentDepth(state) > 0)
@@ -150,10 +153,12 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             }
 
             // A regular expression is one literal, so the brackets and the quotes it is written with are its own.
-            if (HasRegexLiterals && c == '/' && depth < MostNested && AValueStartsAfter(line, into))
+            if (HasRegexLiterals && c == '/' && i >= divided && depth < MostNested && AValueStartsAfter(line, into, into.Count - 1))
             {
-                var end = ScanRegex(line, i + 1);
-                if (end < 0) depth = MostNested;
+                var close = RegexClose(line, i + 1);
+                var end = close < 0 ? -1 : RegexEnd(line, close + 1);
+                if (close < 0) depth = MostNested;
+                else if (end < 0) divided = close;
                 else
                 {
                     Add(into, i, end - i, CodeTokenKind.String);
@@ -182,9 +187,14 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             var word = WordEnd(line, i);
             if (word > i)
             {
-                Add(into, i, word - i, WordKind(line[i..word], line, word));
+                // A parenthesis that starts the text calls nothing.
+                var said = TextFollows(line, i, word);
+                Add(into, i, word - i, WordKind(line[i..word], line, said ? line.Length : word));
                 i = word;
-                continue;
+                if (!said) continue;
+                i = PastSpace(line, word);
+                if (i < line.Length) Add(into, i, line.Length - i, CodeTokenKind.String);
+                return (line.Length, StateNormal, depth);
             }
 
             var attribute = depth < MostNested ? AttributeEnd(line, i) : i;
@@ -316,6 +326,10 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// <summary>Whether what stands at <paramref name="index"/> belongs to another language, and the scan stops there
     /// (PHP's closing tag).</summary>
     protected virtual bool LeavesAt(string line, int index) => false;
+
+    /// <summary>Whether the rest of the line after the word from <paramref name="start"/> to <paramref name="end"/> is a text, and
+    /// no code: what a directive says, as the title of a C# region is.</summary>
+    protected virtual bool TextFollows(string line, int start, int end) => false;
 
     /// <summary>Whether a comment that runs to the end of the line opens at <paramref name="index"/>.</summary>
     protected virtual bool OpensLineComment(string line, int index) =>
@@ -470,16 +484,18 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
         return end < 0 ? line.Length : end;
     }
 
-    /// <summary>Whether what is read of the line leaves room for a value, so a slash there opens a regular expression:
-    /// after an operator, an opening bracket, a comma or a keyword. After a value it divides, and after an angle bracket
-    /// it belongs to a tag.</summary>
-    private static bool AValueStartsAfter(string line, List<CodeToken> read)
+    /// <summary>Whether what is read of the line, up to its token <paramref name="last"/>, leaves room for a value, so a slash there
+    /// opens a regular expression: after an operator, an opening bracket, a comma or a keyword. After a value it divides, and
+    /// after an angle bracket it belongs to a tag.</summary>
+    private static bool AValueStartsAfter(string line, List<CodeToken> read, int last)
     {
-        var last = read.Count - 1;
         while (last >= 0 && read[last].Kind == CodeTokenKind.Comment) last--;
         if (last < 0) return true;
         var token = read[last];
-        if (token.Kind == CodeTokenKind.Keyword) return line[token.Start..token.End] is not ("this" or "super");
+        // A member may be called like a word of the language: range.from. Three dots spread what follows them.
+        if (token.Kind == CodeTokenKind.Keyword)
+            return line[token.Start..token.End] is not ("this" or "super")
+                && (token.Start == 0 || line[token.Start - 1] != '.' || (token.Start > 1 && line[token.Start - 2] == '.'));
         if (token.Kind != CodeTokenKind.Operator && token.Kind != CodeTokenKind.Punctuation) return false;
         var before = line[token.End - 1];
         var twice = token.Length > 1 ? line[token.End - 2] : '\0';
@@ -488,13 +504,15 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             ')' or ']' or '}' or '<' => false,
             '>' => twice == '=',
             '+' or '-' => twice != before,
+            // Right after a value it says that there is one, and before one it negates it.
+            '!' => token.Length > 1 || last == 0 || read[last - 1].End != token.Start || AValueStartsAfter(line, read, last - 1),
             _ => true,
         };
     }
 
-    /// <summary>Where the regular expression that opened before <paramref name="from"/> ends, its flags included: a slash
-    /// in a class of characters, or escaped, is part of it. -1 = the line ended first.</summary>
-    private static int ScanRegex(string line, int from)
+    /// <summary>The slash that closes the regular expression that opened before <paramref name="from"/>: one in a class of
+    /// characters, or escaped, is part of it. -1 = the line ended first.</summary>
+    private static int RegexClose(string line, int from)
     {
         var inClass = false;
         for (var i = from; i < line.Length; i++)
@@ -502,14 +520,25 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             if (line[i] == '\\') i++;
             else if (line[i] == '[') inClass = true;
             else if (line[i] == ']') inClass = false;
-            else if (line[i] == '/' && !inClass)
-            {
-                i++;
-                while (i < line.Length && char.IsLetter(line[i])) i++;
-                return i;
-            }
+            else if (line[i] == '/' && !inClass) return i;
         }
         return -1;
+    }
+
+    /// <summary>Where the regular expression whose last slash is before <paramref name="from"/> ends, its flags included, or -1
+    /// when what follows says that there is none: a value, a parenthesis or another slash, which make its two slashes divisions,
+    /// or the end of a tag, which a line of JSX may start with.</summary>
+    private static int RegexEnd(string line, int from)
+    {
+        var end = from;
+        while (end < line.Length && line[end] is 'd' or 'g' or 'i' or 'm' or 's' or 'u' or 'v' or 'y') end++;
+        if (end < line.Length && (CodeDocument.IsWordChar(line[end]) || line[end] is '$' or '/')) return -1;
+        var next = PastSpace(line, end);
+        if (next >= line.Length) return end;
+        if (line[next] is '(' or '"' or '\'' or '`' or '$' or '>') return -1;
+        if (line[next] == '/') return next + 1 < line.Length && line[next + 1] is '/' or '*' ? end : -1;
+        if (!CodeDocument.IsWordChar(line[next])) return end;
+        return line[next..WordCharsEnd(line, next)] is "in" or "instanceof" or "as" or "satisfies" ? end : -1;
     }
 
     /// <summary>How many quotes run from <paramref name="index"/>.</summary>

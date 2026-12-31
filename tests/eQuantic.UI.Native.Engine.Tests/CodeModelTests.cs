@@ -267,6 +267,25 @@ public class CodeTokenizerTests
     [InlineData("a = / 2;", "")]
     [InlineData("<b>c</b><i>d</i>", "")]
     [InlineData("<b>/c/</b>", "")]
+    // A value stands after the second slash, or right before the first, so the two divide.
+    [InlineData("f(total! / (a / b))", "")]
+    [InlineData("/ (a + b) / 2;", "")]
+    [InlineData("range.from / (a / b)", "")]
+    [InlineData("from / (a / b)", "")]
+    [InlineData("a?.type / b / (c)", "")]
+    [InlineData("/></div>", "")]
+    [InlineData("/>{a}</s>", "")]
+    [InlineData("x = !/a/.test(b)", "/a/")]
+    [InlineData("return!/a/.test(b)", "/a/")]
+    [InlineData("a! / b, c.replace(/[(]/g, d)", "/[(]/g")]
+    [InlineData("/ (a / b), c.replace(/[(]/g, d)", "/[(]/g")]
+    [InlineData("[.../a/g[b]]", "/a/g")]
+    [InlineData("x = [...new /a/]", "/a/")]
+    [InlineData("/>/g, b", "/>/g")]
+    [InlineData("a = /b/ // c", "/b/")]
+    [InlineData("a = /b/ /* c */", "/b/")]
+    [InlineData("a = /b/ as RegExp", "/b/")]
+    [InlineData("a = /b/ instanceof c ? d : e", "/b/")]
     public void TypeScript_ReadsARegularExpressionAsOneLiteral(string line, string literal)
     {
         var tokens = new List<CodeToken>();
@@ -283,6 +302,25 @@ public class CodeTokenizerTests
         var tokens = new List<CodeToken>();
         CodeLanguages.TypeScript.Tokenize("x = /[a(; y = /b/", 0, tokens).Should().Be(0);
         tokens.Should().NotContain(token => token.Kind == CodeTokenKind.String);
+    }
+
+    /// <summary>What a directive says is a text, and what stands before it is what it was.</summary>
+    [Theory]
+    [InlineData("csharp", "#region 1) Setup, and what isn't", "1) Setup, and what isn't")]
+    [InlineData("csharp", "    #  endregion (one", "(one")]
+    [InlineData("csharp", "#error Not (yet", "Not (yet")]
+    [InlineData("csharp", "#region", "")]
+    [InlineData("csharp", "#if (A) // region (b", "")]
+    [InlineData("csharp", "a # region (b", "")]
+    [InlineData("c", "#error \"a (\" b", "\"a (\" b")]
+    [InlineData("cpp", "#  warning (a", "(a")]
+    [InlineData("cpp", "#define error (a", "")]
+    public void ADirective_SaysAText(string language, string line, string text)
+    {
+        var tokens = new List<CodeToken>();
+        CodeLanguages.For(language).Tokenize(line, 0, tokens).Should().Be(0);
+        string.Concat(tokens.Where(token => token.Kind == CodeTokenKind.String).Select(token => line[token.Start..token.End]))
+            .Should().Be(text);
     }
 
     [Theory]

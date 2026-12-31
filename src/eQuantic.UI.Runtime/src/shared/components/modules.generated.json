@@ -180,6 +180,7 @@
     "CodeKeyBinding": "eQuantic.UI.Code",
     "CodeKeymap": "eQuantic.UI.Code",
     "CodeKeywordCompletionProvider": "eQuantic.UI.Code",
+    "CodeLaidLine": "eQuantic.UI.Code",
     "CodeLanguageRules": "eQuantic.UI.Code",
     "CodeLanguages": "eQuantic.UI.Code",
     "CodeLineAdvances": "eQuantic.UI.Code",

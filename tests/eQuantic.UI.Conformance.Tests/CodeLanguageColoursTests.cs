@@ -202,6 +202,15 @@ public class CodeLanguageColoursTests
         new("csharp", "an attribute whose string holds a bracket is one attribute",
             ["[Page(\"/a]b\")] public int X;", "/* a /* b */ var s = $\"\"\"x\"\"\";"],
             ["Attribute [Page(\"/a]b\")] | Keyword public | Type int | Type X", "Comment /* a /* b */ | Type var | String $\"\"\"x\"\"\""]),
+        new("typescript", "two divisions are no regular expression, and one after them is",
+            ["f(total! / (a / b)); c.replace(/[(]/g, d);", "/ (a + b) / 2;", "x = range.from / a / b; y = !/a/.test(b);"],
+            ["Function f | Function replace | String /[(]/g", "Number 2", "Keyword from | String /a/ | Function test"]),
+        new("csharp", "what a region is called is a text",
+            ["#region 1) Setup, and what isn't", "  # endregion (one", "int region = a;"],
+            ["String 1) Setup, and what isn't", "String (one", "Type int"]),
+        new("c", "what an error of the preprocessor says is a text",
+            ["#error Not (yet", "#define error (a"],
+            ["Keyword #error | String Not (yet", "Keyword #define | Function error"]),
     ];
 
     public static TheoryData<Sample> Cases()

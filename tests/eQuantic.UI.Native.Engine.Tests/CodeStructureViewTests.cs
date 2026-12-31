@@ -108,6 +108,41 @@ public class CodeStructureViewTests : IDisposable
         InksOf(root, "(").Should().AllBeEquivalentTo(Theme.Code(CodeTokenKind.Punctuation));
     }
 
+    /// <summary>A row is kept while what it draws is the same (#2288), and its brackets are part of that: a key builds the row it
+    /// was typed in, and one that opens a bracket the rows whose brackets it moves.</summary>
+    [Fact]
+    public void AKey_DrawsItsOwnRow_AndThoseWhoseBracketsItMoves()
+    {
+        var editor = Editor("f(a);\ng(b);\nh(c);");
+        var host = Host(editor);
+        List<Text> Rows() => [.. All(Drawn(host)).Select(node => node.Source).OfType<Text>().Where(line => line.Mono && line.Spans is not null)];
+        void Typed(string text, params bool[] drawn)
+        {
+            var before = Rows();
+            before.Should().HaveCount(3);
+            editor.Editor.HandleText(text);
+            Rows().Zip(before, (now, then) => !ReferenceEquals(now, then)).Should().Equal(drawn);
+        }
+
+        editor.Editor.Selection = new CodeRange(new CodePosition(0, 1));
+        Typed("x", true, false, false);
+        editor.Editor.Selection = new CodeRange(new CodePosition(1, 1));
+        Typed("(", false, true, true);
+    }
+
+    /// <summary>A block by itself has no caret, no selection and nothing marked, and draws the guides when it is told to.</summary>
+    [Fact]
+    public void ABlockByItself_DrawsThemWhenToldTo()
+    {
+        var root = Drawn(Host(new CodeBlock(Source, "csharp") { ShowIndentGuides = true, ColorBrackets = true }));
+
+        var guides = All(root).Where(node => node.Source is Box { Style: { Background: not null, Width.Value: 1 } }).ToList();
+        guides.Should().HaveCount(2);
+        guides[1].Bounds.X.Should().BeGreaterThan(guides[0].Bounds.X);
+        (guides[0].Bounds.Height / guides[1].Bounds.Height).Should().BeApproximately(2, 0.01f, "six rows, and three");
+        InksOf(root, "()").Should().Equal(Theme.Code(CodeTokenKind.BracketSecond), Theme.Code(CodeTokenKind.BracketThird));
+    }
+
     [Fact]
     public void ALongFile_DrawsTheGuidesOfTheRowsInView_WhereverTheCaretIs()
     {
