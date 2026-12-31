@@ -2997,6 +2997,7 @@ public sealed partial class PhotonHost
         // first one was on (#3432).
         if (PressSelected(point, kind, clickCount))
         {
+            _press.Swallowed = false;
             OpenArena(point, kind, PointerButtons.Primary, modifiers, time, stylus, recognizersOnly: false);
             return true;
         }
@@ -3622,6 +3623,8 @@ public sealed partial class PhotonHost
             _press.GestureTaken = false;
             // The release still ends what the press armed (PressUp); it just performs nothing.
             _press.Swallowed = false;
+            // But for a tap on a field, which is in no arena: a browser's field takes the caret under a gesture too.
+            TapField(new Point(x, y));
             return true;
         }
 
@@ -3677,12 +3680,7 @@ public sealed partial class PhotonHost
         _press.Pan = null;
         _press.PanBeside = null;
 
-        // The finger never went past the slop, nor lifts beyond it with no move told: it was a tap on the field.
-        if (_press.Taps is { } tapped && !PastSlop(tapped.At, InWindow(new Point(x, y))) && FieldAt(tapped.Field) is >= 0 and var field)
-        {
-            TapText(field, tapped.Within, tapped.Clicks);
-            return true;
-        }
+        if (TapField(new Point(x, y))) return true;
 
         var pressed = _press.Control;
         var pressedAt = _press.ControlAt;

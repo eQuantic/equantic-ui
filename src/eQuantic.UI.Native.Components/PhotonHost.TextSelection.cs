@@ -348,6 +348,15 @@ public sealed partial class PhotonHost
         return true;
     }
 
+    /// <summary>The finger lifted from the field it went down on, never having gone past the slop, nor lifting beyond it with
+    /// no move told: it was a tap on it.</summary>
+    private bool TapField(Point point)
+    {
+        if (_press.Taps is not { } tap || PastSlop(tap.At, InWindow(point)) || FieldAt(tap.Field) is not (>= 0 and var i)) return false;
+        TapText(i, tap.Within, tap.Clicks);
+        return true;
+    }
+
     /// <summary>
     /// A finger tapped a field. Once, the caret goes there, or the menu opens where it already was. Twice takes the word and
     /// three times the whole text, with the menu.
@@ -399,14 +408,14 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// The word at the boundary <paramref name="index"/> of <paramref name="text"/>, the one behind it where it parts two
-    /// things: the one a press was visually inside. What is no letter and no space is one by itself, an emoji whole. Between
+    /// The word at the boundary <paramref name="index"/> of <paramref name="text"/>: the one that goes on after it, the one
+    /// that ends there, or what stands there that is neither a letter nor a space, one by itself and an emoji whole. Between
     /// spaces there is none, and both ends are <paramref name="index"/>.
     /// </summary>
     private static (int Start, int End) WordAt(string text, int index)
     {
-        var at = Math.Clamp(index, 0, text.Length);
-        if (at > 0 && (at == text.Length || !IsWord(text[at]))) at--;
+        var at = index;
+        if (at > 0 && (at == text.Length || !IsWord(text[at]) && !char.IsWhiteSpace(text[at - 1]))) at--;
         if (at == text.Length || char.IsWhiteSpace(text[at])) return (index, index);
         if (!IsWord(text[at])) return TextElements.At(text, at);
         var (start, end) = (at, at + 1);
