@@ -10,6 +10,10 @@ namespace eQuantic.UI.Conformance.Tests;
 /// assignment to each parameter's namesake stood in its place. The parameters lost their defaults, and a primary
 /// constructor became <c>constructor(props)</c> and lost its parameters.
 /// <para>
+/// A base of the app's own is handed what the class hands it, where the twin called a bare <c>super()</c> (#2875). The
+/// parameters of the two have names of their own here: an element's is held under its name until its fields start (#1541).
+/// </para>
+/// <para>
 /// Two more mechanisms of the same path are other issues, and these shapes keep clear of them: an expression-bodied
 /// <c>Render()</c>, which is written as the fallback <c>div</c> (#1540), and an instance field's initializer (#1541).
 /// Every <c>Render()</c> here is a block, and no field is initialized where it is declared.
@@ -70,6 +74,31 @@ public class HtmlElementConstructorConformanceTests
             public string Says() => Caption + "|" + Size;
             public override HtmlNode Render() { return new HtmlNode { Tag = "u", TextContent = Says() }; }
         }
+        public abstract class Framed(string title, int level = 2) : HtmlElement
+        {
+            public string Heading() => title + level;
+            public override HtmlNode Render() { return new HtmlNode { Tag = "h" + level, TextContent = title }; }
+        }
+        public sealed class Panel(string text) : Framed(text + "?") { public string Own() => text; }
+        public sealed class Level(int size) : Framed(level: size + 1, title: "l");
+        public sealed class Written : Framed
+        {
+            private readonly string _own;
+            public Written(string own) : base(own + "!", 5) { _own = own; }
+            public Written() : this("w") { }
+            public string Own() => _own;
+        }
+        public abstract class Stored : HtmlElement
+        {
+            public string Kept { get; }
+            protected Stored() { Kept = "none"; }
+            protected Stored(string kept) { Kept = "kept " + kept; }
+            protected Stored(params int[] all) { Kept = "all " + all.Length; }
+            public override HtmlNode Render() { return new HtmlNode { Tag = "p", TextContent = Kept }; }
+        }
+        public sealed class Silent : Stored { }
+        public sealed class Told(string text) : Stored(text);
+        public sealed class Many() : Stored(1, 2, 3);
         public sealed class Plain : HtmlElement
         {
             public string Caption { get; set; } = "none";
@@ -89,6 +118,10 @@ public class HtmlElementConstructorConformanceTests
         ("a constructor that writes properties, one of them read-only", "var n = new Captioned(\"i\").Render(); return n.TextContent + \"|\" + new Captioned(\"j\", 6).Count;"),
         ("a constructor that runs another first", "return new Sized(\"k\", 6).Says();"),
         ("a parameterless constructor whose body declares props", "return new Propped().Says();"),
+        ("what a primary constructor hands its base, its default left out", "var p = new Panel(\"m\"); return p.Heading() + \"|\" + p.Own() + \"|\" + p.Render().Tag + p.Render().TextContent;"),
+        ("what one hands its base by name", "return new Level(3).Heading() + \"|\" + new Level(0).Render().Tag;"),
+        ("what a written constructor hands its base", "var w = new Written(\"n\"); return w.Heading() + \"|\" + w.Own() + \"|\" + new Written().Heading();"),
+        ("a base with several constructors", "return new Silent().Kept + \"|\" + new Told(\"o\").Kept + \"|\" + new Many().Render().TextContent;"),
         ("no constructor, a property's default and an initializer", "return new Plain().Render().TextContent + \"|\" + new Plain { Caption = \"set\" }.Render().TextContent;"),
     ];
 
