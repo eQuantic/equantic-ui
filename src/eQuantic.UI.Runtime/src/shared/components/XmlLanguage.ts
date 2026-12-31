@@ -7,7 +7,7 @@ export class XmlLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
 
     constructor() {
-        this.rules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.blockComment = ['<!--', '-->'], $n0.brackets = $eq.held([['<', '>'], ['(', ')'], ['[', ']']], '<>z__ReadOnlyArray`1[System.ValueTuple`2[System.Char,System.Char]]'), $n0.indentAfter = $eq.held(['>'], '<>z__ReadOnlySingleElementList`1[System.Char]'), $n0.outdentOn = $eq.held(['<'], '<>z__ReadOnlySingleElementList`1[System.Char]'), $n0.indentWidth = 2, $n0); })();
+        this.rules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.blockComment = ['<!--', '-->'], $n0.brackets = $eq.held([['<', '>'], ['(', ')'], ['[', ']']], '<>z__ReadOnlyArray`1[System.ValueTuple`2[System.Char,System.Char]]'), $n0.coloredBrackets = $eq.held([], 'System.ValueTuple`2[System.Char,System.Char][]'), $n0.indentAfter = $eq.held(['>'], '<>z__ReadOnlySingleElementList`1[System.Char]'), $n0.outdentOn = $eq.held(['<'], '<>z__ReadOnlySingleElementList`1[System.Char]'), $n0.indentWidth = 2, $n0); })();
     }
 
     rules!: CodeLanguageRules;

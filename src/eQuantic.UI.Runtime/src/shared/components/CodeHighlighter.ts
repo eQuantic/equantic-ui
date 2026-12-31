@@ -1,17 +1,21 @@
 import { $eq } from "../runtime-exports";
+import { CodeBracketLayer } from "./CodeBracketLayer";
 import { CodeDocument } from "./CodeDocument";
 import { CodeSemanticLayer } from "./CodeSemanticLayer";
 import { CodeToken } from "./CodeToken";
+import { CodeTokenLayer$over } from "./CodeTokenLayer$over";
 
 export class CodeHighlighter {
     constructor(language: any) {
         this._tokens = [];
         this._endStates = [];
+        this._brackets = new CodeBracketLayer();
         this.language = language;
     }
 
     _tokens!: CodeToken[][];
     _endStates!: number[];
+    _brackets!: CodeBracketLayer;
     semantics: CodeSemanticLayer | null = null;
     language: any = null;
     languageChanged: (() => void) | null = null;
@@ -26,12 +30,14 @@ export class CodeHighlighter {
     invalidate() {
         $eq.collections.listClear(this._tokens);
         $eq.collections.listClear(this._endStates);
+        this._brackets.trimTo(0);
     }
 
-    tokensFor(document: CodeDocument, line: number) {
+    tokensFor(document: CodeDocument, line: number, colorBrackets: boolean = false) {
         let grammar = this.grammarFor(document, line);
         let said: any; 
-        return (said = this.semantics) != null ? said.over(grammar, line) : grammar;
+        let colours = (said = this.semantics) != null ? said.over(grammar, line) : grammar;
+        return colorBrackets ? CodeTokenLayer$over(colours, this._brackets.of(this, document, line)) : colours;
     }
 
     grammarFor(document: CodeDocument, line: number) {
@@ -41,6 +47,7 @@ export class CodeHighlighter {
     }
 
     lineChanged(document: CodeDocument, line: number, linesInserted: number = 0, linesRemoved: number = 0) {
+        this._brackets.trimTo(line);
         if (linesInserted !== linesRemoved) {
             this.trimTo(line);
             return document.lineCount - 1 | 0;

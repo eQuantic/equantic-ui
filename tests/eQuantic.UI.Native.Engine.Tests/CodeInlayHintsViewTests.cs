@@ -86,7 +86,8 @@ public class CodeInlayHintsViewTests : IDisposable
         var left = XOf(root, "var");
 
         cells.Hints.Should().HaveCount(2);
-        XOf(root, "1").Should().BeApproximately(left + cells.StartOf(16) * cell, 0.01f);
+        // The number and the bracket after it are of one colour, so one word is drawn for both (#1125).
+        XOf(root, "1)").Should().BeApproximately(left + cells.StartOf(16) * cell, 0.01f);
         XOf(root, "Add").Should().BeApproximately(left + cells.StartOf(12) * cell, 0.01f);
         foreach (var (hint, column) in new[] { (Total, 9), (Amount, 16) })
         {
