@@ -285,7 +285,7 @@ public class CodeRenameTwinTests
     }
 
     private static string SessionProgram(string runtime, string text, Bound bound, IReadOnlyList<List<Step>> sessions) => $$"""
-        import { $eq, CodeDocumentEdit, CodeEditorController, CodeLanguages, CodeOccurrence, CodePosition, CodeRange, CodeRenameEdits,
+        import { $eq$time$timeSpan, CodeDocumentEdit, CodeEditorController, CodeLanguages, CodeOccurrence, CodePosition, CodeRange, CodeRenameEdits,
           CodeRenameTarget, CodeTextEdit, FocusAttachment, FocusManager, Rect, TraversalStop } from '{{runtime}}';
         const text = {{JsonSerializer.Serialize(text)}};
         const names = {{JsonSerializer.Serialize(bound.Names.Select(name => new[] { name.Line, name.Start, name.End, name.Symbol }))}};

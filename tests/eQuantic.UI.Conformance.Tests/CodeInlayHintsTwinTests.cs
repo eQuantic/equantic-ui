@@ -211,7 +211,7 @@ public class CodeInlayHintsTwinTests
     }
 
     private static string SessionProgram(string runtime, IReadOnlyList<List<Step>> sessions) => $$"""
-        import { $eq, CodeEditorController, CodeGrid, CodeInlayHint, CodeLanguages, CodePosition, CodeRange, Point, Rect, Size } from '{{runtime}}';
+        import { $eq$time$timeSpan, CodeEditorController, CodeGrid, CodeInlayHint, CodeLanguages, CodePosition, CodeRange, Point, Rect, Size } from '{{runtime}}';
         const text = {{JsonSerializer.Serialize(Source)}};
         const sessions = {{JsonSerializer.Serialize(sessions.Select(steps => steps.Select(step => new object?[] { step.Op, step.Text, step.A, step.B, step.C, step.D })))}};
         // An answer arrives on a later turn on the web: every step waits for one.

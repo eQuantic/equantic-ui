@@ -76,7 +76,7 @@ public class AnAppsOwnCapabilityInTheBundleTests
 
         built.Failed.Should().BeFalse($"the app builds and bundles:\n{built.Errors}");
         var draws = File.ReadAllText(Path.Combine(built.OutputDirectory, "Draws.js"));
-        draws.Should().MatchRegex(@"\.services\.provide\([""']IConsent[""']", "the module registers the app's class as it loads");
+        draws.Should().MatchRegex(@"\$eq\$services\$provide\([""']IConsent[""']", "the module registers the app's class as it loads");
         File.ReadAllText(Path.Combine(built.OutputDirectory, "Plain.js")).Should().NotContain("IConsent",
             "a page that reaches no banner says nothing of it");
     }
