@@ -1,0 +1,23 @@
+<Project>
+    <!--
+        The app that proves pictures on Android (#302): it reads the shared table of pictures through the shell's own
+        loader and draws some of them on its page, and scripts/check-android-pictures.sh reads what it said and what the
+        screen shows. An app and not a test project, because the decoder is the system's: only a device or an emulator
+        has it. Built from the source tree, as the samples are.
+    -->
+    <Import Project="../../src/eQuantic.UI.Sdk.Native/Sdk/Sdk.props" />
+
+    <PropertyGroup>
+        <TargetFramework>net10.0-android</TargetFramework>
+        <OutputType>Exe</OutputType>
+        <IsPackable>false</IsPackable>
+        <EqBundleId>tech.equantic.tests.pictures</EqBundleId>
+        <ApplicationTitle>Pictures</ApplicationTitle>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Include="../Shared/PictureCase.cs;../Shared/PictureCases.cs" LinkBase="Shared" />
+    </ItemGroup>
+
+    <Import Project="../../src/eQuantic.UI.Sdk.Native/Sdk/Sdk.targets" />
+</Project>

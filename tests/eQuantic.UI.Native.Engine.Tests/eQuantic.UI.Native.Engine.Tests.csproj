@@ -139,6 +139,9 @@
          build that leaves nothing holding its output (#971). -->
     <Compile Include="..\Shared\ChildProcess.cs" Link="Shared\ChildProcess.cs" />
     <Compile Include="..\Shared\ResxAccessors.cs" Link="Shared\ResxAccessors.cs" />
+    <!-- The pictures every platform's loader is held to, which tests/AndroidPictures reads on a device (#302). -->
+    <Compile Include="..\Shared\PictureCase.cs" Link="Shared\PictureCase.cs" />
+    <Compile Include="..\Shared\PictureCases.cs" Link="Shared\PictureCases.cs" />
     <!-- The keyboard of a model no realizer draws, moved by a focus manager as a realizer moves it (#1900). -->
     <Compile Include="..\Shared\TestKeyboard.cs" Link="Shared\TestKeyboard.cs" />
     <Compile Include="..\Shared\SheetSlotTheme.cs" Link="Shared\SheetSlotTheme.cs" />

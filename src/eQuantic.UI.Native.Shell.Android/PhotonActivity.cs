@@ -382,6 +382,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
             RecycleFrames = true,   // production owns its frames (LayoutNodePool)
             RenderScale = scale,
             TextRasterizer = text,
+            ImageLoader = new AndroidImageLoader(),
             IconRasterizer = new AndroidIconRasterizer(),
             // A phone rolls too: a scroll that jumps reads as a redraw there just as on a desktop.
             SmoothScroll = app.Options.SmoothScroll,
