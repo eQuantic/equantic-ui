@@ -277,6 +277,11 @@ public class CodeTokenizerTests
     [InlineData("/>{a}</s>", "")]
     [InlineData("x = !/a/.test(b)", "/a/")]
     [InlineData("return!/a/.test(b)", "/a/")]
+    [InlineData("if(a)!/[(]/.test(b)&&c()", "/[(]/")]
+    [InlineData("if(a){}!/[(]/.test(b)", "/[(]/")]
+    [InlineData("f(a)! / (b / c)", "")]
+    [InlineData("f(a)! / b / 2", "")]
+    [InlineData("a[0]! / b / [c]", "")]
     [InlineData("a! / b, c.replace(/[(]/g, d)", "/[(]/g")]
     [InlineData("/ (a / b), c.replace(/[(]/g, d)", "/[(]/g")]
     [InlineData("[.../a/g[b]]", "/a/g")]
@@ -321,6 +326,33 @@ public class CodeTokenizerTests
         CodeLanguages.For(language).Tokenize(line, 0, tokens).Should().Be(0);
         string.Concat(tokens.Where(token => token.Kind == CodeTokenKind.String).Select(token => line[token.Start..token.End]))
             .Should().Be(text);
+    }
+
+    /// <summary>What an error of C's preprocessor says goes on after a backslash that ends its line, and ends where a comment
+    /// opens, which is read as any other is.</summary>
+    [Theory]
+    [InlineData("#error See (a \\|b) instead \\|c) d|int e;", "String See (a \\|String b) instead \\|String c) d|")]
+    [InlineData("#error \\|(a|(b", "String \\|String (a|")]
+    [InlineData("#warning Old /* kept for|the (series */ int a;", "String Old  Comment /* kept for|Comment the (series */")]
+    [InlineData("#warning Old // a (b|c", "String Old  Comment // a (b|")]
+    [InlineData("#error // a (b|c", "Comment // a (b|")]
+    [InlineData("#error a /* b ( */ c (|d", "String a /* b ( */ c (|")]
+    [InlineData("#error \"http://a (\" /* b|c */", "String \"http://a (\"  Comment /* b|Comment c */")]
+    [InlineData("#error 5\" wide // b|c", "String 5\" wide  Comment // b|")]
+    [InlineData("#error a \\||(b", "String a \\||")]
+    public void AMessageOfC_GoesOnAfterABackslash_AndEndsAtAComment(string lines, string texts)
+    {
+        var state = 0;
+        var said = new List<string>();
+        foreach (var line in lines.Split('|'))
+        {
+            var tokens = new List<CodeToken>();
+            state = CodeLanguages.For("c").Tokenize(line, state, tokens);
+            said.Add(string.Join(" ", tokens.Where(token => token.Kind is CodeTokenKind.String or CodeTokenKind.Comment)
+                .Select(token => $"{token.Kind} {line[token.Start..token.End]}")));
+        }
+        said.Should().Equal(texts.Split('|'));
+        state.Should().Be(0);
     }
 
     [Theory]

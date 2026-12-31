@@ -31,6 +31,9 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// <summary>Inside a string or a character between single quotes, <c>'…'</c>, where a backslash escapes.</summary>
     protected const int StateSingleQuoted = 4;
 
+    /// <summary>Inside what a directive says (<see cref="TextFollows"/>).</summary>
+    protected const int StateText = 6;
+
     /// <summary>
     /// Inside a RAW string that opened on an earlier line: this plus what closes it, which in C# is
     /// the number of quotes that opened it (C# 11: <c>"""</c>, <c>""""</c>, …). Every state from here
@@ -193,8 +196,10 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
                 i = word;
                 if (!said) continue;
                 i = PastSpace(line, word);
-                if (i < line.Length) Add(into, i, line.Length - i, CodeTokenKind.String);
-                return (line.Length, StateNormal, depth);
+                if (i >= line.Length) continue;
+                (i, var inside) = Literal(line, i, StringEnd(line, i, StateText, depth), StateText, into);
+                if (inside != StateNormal) return (i, inside, depth);
+                continue;
             }
 
             var attribute = depth < MostNested ? AttributeEnd(line, i) : i;
@@ -304,6 +309,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
         StateQuoted => ScanQuoted(line, from, '"', depth),
         StateSingleQuoted => ScanQuoted(line, from, '\'', depth),
         StateMultilineString => HasTemplateStrings ? ScanQuoted(line, from, '`', depth) : ScanVerbatim(line, from),
+        StateText => -1,
         _ => CloseRaw(line, from, state - StateRawString, depth),
     };
 
@@ -327,8 +333,9 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// (PHP's closing tag).</summary>
     protected virtual bool LeavesAt(string line, int index) => false;
 
-    /// <summary>Whether the rest of the line after the word from <paramref name="start"/> to <paramref name="end"/> is a text, and
-    /// no code: what a directive says, as the title of a C# region is.</summary>
+    /// <summary>Whether what follows the word from <paramref name="start"/> to <paramref name="end"/> is a text, and no code: what a
+    /// directive says, as the title of a C# region is. It runs to the end of the line, unless the language ends it before that
+    /// (<see cref="StringEnd"/>) or takes it on into the next (<see cref="SpansLines"/>), in <see cref="StateText"/>.</summary>
     protected virtual bool TextFollows(string line, int start, int end) => false;
 
     /// <summary>Whether a comment that runs to the end of the line opens at <paramref name="index"/>.</summary>
@@ -504,8 +511,10 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             ')' or ']' or '}' or '<' => false,
             '>' => twice == '=',
             '+' or '-' => twice != before,
-            // Right after a value it says that there is one, and before one it negates it.
-            '!' => token.Length > 1 || last == 0 || read[last - 1].End != token.Start || AValueStartsAfter(line, read, last - 1),
+            // Right after a value it says that there is one, and before one it negates it. What a parenthesis or a brace closes may
+            // be a value or a condition, if(a)!/b/.test(c), and then what follows the second slash says which (RegexEnd).
+            '!' => token.Length > 1 || last == 0 || read[last - 1].End != token.Start || line[token.Start - 1] is ')' or '}'
+                || AValueStartsAfter(line, read, last - 1),
             _ => true,
         };
     }

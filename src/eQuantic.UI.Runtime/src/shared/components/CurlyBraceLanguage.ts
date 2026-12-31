@@ -20,6 +20,7 @@ export abstract class CurlyBraceLanguage {
     static stateMultilineString: number = 2;
     static stateQuoted: number = 3;
     static stateSingleQuoted: number = 4;
+    static stateText: number = 6;
     static stateRawString: number = 16;
     static mostNested: number = 16;
     static mostMarks: number = 255;
@@ -208,8 +209,11 @@ export abstract class CurlyBraceLanguage {
                 i = word;
                 if (!said) continue;
                 i = CurlyBraceLanguage.pastSpace(line, word);
-                if (i < line.length) CurlyBraceLanguage.add(into, i, line.length - i | 0, 'string');
-                return [line.length, CurlyBraceLanguage.stateNormal, depth];
+                if (i >= line.length) continue;
+                let inside: any; 
+                [i, inside] = this.literal(line, i, this.stringEnd(line, i, CurlyBraceLanguage.stateText, depth), CurlyBraceLanguage.stateText, into);
+                if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside, depth];
+                continue;
             }
             let attribute = depth < CurlyBraceLanguage.mostNested ? this.attributeEnd(line, i) : i;
             if (attribute < 0) depth = CurlyBraceLanguage.mostNested;
@@ -281,7 +285,7 @@ export abstract class CurlyBraceLanguage {
     }
 
     stringEnd(line: string, from: number, state: number, depth: number) {
-        return (() => { const $s = state; if ($s === CurlyBraceLanguage.stateQuoted) return this.scanQuoted(line, from, '"', depth); if ($s === CurlyBraceLanguage.stateSingleQuoted) return this.scanQuoted(line, from, '\'', depth); if ($s === CurlyBraceLanguage.stateMultilineString) return this.hasTemplateStrings ? this.scanQuoted(line, from, '`', depth) : CurlyBraceLanguage.scanVerbatim(line, from); return this.closeRaw(line, from, state - CurlyBraceLanguage.stateRawString | 0, depth); })();
+        return (() => { const $s = state; if ($s === CurlyBraceLanguage.stateQuoted) return this.scanQuoted(line, from, '"', depth); if ($s === CurlyBraceLanguage.stateSingleQuoted) return this.scanQuoted(line, from, '\'', depth); if ($s === CurlyBraceLanguage.stateMultilineString) return this.hasTemplateStrings ? this.scanQuoted(line, from, '`', depth) : CurlyBraceLanguage.scanVerbatim(line, from); if ($s === CurlyBraceLanguage.stateText) return -1; return this.closeRaw(line, from, state - CurlyBraceLanguage.stateRawString | 0, depth); })();
     }
 
     expressionEnd(_line: string, index: number, _quote: string, _depth: number) {
@@ -419,7 +423,7 @@ export abstract class CurlyBraceLanguage {
         if (token.kind !== 'operator' && token.kind !== 'punctuation') return false;
         let before = line[token.end - 1 | 0];
         let twice = token.length > 1 ? line[token.end - 2 | 0] : '\u0000';
-        return (() => { const $s = before; if (((($s === ')' || $s === ']') || $s === '}') || $s === '<')) return false; if ($s === '>') return twice === '='; if (($s === '+' || $s === '-')) return twice !== before; if ($s === '!') return token.length > 1 || last === 0 || read[last - 1 | 0].end !== token.start || CurlyBraceLanguage.aValueStartsAfter(line, read, last - 1 | 0); return true; })();
+        return (() => { const $s = before; if (((($s === ')' || $s === ']') || $s === '}') || $s === '<')) return false; if ($s === '>') return twice === '='; if (($s === '+' || $s === '-')) return twice !== before; if ($s === '!') return token.length > 1 || last === 0 || read[last - 1 | 0].end !== token.start || (($0) => ($0 === ')' || $0 === '}'))(line[token.start - 1 | 0]) || CurlyBraceLanguage.aValueStartsAfter(line, read, last - 1 | 0); return true; })();
     }
 
     static regexClose(line: string, from: number) {

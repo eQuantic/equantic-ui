@@ -203,14 +203,15 @@ public class CodeLanguageColoursTests
             ["[Page(\"/a]b\")] public int X;", "/* a /* b */ var s = $\"\"\"x\"\"\";"],
             ["Attribute [Page(\"/a]b\")] | Keyword public | Type int | Type X", "Comment /* a /* b */ | Type var | String $\"\"\"x\"\"\""]),
         new("typescript", "two divisions are no regular expression, and one after them is",
-            ["f(total! / (a / b)); c.replace(/[(]/g, d);", "/ (a + b) / 2;", "x = range.from / a / b; y = !/a/.test(b);"],
-            ["Function f | Function replace | String /[(]/g", "Number 2", "Keyword from | String /a/ | Function test"]),
+            ["f(total! / (a / b)); c.replace(/[(]/g, d);", "/ (a + b) / 2;", "x = range.from / a / b; y = !/a/.test(b);", "if(a)!/[(]/.test(b);"],
+            ["Function f | Function replace | String /[(]/g", "Number 2", "Keyword from | String /a/ | Function test", "Keyword if | String /[(]/ | Function test"]),
         new("csharp", "what a region is called is a text",
             ["#region 1) Setup, and what isn't", "  # endregion (one", "int region = a;"],
             ["String 1) Setup, and what isn't", "String (one", "Type int"]),
         new("c", "what an error of the preprocessor says is a text",
-            ["#error Not (yet", "#define error (a"],
-            ["Keyword #error | String Not (yet", "Keyword #define | Function error"]),
+            ["#error Not (yet", "#define error (a", "#error Not \\", "(yet) \"/*\" /* a", "(b */ int c;"],
+            ["Keyword #error | String Not (yet", "Keyword #define | Function error", "Keyword #error | String Not \\",
+                "String (yet) \"/*\"  | Comment /* a", "Comment (b */ | Type int"]),
     ];
 
     public static TheoryData<Sample> Cases()

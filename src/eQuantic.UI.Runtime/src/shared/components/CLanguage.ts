@@ -60,6 +60,7 @@ export class CLanguage extends CurlyBraceLanguage {
     }
 
     stringEnd(line: string, from: number, state: number, depth: number) {
+        if (state === CurlyBraceLanguage.stateText) return this.messageEnd(line, from);
         if (state !== CLanguage.stateHeader) return super.stringEnd(line, from, state, depth);
         let close = $eq.text.indexOfChar(line, '>', from);
         return close < 0 ? -1 : close + 1 | 0;
@@ -74,6 +75,21 @@ export class CLanguage extends CurlyBraceLanguage {
 
     textFollows(line: string, start: number, end: number) {
         return line[start] === '#' && (($0) => ($0 === 'error' || $0 === 'warning'))(line.slice(CurlyBraceLanguage.pastSpace(line, start + 1 | 0), end));
+    }
+
+    messageEnd(line: string, from: number) {
+        let quotes = true;
+        for (let i = from; i < line.length; i = i + 1 | 0) {
+            if (line[i] === '"' && quotes) {
+                let end = this.scanQuoted(line, i + 1 | 0, '"', CurlyBraceLanguage.mostNested);
+                if (end < 0) quotes = false; else i = end - 1 | 0;
+            } else if (line[i] === '/' && (i + 1 | 0) < line.length && line[i + 1 | 0] === '/') return i; else if (line[i] === '/' && (i + 1 | 0) < line.length && line[i + 1 | 0] === '*') {
+                let close = $eq.text.indexOf(line, '*/', i + 2 | 0, 'ordinal');
+                if (close < 0) return i;
+                i = close + 1 | 0;
+            }
+        }
+        return -1;
     }
 
     attributeEnd(line: string, index: number) {
@@ -92,7 +108,7 @@ export class CLanguage extends CurlyBraceLanguage {
     }
 
     spansLines(line: string, state: number) {
-        return (state === CurlyBraceLanguage.stateQuoted || state === CurlyBraceLanguage.stateSingleQuoted) && line.endsWith('\\') || super.spansLines(line, state);
+        return ((state === CurlyBraceLanguage.stateQuoted || state === CurlyBraceLanguage.stateSingleQuoted) || state === CurlyBraceLanguage.stateText) && line.endsWith('\\') || super.spansLines(line, state);
     }
 
     static isInclude(line: string, index: number) {

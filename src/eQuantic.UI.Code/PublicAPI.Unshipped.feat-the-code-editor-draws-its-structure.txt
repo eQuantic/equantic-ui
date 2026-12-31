@@ -1,5 +1,6 @@
 #nullable enable
 *REMOVED*eQuantic.UI.Code.CodeHighlighter.TokensFor(eQuantic.UI.Code.CodeDocument! document, int line) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeToken>!
+const eQuantic.UI.Code.CurlyBraceLanguage.StateText = 6 -> int
 eQuantic.UI.Code.CodeHighlighter.TokensFor(eQuantic.UI.Code.CodeDocument! document, int line, bool colorBrackets = false) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeToken>!
 eQuantic.UI.Code.CodeEditorController.IndentGuides.get -> eQuantic.UI.Code.CodeIndentGuides!
 eQuantic.UI.Code.CodeIndentGuide

@@ -23,6 +23,7 @@ public class CLanguage : CurlyBraceLanguage
 
     protected override int StringEnd(string line, int from, int state, int depth)
     {
+        if (state == StateText) return MessageEnd(line, from);
         if (state != StateHeader) return base.StringEnd(line, from, state, depth);
         var close = line.IndexOf('>', from);
         return close < 0 ? -1 : close + 1;
@@ -41,6 +42,31 @@ public class CLanguage : CurlyBraceLanguage
     protected override bool TextFollows(string line, int start, int end) =>
         line[start] == '#' && line[PastSpace(line, start + 1)..end] is "error" or "warning";
 
+    /// <summary>Where the message read from <paramref name="from"/> ends, or -1 when the line does not end it: where a comment
+    /// opens, as it does in no string. One that closes on the line is left in the message, which goes on after it.</summary>
+    private int MessageEnd(string line, int from)
+    {
+        var quotes = true;
+        for (var i = from; i < line.Length; i++)
+        {
+            if (line[i] == '"' && quotes)
+            {
+                var end = ScanQuoted(line, i + 1, '"', MostNested);
+                // A quote that closes nowhere is a character of the message, and so is every one after it.
+                if (end < 0) quotes = false;
+                else i = end - 1;
+            }
+            else if (line[i] == '/' && i + 1 < line.Length && line[i + 1] == '/') return i;
+            else if (line[i] == '/' && i + 1 < line.Length && line[i + 1] == '*')
+            {
+                var close = line.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                if (close < 0) return i;
+                i = close + 1;
+            }
+        }
+        return -1;
+    }
+
     /// <summary><c>[[nodiscard]]</c>, which C took from C++.</summary>
     protected override int AttributeEnd(string line, int index) =>
         line[index] == '[' && index + 1 < line.Length && line[index + 1] == '[' ? BracketsEnd(line, index) : index;
@@ -57,9 +83,9 @@ public class CLanguage : CurlyBraceLanguage
         return index + 1 < line.Length && line[index + 1] == '8' ? index + 2 : index + 1;
     }
 
-    /// <summary>A string goes on into the next line after a backslash that ends this one.</summary>
+    /// <summary>A string goes on into the next line after a backslash that ends this one, and so does a message.</summary>
     protected override bool SpansLines(string line, int state) =>
-        (state is StateQuoted or StateSingleQuoted && line.EndsWith('\\')) || base.SpansLines(line, state);
+        (state is StateQuoted or StateSingleQuoted or StateText && line.EndsWith('\\')) || base.SpansLines(line, state);
 
     /// <summary>Whether what stands before <paramref name="index"/> is an <c>#include</c> alone. It is asked of every
     /// <c>&lt;</c>, so it is read back from there, and most are answered by the character before them.</summary>
