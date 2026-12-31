@@ -30,7 +30,7 @@ export function CodePatch$readHunk(lines: string[], at: number, header: [number,
     }
     while (i < lines.length && lines[i].startsWith('\\')) i = i + 1 | 0;
     let $n0: CodePatchHunk; 
-    $eq.collections.listAdd(hunks, ($n0 = new CodePatchHunk(header[1] === 0 ? header[0] : header[0] - 1 | 0, header[1], header[3] === 0 ? header[2] : header[2] - 1 | 0, header[3], header[4], body), $n0.header = headerLine, $n0));
+    $eq.collections.listAdd(hunks, ($n0 = new CodePatchHunk(header[1] === 0 ? header[0] : header[0] - 1 | 0, header[1], header[3] === 0 ? header[2] : header[2] - 1 | 0, header[3], header[4], $eq.held(body, 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodePatchLine]')), $n0.header = headerLine, $n0));
     return i;
 }
 

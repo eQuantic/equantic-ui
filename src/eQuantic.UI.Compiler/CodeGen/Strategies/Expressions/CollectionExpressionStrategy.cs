@@ -105,7 +105,7 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
                 : JsExpr.Call(set, array);
         }
 
-        return array;
+        return context.SemanticHelper.GetOperation(collection) is ICollectionExpressionOperation listed ? Boxing.Made(listed, array, context) : array;
     }
 
     private static JsExpr ConvertElement(CollectionElementSyntax element, ITypeSymbol? held, ConversionContext context)

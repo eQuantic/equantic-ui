@@ -17,7 +17,7 @@ export class CodeKeywordCompletionProvider {
         if (start > 0 && line[start - 1 | 0] === '.') return Promise.resolve(CodeCompletionList.empty);
         let items: CodeCompletionItem[] = [];
         for (const keyword of $eq.collections.sequenceWalk(context.language.keywords)) $eq.collections.listAdd(items, new CodeCompletionItem(keyword, 'keyword'));
-        return Promise.resolve(new CodeCompletionList(items));
+        return Promise.resolve(new CodeCompletionList($eq.held(items, 'System.Collections.Generic.List`1[eQuantic.UI.Code.CodeCompletionItem]')));
     }
 
     get triggerCharacters(): string[] {

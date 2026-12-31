@@ -145,12 +145,18 @@ internal static class VariableReference
     /// a copy where the body is generic over its type and cannot copy what it keeps, unless it was made here.</summary>
     private static JsExpr Read(ExpressionSyntax argument, IParameterSymbol parameter, ConversionContext context)
     {
-        var value = context.SemanticHelper.GetOperation(argument.Bare()) is { ConstantValue.HasValue: false, Parent: not IConversionOperation } handed ? handed : null;
+        var written = context.SemanticHelper.GetOperation(argument.Bare());
+        var value = written is { ConstantValue.HasValue: false, Parent: not IConversionOperation } ? written : null;
         if (IsAVariable(value)) return Of(argument, parameter, zero: null, context);
         var given = context.Converter.ConvertIr(argument);
-        return Given(parameter, parameter.OriginalDefinition.Type is ITypeParameterSymbol && ValueCopies.IsMutableValue(value?.Type)
+        if (parameter.OriginalDefinition.Type is not ITypeParameterSymbol) return Given(parameter, given);
+        var own = ValueCopies.IsMutableValue(value?.Type)
             && value is not (IObjectCreationOperation or IDefaultValueOperation or ITupleOperation or IWithOperation)
-                ? ValueCopies.Copy(value!.Type!, given) : given);
+                ? ValueCopies.Copy(value!.Type!, given) : given;
+        // A list converted to the interface the T is says the name of its own type, which that one does not.
+        var known = written is { Type: { } before, Parent: IConversionOperation { IsImplicit: true, OperatorMethod: null } }
+            && parameter.Type.TypeKind == TypeKind.Interface && Boxing.IsCollection(parameter.Type) ? before : parameter.Type;
+        return Given(parameter, Boxing.HeldAsAParameter(known, own, context));
     }
 
     /// <summary>Whether <paramref name="value"/> is a variable a parameter that is only read refers to.</summary>
@@ -217,8 +223,10 @@ internal static class VariableReference
         var readsACopy = (onlyRead || held.Count > 0) && parameter.OriginalDefinition.Type is ITypeParameterSymbol && ValueCopies.IsMutableValue(whole);
         // The member that hands it may run on the very variable, which its `this` then goes on naming.
         var self = !onlyRead && target is not ThisExpressionSyntax && context.SemanticHelper.GetOperation(target) is { } handed ? HeldValues.Around(handed) : null;
-        // A parameter that is a reference is handed on as it is.
-        if (held.Count == 0 && self is null && !readsACopy && Is(context.SemanticHelper.GetSymbol(target)) && context.Converter.ConvertIr(target) is JsMember { Target: var reference })
+        // A parameter that is a reference is handed on as it is, but to a T that is told what it reads.
+        var tells = onlyRead && parameter.OriginalDefinition.Type is ITypeParameterSymbol
+            && !ReferenceEquals(Boxing.HeldAsAParameter(whole, JsExpr.This, context), JsExpr.This);
+        if (held.Count == 0 && self is null && !readsACopy && !tells && Is(context.SemanticHelper.GetSymbol(target)) && context.Converter.ConvertIr(target) is JsMember { Target: var reference })
             return onlyRead ? reference : Widened(target, parameter, reference, context);
 
         var names = new List<string>();
@@ -245,6 +253,8 @@ internal static class VariableReference
         var read = readsACopy ? JsExprWriter.Write(ValueCopies.Copy(whole!, JsExpr.Identifier(place))) : place;
         if (onlyRead)
         {
+            if (parameter.OriginalDefinition.Type is ITypeParameterSymbol)
+                read = JsExprWriter.Write(Boxing.HeldAsAParameter(whole, JsExpr.Opaque(read), context));
             // TypeScript does not carry into an accessor that the variable was found not to be null before the call.
             var found = context.TypeAnnotations && parameter.Type is { IsReferenceType: true, NullableAnnotation: not NullableAnnotation.Annotated }
                 && MayHoldANull(target, context) ? "!" : "";

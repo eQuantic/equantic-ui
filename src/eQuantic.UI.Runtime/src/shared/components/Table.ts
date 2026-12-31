@@ -67,7 +67,7 @@ export class Table extends StatelessComponent {
             let at = r;
             let key = (this.rowKey?.(at) ?? null);
             let value: any; 
-            table.add((value = this.rowValue) != null ? new Memo([...[value(at), $eq.collections.count(this.columns), this.style]], () => this.rowAt(at, null, theme, slot), { key: key }) : this.rowAt(at, key, theme, slot));
+            table.add((value = this.rowValue) != null ? new Memo($eq.held([value(at), $eq.collections.count(this.columns), this.style], ($v: any) => $eq.text.tuple($v, [null, 'int32'])), () => this.rowAt(at, null, theme, slot), { key: key }) : this.rowAt(at, key, theme, slot));
             if (r < ($eq.collections.count(this.rows) - 1 | 0)) table.add(Table.hairline);
         }
         return table;

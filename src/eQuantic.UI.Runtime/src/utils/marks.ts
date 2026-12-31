@@ -9,10 +9,17 @@
  * never see it, and a value leaves it behind when it is collected. A list and an array are marked where C#
  * converts them to `object` or an interface, which is where their static type stops saying what they are; an
  * anonymous object where it is made, and again where `with` copies it.
+ *
+ * What .NET writes for such a value is told in the same place (#2883): the name of its type for a list, an array or
+ * a dictionary, and a function that writes a tuple, an anonymous object or a color from what its type says.
  */
 
 const references = new WeakSet<object>();
 const anonymous = new WeakSet<object>();
+const texts = new WeakMap<object, HeldText>();
+
+/** The text .NET writes for a value that cannot say it: the text itself, or what writes it from the value. */
+export type HeldText = string | ((value: any) => string);
 
 /**
  * A list or an array on its way into `object` or an interface: compared and hashed by its identity from now on.
@@ -20,9 +27,26 @@ const anonymous = new WeakSet<object>();
  * record of the app's, a set, a dictionary) answers its equality by its own type, a record by value, and a mark on
  * it compared a record by reference.
  */
-export function asReference<T>(value: T): T {
-  if (Array.isArray(value)) references.add(value);
+export function asReference<T>(value: T, text?: HeldText): T {
+  if (isAnArray(value)) references.add(value);
+  return text === undefined ? value : held(value, text);
+}
+
+/** Whether `value` is a list or an array of .NET's, or a tuple: a JavaScript array, and the bytes the platform made, which are none. */
+export function isAnArray(value: unknown): value is object {
+  return Array.isArray(value) || ArrayBuffer.isView(value);
+}
+
+/** A value on its way into `object` or an interface, with the text .NET writes for it. */
+export function held<T>(value: T, text: HeldText): T {
+  if ((typeof value === 'object' && value !== null) || typeof value === 'function') texts.set(value as object, text);
   return value;
+}
+
+/** The text a value was told it writes, or undefined where it was told none. */
+export function heldText(value: unknown): string | undefined {
+  const text = texts.get(value as object);
+  return typeof text === 'function' ? text(value) : text;
 }
 
 /** Whether `value` is a list or an array that went into `object`, which .NET compares by reference. */

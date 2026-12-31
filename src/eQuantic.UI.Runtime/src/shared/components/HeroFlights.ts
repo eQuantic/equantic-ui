@@ -39,7 +39,7 @@ export class HeroFlights {
             $eq.collections.listAdd(this._live, next);
             $eq.collections.listAdd(started, next);
         }
-        return new HeroCommit(started, ended);
+        return new HeroCommit($eq.held(started, 'System.Collections.Generic.List`1[eQuantic.UI.Primitives.HeroFlight]'), $eq.held(ended, 'System.Collections.Generic.List`1[eQuantic.UI.Primitives.HeroFlight]'));
     }
 
     advance(reduced: boolean, nowMs: number) {

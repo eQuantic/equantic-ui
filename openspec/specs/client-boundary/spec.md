@@ -348,7 +348,7 @@ that calls it SHALL fail the build with EQ2010 where it calls it.
 
 ### Requirement: A server-only override of what the runtime calls is refused where it is declared
 
-A `[ServerOnly]` override of `ToString`, `Equals(object)` or `GetHashCode` on a type that crosses SHALL fail
+A `[ServerOnly]` override of `ToString`, `Equals(object)` or `GetHashCode`, and a `[ServerOnly]` `PrintMembers` a record declares, on a type that crosses SHALL fail
 the build with EQ2010 where it is declared: the runtime calls those on its own, for text and for equality,
 and no twin holds it. A type that does not cross, and an overload of those names, SHALL build.
 
@@ -358,6 +358,11 @@ and no twin holds it. A type that does not cross, and an overload of those names
   `$"{value}"`
 - **THEN** the build fails with one EQ2010 at the override, where the browser printed the type's name or its
   synthesized text
+
+#### Scenario: A record's own PrintMembers
+
+- **WHEN** a record that crosses declares `[ServerOnly] private bool PrintMembers(StringBuilder builder)`
+- **THEN** the build fails with one EQ2010 at it, naming `Receipt.PrintMembers`
 
 #### Scenario: A type that stays on the server
 
