@@ -41,6 +41,9 @@ internal static class HeldPositions
     /// <summary>What stands there for data that is JSON already, which is read as it is, whatever its own members are called.</summary>
     internal const string Json = "";
 
+    /// <summary>The same of a <c>JsonNode</c>, which writes its JSON where it is asked for its text.</summary>
+    internal const string Node = "{:}";
+
     /// <summary>Whether a type of this full name, a generic one's definition, says nothing of what it holds.</summary>
     internal static bool Holds(string? fullName) => fullName is not null && Names.Contains(fullName);
 

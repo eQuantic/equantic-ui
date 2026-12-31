@@ -113,6 +113,7 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
     {
         var inv = (InvocationExpressionSyntax)node;
         context.UsedHelpers.Add(Eq.Import);
+        if (JsonNodes.ReportIfCompared(inv, context)) return JsExpr.Callish("undefined");
 
         if (inv.ArgumentList.Arguments.Count == 2)
             return DefaultComparerOf(inv, context) is { } compared

@@ -44,6 +44,7 @@ public class ReferenceEqualsStrategy : IConversionStrategy
     public string Convert(SyntaxNode node, ConversionContext context)
     {
         var invocation = (InvocationExpressionSyntax)node;
+        if (JsonNodes.ReportIfCompared(invocation, context)) return "undefined";
         var left = context.Converter.ConvertExpression(invocation.ArgumentList.Arguments[0].Expression);
         var right = context.Converter.ConvertExpression(invocation.ArgumentList.Arguments[1].Expression);
         return $"({left} === {right})";

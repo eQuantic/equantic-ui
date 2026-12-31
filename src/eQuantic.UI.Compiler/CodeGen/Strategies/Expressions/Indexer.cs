@@ -97,13 +97,14 @@ internal static class Indexer
     /// null: an access written with its receiver, a null-conditional's binding or an object
     /// initializer's entry, and a from-the-end key over a type that counts its elements, which C#
     /// binds to its <c>this[int]</c> (<c>ring[^1]</c> is <c>ring[ring.Count - 1]</c>). A twin's own
-    /// indexer, and a list face's, which the <see cref="Place"/> reads through the runtime.</summary>
+    /// indexer, and a list face's and a JSON node's, which the <see cref="Place"/> reads through the runtime.</summary>
     public static IPropertySymbol? LoweredAt(SyntaxNode access, ConversionContext context) =>
         context.SemanticHelper.GetOperation(access) switch
         {
-            IPropertyReferenceOperation { Property: var property } when IsLowered(property) || IsListFace(property) => property,
-            IImplicitIndexerReferenceOperation { IndexerSymbol: IPropertySymbol property }
-                when IsLowered(property) || IsListFace(property) => property,
+            IPropertyReferenceOperation { Property: var property } when IsAPlace(property) => property,
+            IImplicitIndexerReferenceOperation { IndexerSymbol: IPropertySymbol property } when IsAPlace(property) => property,
             _ => null,
         };
+
+    private static bool IsAPlace(IPropertySymbol indexer) => IsLowered(indexer) || IsListFace(indexer) || JsonNodes.IsIndexer(indexer);
 }

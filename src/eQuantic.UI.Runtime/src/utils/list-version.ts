@@ -130,6 +130,14 @@ export function listClear<T>(list: T[]): void {
   bump(list);
 }
 
+/** What .NET throws for an index a list has no element at. */
+export function noSuchIndex(): Error {
+  return exception(
+    'System.ArgumentOutOfRangeException',
+    "Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')",
+  );
+}
+
 /**
  * `List<T>`'s indexer written: the index checked as .NET checks it, the element replaced, and the
  * version moved. It answers the value, as C#'s assignment does. A subscript past the end grew the
@@ -137,12 +145,7 @@ export function listClear<T>(list: T[]): void {
  */
 export function listSet<T>(list: T[], index: number, value: T): T {
   receiver(list);
-  if (index < 0 || index >= list.length) {
-    throw exception(
-      'System.ArgumentOutOfRangeException',
-      "Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')",
-    );
-  }
+  if (index < 0 || index >= list.length) throw noSuchIndex();
   list[index] = value;
   bump(list);
   return value;

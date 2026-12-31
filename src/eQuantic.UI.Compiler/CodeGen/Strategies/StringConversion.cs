@@ -229,9 +229,8 @@ public static class StringConversion
         if (real is INamedTypeSymbol data && data.TwinIsData())
             return RecordText(data, converted, Eq.RecordText, context);
 
-        // A JSON value is the JSON itself here, and JSON writes `true` and `0.5` in every culture. A null one writes nothing.
-        if (real.IsNamed("System.Text.Json.Nodes.JsonNode") || real.IsNamed("System.Text.Json.Nodes.JsonValue"))
-            return JsExpr.Template("({0} == null ? '' : String({0}))", converted);
+        // A JSON node writes its JSON, in every culture.
+        if (JsonNodes.IsOne(real)) return JsonNodes.Text(converted, context);
 
         // What a collection interface holds is told by the value, or is the one text of a list nobody said the type of.
         if (IsAnyCollection(real))
@@ -499,7 +498,8 @@ public static class StringConversion
     internal static bool ReachesTheFormatterAsText(ITypeSymbol? type) =>
         type.UnwrapNullable() is { } real && real is not INamedTypeSymbol { TypeKind: TypeKind.Enum }
         && (real is INamedTypeSymbol { IsTupleType: true } or INamedTypeSymbol { IsAnonymousType: true }
-            || real.TwinIsData() || ClosedRecords.PrintWhatTheirTypeSays(real) || DefaultText.IsNamedByItsArguments(real) || TypeNameText(real) is not null || IsAnyCollection(real));
+            || real.TwinIsData() || ClosedRecords.PrintWhatTheirTypeSays(real) || DefaultText.IsNamedByItsArguments(real) || TypeNameText(real) is not null || IsAnyCollection(real)
+            || JsonNodes.IsOne(real));
 
     /// <summary>Whether the type is an interface of a collection's, which names no type of the value it holds.</summary>
     private static bool IsAnyCollection(ITypeSymbol type) => type.TypeKind == TypeKind.Interface && Boxing.IsCollection(type);

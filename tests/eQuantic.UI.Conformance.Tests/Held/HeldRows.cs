@@ -144,7 +144,7 @@ internal static class HeldRows
                 "((Dictionary<string, object>)((Dictionary<string, object>)@x)[\"in\"])[\"$held\"]", "((Dictionary<string, object>)((Dictionary<string, object>)@x)[\"in\"])[\"value\"]"),
             new("declared", "new() { [\"$held\"] = \"System.Int64\", [\"value\"] = \"1\" }", null, "@x[\"$held\"]", "@x.Count") { Held = "Dictionary<string, object>" },
             new("texts", "new() { [\"$held\"] = \"System.Int64\", [\"value\"] = \"1\" }", null, "@x[\"$held\"]", "@x.Count") { Held = "Dictionary<string, string>" },
-            new("node", "JsonNode.Parse(\"{\\\"$held\\\":\\\"System.Int64\\\",\\\"value\\\":\\\"1\\\"}\")!", null, "(string)((JsonNode)@x)[\"$held\"]!") { Prints = false },
+            new("node", "JsonNode.Parse(\"{\\\"$held\\\":\\\"System.Int64\\\",\\\"value\\\":\\\"1\\\"}\")!", null, "(string)((JsonNode)@x)[\"$held\"]!"),
             new("list", "new List<object> { new Dictionary<string, object> { [\"$held\"] = \"\", [\"value\"] = 1 } }", null, "((Dictionary<string, object>)((List<object>)@x)[0])[\"value\"]"),
         ],
     };

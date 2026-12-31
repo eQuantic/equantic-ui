@@ -99,7 +99,7 @@ public static class TranslatedOperators
         "M:System.ArraySegment`1.op_Implicit(`0[])~System.ArraySegment{`0}",
         "M:System.Span`1.op_Implicit(System.ArraySegment{`0})~System.Span{`0}",
         "M:System.ReadOnlySpan`1.op_Implicit(System.ArraySegment{`0})~System.ReadOnlySpan{`0}",
-        // A JSON value holds what it was made from, and prints it.
+        // A JSON value keeps what it was made from, with its type (JsonNodes).
         "M:System.Text.Json.Nodes.JsonNode.op_Implicit(System.Boolean)~System.Text.Json.Nodes.JsonNode",
         "M:System.Text.Json.Nodes.JsonNode.op_Implicit(System.Nullable{System.Boolean})~System.Text.Json.Nodes.JsonNode",
         "M:System.Text.Json.Nodes.JsonNode.op_Implicit(System.Byte)~System.Text.Json.Nodes.JsonNode",
@@ -123,7 +123,7 @@ public static class TranslatedOperators
         "M:System.Text.Json.Nodes.JsonNode.op_Implicit(System.UInt64)~System.Text.Json.Nodes.JsonNode",
         "M:System.Text.Json.Nodes.JsonNode.op_Implicit(System.Nullable{System.UInt64})~System.Text.Json.Nodes.JsonNode",
         "M:System.Text.Json.Nodes.JsonNode.op_Implicit(System.String)~System.Text.Json.Nodes.JsonNode",
-        // What a cast reads back out of one (ReadOfANode). A long, a decimal, a float and a date are not here: JSON holds each as a
+        // What a cast reads back out of one (JsonNodes). A long, a decimal, a float and a date are not here: JSON holds each as a
         // number or a text the browser has already read as its own.
         "M:System.Text.Json.Nodes.JsonNode.op_Explicit(System.Text.Json.Nodes.JsonNode)~System.Boolean",
         "M:System.Text.Json.Nodes.JsonNode.op_Explicit(System.Text.Json.Nodes.JsonNode)~System.Nullable{System.Boolean}",
@@ -175,19 +175,6 @@ public static class TranslatedOperators
                 ? $"{declaring.PackageReason()}. {declaring.PackageRemedy()}"
                 : $"JavaScript's own would answer for it, and says something else. {Remedy(declaring)}"));
         return true;
-    }
-
-    /// <summary><c>(int)node</c>, a value read out of a <c>JsonNode</c>, or null for any other conversion. The browser holds the JSON
-    /// itself, so the read asks what kind of value it is and whether the type holds it, and throws as .NET does where it is not. What
-    /// JSON does not say, the C# type a page's own value had and how a number was written, it cannot ask (#3330).</summary>
-    internal static JsExpr? ReadOfANode(IMethodSymbol method, JsExpr node, ConversionContext context)
-    {
-        if (method.Name != "op_Explicit" || !method.ContainingType.IsNamed("System.Text.Json.Nodes.JsonNode")) return null;
-        context.UsedHelpers.Add(Eq.Import);
-        var name = JsExpr.Literal($"'{method.ReturnType.UnwrapNullable()!.Name}'");
-        return method.ReturnType.IsNullableValue() || method.ReturnType.SpecialType == SpecialType.System_String
-            ? JsExpr.Call(JsExpr.Identifier(Eq.ReadNode), node, name, JsExpr.Literal("true"))
-            : JsExpr.Call(JsExpr.Identifier(Eq.ReadNode), node, name);
     }
 
     /// <summary>Refuses a step, or a compound assignment, that C# makes of a conversion, an operator and a conversion back, where the
