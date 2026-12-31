@@ -42,6 +42,10 @@ public partial class APictureIsTheSameOnEveryPlatformTests
     [GeneratedRegex(@"\bnew PhotonHost\([^;]*\bImageLoader = (?!null\b)")]
     private static partial Regex GivesALoader();
 
+    /// <summary>A line that is commented out sets nothing, and a comment's own punctuation ends no expression.</summary>
+    [GeneratedRegex(@"//[^\n]*")]
+    private static partial Regex Comments();
+
     /// <summary>
     /// Android's shell set none, and an <c>Image</c> there drew nothing where the same C# drew the picture on the other
     /// shells. The phones' shells build only for their own targets, so what a suite can read on any machine is their source.
@@ -56,7 +60,7 @@ public partial class APictureIsTheSameOnEveryPlatformTests
 
         var shells = Directory.EnumerateDirectories(Path.Combine(here!.FullName, "src"), "eQuantic.UI.Native.Shell.*")
             .Select(shell => (Name: Path.GetFileName(shell), Hosts: Directory.EnumerateFiles(shell, "*.cs")
-                .Select(File.ReadAllText).Where(code => BuildsAHost().IsMatch(code)).ToArray()))
+                .Select(file => Comments().Replace(File.ReadAllText(file), "")).Where(code => BuildsAHost().IsMatch(code)).ToArray()))
             .Where(shell => shell.Hosts.Length > 0).ToArray();
 
         shells.Should().HaveCount(4, "Android, iOS, macOS and Windows each build a window's host");

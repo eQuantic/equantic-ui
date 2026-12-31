@@ -4,7 +4,8 @@ namespace eQuantic.UI.Tests.AndroidPictures;
 
 /// <summary>
 /// Reads every picture of the table through the shell's loader and says in the device's log what each came to, one line a
-/// case, then how many there were. The script counts the lines, so a case that never ran fails as one that is wrong does.
+/// case, then that it is done. The script holds the lines to a count of its own, so a case that never ran fails as one that
+/// is wrong does.
 /// </summary>
 internal static class LoaderCheck
 {
@@ -15,12 +16,8 @@ internal static class LoaderCheck
     public static void Run()
     {
         var loader = new AndroidImageLoader();
-        var said = 0;
-        void Say(string name, string? wrong)
-        {
-            said++;
+        static void Say(string name, string? wrong) =>
             global::Android.Util.Log.Info("Pictures", wrong is null ? $"ok {name}" : $"WRONG {name}: {wrong}");
-        }
 
         foreach (var picture in (PictureCase[])[.. PictureCases.Everywhere, .. PictureCases.WebP, PictureCases.WideGamut])
             Say(picture.Name, Read(() => loader.Load(picture.Source) is { } image
@@ -58,7 +55,7 @@ internal static class LoaderCheck
             Say("too-large", refused.Message.Contains("65536 × 65537", StringComparison.Ordinal) ? null : refused.Message);
         }
 
-        global::Android.Util.Log.Info("Pictures", $"done {said}");
+        global::Android.Util.Log.Info("Pictures", "done");
     }
 
     private static string? Read(Func<string?> read)

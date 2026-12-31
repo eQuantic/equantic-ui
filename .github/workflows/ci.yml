@@ -656,8 +656,8 @@ jobs:
         run: ./scripts/check-android-app.sh nupkgs
 
       # The decoder of a picture is Android's own, so no suite that runs on .NET has it (#302). An app of the tests'
-      # own reads a table of pictures and draws three of them, on the oldest Android Photon runs on. An emulator opens
-      # the virtual machine's device, which the runner gives to root alone.
+      # own reads a table of pictures and draws three of them, on the oldest Android Photon runs on, before a
+      # merge and before a release. An emulator opens the virtual machine's device, which the runner gives to root alone.
       - name: Let the runner's user open the virtual machine's device
         shell: bash
         run: |

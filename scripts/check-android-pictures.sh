@@ -6,7 +6,7 @@
 # tests/AndroidPictures is built, installed on the device or emulator that runs, and opened. The app reads the table of
 # pictures every platform is held to (tests/Shared/PictureCases.cs) through the shell's own loader and says each in the
 # device's log, and draws three of them on its page. Two things are read here, and either alone would pass on half of it:
-#   what the app said, with the count of cases, since a case that never ran says nothing;
+#   what the app said, held to the count of cases written HERE, since a case that never ran says nothing;
 #   what the SCREEN shows, since a loader that reads every picture and that no host is given draws none.
 # It needs the android workload, a JDK, adb, and a device or emulator already booted. The app is removed at the end.
 set -euo pipefail
@@ -15,6 +15,8 @@ cd "$(dirname "$0")/.."
 device=(adb)
 if [ $# -gt 0 ]; then device=(adb -s "$1"); fi
 package=tech.equantic.tests.pictures
+# How many cases tests/AndroidPictures/LoaderCheck.cs reads. The app counts none: one that lost its table would agree with itself.
+cases=19
 work="$(mktemp -d)"
 trap '"${device[@]}" uninstall "$package" > /dev/null 2>&1 || true; rm -rf "$work"' EXIT
 fail() { echo "::error::$1"; exit 1; }
@@ -42,18 +44,18 @@ apk="$(find "tests/AndroidPictures/bin/Release/net10.0-android/$rid" -name "$pac
 since="$("${device[@]}" shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')"
 "${device[@]}" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || fail "the app did not open"
 
-said() { "${device[@]}" logcat -d -T "$since" -s Pictures:I -v raw | tr -d '\r' | grep -E '^(ok|WRONG|done) ' || true; }
+said() { "${device[@]}" logcat -d -T "$since" -s Pictures:I -v raw | tr -d '\r' | grep -E '^((ok|WRONG) |done$)' || true; }
 for _ in $(seq 60); do
   said > "$work/said"
-  if grep -q '^done ' "$work/said"; then break; fi
+  if grep -qx done "$work/said"; then break; fi
   sleep 1
 done
 cat "$work/said"
-grep -q '^done ' "$work/said" || { "${device[@]}" logcat -d -b crash | tail -20; fail "the app did not say it read its pictures in a minute"; }
+grep -qx done "$work/said" || { "${device[@]}" logcat -d -b crash | tail -20; fail "the app did not say it read its pictures in a minute"; }
 wrong="$(grep -c '^WRONG ' "$work/said" || true)"
 [ "$wrong" = 0 ] || fail "$wrong of the pictures are not what they are on the other platforms"
 read_cases="$(grep -c '^ok ' "$work/said" || true)"
-[ "$(sed -n 's/^done //p' "$work/said")" = "$read_cases" ] || fail "the app said another count of cases than it read"
+[ "$read_cases" = "$cases" ] || fail "$read_cases cases were read, where $cases are expected; a case added or removed changes the count in this script"
 
 # The page draws three pictures of 200 by 100 dp, each half of one colour, so each colour covers 3 x 100 x 100 dp, less
 # the strip where one passes into the other: a pixel of the picture is 6 dp there.
