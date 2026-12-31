@@ -985,6 +985,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'pressable-with-an-empty-label-around-a-button': still(
       new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}, ''),
     ),
+    'pressable-around-a-trigger': still(
+      new Pressable(new Anchored(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), new Text('the panel')), () => {}, 'Open'),
+    ),
     'pressable-around-a-link': still(
       new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, 'Help'),
     ),

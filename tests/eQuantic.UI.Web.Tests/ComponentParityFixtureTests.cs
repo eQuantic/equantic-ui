@@ -494,6 +494,9 @@ public class ComponentParityFixtureTests
             new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }), "Opens the help"), NoPresses),
         ("pressable-with-an-empty-label-around-a-button",
             new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }, label: ""), NoPresses),
+        // What a panel hangs from is no box that only holds its trigger, closed as open (#2747).
+        ("pressable-around-a-trigger", new Pressable(new Anchored(
+            new IconButton(new Icon(Icons.Info), "Help"), new Text("the panel")), () => { }, label: "Open"), NoPresses),
         ("pressable-around-a-link", new Pressable(
             new Link("/help", new Icon(Icons.Info)), () => { },
             label: "Help"), NoPresses),

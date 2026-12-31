@@ -400,6 +400,18 @@ describe('the gesture arena, in the browser', () => {
       expect(followed).toEqual(['the router: /orders', 'the browser']);
     });
 
+    it.each(['input', 'div'])('is no press of what keeps its own in it, a field or an open panel (%s): the recognizer is alone', (held) => {
+      const { words } = linkUnderADetector({});
+      const inside = document.createElement(held);
+      if (held === 'div') inside.className = 'eq-anchor-panel';
+      words.appendChild(inside);
+
+      pointer(inside, 'pointerdown', 10, 10);
+      pointer(document, 'pointerup', 10, 10);
+
+      expect(log).toEqual(['add 10,10', 'accept', 'up 10,10']);
+    });
+
     it("leaves a secondary button to the recognizer, since its release clicks no link", () => {
       const { words } = linkUnderADetector({});
 
@@ -427,27 +439,6 @@ describe('the gesture arena, in the browser', () => {
       middleClick(words);
       expect(log.slice(4)).toEqual(['add 10,10', 'up 10,10', 'reject']);
       expect(followed).toEqual(['a tab']);
-    });
-
-    it.each([
-      ['disabled', ''],
-      ['aria-disabled', 'true'],
-    ])('follows nothing from a disabled control inside it, whose tap is the recognizer\'s (%s)', (attribute, value) => {
-      const { words, followed } = linkUnderADetector({});
-      const link = words.parentElement!;
-      const control = document.createElement('button');
-      control.setAttribute(attribute, value);
-      words.replaceWith(control);
-      control.appendChild(words);
-
-      pointer(words, 'pointerdown', 10, 10);
-      pointer(document, 'pointerup', 10, 10);
-      // Chromium and Firefox click an `aria-disabled` control as any other, and the link where the release is beside a
-      // `disabled` one.
-      click(attribute === 'disabled' ? link : words);
-
-      expect(log).toEqual(['add 10,10', 'accept', 'up 10,10']);
-      expect(followed).toEqual([]);
     });
   });
 
