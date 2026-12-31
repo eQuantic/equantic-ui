@@ -1,14 +1,16 @@
 # touch-selection Specification
 
 ## Purpose
-TBD - created by archiving change a-finger-selects-in-a-field. Update Purpose after archive.
+How a finger selects the text of a field in a Photon app: the word a hold or a second touch takes, the handles that move the ends
+and the caret, and the platform's own menu, whose commands the host decides and the shell shows in the language of the phone.
 
 ## Requirements
 
 ### Requirement: A finger held on a field takes the word under it
 
 On Photon a finger that stays still on a field for 500 ms SHALL take the word under it and begin the edit, and a finger that then
-moves on SHALL take the words up to where it is. A word SHALL hold no part of an emoji that stands beside it. Where no word is under it the caret SHALL go there with nothing selected. A second touch
+moves on SHALL take the words up to where it is. A word SHALL hold no part of an emoji that stands beside it.
+Where no word is under it the caret SHALL go there with nothing selected. A second touch
 at the same place, soon after the first, SHALL take the word there, and a third SHALL take the whole text. An obscured field SHALL be taken whole by any of the
 three, and by a double click, so that nothing tells where its words end. A disabled field SHALL take none.
 
