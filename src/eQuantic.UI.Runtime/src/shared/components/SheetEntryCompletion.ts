@@ -10,11 +10,10 @@ export class SheetEntryCompletion {
     static $interfaces = ['eQuantic.UI.Code.ICodeCompletionProvider'];
 
     constructor(document: SheetDocument) {
-        this._document = null!;
         this._document = document;
     }
 
-    _document!: SheetDocument;
+    _document: SheetDocument = null!;
 
     get triggerCharacters(): string[] {
         let assist: any; 

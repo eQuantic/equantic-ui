@@ -9,27 +9,20 @@ import { UiThread$run } from "./UiThread$run";
 
 export class CodeDefinitions {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
-        this._generation = 0;
-        this._request = null;
-        this._asked = null;
-        this._link = null;
         this.providers = [];
-        this.failed = null;
-        this.changed = null;
         this._editor = editor;
         editor.changed = $eq.delegates.combine(editor.changed, (_) => this.clearLink());
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, $eq.delegates.bound(this, this.selected));
     }
 
-    _editor!: CodeEditorController;
-    _generation!: number;
-    _request!: CancellationTokenSource | null;
-    _asked!: CodeRange | null;
-    _link!: CodeRange | null;
+    _editor: CodeEditorController = null!;
+    _generation: number = 0;
+    _request: CancellationTokenSource | null = null;
+    _asked: CodeRange | null = null;
+    _link: CodeRange | null = null;
     providers!: any[];
-    failed!: ((exception: Error) => void) | null;
-    changed!: (() => void) | null;
+    failed: ((exception: Error) => void) | null = null;
+    changed: (() => void) | null = null;
 
     get link(): CodeRange | null {
         return this._link;

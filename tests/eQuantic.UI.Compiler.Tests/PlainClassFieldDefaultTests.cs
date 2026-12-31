@@ -52,9 +52,9 @@ public class PlainClassFieldDefaultTests
     {
         var ts = Emit();
 
-        ts.Should().Contain("this._dragging = false;");
-        ts.Should().Contain("this._count = 0;");
-        ts.Should().Contain("this._scale = 0;");
+        ts.Should().Contain("_dragging: boolean = false;");
+        ts.Should().Contain("_count: number = 0;");
+        ts.Should().Contain("_scale: number = 0;");
         ts.Should().Contain("this._ticks = $eq.num.long(0);");
         ts.Should().Contain("this._total = $eq.num.dec(0);");
         ts.Should().Contain("this._last = '\\u0000';");
@@ -67,7 +67,7 @@ public class PlainClassFieldDefaultTests
     {
         var ts = Emit();
 
-        ts.Should().Contain("this._seeded = 7;");
+        ts.Should().Contain("_seeded: number = 7;");
     }
 
     /// <summary>
@@ -82,9 +82,21 @@ public class PlainClassFieldDefaultTests
     {
         var ts = Emit();
 
-        ts.Should().Contain("this._name = null;");
-        ts.Should().Contain("this._maybe = null;");
-        ts.Should().Contain("this._flagged = null;");
+        ts.Should().MatchRegex(@"_name: [^;=]+ = null;");
+        ts.Should().MatchRegex(@"_maybe: [^;=]+ = null;");
+        ts.Should().MatchRegex(@"_flagged: [^;=]+ = null;");
+    }
+
+    /// <summary>A number, a boolean or a null is the field's own value, which leaves the constructor nothing to write for it:
+    /// a field declared with none starts as undefined, and Chrome's engine then keeps every number it takes in an object made
+    /// at each write (#3249). What the constructor computes stays there.</summary>
+    [Fact]
+    public void AConstantIsDeclaredOnTheField_AndWrittenNowhereElse()
+    {
+        var ts = Emit();
+
+        ts.Should().NotContain("this._count =").And.NotContain("this._seeded =").And.NotContain("this._name =");
+        ts.Should().MatchRegex(@"_ticks!: [^;=]+;").And.Contain("this._ticks = ");
     }
 
     [Fact]

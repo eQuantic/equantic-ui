@@ -877,6 +877,15 @@ jobs:
           dotnet build samples/DefaultUIDashboard
           dotnet run scripts/check-cross-target-goldens.cs -- --out obj/cross-target-goldens
 
+      # The benchmark's app is an app written against this tree, and nothing else here compiles it: the repository's
+      # build leaves benchmarks/ out, and the Benchmarks workflow runs by hand or on a release's tag. A change of the
+      # compiler refused its grid, and the tag of 0.3.0-preview.4 was the first to say so (#3385). Beside the
+      # dashboard, whose build has just made the framework, so what it adds is the app's own.
+      - name: The benchmark's app still builds
+        if: ${{ !cancelled() && env.EQ_RUN == 'true' && needs.changes.outputs.code != 'false' && matrix.os == 'ubuntu-latest' && matrix.group == 'rest' }}
+        timeout-minutes: 10
+        run: dotnet build benchmarks/apps/equantic-ui
+
       # Every picture the browser drew is written as it is taken, so a step that failed, a wait that ran out and the
       # step's own limit included, leaves what was drawn before it.
       - name: Keep the cross-target pictures when the step fails
