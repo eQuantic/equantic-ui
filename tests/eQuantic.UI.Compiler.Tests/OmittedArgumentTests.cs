@@ -93,6 +93,26 @@ public class OmittedArgumentTests
         written.Should().NotContain("Probe.cs");
     }
 
+    /// <summary>Nor through the <c>Add</c> C# calls for each element, of an initializer and of a collection expression, which
+    /// is handed the caller's name beside it.</summary>
+    [Fact]
+    public void TheCallersFile_NeverReachesTheBrowser_ThroughAnElementsAdd()
+    {
+        var written = Compile("""
+            using System.Runtime.CompilerServices;
+            public class Filed : System.Collections.IEnumerable
+            {
+                public string Said = "";
+                public void Add(int x, [CallerFilePath] string path = "add", [CallerMemberName] string name = "") => Said += x + path + name;
+                public System.Collections.IEnumerator GetEnumerator() { yield return Said; }
+            }
+            public static class Reader { public static string Read() { Filed listed = [1]; return new Filed { 2 }.Said + listed.Said; } }
+            """, "Reader");
+
+        written.Should().Contain(".add(1, undefined, 'Read')").And.Contain(".add(2, undefined, 'Read')");
+        written.Should().NotContain("Probe.cs");
+    }
+
     /// <summary>A method of .NET's is translated from the arguments the call writes, so a caller-info one it fills is not
     /// among them.</summary>
     [Fact]

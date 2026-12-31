@@ -18,7 +18,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// so those are the slot of an interface's own indexer and of an explicit implementation of one, and
 /// of the indexer of a type that implements none explicitly. A type's own indexer beside an explicit
 /// implementation takes names of its own (<see cref="NamesOf(IPropertySymbol)"/>), which only an
-/// access through that type reaches, as C# reaches it there.
+/// access through that type reaches, as C# reaches it there. So does an indexer an interface keeps for itself
+/// (<see cref="InterfacesOwnMemberExtensions"/>), which only an access through the interface does.
 /// </para>
 /// </summary>
 internal static class Indexer
@@ -38,6 +39,7 @@ internal static class Indexer
     /// </summary>
     public static (string Get, string Set) NamesOf(IPropertySymbol indexer)
     {
+        if (indexer.IsAnInterfacesOwn()) return (indexer.OnATwin(Get), indexer.OnATwin(Set));
         if (indexer.ContainingType.TypeKind == TypeKind.Interface || !indexer.ExplicitInterfaceImplementations.IsEmpty)
             return (Get, Set);
         var root = indexer;

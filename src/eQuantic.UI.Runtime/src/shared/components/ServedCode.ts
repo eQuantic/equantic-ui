@@ -17,40 +17,30 @@ export class ServedCode {
     static $interfaces = ['eQuantic.UI.Code.ICodeCompletionProvider', 'eQuantic.UI.Code.ICodeDefinitionProvider', 'eQuantic.UI.Code.ICodeFoldProvider', 'eQuantic.UI.Code.ICodeHoverProvider', 'eQuantic.UI.Code.ICodeReferenceProvider', 'eQuantic.UI.Code.ICodeSignatureProvider', 'eQuantic.UI.Code.ICodeSymbolProvider', 'eQuantic.UI.Code.IServedCode'];
 
     constructor(served: string, path: string, line: any) {
-        this._served = null!;
-        this._path = null!;
-        this._line = null;
         this._editor = crypto.randomUUID();
         this._gate = {};
         this._texts = [];
         this._lists = [];
-        this._revision = 0;
-        this._listed = 0;
-        this._held = 0;
-        this._serves = null;
-        this._isRefused = false;
-        this._isRefusalTold = false;
-        this._tooLong = 2147483647;
         this._served = served;
         this._path = path;
         this._line = line;
         this.openAsync();
     }
 
-    _served!: string;
-    _path!: string;
-    _line!: any;
+    _served: string = null!;
+    _path: string = null!;
+    _line: any = null;
     _editor!: string;
     _gate!: object;
     _texts!: ServedText[];
     _lists!: ServedList[];
-    _revision!: number;
-    _listed!: number;
-    _held!: number;
-    _serves!: CodeServes | null;
-    _isRefused!: boolean;
-    _isRefusalTold!: boolean;
-    _tooLong!: number;
+    _revision: number = 0;
+    _listed: number = 0;
+    _held: number = 0;
+    _serves: CodeServes | null = null;
+    _isRefused: boolean = false;
+    _isRefusalTold: boolean = false;
+    _tooLong: number = 2147483647;
     static kept: number = 8;
 
     get triggerCharacters(): string[] {

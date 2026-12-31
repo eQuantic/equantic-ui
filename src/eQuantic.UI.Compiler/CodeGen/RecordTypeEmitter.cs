@@ -358,6 +358,7 @@ public class RecordTypeEmitter
         _startsInitialization = TypeInitializer.HasStaticConstructor(type) ? name : null;
         TwinOwnMembers.RefuseKeptOnTheServer(type, ModelFor(type), _converter);
         TwinBase.RefuseOneWithNoTwin(type, ModelFor(type), _converter);
+        DefaultText.RefuseANameNotHeld(type, ModelFor(type), _converter);
         var members = type.ValueMembers(ModelFor(type));
         var (baseName, clause) = BaseInfo(type);
 
@@ -425,6 +426,12 @@ public class RecordTypeEmitter
             // A struct that overrides Equals(object) has its own written with its methods, in place of this one,
             // as getHashCode's is below: both were written, and the browser kept the later (#1146).
             var writesEquals = !TwinOwnMembers.OverriddenIn(type, nameof(Equals), ModelFor(type));
+            // The same comparison under a name of its own, where the struct's code asks for ValueType's.
+            var asksFields = IsStruct(type) && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol asking && BaseCalls.Of(asking, nameof(Equals)).Any();
+            var writesFields = writesEquals && ownTyped is null;
+            if (asksFields && writesFields)
+                sb.Append(tsTypeDeclarations ? $"{Strategies.Types.StructuralEqualsStrategy.FieldsMember}(o: unknown): boolean {{ return this.equals(o); }} "
+                    : $"{Strategies.Types.StructuralEqualsStrategy.FieldsMember}(o) {{ return this.equals(o); }} ");
             if (writesEquals && ownTyped is not null)
             {
                 var typedName = TwinMethodName.Of(ownTyped);
@@ -438,10 +445,11 @@ public class RecordTypeEmitter
                     ? $"{head} {{ return {ours} && this.{typedName}(o); }} "
                     : $"{head} {{ return this.{typedName}({ours} ? o : null); }} ");
             }
-            else if (writesEquals)
+            if (writesFields || asksFields)
             {
-                sb.Append(tsTypeDeclarations ? $"equals(o: unknown) {{ return o instanceof {name}"
-                    : $"equals(o) {{ return o instanceof {name}");
+                var slot = writesFields ? "equals" : Strategies.Types.StructuralEqualsStrategy.FieldsMember;
+                sb.Append(tsTypeDeclarations ? $"{slot}(o: unknown) {{ return o instanceof {name}"
+                    : $"{slot}(o) {{ return o instanceof {name}");
                 if (baseName != null) sb.Append(baseTyped is not null ? $" && super.{TwinMethodName.Of(baseTyped)}(o)" : " && super.equals(o)");
                 else if (type is RecordDeclarationSyntax) sb.Append(" && o.constructor === this.constructor");
                 // A generic one's closed type too: one twin class serves every type argument, so `Box<int>`
@@ -735,10 +743,11 @@ public class RecordTypeEmitter
         // PrintMembers writes, a base's first, each once (#546), and `Name { }` for none, as .NET
         // writes it, where the twin wrote two spaces. The runtime's record text writes it, each member
         // as a concatenation would (#454): a template hole wrote JavaScript's own text of each. A
-        // plain struct is no record: it writes its full name, as ValueType.ToString does (#570). And a
-        // record whose PrintMembers is the app's own writes what that one prints (OwnPrintMembers, #3176).
+        // plain struct is no record: it writes its full name, as ValueType.ToString does (#570). A
+        // record whose PrintMembers is the app's own writes what that one prints (OwnPrintMembers, #3176), and
+        // one over a record whose ToString is sealed is given none, and inherits that one's.
         var self = ModelFor(type)?.GetDeclaredSymbol(type) as INamedTypeSymbol;
-        if (!TwinOwnMembers.OverriddenIn(type, nameof(ToString), ModelFor(type)))
+        if (!TwinOwnMembers.OverriddenIn(type, nameof(ToString), ModelFor(type)) && !DefaultText.IsSealedInABase(self))
         {
             var plainStruct = type is StructDeclarationSyntax
                 && self is not null
@@ -748,15 +757,28 @@ public class RecordTypeEmitter
             sb.Append(plainStruct is not null
                 ? $"toString(){(tsTypeDeclarations ? ": string" : "")} {{ return {JsStringLiteral.Quote(plainStruct)}; }} "
                 : OwnPrintMembers.CalledBy(self) is { } printed
-                    ? $"toString() {{ const $b = {Eq.StringBuilder}({JsStringLiteral.Quote(printedName + " { ")}); "
-                      + $"if (this.{TwinMethodName.Of(printed)}($b)) $b.append(' '); return $b.append('}}').toString(); }} "
+                    ? $"toString() {{ {Through(printed, JsStringLiteral.Quote(printedName + " { "))} }} "
                     : $"toString() {{ return {_converter.RecordText("this", printedName, Printed(type))}; }} ");
         }
         sb.Append(PrintMembers(type, self, tsTypeDeclarations));
+        // What `base.ToString()` answers of it, where the type or a base of it writes one (#2985).
+        if (self is not null)
+        {
+            if (DefaultText.NameAsked(self) is { } asked)
+                sb.Append($"{DefaultText.NameMember}(){(tsTypeDeclarations ? ": string" : "")} {{ return {JsStringLiteral.Quote(asked)}; }} ");
+            if (DefaultText.ArePrintedAsked(self))
+                sb.Append($"{DefaultText.PrintedMember}({_lowering.Param("$n", "string")}){(tsTypeDeclarations ? ": string" : "")} "
+                    + $"{{ {(OwnPrintMembers.CalledBy(self) is { } prints ? Through(prints, "$n + ' { '") : $"return {_converter.RecordTextUnder("$n", "this", Printed(type))};")} }} ");
+        }
 
         sb.Append('}');
         return sb.ToString();
     }
+
+    /// <summary>A record's text by the <c>PrintMembers</c> it goes through, <paramref name="printed"/>, over
+    /// <paramref name="opening"/>: the name it is written under and the brace.</summary>
+    private static string Through(IMethodSymbol printed, string opening) =>
+        $"const $b = {Eq.StringBuilder}({opening}); if (this.{TwinMethodName.Of(printed)}($b)) $b.append(' '); return $b.append('}}').toString();";
 
     /// <summary>
     /// The <c>PrintMembers</c> C# writes for a record that declares none, where its twin has to hold one (<see cref="OwnPrintMembers"/>):
@@ -941,7 +963,7 @@ public class RecordTypeEmitter
         if (getter is null && !IsSetterOnly(property) && !readsItsStore && compilers.Count == 0) return "";
         _converter.SetCurrentClass(className);
         var prefix = isStatic ? "static " : "";
-        var propertyName = property.Identifier.ValueText.ToCamelCase();
+        var propertyName = property.MemberTwinName(ModelFor(property));
         // Both accessors are lowered as a method's body is (#432), so a variable an expression body's
         // pattern binds is declared in front of its use, as it is in a class.
         var text = getter switch

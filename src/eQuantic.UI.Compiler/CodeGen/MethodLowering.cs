@@ -90,6 +90,7 @@ internal sealed class MethodLowering
 
         if (withReceiver is not null) parameters = withReceiver(parameters);
         var isAsync = IsAsync(method);
+        RefuseItsBuilder(method);
         var generics = TypeParameters(method);
         var body = Body(method.Body, method.ExpressionBody?.Expression);
         if (function is not null)
@@ -294,6 +295,10 @@ internal sealed class MethodLowering
         return flow is not { Succeeded: true }
             || flow.WrittenInside.Contains(parameter, SymbolEqualityComparer.Default);
     }
+
+    /// <summary>Refuses an async method that answers a type of the app's (<see cref="Strategies.Expressions.AwaiterOfAType.RefuseItsBuilder"/>).</summary>
+    public void RefuseItsBuilder(MethodDeclarationSyntax method) =>
+        Strategies.Expressions.AwaiterOfAType.RefuseItsBuilder(method, _modelFor(method)?.GetDeclaredSymbol(method), _converter.Report);
 
     /// <summary>
     /// Whether a method's twin is an async function: an <c>async</c> method, whose body awaits, and

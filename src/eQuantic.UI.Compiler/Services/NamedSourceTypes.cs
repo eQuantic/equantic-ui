@@ -16,7 +16,8 @@ namespace eQuantic.UI.Compiler.Services;
 /// <para>
 /// It reads the whole of what the code can name, never a list of the ways to name it: every symbol a
 /// name binds to with the type that declares it (a static member's owner, a constructor's type, the
-/// static class an extension method is declared in, which the source never writes) and the type of
+/// static class an extension method is declared in, which the source never writes), every member C# calls
+/// where no name says so (<see cref="CalledByCSharp"/>), and the type of
 /// every expression (a target-typed <c>new(...)</c>, an inferred local, what a call returns), each
 /// taken apart into its type arguments and elements. The emitters collect import candidates each in
 /// its own way, and a candidate no walk of theirs recorded by symbol would be one this could not
@@ -138,6 +139,7 @@ internal sealed class NamedSourceTypes
                         Symbol(model.GetDeclaredSymbol(node));
                         break;
                 }
+                foreach (var called in CalledByCSharp.At(node, model)) Symbol(called);
             }
             catch
             {

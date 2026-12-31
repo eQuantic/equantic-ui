@@ -843,7 +843,8 @@ asked of the type compared, for its own `Equals` and for the one it inherits, an
 (#3328). The type compared is the one of the value the code gives, whichever base of it the `==` is written for. A comparison with a
 `null` written there runs none. The `GetAwaiter` of an `await`, an extension's included, and the `GetResult` and `OnCompleted` of
 what it answers. The `Slice` a range and a list pattern's `..` take a part through, unless the pattern discards it. The `Add` each
-element of an initializer is given to. The `Append` an interpolation runs on the handler it is written into. And what .NET's own
+element of an initializer or of a collection expression is given to, an extension's included, and the method a `[CollectionBuilder]`
+names. The `Append` an interpolation runs on the handler it is written into. And what .NET's own
 code runs on a value it is handed: the `GetEnumerator` of a sequence, the `CompareTo` or the comparer's `Compare` of what is
 ordered, of the contract .NET looks up first where a type takes several (an heir's own before its base's, and the one over the type
 itself before one over a base of it), and the `IFormattable.ToString` of what is formatted. It SHALL be told once for each
@@ -902,3 +903,33 @@ interface it is typed as may be.
 
 - **WHEN** a record derived from one that marks its `Equals` writes an `Equals` of its own, which does not call its base's
 - **THEN** `a == b` over two of it builds, and answers as .NET does
+
+#### Scenario: An Add of a collection expression, and its builder
+
+- **WHEN** `Bag b = [1];` in a page adds through `[ServerOnly] public static void Add(this Bag bag, int x)`, or `Tray t = [1];` is made by a `[CollectionBuilder]` method marked `[ServerOnly]`
+- **THEN** the build fails with EQ2010 at the element, naming `BagAdds.Add`, or at the expression, naming the method
+
+#### Scenario: An Add behind an interface
+
+- **WHEN** a page writes `new Box { Items = { 1 } }` over `ICollection<int> Items { get; } = new Kept()`, whose `Kept` declares `[ServerOnly] public void Add(int x)`
+- **THEN** the build fails with EQ2010 at the element, naming `Kept.Add`
+
+### Requirement: What a collection expression constructs is read as what `new` constructs
+
+A collection expression over a class of the app's SHALL be asked, of an object both sides hold, what a `new` of that class is: what the initializers of its members read, what its construction gives them,
+and that an empty one is an object of the class. EQ2021 SHALL refuse the one where it refuses the other.
+
+#### Scenario: A member that starts with another value on each side
+
+- **WHEN** a held `Cart` starts with `private readonly Ids _ids = [1];` and `Ids` declares `public Guid Key = Guid.NewGuid();`, which the browser's code reads
+- **THEN** the build fails with EQ2021, as it does for `new Ids { 1 }`
+
+### Requirement: A loop over an array reaches no enumerator of the app's
+
+A `foreach` over an array SHALL build whatever cursor of the app's keeps a member on the server, since .NET's own walks an array. A `foreach` over a sequence held as an interface, which may be
+that cursor's, SHALL be refused as before.
+
+#### Scenario: A marked Dispose elsewhere in the app
+
+- **WHEN** some class of the app declares `[ServerOnly] public void Dispose()` on an `IEnumerator<int>`, and a page runs `foreach (var n in new[] { 1, 2 })`
+- **THEN** it builds and answers as .NET does, where it failed with EQ2010, and the same loop over a field held as an `IEnumerable<int>` still fails with it

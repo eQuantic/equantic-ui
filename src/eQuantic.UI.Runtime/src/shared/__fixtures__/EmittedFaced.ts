@@ -3,11 +3,10 @@ import { IEmittedShaped } from "./IEmittedShaped";
 
 export class EmittedFaced<T extends IEmittedShaped> {
     constructor(shape: T) {
-        this._shape = null!;
         this._shape = shape;
     }
 
-    _shape!: T;
+    _shape: T = null!;
 
     area() {
         return this._shape.area;

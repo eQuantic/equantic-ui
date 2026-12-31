@@ -96,8 +96,9 @@ public class MemberAccessStrategy : IExpressionIrStrategy
 
         // .Count is type-dependent, and one table answers it for a member access and a pattern alike. A
         // FIELD called Count is no collection's: it is read in its slot below, as every field is, where the
-        // table answered `count`, the method a case apart from it (#396).
-        if (name == "Count" && symbol is not IFieldSymbol)
+        // table answered `count`, the method a case apart from it (#396). Nor is one an interface keeps for itself, which has
+        // the interface's own name (#3292).
+        if (name == "Count" && symbol is not IFieldSymbol && symbol?.IsAnInterfacesOwn() != true)
             return CountSpelling.Read(receiver, context.SemanticHelper.GetType(memberAccess.Expression), context);
 
         // The camelCase guess below is exactly the invocation fallback's story (EQ2006): an
@@ -120,10 +121,9 @@ public class MemberAccessStrategy : IExpressionIrStrategy
 
         name = name switch
         {
-            "Length" => "length",
-            "Count" => "length", // Arrays/Lists (fallback when type is unknown)
             // A method by the name it holds on its twin, which a method that hides one has of its own (#563).
             _ when symbol is IMethodSymbol bound => TwinMethodName.Of(bound, name),
+            _ when symbol is IPropertySymbol read => read.OnATwin(name.ToCamelCase()),
             _ => name.ToCamelCase()
         };
 
@@ -150,14 +150,8 @@ public class MemberAccessStrategy : IExpressionIrStrategy
                                   invocation.Expression == memberAccess;
             if (!isDirectInvocation)
             {
-                // `base.M` is the base's method called on THIS object, with no virtual dispatch, and
-                // `super` is not a value JavaScript lets anything be passed: `super.m.bind(super)`
-                // failed the whole module at parse.
                 if (memberAccess.Expression is BaseExpressionSyntax)
-                {
-                    context.UsedHelpers.Add(Eq.Import);
-                    return JsExpr.Call(JsExpr.Identifier(Eq.DelegateBound), JsExpr.This, member);
-                }
+                    return OfTheBase(memberAccess, method, member, context);
                 // A static method has no receiver: it is the function its class holds, as its bare name writes it, so the
                 // two spellings are one delegate (#2920). A generic one's reads `this`, its closed type (ClosedStatics).
                 if (method.IsStatic && !method.ContainingType.KeepsPerClosure() && method.ExtensionBlockHome() is null)
@@ -199,6 +193,26 @@ public class MemberAccessStrategy : IExpressionIrStrategy
         }
 
         return member;
+    }
+
+    /// <summary>
+    /// The delegate of <c>base.M</c>: the base's method called on THIS object, with no virtual dispatch, and <c>super</c> is
+    /// not a value JavaScript lets anything be passed: <c>super.m.bind(super)</c> failed the whole module at parse. What
+    /// Object and ValueType answer there no <c>super</c> has, so that delegate asks what the call asks (#2985). A base's member
+    /// that hides Object's (<c>new string ToString()</c>) is one of its own, under the name its twin gives it.
+    /// </summary>
+    private static JsExpr OfTheBase(MemberAccessExpressionSyntax group, IMethodSymbol method, JsExpr member, ConversionContext context)
+    {
+        var made = TwinMethodName.HoldsANameOfItsOwn(method) ? null : method switch
+        {
+            { Name: nameof(ToString), Parameters.Length: 0 } => JsExpr.Arrow("", Invocation.ToStringStrategy.OfTheBase(group, method, context)),
+            { Name: nameof(Equals), Parameters: [{ Type.SpecialType: SpecialType.System_Object }] } =>
+                JsExpr.Arrow(context.TypeAnnotations ? "$other: any" : "$other", Types.StructuralEqualsStrategy.OfTheBase(method, JsExpr.Identifier("$other"))),
+            _ => null,
+        };
+        if (made is not null) return DelegateIdentity.OfTheBase(context.SemanticHelper.GetType(group.Expression), method, made, context);
+        context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(Eq.DelegateBound), JsExpr.This, member);
     }
 
     /// <summary>

@@ -9,7 +9,6 @@ export class SliverExtents {
         this._keys = $eq.collections.dictionary<string, number>();
         this._asked = $eq.collections.hashSet<string>();
         this._measured = $eq.collections.hashSet<string>();
-        this._report = null!;
         this._report = report;
     }
 
@@ -18,7 +17,7 @@ export class SliverExtents {
     _keys!: any;
     _asked!: Set<string>;
     _measured!: Set<string>;
-    _report!: (arg1: string, arg2: number) => void;
+    _report: (arg1: string, arg2: number) => void = null!;
 
     beginBuild() {
         this._asked.clear();

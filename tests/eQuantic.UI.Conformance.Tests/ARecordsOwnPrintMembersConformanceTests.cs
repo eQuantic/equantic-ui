@@ -41,6 +41,11 @@ public class ARecordsOwnPrintMembersConformanceTests
         public record ShapedByType(int A) { public bool PrintMembers<T>(StringBuilder b) { b.Append("typed"); return true; } public string Say() { var b = new StringBuilder(); PrintMembers<int>(b); return b.ToString(); } }
         public record ShapedByRef(int A) { public bool PrintMembers(ref StringBuilder b) { b.Append("lent"); return true; } public string Say() { var b = new StringBuilder(); PrintMembers(ref b); return b.ToString(); } }
         public record Alone(string Key) { protected virtual bool PrintMembers(StringBuilder b) { b.Append("alone"); return true; } public virtual bool Equals(Alone? other) => other is not null; public override int GetHashCode() => 1; }
+        public record Quoted(string Key, int N) : Secret(Key) { public override string ToString() => "of " + base.ToString(); }
+        public record Hides(int A, float F, int B) : Low(A, F) { protected override bool PrintMembers(StringBuilder b) { b.Append("hidden"); return true; } public override string ToString() => "of " + base.ToString(); }
+        public record Closed(int A, float F, int B) : Low(A, F) { public sealed override string ToString() => "of " + base.ToString(); }
+        public record Under(int A, float F, int B) : Closed(A, F, B) { protected override bool PrintMembers(StringBuilder b) { b.Append("under"); return true; } }
+        public record UnderIt(int A, float F, int B, int C) : Under(A, F, B);
         public record ShapedBeside(int A) { protected virtual bool PrintMembers(StringBuilder b) { b.Append(PrintMembers(4)); return true; } public string PrintMembers(int depth) => "d" + depth; }
         """;
 
@@ -69,6 +74,16 @@ public class ARecordsOwnPrintMembersConformanceTests
             ("one over a base that declares none", "return new Mid(1, 2).ToString() + new High(1, 2, 3) + new Low(4, 0.2f);"),
             ("one that takes the base's as a delegate", "return new Lent(1, 2).ToString() + new LentBare(3) + new LentOwn(\"k\", 4);"),
             ("one over a base with no members", "return new OverBare(1).ToString() + new Bare();"));
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ABasesTextIsWhatTheObjectPrints(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("over a base that declares one", "return new Quoted(\"k\", 2).ToString();"),
+            ("in a record that declares one", "return new Hides(1, 0.1f, 2).ToString();"),
+            ("where nothing declares one", "return new Closed(1, 0.1f, 2).ToString();"),
+            ("in one below the record that asks", "return new Under(1, 0.1f, 2).ToString() + new UnderIt(1, 0.1f, 2, 3);"));
 
     [SkippableTheory]
     [InlineData(true)]
