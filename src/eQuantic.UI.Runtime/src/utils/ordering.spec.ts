@@ -291,3 +291,42 @@ describe('CompareTo through IComparable<T> (#3290)', () => {
     expect(is(thrown, 'System.NullReferenceException')).toBe(true);
   });
 });
+
+describe('what a sorted collection of generic code orders by (#3314)', () => {
+  const shown = comparerOf('shown');
+  const thrownBy = (a: unknown, b: unknown): unknown => {
+    try {
+      shown(a, b);
+    } catch (error) {
+      return error;
+    }
+    return undefined;
+  };
+
+  it('orders two values by what each shows it is', () => {
+    expect(shown('a', 'B')).toBeLessThan(0);
+    expect(shown(Decimal.from('9'), Decimal.from('10'))).toBeLessThan(0);
+    expect(shown(NaN, 1)).toBeLessThan(0);
+    expect(shown(10n, 9n)).toBeGreaterThan(0);
+    expect(shown([1, 'a'], [1, 'B'])).toBeLessThan(0);
+  });
+
+  it('puts a null first, alone and in a tuple', () => {
+    expect(shown(null, 'a')).toBe(-1);
+    expect(shown('a', null)).toBe(1);
+    expect(shown(null, undefined)).toBe(0);
+    expect(shown([null, 1], ['a', 1])).toBe(-1);
+  });
+
+  it('throws for two of a type that does not compare, and not for one beside itself', () => {
+    const loose = { n: 1 };
+    expect(shown(loose, loose)).toBe(0);
+    expect(is(thrownBy(loose, { n: 1 }), 'System.ArgumentException')).toBe(true);
+    expect(is(thrownBy(asReference([1]), asReference([1])), 'System.ArgumentException')).toBe(true);
+  });
+
+  it('is one comparer inside a tuple the generic code names', () => {
+    expect(comparerOf(['shown', 'value'])(['a', 2], ['B', 1])).toBeLessThan(0);
+    expect(comparerOf(['shown', 'value'])).toBe(comparerOf(['shown', 'value']));
+  });
+});
