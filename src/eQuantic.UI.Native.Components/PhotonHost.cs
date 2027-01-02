@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Threading;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Native.Framework;
@@ -389,6 +390,10 @@ public sealed partial class PhotonHost
             Volatile.Write(ref _rebuildAll, 1);
         }
 
+        // A finger that stayed still on a field takes the word under it, and one past the edge of the text scrolls it,
+        // before the frame reads what is selected (#3432) and before any other hold: the field is what is under the finger.
+        TickText(timeMs);
+
         // The caret and the selection the frame draws, against the text the field holds: what was
         // typed, which its position keeps until the page builds the field again (#996).
         var caretIndex = CaretIndex;
@@ -445,6 +450,8 @@ public sealed partial class PhotonHost
         // The carried item's copy goes over everything the frame drew, as the web's lies over the page.
         PaintSort(builder, sortScrolled);
         PaintZone(builder, sortScrolled);
+        // And so do the handles of what a finger selected, which hang past the field (#3432).
+        PaintHandles(builder);
         _imageCache.EndFrame();
         if (_lift != 0) builder.Pop();
         if (RenderScale != 1f) builder.Pop();
@@ -515,6 +522,9 @@ public sealed partial class PhotonHost
         _caretMoved = shorter;
         // Where nothing scrolls the field into view, the screen is lifted until it shows.
         if (Lift(height)) NeedsRender = true;
+        // With everything where this frame leaves it, the menu of the text has its place (#3432).
+        SettleTextMenu();
+        if (_textScrolls) NeedsRender = true;
 
         // The caret is 2Hz motion, not vsync motion. Holding NeedsRender for it pinned the whole
         // loop to the display's refresh — 120 presents a second on a ProMotion panel, measured, to
@@ -540,6 +550,9 @@ public sealed partial class PhotonHost
         // A finger holding a target is due a frame when its hold is long enough (#1531).
         if (ContextDueMs() is { } contextDue)
             _nextFrameDueMs = _nextFrameDueMs is { } soonest ? Math.Min(soonest, contextDue) : contextDue;
+        // And so is one holding a field (#3432).
+        if (TextDueMs() is { } textDue)
+            _nextFrameDueMs = _nextFrameDueMs is { } next ? Math.Min(next, textDue) : textDue;
         // A recognizer waiting for a time is due a frame when it passes (#1563), as a context hold is.
         if (GestureDueMs() is { } gestureDue)
             _nextFrameDueMs = _nextFrameDueMs is { } first ? Math.Min(first, gestureDue) : gestureDue;
@@ -1205,33 +1218,35 @@ public sealed partial class PhotonHost
             return lines.IndexAt(lines.LineUnder(at.Y + ScrollOffsetOf(field.Element)), at.X);
 
         var measurer = _measurer ?? ApproximateTextMeasurer.Instance;
-        // In the faces the field was measured and painted in, its nearest Theme's (#2300).
-        var style = entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme, field.Around)
-            .AtWindow(this.Width, _settings.TypeScale);
-        return (FieldLines.Nearest(Shown(entry, value), at.X,
+        var style = TypeOf(field);
+        var index = FieldLines.Nearest(Shown(entry, value), at.X + FieldText.SlidOf(field.Element),
             text => measurer.Measure(text, style, _settings.TypeScale, float.PositiveInfinity, 1)
-                .Lines is { Count: > 0 } measured ? measured[0].Width : 0), false);
+                .Lines is { Count: > 0 } measured ? measured[0].Width : 0);
+        // A character of two code units is two dots, and the place between them is inside it.
+        if (entry.Obscure && index < value.Length) index = TextElements.At(value, index).Start;
+        return (index, false);
     }
 
-    /// <summary>Selects the word the caret is in — both edges found by the same rule, so a click
-    /// between two words picks the one the nearest boundary belongs to.</summary>
-    private void SelectWordAt(TextRegion field)
+    /// <summary>The type <paramref name="field"/> was measured and painted in, its nearest Theme's faces (#2300).</summary>
+    private TypeStyle TypeOf(TextRegion field) =>
+        field.Entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme, field.Around).AtWindow(this.Width, _settings.TypeScale);
+
+    /// <summary>How far across a field of one line the place after <paramref name="before"/> is, as the frame drew it: read
+    /// from the raster, where there is one.</summary>
+    private float AdvanceOf(string before, TypeStyle style)
     {
-        var value = TextOf(field);
-        if (value.Length == 0) return;
-        var at = Math.Clamp(CaretIndex, 0, value.Length);
-        // On a boundary, prefer the word BEHIND the caret — the one the click was visually inside.
-        if (at > 0 && (at == value.Length || !IsWord(value[at]))) at--;
-        if (!IsWord(value[at])) { _anchor = at; Caret = at + 1; return; }   // a run of spaces
-        var start = at;
-        while (start > 0 && IsWord(value[start - 1])) start--;
-        var end = at;
-        while (end < value.Length && IsWord(value[end])) end++;
-        _anchor = start;
-        Caret = end;
+        if (before.Length == 0) return 0;
+        if (TextRasterizer is { } rasterizer)
+            // Start: padding a prefix's width would move the caret.
+            return _textCache.Get(rasterizer, before, style, _settings.TypeScale, float.MaxValue, 1, RenderScale, TextAlignment.Start)
+                is { } raster ? raster.TextWidth / RenderScale : 0;
+        return (_measurer ?? ApproximateTextMeasurer.Instance).Measure(before, style, _settings.TypeScale, float.PositiveInfinity, 1)
+            .Lines is { Count: > 0 } measured ? measured[0].Width : 0;
     }
 
-    private static bool IsWord(char c) => char.IsLetterOrDigit(c) || c == '_';
+    /// <summary>Whether <paramref name="c"/> is of a word: a letter, a digit, or the mark some letters are written with.</summary>
+    private static bool IsWord(char c) => char.IsLetterOrDigit(c) || c == '_'
+        || char.GetUnicodeCategory(c) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark;
 
     /// <summary>
     /// What ⌘C puts on the clipboard. A password field copies NOTHING — the dots are what is drawn,
@@ -1406,13 +1421,13 @@ public sealed partial class PhotonHost
 
     /// <summary>Gives <paramref name="field"/> the keyboard by a press at <paramref name="at"/>, from the field's own
     /// corner. The platform counts the clicks (its double-click interval is a system setting, not ours to guess): two take
-    /// the word under the point, and three everything.</summary>
+    /// the word under the point (<see cref="TakeWord"/>), and three everything.</summary>
     private void BeginEditing(TextRegion field, Point at, int clickCount)
     {
         var (caret, upstream) = IndexAt(field, at);
         BeginEditing(field.Entry, field.Element, caret);
-        if (clickCount >= 3) { _anchor = 0; Caret = TextOf(field).Length; }
-        else if (clickCount == 2) SelectWordAt(field);
+        if (clickCount >= 3) SelectAllText();
+        else if (clickCount == 2) TakeWord(field);
         else _caretUpstream = upstream;
     }
 
@@ -1722,8 +1737,6 @@ public sealed partial class PhotonHost
             if (!ReferenceEquals(fields[i].Element, _textAt)) continue;
             var bounds = fields[i].Bounds;
             var entry = fields[i].Entry;
-            var style = entry.Resolve(_theme, fields[i].Element.ThemeAbove() ?? _theme, fields[i].Around)
-                .AtWindow(this.Width, _settings.TypeScale);
             var text = TextOf(fields[i]);
             var caretInValue = Math.Min(CaretIndex, text.Length);
             var composed = _marked.Length > 0 ? text.Insert(caretInValue, _marked) : text;
@@ -1740,17 +1753,11 @@ public sealed partial class PhotonHost
                     Math.Clamp(lines.Across(line, upTo), 0, MathF.Max(0, own.Width - EntryPaint.CaretWidth)), top,
                     EntryPaint.CaretWidth, lines.LineHeight));
             }
-            var advance = 0f;
-            if (upTo > 0 && TextRasterizer is { } rasterizer)
-            {
-                var raster = (_textCache ?? TextRasterCache.Shared).Get(
-                    rasterizer, composed[..upTo], style, _settings.TypeScale, float.MaxValue, 1, RenderScale,
-                    TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
-                if (raster is not null) advance = raster.TextWidth / RenderScale;
-            }
-            // The same window-follows-caret clamp the realizer applies while editing.
-            advance = MathF.Min(advance, own.Width - 8f);
-            return ToScreen(fields, i, bounds, new Rect(MathF.Max(advance, 0), 0, 2f, style.LineHeight));
+            var style = TypeOf(fields[i]);
+            // On the edge it left by, for one a key moved past it, until a frame slides the text to it.
+            var across = Math.Clamp(AdvanceOf(Shown(entry, composed)[..upTo], style) - FieldText.SlidOf(_textAt), 0,
+                MathF.Max(0, own.Width - EmitVisitor.CaretFollowMargin));
+            return ToScreen(fields, i, bounds, new Rect(across, 0, EntryPaint.CaretWidth, style.LineHeight));
         }
 
         // A sheet's input stands at its entry's caret while a cell is edited and at the active cell before,
@@ -1800,9 +1807,7 @@ public sealed partial class PhotonHost
         // caret — press Right with three words selected and you land after them, not in the middle.
         if (command && key.Equals("a", StringComparison.OrdinalIgnoreCase))
         {
-            _anchor = 0;
-            Caret = value.Length;
-            NeedsRender = true;
+            SelectAllText();
             return true;
         }
 
@@ -1813,20 +1818,15 @@ public sealed partial class PhotonHost
             switch (char.ToLowerInvariant(key[0]))
             {
                 case 'c':
-                    if (start != end && Copyable(entry, value, start, end) is { Length: > 0 } copied)
-                        Clipboard?.Write(copied);
+                    CopySelection(entry);
                     return true;
 
                 case 'x':
-                    if (start == end) return true;
-                    // An obscured field cuts by DELETING only: writing its dots' secret out is not
-                    // its call, and writing "" would clear what the user already had there.
-                    if (Copyable(entry, value, start, end) is { Length: > 0 } cut) Clipboard?.Write(cut);
-                    Commit(entry, value.Remove(start, end - start), start, clearAnchor: true);
+                    CutSelection(entry);
                     return true;
 
                 case 'v':
-                    if (Clipboard is { } clipboard) _ = PasteFromAsync(clipboard);
+                    PasteText();
                     return true;
             }
         }
@@ -2368,8 +2368,11 @@ public sealed partial class PhotonHost
         // the pointer here has already dropped what those armed.
         if (_press.Held) Route(PointerPhase.Move, new Point(x, y), delta, kind, PointerButtons.Primary, modifiers, time, stylus);
         MoveContext(new Point(x, y));
-        // A finger that slid over a field's lines taps nothing there, whether anything scrolled under it or not.
-        if (_press.Taps is { } tap && PastSlop(tap.At, new Point(x, y))) _press.Taps = null;
+        Slid(new Point(x, y), kind);
+        // A finger that slid over a field taps nothing there, whether anything scrolled under it or not.
+        if (_press.Taps is { } tap && PastSlop(tap.At, InWindow(new Point(x, y)))) _press.Taps = null;
+        // One that selects in it, or moves its caret, has the pointer (#3432).
+        if (MoveText(InWindow(new Point(x, y)), kind)) return;
         // What the pointer holds is what a code surface hears with its hover (#1084): ⌘ over a name links it. Where it
         // is is kept through a drag, which hovers nothing, so a modifier changed after the release is heard there.
         _pointerModifiers = modifiers;
@@ -2985,6 +2988,8 @@ public sealed partial class PhotonHost
         _press.Kind = kind;
         if (_lastFrame is null) return false;
         var point = new Point(x, y);
+        if (kind == PointerKind.Touch) clickCount = TapsOf(clickCount);
+        _press.LandedAt = InWindow(point);
         var time = PointerTime(timeMs);
         stylus = ReadingOf(stylus, kind, touches: true);
         // The listeners under the press hear it and follow it, beside the press itself (#1562).
@@ -2994,6 +2999,14 @@ public sealed partial class PhotonHost
         if (_zone is { ByKeyboard: true } zoned) CancelZone(zoned);
         // A press still followed ends here, its up never having arrived, as its listeners' does (#2447, #2427).
         EndArmedPress(kind);
+        // A handle of what a finger selected is over everything, and the second of two quick touches is on the field the
+        // first one was on (#3432).
+        if (PressSelected(point, kind, clickCount))
+        {
+            _press.Swallowed = false;
+            OpenArena(point, kind, PointerButtons.Primary, modifiers, time, stylus, recognizersOnly: false);
+            return true;
+        }
         // A control of several nodes is pressed while the pointer is held on any part of it (#2602).
         HoldControl(ControlPressedAt(point));
         // A canvas under the press takes it alone, before any gesture of the host's is armed (Arm).
@@ -3187,11 +3200,11 @@ public sealed partial class PhotonHost
         {
             if (!IsTheTakers(fields[i].Order, taker)
                 || !Covers(fields, i, fields[i].Visible ?? fields[i].Bounds, point)) continue;
-            // A finger on several lines may be there to scroll them, or the page around them: which it was is known
-            // when it lifts, and only a tap opens the keyboard.
-            if (kind == PointerKind.Touch && FieldLines.Takes(fields[i].Entry))
+            // A finger may be there to scroll the field, or the page around it, or to select in it: which it was is known
+            // later, and only a tap opens the keyboard at once.
+            if (kind == PointerKind.Touch)
             {
-                _press.Taps = (fields[i].Element, clickCount, point);
+                PressText(i, clickCount, point);
                 return true;
             }
             BeginEditing(fields[i], ToLocal(fields, i, fields[i].Bounds, point), clickCount);
@@ -3309,6 +3322,7 @@ public sealed partial class PhotonHost
         // The recognizers tracking the pointer hear the cancel, and every member of its arena loses it (#1563).
         Route(PointerPhase.Cancel, _press.RoutedAt, Point.Zero, kind, PointerButtons.None, _pointerModifiers, time, default);
         _press.GestureTaken = false;
+        if (kind == PointerKind.Touch) CountsNoTap();
         // The press is over, released or not: the pointer moving next rests on the code again.
         _press.Held = false;
         // What the press armed ends first, its canvas's cancel among it (#2491), as the browser fires pointercancel before
@@ -3374,6 +3388,11 @@ public sealed partial class PhotonHost
         // A control held pressed is drawn at rest from here on, and a caret a drag held still blinks again: a frame is
         // owed for either, whatever the press that ended this one lands on.
         if (_press.Control is not null || _press.SelectsText || _press.SelectsCode) NeedsRender = true;
+        if (but != BuiltInGestureKind.Text)
+        {
+            NeedsRender |= _press.Text is { Taken: true };
+            _press.Text = null;
+        }
         _press.SelectsText = false;
         _press.Taps = null;
         CancelCodePress();
@@ -3513,6 +3532,8 @@ public sealed partial class PhotonHost
         var time = PointerTime(timeMs);
         stylus = ReadingOf(stylus, kind, touches: false);
         HearUp(new Point(x, y), _pointerModifiers, time, stylus);
+        Slid(new Point(x, y), kind);
+        LeaveArena();
         // The recognizers tracking the pointer hear the up first, and the arena is swept (#1563): with nothing
         // decided the first member, the innermost under the press, takes the pointer, which may be a recognizer's.
         Route(PointerPhase.Up, new Point(x, y), Point.Zero, kind, PointerButtons.None, _pointerModifiers, time, stylus);
@@ -3524,6 +3545,8 @@ public sealed partial class PhotonHost
         // mouse that moved next, with no button down.
         EndArmedPress(kind);
         LetGoOfFinger(kind);
+        // The menu that went as the finger landed is back, where there still is one.
+        NeedsRender |= _menuOpen;
         return taken;
     }
 
@@ -3549,6 +3572,7 @@ public sealed partial class PhotonHost
         // A carried item lands where it was offered; a candidate never picked up leaves the press to press.
         if (ReleaseSort()) return true;
         if (ReleaseZone()) return true;
+        if (ReleaseText()) return true;
 
         // A table's press ends: one the table took lands there (a finger still moving flings); a
         // candidate that never left the slop was a tap, which goes on to the cell it began on.
@@ -3607,6 +3631,8 @@ public sealed partial class PhotonHost
             _press.GestureTaken = false;
             // The release still ends what the press armed (PressUp); it just performs nothing.
             _press.Swallowed = false;
+            // But for a tap on a field, which is in no arena: a browser's field takes the caret under a gesture too.
+            TapField(new Point(x, y));
             return true;
         }
 
@@ -3662,16 +3688,7 @@ public sealed partial class PhotonHost
         _press.Pan = null;
         _press.PanBeside = null;
 
-        // The finger never went past the slop, nor lifts beyond it with no move told: it was a tap on the field's lines.
-        if (_press.Taps is { } tapped && !PastSlop(tapped.At, new Point(x, y)) && _lastFrame?.TextRegions is { } fields)
-        {
-            for (var i = 0; i < fields.Count; i++)
-            {
-                if (!ReferenceEquals(fields[i].Element, tapped.Field)) continue;
-                BeginEditing(fields[i], ToLocal(fields, i, fields[i].Bounds, new Point(x, y)), tapped.Clicks);
-                return true;
-            }
-        }
+        if (TapField(new Point(x, y))) return true;
 
         var pressed = _press.Control;
         var pressedAt = _press.ControlAt;

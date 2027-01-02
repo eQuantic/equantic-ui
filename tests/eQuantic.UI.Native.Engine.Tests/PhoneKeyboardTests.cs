@@ -466,6 +466,26 @@ public class PhoneKeyboardTests
         form.Changes.Should().BeEmpty();
     }
 
+    /// <summary>A finger left a word selected and pressed another field (#3432): the word is no text of the keyboard's, until
+    /// it is typed.</summary>
+    [Fact]
+    public void WhatWasSelectedInTheFirstField_IsNotTypedInTheOneThatWasPressed()
+    {
+        var selected = new TextEditingValue("send it today", 5, 7);
+        var (host, form, session) = Left(selected);
+
+        session.Carry(selected).Should().BeTrue();
+        host.EditingValue!.Value.Text.Should().BeEmpty("nothing was typed");
+
+        session.Carry(TextEditingValue.Collapsed("send i today", 6)).Should().BeTrue();
+        session.Carry(TextEditingValue.Collapsed("send it today", 7)).Should().BeTrue();
+        host.EditingValue!.Value.Should().Be(TextEditingValue.Collapsed("it", 2), "the same word was typed there");
+
+        session.Carry(selected).Should().BeTrue();
+        host.EditingValue!.Value.Text.Should().BeEmpty("the keyboard took it back, and the word is selected as it was");
+        form.Changes.Should().BeEmpty();
+    }
+
     /// <summary>What the keyboard typed there may still change: a letter taken back, a composition converted, and the space it
     /// puts between two words it takes for one, which nobody typed.</summary>
     [Theory]

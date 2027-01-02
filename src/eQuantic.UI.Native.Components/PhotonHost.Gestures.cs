@@ -86,6 +86,8 @@ public sealed partial class PhotonHost
         }
         // A press on a table's scrollbar is the scroll's from the start.
         if (_press.Table is { Active: true }) AskFor(BuiltInGestureKind.TablePan);
+        // And one on a handle of what is selected is the text's (#3432).
+        else if (_press.Text is { Taken: true }) AskFor(BuiltInGestureKind.Text);
         // A recognizer's deadline counts from the next frame, which the press asks for.
         if (joined) NeedsRender = true;
         return joined;
@@ -102,6 +104,7 @@ public sealed partial class PhotonHost
         if (_sort is { } sort && ReferenceEquals(sort.Press, _press)) Join(BuiltInGestureKind.Sort, sort.Item, kind);
         else if (_zone is { } zone && ReferenceEquals(zone.Press, _press)) Join(BuiltInGestureKind.Sort, zone.Item, kind);
         if (_press.ContextHold is { } hold) Join(BuiltInGestureKind.ContextHold, hold.Target, kind);
+        if (_press.Text is { } text) Join(BuiltInGestureKind.Text, text.Field, kind);
         if (_press.Table is { } table) Join(BuiltInGestureKind.TablePan, table.Element, kind);
         // A pan armed under a table's candidate pan is the table's: it moves by what the table passes on (PassOn).
         else if (_press.Pan is { } pan) Join(BuiltInGestureKind.Pan, pan.Element, kind);
@@ -218,6 +221,16 @@ public sealed partial class PhotonHost
         }
     }
 
+    /// <summary>The pointer is about to lift from a field it neither held nor moved the caret of: the text wants nothing more
+    /// of it, and leaves the arena to whoever does. The tap on the field is its own whichever of them wins, as the
+    /// browser's is.</summary>
+    private void LeaveArena()
+    {
+        if (_press.Text is not { Taken: false }) return;
+        foreach (var gesture in _press.Gestures)
+            if (gesture is { Kind: BuiltInGestureKind.Text, Won: false, Lost: false }) gesture.Entry?.Resolve(GestureDisposition.Rejected);
+    }
+
     /// <summary>
     /// A host's gesture lost the pointer. To another of the host's gestures it drops nothing more: the one that took the
     /// press ended it (<see cref="TakePress"/>). To a recognizer it drops what it armed, and the release presses nothing.
@@ -229,6 +242,12 @@ public sealed partial class PhotonHost
         if (!_press.Gestures.Contains(gesture) || _press.BuiltInWins || _press.Cancelling) return;
         foreach (var other in _press.Gestures)
             if (other.Won) return;
+        if (gesture.Kind == BuiltInGestureKind.Text)
+        {
+            // It holds no word any more. Lifted where it went down it still taps the field, which is not in the arena.
+            _press.Text = null;
+            return;
+        }
         _press.GestureTaken = true;
         NeedsRender = true;
         switch (gesture.Kind)

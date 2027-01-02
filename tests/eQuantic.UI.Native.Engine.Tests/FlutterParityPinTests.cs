@@ -475,6 +475,13 @@ public class FlutterParityPinTests
         // The phone keyboard's protocol: the state crosses whole, through a session the shells translate.
         ["TextInputClient"] = () => Has("TextEditingValue") && HasMember("PhotonHost", "EditingValue")
             && HasMember("PhotonHost", "UpdateEditingValue") && HasMember("TextInputSession", "Poll"),
+        // The host says what the menu offers and each phone's shell opens the system's. The author adds nothing to it, and a
+        // `Text` is not selected with a finger (#3432).
+        ["TextSelectionGestureDetector"] = () => HasMember("PhotonHost", "TextMenu") && HasMember("PhotonHost", "RunTextCommand")
+            && Has("TextCommands")
+            && IosShellCode.Value.Contains("UIEditMenuInteraction", StringComparison.Ordinal)
+            && AndroidShellCode.Value.Contains("ActionMode", StringComparison.Ordinal)
+            && !HasMember("TextEntry", "ContextMenuBuilder") && Nothing("SelectionArea", "Magnifier"),
 
         // 6 — routing
         ["Navigator.push/pop"] = () => Has("Navigator"),

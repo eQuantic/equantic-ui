@@ -1,0 +1,6 @@
+#nullable enable
+[EQX0001]override eQuantic.UI.Native.Shell.iOS.PhotonView.CanPerform(ObjCRuntime.Selector! action, Foundation.NSObject? withSender) -> bool
+[EQX0001]override eQuantic.UI.Native.Shell.iOS.PhotonView.Cut(Foundation.NSObject? sender) -> void
+[EQX0001]override eQuantic.UI.Native.Shell.iOS.PhotonView.Copy(Foundation.NSObject? sender) -> void
+[EQX0001]override eQuantic.UI.Native.Shell.iOS.PhotonView.Paste(Foundation.NSObject? sender) -> void
+[EQX0001]override eQuantic.UI.Native.Shell.iOS.PhotonView.SelectAll(Foundation.NSObject? sender) -> void

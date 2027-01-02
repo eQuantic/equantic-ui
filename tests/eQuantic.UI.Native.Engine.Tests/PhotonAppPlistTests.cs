@@ -60,8 +60,20 @@ public class PhotonAppPlistTests
     public void AListAnAppMayStateItsOwnWay_IsInTheFileThatOverwritesNothing()
     {
         Root.Elements("array").Should().BeEmpty();
-        Load("PhotonDefaults.plist").Elements("key").Select(key => key.Value)
+        Load("PhotonDefaults.plist").Elements("array").Select(list => ((XElement)list.PreviousNode!).Value)
             .Should().Equal("UIRequiredDeviceCapabilities", "UISupportedInterfaceOrientations");
+    }
+
+    /// <summary>
+    /// The menu of the text a finger selected is UIKit's, and so are its words (#3432). UIKit writes them in a language the
+    /// bundle says it has, and an app's strings are .NET's, so its bundle says none: the menu read "Cut" on a phone in
+    /// Portuguese.
+    /// </summary>
+    [Fact]
+    public void WhatTheSystemWrites_IsInTheLanguageOfThePhone()
+    {
+        Value(Load("PhotonDefaults.plist"), "CFBundleAllowMixedLocalizations")!.Name.LocalName.Should().Be("true");
+        Value(Root, "CFBundleAllowMixedLocalizations").Should().BeNull("an app that says otherwise keeps what it says");
     }
 
     /// <summary>The element after a key in a plist dictionary, or null when the key is absent.</summary>

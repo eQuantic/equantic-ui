@@ -16,6 +16,9 @@ internal sealed class PointerPress(int id)
     /// <summary>The device of its last press.</summary>
     public PointerKind Kind { get; set; }
 
+    /// <summary>Where its last press went down, in the window.</summary>
+    public Point LandedAt { get; set; }
+
     /// <summary>The control the press began on, drawn pressed while it is held.</summary>
     public Pressable? Control { get; set; }
 
@@ -84,9 +87,16 @@ internal sealed class PointerPress(int id)
     /// <summary>A press that began inside a field: the pointer is drawing a selection until it lifts.</summary>
     public bool SelectsText { get; set; }
 
-    /// <summary>The field of several lines a finger pressed, with the count of its taps and where it went down: lifted
-    /// without having gone past the slop, the finger puts the caret where it is.</summary>
-    public (Element Field, int Clicks, Point At)? Taps { get; set; }
+    /// <summary>The field a finger pressed, with the count of its taps and where it went down, in the window and in the
+    /// field: lifted without having gone past the slop, the finger puts the caret there.</summary>
+    public (Element Field, int Clicks, Point At, Point Within)? Taps { get; set; }
+
+    /// <summary>A finger on the text of a field, which may come to select in it (#3432).</summary>
+    public TextTouch? Text { get; set; }
+
+    /// <summary>Whether the menu of the text was shown as it went down (<see cref="PhotonHost.TextMenu"/>): a touch that opens
+    /// the menu puts away the one that stood.</summary>
+    public bool MenuStood { get; set; }
 
     /// <summary>A press that began in a code surface is drawing a selection until it lifts.</summary>
     public bool SelectsCode { get; set; }

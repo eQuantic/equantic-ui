@@ -99,6 +99,18 @@ internal sealed class PhotonKeyboard : IDisposable
         _session.Finish(finished);
     }
 
+    /// <summary>The menu of the text asks the proxy too, the first responder, what it can do (#3432).</summary>
+    internal PhotonTextMenu? Menu
+    {
+        set => _proxy.TextMenu = value;
+    }
+
+    /// <summary>Puts into the proxy what the menu did to the field, so UIKit's next edit starts from it.</summary>
+    internal void Refresh()
+    {
+        if (_session.Target == TextInputTarget.Text && _host.EditingValue is { } value) Show(value);
+    }
+
     /// <summary>Does what the session says after a frame: open, start over, close, or take the
     /// field's new state into the proxy. Then the proxy follows the caret.</summary>
     internal void Sync()
@@ -118,12 +130,25 @@ internal sealed class PhotonKeyboard : IDisposable
                 Show(_session.Value);
                 break;
         }
-        if (_session.Target == TextInputTarget.None) return;
+        if (_session.Target == TextInputTarget.None && !Reads)
+        {
+            if (_proxy.InputView is null) return;
+            Resign();
+            _proxy.InputView = null;
+            return;
+        }
+        // With a view of its own where the keyboard goes, UIKit brings none up.
+        if (Reads) _proxy.InputView ??= new UIView();
         Place();
         // Taken whenever the window can give it: the first frame may come before the view is on
         // screen, and an autofocused field would otherwise never open the keyboard.
         if (!_proxy.IsFirstResponder && _view.Window?.IsKeyWindow == true) _proxy.BecomeFirstResponder();
     }
+
+    /// <summary>Whether the caret is in a field that is only read. Nothing is typed there and no keyboard opens, but the keys of
+    /// one attached to the device reach the app through the proxy, and so does the menu of iOS 15: it stays the first
+    /// responder, and empty.</summary>
+    private bool Reads => _session.Target == TextInputTarget.None && _host.TextTarget is { ReadOnly: true };
 
     /// <summary>
     /// Describes what is being edited to the keyboard: prose for a field, with autocorrection and
@@ -140,6 +165,7 @@ internal sealed class PhotonKeyboard : IDisposable
         var keyboard = Keyboard(kind);
         if (_proxy.IsFirstResponder && (_proxy.SecureTextEntry != _session.Obscure || _proxy.KeyboardType != keyboard))
             Resign();
+        _proxy.InputView = null;
         _proxy.SecureTextEntry = _session.Obscure;
         _proxy.KeyboardType = keyboard;
         Autofill(_session.Autofill);
@@ -345,17 +371,18 @@ internal sealed class PhotonKeyboard : IDisposable
     /// would read in the proxy's one (with ⌥ they go by paragraph, and in a composition by candidate:
     /// those are UIKit's). A surface that takes keys takes every key that types nothing; what
     /// types goes through UIKit, so it can compose, once the surface left it: with ⌥ a key types a
-    /// character of its own, and a code editor's ⇧⌥F formats (#1122). An edit the host makes to a field
+    /// character of its own, and a code editor's ⇧⌥F formats (#1122). A field that is only read has nothing in the proxy
+    /// for UIKit to move in, so its keys are the host's too. An edit the host makes to a field
     /// goes into the proxy at once, so UIKit's next edit starts from it.
     /// </summary>
     private bool Key(UIKey key)
     {
-        if (_session.Target == TextInputTarget.None) return false;
+        if (_session.Target == TextInputTarget.None && !Reads) return false;
         var modifiers = IosKeys.Modifiers(key.ModifierFlags);
         var chord = (modifiers & (KeyModifiers.Command | KeyModifiers.Control)) != 0;
         var named = IosKeys.NameOf(key);
         var name = chord ? named ?? IosKeys.Typed(key, modifiers)
-            : _session.Target == TextInputTarget.Keys || named is "Tab" or "Escape" ? named
+            : _session.Target == TextInputTarget.Keys || Reads || named is "Tab" or "Escape" ? named
             : _session.WalksLines(named) && (modifiers & KeyModifiers.Alt) == 0 && _proxy.MarkedTextRange is null ? named
             : null;
         var unmodified = named is null ? IosKeys.Unmodified(key, modifiers) : null;
@@ -363,7 +390,7 @@ internal sealed class PhotonKeyboard : IDisposable
             return _session.Target == TextInputTarget.Keys && _proxy.MarkedTextRange is null
                 && _host.KeyBeforeText(IosKeys.Typed(key, modifiers), modifiers, unmodified);
         if (name is not { Length: > 0 } || !_host.KeyDown(name, modifiers, unmodified)) return false;
-        if (_session.Target == TextInputTarget.Text && _host.EditingValue is { } value) Show(value);
+        Refresh();
         return true;
     }
 

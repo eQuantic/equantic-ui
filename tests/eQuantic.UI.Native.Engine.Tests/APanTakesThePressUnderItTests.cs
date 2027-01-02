@@ -82,6 +82,10 @@ public class APanTakesThePressUnderItTests
             return frame.TextRegions.Count > 0 ? frame.TextRegions.Single().Bounds : frame.CodeRegions.Single().Bounds;
         };
         var pressed = where(host);
+        // It is edited already: a finger edits a field as it lifts, and this one pans (#3432).
+        host.PressDown(pressed.X + 80, pressed.Y + 10, kind: PointerKind.Touch);
+        host.PressUp(pressed.X + 80, pressed.Y + 10, kind: PointerKind.Touch);
+        where(host);
         host.PressDown(pressed.X + 20, pressed.Y + 10, kind: PointerKind.Touch);
         // The finger rests before it lifts, so the table stays where the pan left it.
         for (var at = 16f; at < 400; at += 16)

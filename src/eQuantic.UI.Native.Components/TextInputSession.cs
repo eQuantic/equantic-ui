@@ -91,6 +91,13 @@ public sealed class TextInputSession
             : TextInputTarget.None;
         var focus = target == TextInputTarget.None ? null : _host.FocusedId;
         var field = target == TextInputTarget.Text ? _host.TextTarget : null;
+        if (field is { ReadOnly: true })
+        {
+            // Nothing is typed into a field that is only read, so no keyboard opens over the page for it.
+            (target, focus, field, editing) = (TextInputTarget.None, null, null, null);
+        }
+        // The keyboard waits for the finger that selects: it would lift the text from under it (#3432).
+        if (Target == TextInputTarget.None && target != TextInputTarget.None && _host.FingerSelects) return TextInputChange.None;
         var obscure = field?.Obscure == true;
         var kind = field is { Lines: <= 1 } ? field.Kind : TextEntryKind.Text;
         var several = field is { Lines: > 1 };
@@ -265,6 +272,8 @@ public sealed class TextInputSession
     /// that text with something typed.</summary>
     private string? Typed(TextEditingValue left, TextEditingValue holds)
     {
+        // What is still selected is no text somebody typed: that leaves a caret after it (#3432).
+        if (holds.Text == left.Text && holds.SelectionStart < holds.SelectionEnd) return "";
         if (Between(holds.Text, left.Text[..left.SelectionStart], left.Text[left.SelectionEnd..]) is { } typed) return typed;
         if (!left.HasComposing || left.SelectionStart != left.ComposingEnd) return null;
         var (before, after) = (left.Text[..left.ComposingStart], left.Text[left.ComposingEnd..]);

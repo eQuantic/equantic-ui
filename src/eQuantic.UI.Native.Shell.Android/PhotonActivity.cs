@@ -77,6 +77,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     private bool _backKeyTaken;
     private TextInputSession? _input;
     private InputMethodManager? _keyboard;
+    private PhotonTextMenu? _textMenu;
     private int _deadAccent;
 
     /// <summary>The main thread's queue, where what a keyboard types waits for its turn too.</summary>
@@ -388,6 +389,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
             SmoothScroll = app.Options.SmoothScroll,
             // What Ctrl+C, X and V on a keyboard attached to the phone copy, cut and paste through.
             Clipboard = new AndroidClipboard(),
+            ClipboardHoldsText = () => AndroidClipboard.HoldsText,
         };
         // The window's error boundary (#1452), armed with the app's report.
         app.ArmBoundary(_host.Boundary);
@@ -414,6 +416,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         _keyboard = GetSystemService(InputMethodService)?.JavaCast<InputMethodManager>();
         _input = new TextInputSession(_host);
         if (_keyboard is not null) _view.Editing = (_host, _input, _keyboard);
+        _textMenu = new PhotonTextMenu(_view, _host, () => _view?.Connection?.Refresh());
 
         Choreographer.Instance!.PostFrameCallback(this);
     }
@@ -632,6 +635,9 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
 
         // And whether the keyboard has to open, start over, close or hear a new value.
         if (!Lingers) SyncKeyboard();
+
+        // And what menu stands over the text a finger selected (#3432).
+        _textMenu?.Sync();
 
         if (forced == true && FramesPresented >= Application!.Options.MaxFrames)
         {
@@ -1005,7 +1011,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
                     _host.ContextRequest(x, y, kind, pointer: PointerOf(e, index));
                     return true;
                 }
-                _host.PressDown(x, y, kind: kind, pointer: PointerOf(e, index));
+                _host.PressDown(x, y, Quick(e, kind), kind: kind, pointer: PointerOf(e, index));
                 return true;
             }
             // A finger beside it is a gesture of its own, whose lift the host waits for.
@@ -1025,6 +1031,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
             case MotionEventActions.Up or MotionEventActions.PointerUp:
             {
                 var (index, x, y, kind) = At(e, e.ActionIndex, scale);
+                _liftedAt = e.EventTime;
                 _host.PressUp(x, y, kind, pointer: PointerOf(e, index));
                 // A tap that leaves something being edited brings back a keyboard the person put
                 // away: back hides the keyboard and leaves the field being edited, as Android's own
@@ -1052,6 +1059,33 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     /// mouse.</summary>
     private static int PointerOf(MotionEvent e, int index) =>
         KindOf(e.GetToolType(index)) == PointerKind.Mouse ? 1 : e.GetPointerId(index) + 2;
+
+    /// <summary>
+    /// How many quick touches the one that lands makes, itself included. Android counts them for no view, and this counts them
+    /// as its text fields do: by the time and the distance the person's phone says, from the touch before, which was quick to
+    /// lift too. A finger beside another is none of them.
+    /// </summary>
+    private int Quick(MotionEvent e, PointerKind kind)
+    {
+        if (e.ActionMasked != MotionEventActions.Down)
+        {
+            _touch = default;
+            return 1;
+        }
+        var (x, y) = (e.GetX(), e.GetY());
+        var (away, slop) = ((X: x - _touch.X, Y: y - _touch.Y), ViewConfiguration.Get(this)!.ScaledDoubleTapSlop);
+        var quick = _touch.Count > 0 && _touch.Kind == kind
+            && e.EventTime - _liftedAt <= ViewConfiguration.DoubleTapTimeout
+            && _liftedAt - _touch.At <= ViewConfiguration.DoubleTapTimeout
+            && away.X * away.X + away.Y * away.Y <= slop * slop;
+        _touch = (quick ? _touch.Count + 1 : 1, kind, e.EventTime, x, y);
+        return _touch.Count;
+    }
+
+    /// <summary>The last touch of a finger alone, in pixels and in the clock of the system's events, and when one last
+    /// lifted.</summary>
+    private (int Count, PointerKind Kind, long At, float X, float Y) _touch;
+    private long _liftedAt;
 
     /// <summary>A mouse's secondary button is down: the gesture asked for a menu, and its moves and release are
     /// the menu's (#1531).</summary>
