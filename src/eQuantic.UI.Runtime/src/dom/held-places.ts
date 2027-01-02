@@ -14,8 +14,6 @@
  * just reached comes a frame after the build its focus asked for.
  */
 
-import { HOLD } from './focusables';
-
 /** Runs `measure`, which may empty any of `boxes`, with every scroller around them held where it stands. */
 export function holdingPlaces(boxes: readonly (Element | null)[], measure: () => void): void {
   const holds = scrolledAround(boxes).map(holdOf);
@@ -45,7 +43,8 @@ function scrolledAround(boxes: readonly (Element | null)[]): HTMLElement[] {
  */
 function holdOf(scroller: HTMLElement): () => () => void {
   const end = document.createElement('div');
-  end.setAttribute(HOLD, '');
+  // Read by the focus manager (`focusables.ts`), for which what comes and goes here is no change of the page.
+  end.setAttribute('data-eq-hold', '');
   const { style } = end;
   // A pixel each way: one with no area is no part of what a browser scrolls over.
   style.cssText = 'position:absolute;width:1px;height:1px;visibility:hidden';

@@ -4,13 +4,12 @@
  * long as the measure takes. What the browsers do with it is `measured-in-place.spec.ts`, in the end-to-end suite.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HOLD } from './focusables';
 import { holdingPlaces } from './held-places';
 
 const at = (id: string): HTMLElement => document.getElementById(id)!;
 /** The element that holds `scroller` now, or null. */
 const holdOf = (scroller: Element): HTMLElement | null =>
-  Array.from(scroller.children).find((child) => child.hasAttribute(HOLD)) as HTMLElement | undefined ?? null;
+  Array.from(scroller.children).find((child) => child.hasAttribute('data-eq-hold')) as HTMLElement | undefined ?? null;
 
 /** A scroller that scrolls over `width` by `height`, standing at `left` and `top`. */
 function scrolls(element: HTMLElement, left: number, top: number, width = 400, height = 1324): void {
@@ -45,7 +44,7 @@ describe('what is scrolled around a measured box', () => {
     expect(held!.style.left, 'nothing on the axis it is at the start of').toBe('0px');
     expect(held!.style.position, 'out of the flow').toBe('absolute');
     expect(position, 'the scroller is what it is placed in').toBe('relative');
-    expect(document.querySelector(`[${HOLD}]`)).toBeNull();
+    expect(document.querySelector('[data-eq-hold]')).toBeNull();
     expect(at('inner').style.position, 'and is again what it was').toBe('static');
     expect(at('inner').scrollTop).toBe(680);
   });
@@ -57,7 +56,7 @@ describe('what is scrolled around a measured box', () => {
     scrolls(document.documentElement, 0, 12);
     let holders: (string | undefined)[] = [];
     holdingPlaces([at('first'), at('second'), null], () => {
-      holders = Array.from(document.querySelectorAll(`[${HOLD}]`), (hold) => hold.parentElement?.id || hold.parentElement?.tagName);
+      holders = Array.from(document.querySelectorAll('[data-eq-hold]'), (hold) => hold.parentElement?.id || hold.parentElement?.tagName);
     });
     expect(holders.sort()).toEqual(['HTML', 'inner', 'outer']);
   });
@@ -65,7 +64,7 @@ describe('what is scrolled around a measured box', () => {
   it('is left alone where it stands at its start', () => {
     scrolls(at('inner'), 0, 0);
     let holds = -1;
-    holdingPlaces([at('first')], () => (holds = document.querySelectorAll(`[${HOLD}]`).length));
+    holdingPlaces([at('first')], () => (holds = document.querySelectorAll('[data-eq-hold]').length));
     expect(holds).toBe(0);
   });
 
@@ -95,7 +94,7 @@ describe('what is scrolled around a measured box', () => {
   it('is let go when the measure throws', () => {
     scrolls(at('inner'), 0, 680);
     expect(() => holdingPlaces([at('first')], () => { throw new Error('a delegate'); })).toThrow('a delegate');
-    expect(document.querySelector(`[${HOLD}]`)).toBeNull();
+    expect(document.querySelector('[data-eq-hold]')).toBeNull();
     expect(at('inner').style.position).toBe('static');
   });
 });
