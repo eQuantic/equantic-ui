@@ -417,6 +417,8 @@ jobs:
         with:
           name: equantic-ui-vsix
           path: extensions/vscode/equantic-ui.vsix
+          # A release's own is kept as long as GitHub allows; any other is read in its run, or the days after it.
+          retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 90 || 3 }}
 
   build-platform-runtimes:
     needs: [changes, test-runtime]
@@ -598,6 +600,7 @@ jobs:
           name: packed
           path: nupkgs/*.nupkg
           if-no-files-found: error
+          retention-days: 3
 
   # The check the ruleset requires, and what every job that publishes needs: the packages were made, and they
   # are what they say. It runs whatever `pack` ended in, since GitHub counts a skipped check as passed. It
@@ -700,6 +703,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nupkgs
+          # publish-release.yml finishes a release from its tag's own run, days or weeks later.
+          retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 90 || 3 }}
           path: nupkgs/*.nupkg
 
 
@@ -913,6 +918,7 @@ jobs:
           name: cross-target-goldens
           path: obj/cross-target-goldens
           if-no-files-found: ignore
+          retention-days: 7
 
   # What only a Mac answers (#1311): CoreText, CoreGraphics, Metal, AppKit, the Objective-C runtime and
   # the Apple workloads, which Linux and Windows skip. It ran inside `build-packages` with the whole
@@ -1536,6 +1542,7 @@ jobs:
           name: aot-publish-log
           path: aot-publish.log
           if-no-files-found: ignore
+          retention-days: 7
 
   # The pages, read by a browser (#286): the dashboard sample and the hydration site, served as they ship and
   # driven by Playwright in Chromium, and in Firefox where a spec says each engine answers for itself. Where a
@@ -1604,6 +1611,7 @@ jobs:
             tests/e2e/test-results
             tests/e2e/playwright-report
           if-no-files-found: ignore
+          retention-days: 7
 
   # The benchmark harness's own tests (#2241). benchmarks/ has a solution of its own that the repository's build
   # compiles none of, and its workflow (benchmarks.yml) measures without testing, so this is the one place they

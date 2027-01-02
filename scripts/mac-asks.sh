@@ -283,7 +283,7 @@ WORKS
     echo "build-packages does not say that no runner took the packages, so nothing asks for them again"
   # `Publish a release` takes a run's packages by their name, and does not ask whether their checks passed.
   [ "$(awk '/^  [A-Za-z0-9_-]+:/ { id = $1 } /^ +(- )?uses:/ { up = /upload-artifact@/ } up && /^ +name: nupkgs$/ { print id }' "$file")" = "build-packages:" ] &&
-    [ "$(tail -n 5 <<< "$body")" = "$(last_step)" ] ||
+    [ "$(tail -n 6 <<< "$body")" = "$(last_step)" ] ||
     echo "packages a release would publish are uploaded before build-packages checked them"
   # Any other job on a Mac would fail a merge group the first time no runner took it. The template gate is the one
   # other, on a tag, whose run is run again when a job was starved. The macOS runtimes are packed on Linux, and only
@@ -305,6 +305,7 @@ last_step() {
         uses: actions/upload-artifact@v4
         with:
           name: nupkgs
+          retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 90 || 3 }}
           path: nupkgs/*.nupkg
 YAML
 }

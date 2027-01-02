@@ -82,6 +82,7 @@ jobs:
           if-no-files-found: warn
           # A job run again writes the same name.
           overwrite: true
+          retention-days: 30
 
   # Written in a checkout of the branch the numbers go to, which a release tag's own tree may be behind: its README,
   # its report writer and the runs its history lists. It builds the writer, so it may only read.
@@ -127,6 +128,7 @@ jobs:
             README.md
           if-no-files-found: error
           overwrite: true
+          retention-days: 30
 
   # The one job that may write, and it builds and runs nothing of the measurement.
   pull-request:
