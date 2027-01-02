@@ -7,8 +7,8 @@ namespace eQuantic.UI.Primitives;
 /// a field, a scroll view, an <see cref="Opaque"/> listener). A layout's empty space, a column's gap or a
 /// padding, is not.
 /// <para>
-/// It decides which LISTENERS hear a pointer, and never takes a press, a drag or a scroll from anything: a
-/// listener only listens.
+/// It decides which LISTENERS hear a pointer, and takes no press, drag or scroll from what the listener holds. An
+/// <see cref="Opaque"/> one keeps them from what it stands over, a button behind it or a list.
 /// </para>
 /// </summary>
 public enum HitTestBehavior : byte
@@ -17,7 +17,7 @@ public enum HitTestBehavior : byte
     /// hear what lands on its empty space. The default, as in Flutter.</summary>
     DeferToChild = 0,
 
-    /// <summary>Hears anywhere in its box, its empty space included, and hides the listeners behind it. On the web a press
+    /// <summary>Hears anywhere in its box, its empty space included, and hides what is behind it, the listeners and the controls. On the web a press
     /// it hears on a picture or a link stays its own to the up, where the browser would drag either away and cancel
     /// the pointer.</summary>
     Opaque = 1,
