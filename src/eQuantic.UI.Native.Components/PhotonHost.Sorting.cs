@@ -249,7 +249,7 @@ public sealed partial class PhotonHost
             var at = regions[i].Element;
             if (ReferenceEquals(at, sort.Item) || IsUnder(at, sort.Item)) continue;
             if (group.Length == 0 ? !ReferenceEquals(at, sort.Source) : list.Group != group) continue;
-            if (Holds(regions, i, regions[i].Visible, sort.Pointer)) return i;
+            if (PointIn(regions, i, regions[i].Visible, sort.Pointer)) return i;
         }
         return -1;
     }

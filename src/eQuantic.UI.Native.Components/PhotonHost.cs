@@ -3964,13 +3964,13 @@ public sealed partial class PhotonHost
 
     /// <summary>
     /// Whether the pointer at <paramref name="point"/> reaches the <paramref name="index"/>th region of
-    /// <paramref name="regions"/>, one of the frame's lists: the point is in it (<see cref="Holds"/>) and nothing in front
+    /// <paramref name="regions"/>, one of the frame's lists: the point is in it (<see cref="PointIn"/>) and nothing in front
     /// keeps it (<see cref="Hidden"/>). Every lookup of a region under the pointer asks it, which is what makes a press, a
-    /// gesture, the hover and the cursor stop at what draws there. What a carried item is let go on asks
-    /// <see cref="Holds"/> alone (#2834).
+    /// gesture, the hover and the cursor stop at what draws there. What takes a carried item or files asks
+    /// <see cref="PointIn"/> alone (#2834).
     /// </summary>
     private bool Covers(object regions, int index, Rect box, Point point, bool drawn = false) =>
-        Holds(regions, index, box, point, drawn)
+        PointIn(regions, index, box, point, drawn)
         && !(RegisteredBy(regions, index) is { } at
             && Hidden(at, regions is IReadOnlyList<HitRegion> hits ? hits[index].Drawn : box, point));
 
@@ -3981,7 +3981,7 @@ public sealed partial class PhotonHost
     /// space, since a tilted region's box holds corners its drawing does not (#513).
     /// <paramref name="drawn"/> asks about a hit region's drawn box rather than its target.
     /// </summary>
-    private bool Holds(object regions, int index, Rect box, Point point, bool drawn = false)
+    private bool PointIn(object regions, int index, Rect box, Point point, bool drawn = false)
     {
         if (!box.Contains(point) || UnderAPanel(regions, index, point)) return false;
         var local = point;
@@ -4026,7 +4026,7 @@ public sealed partial class PhotonHost
     /// before a panel whose box holds <paramref name="point"/>: the panel stands over it, so a press, a
     /// gesture, a hover or the pointer there is the panel's and not that region's (#989, #2321), as
     /// <see cref="CoveredByPanel"/> decides for a hit region. Every lookup of a region under a point asks it through
-    /// <see cref="Holds"/>, which is what keeps a canvas, a scroll, a drag surface, a table, a context target, a sortable
+    /// <see cref="PointIn"/>, which is what keeps a canvas, a scroll, a drag surface, a table, a context target, a sortable
     /// item, a drop region and a hover region of the page from arming under a panel. A list the mark does not count, the
     /// hit regions, is left to <see cref="CoveredByPanel"/>.
     /// </summary>

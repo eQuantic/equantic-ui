@@ -32,7 +32,7 @@ public sealed partial class PhotonHost
         _underAt = point;
         if (_lastFrame is not { PointerTargets: var targets }) return _under;
         for (var i = 0; i < targets.Count; i++)
-            if (Holds(targets, i, targets[i].Visible, point))
+            if (PointIn(targets, i, targets[i].Visible, point))
                 _under.Add(new ListenerHits.Under(i, targets[i].End, targets[i].Solid, targets[i].Behavior));
         return _under;
     }
