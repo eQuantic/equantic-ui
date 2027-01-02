@@ -41,7 +41,7 @@ The dashboard, in Chromium, unless the spec says otherwise on a line of its own,
 
 ```ts
 // Firefox too: each engine starts its own drag of a picture or a link at its own distance from the press (#2757).
-// WebKit too: it cuts the page's own scroll as it lays the page out, where the other two wait for the frame (#3420).
+// WebKit too: what a page's own scroll does while a box in it is measured is each engine's own (#3420).
 // On the hydration site: /chapters, a pinned bar and three chapters taller than the window, each a bookmark.
 // On a server of its own: it runs the sample in Development and edits its sources.
 ```

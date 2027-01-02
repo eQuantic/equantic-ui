@@ -4,7 +4,7 @@
  * is shorter than where the reader is, and the browser cuts its offset to what is left, for good: near the end of a form the
  * page jumped, and a press whose pointer went down before the jump and came up after it reached no control.
  *
- * HELD, NOT GIVEN BACK. An offset set again after the measure is a scroll of its own: Firefox fires its event, so a view whose
+ * HELD, NOT GIVEN BACK. An offset set again after the measure is a scroll of its own, which the browser reports, so a view whose
  * `onScrolled` builds the page again would build it for ever, and a glide on its way would end there. So the view is never
  * shorter: while the box is measured an element stands past the end of what the view scrolls over, out of the flow, where it
  * takes no room from anything.

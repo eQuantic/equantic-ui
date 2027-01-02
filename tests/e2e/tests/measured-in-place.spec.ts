@@ -11,8 +11,8 @@ import { hydration, nextFrames, open } from '../support/pages';
  *
  * What the runtime gives the browser to hold on to is `held-places.spec.ts`.
  */
-// Firefox too: it alone says a view scrolled when its offset is given back instead of kept (#3420).
-// WebKit too: it cuts the page's own scroll at its end, where the other two bring it back with the lines they anchor (#3420).
+// Firefox too: it reports a scroll when a view's offset is given back instead of kept (#3420).
+// WebKit too: what a page's own scroll does while a box in it is measured is each engine's own (#3420).
 
 type Scene = 'form' | 'placed' | 'nested' | 'crossed' | 'page' | 'across';
 

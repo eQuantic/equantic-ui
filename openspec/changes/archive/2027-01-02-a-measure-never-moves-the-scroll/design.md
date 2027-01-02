@@ -27,6 +27,10 @@ WebKit (macOS 27.3).
 | the page itself at 300, the box in sight, as it was | 300 to 292 | 300 to 292 | 300 to 292 |
 | the page itself, held | stays | stays | stays |
 
+That page is a bare one. In the browser suite's, a whole form, the page at its end moves in Firefox too when nothing holds it, and a press
+after typing moves it in all three. There an offset given back is reported by Firefox and WebKit in every view, and by Chromium in the one read
+from the right.
+
 What an emptied box holds still shows past it and still counts as something to scroll over, which is why a view that holds a builder
 alone never jumped: what moves is what stands after the box.
 
@@ -35,7 +39,7 @@ scrolled and the scrollers are only asked where they stand, and 2.0 to 2.6 ms wh
 
 ## Decisions
 
-**D1. Held, not given back.** Giving the offset back is less code and ends in the same place. It is also a scroll: Firefox fires its event,
+**D1. Held, not given back.** Giving the offset back is less code and ends in the same place. It is also a scroll, which a browser reports,
 so a view whose `onScrolled` builds the page would measure and scroll again at every build, and a glide on its way would end there.
 
 **D2. An element out of the flow, in the scroller.** It takes no room from anything, so the room that is read is the one the box has. A
