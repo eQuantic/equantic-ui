@@ -703,9 +703,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nupkgs
-          path: nupkgs/*.nupkg
           # publish-release.yml finishes a release from its tag's own run, days or weeks later.
           retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 90 || 3 }}
+          path: nupkgs/*.nupkg
 
 
   # THE SUITE RUNS WHERE THE CODE RUNS.
