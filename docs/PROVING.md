@@ -120,9 +120,9 @@ arbiter of what the web does.
 Six defects reached people because they lived where no markup says anything, in time and in geometry: a canvas that
 drew and never heard a press, a page that stopped with its chapter behind the header. So where a page comes to rest,
 what is under a pointer, what holds the focus and what a cascade computes are asked of a browser, by a spec in
-[`tests/e2e`](../tests/e2e/README.md), which the merge queue runs in Chromium and Firefox (#286). A pull request's
-own run skips that job: one that changes any of those runs the specs it reaches, or asks for the pipeline on its
-branch (`gh workflow run ci.yml --ref <branch>`), before the queue does.
+[`tests/e2e`](../tests/e2e/README.md), which the merge queue runs in Chromium, and in Firefox and WebKit where the
+spec asks for them (#286). A pull request's own run skips that job: one that changes any of those runs the specs it
+reaches, or asks for the pipeline on its branch (`gh workflow run ci.yml --ref <branch>`), before the queue does.
 
 ## 13. When shared state becomes per item, test the way back
 
