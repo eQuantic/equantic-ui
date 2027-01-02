@@ -6,23 +6,23 @@
 
 |  |  |
 |---|---|
-| Run | 20261231-032802-ffd7473f |
-| Date | 2026-12-31 03:28 UTC |
-| eQuantic.UI commit | ffd7473ff3ee91b21c7b34027f8399b8a14ed4f6 |
-| Release | not a release tag |
+| Run | 20261231-195418-882133e1 |
+| Date | 2026-12-31 19:54 UTC |
+| eQuantic.UI commit | 882133e17eb54a0ccd40127ffe2e95df6e85bb89 |
+| Release | v0.3.0-preview.5 |
 | Mode | main run |
 | Rounds | 16 (the first is the warm-up, kept and not counted), 3 with interactions and memory |
 | Seed | 20260101 |
-| Machine | GitHub-hosted runner (Linux X64): AMD EPYC 9V45 96-Core Processor, 4 cores, 15 GB, Ubuntu 26.04.1 LTS |
+| Machine | GitHub-hosted runner (Linux X64): AMD EPYC 9V74 80-Core Processor, 4 cores, 15 GB, Ubuntu 26.04.1 LTS |
 | Environment | [ENVIRONMENT.md](ENVIRONMENT.md) |
 
 ## The headline
 
 |  | Total bytes to interactive on `/` (cold) | Time to the first working click on `/` | First paint (FCP) on `/` |
 |---|---|---|---|
-| eQuantic.UI | 217.4 KB | 1,888 ms | 276 ms |
-| Blazor Server | 148.5 KB | 1,655 ms | 376 ms |
-| Blazor WebAssembly | 2,209.8 KB | 13,503 ms | 372 ms |
+| eQuantic.UI | 220.6 KB | 2,090 ms | 328 ms |
+| Blazor Server | 148.8 KB | 1,722 ms | 388 ms |
+| Blazor WebAssembly | 2,209.8 KB | 14,329 ms | 388 ms |
 
 ## Parity
 
@@ -40,8 +40,8 @@ The total page, always: every response the browser downloaded (headers included,
 
 | Framework | `/` cold | `/` warm | `/grid` cold | `/grid` warm | `/form` cold | `/form` warm |
 |---|---|---|---|---|---|---|
-| eQuantic.UI | 217.4 KB | 217.3 KB | 262.9 KB | 262.9 KB | 217.1 KB | 217.0 KB |
-| Blazor Server | 148.5 KB | 147.7 KB | 1,407.4 KB | 1,406.9 KB | 71.3 KB | 71.8 KB |
+| eQuantic.UI | 220.6 KB | 220.5 KB | 265.9 KB | 265.7 KB | 220.3 KB | 220.2 KB |
+| Blazor Server | 148.8 KB | 148.1 KB | 1,407.3 KB | 1,406.6 KB | 71.3 KB | 70.5 KB |
 | Blazor WebAssembly | 2,209.8 KB | 2,209.5 KB | 2,507.1 KB | 2,506.8 KB | 2,187.8 KB | 2,187.5 KB |
 
 Warm is a second load in the same browser. Chromium stores nothing it loaded over a certificate it was told to ignore, and the proxy's is a local one, so in this setup a warm load downloads what a cold one did: the column is kept, and a reader must not take it for a cache hit.
@@ -60,15 +60,15 @@ From the start of the navigation, on a cold load under a weak 4G (1.6 Mbps down,
 
 | Framework | Route | First working click | p95 | FCP | LCP | Warm: first working click |
 |---|---|---|---|---|---|---|
-| eQuantic.UI | `/` | 1,888 ms | 1,917 ms | 276 ms | 276 ms | 1,826 ms |
-| eQuantic.UI | `/grid` | 3,539 ms | 3,613 ms | 336 ms | 336 ms | 2,922 ms |
-| eQuantic.UI | `/form` | 1,774 ms | 1,792 ms | 256 ms | 256 ms | 1,747 ms |
-| Blazor Server | `/` | 1,655 ms | 1,670 ms | 376 ms | 376 ms | 1,654 ms |
-| Blazor Server | `/grid` | 8,783 ms | 8,826 ms | 408 ms | 408 ms | 8,788 ms |
-| Blazor Server | `/form` | 1,243 ms | 1,272 ms | 368 ms | 368 ms | 1,249 ms |
-| Blazor WebAssembly | `/` | 13,503 ms | 13,543 ms | 372 ms | 372 ms | 13,481 ms |
-| Blazor WebAssembly | `/grid` | 16,119 ms | 16,203 ms | 408 ms | 408 ms | 16,120 ms |
-| Blazor WebAssembly | `/form` | 13,384 ms | 13,421 ms | 364 ms | 364 ms | 13,361 ms |
+| eQuantic.UI | `/` | 2,090 ms | 2,151 ms | 328 ms | 328 ms | 1,985 ms |
+| eQuantic.UI | `/grid` | 4,703 ms | 4,961 ms | 432 ms | 432 ms | 3,752 ms |
+| eQuantic.UI | `/form` | 1,860 ms | 1,896 ms | 288 ms | 288 ms | 1,835 ms |
+| Blazor Server | `/` | 1,722 ms | 1,739 ms | 388 ms | 388 ms | 1,737 ms |
+| Blazor Server | `/grid` | 9,137 ms | 9,313 ms | 440 ms | 440 ms | 9,132 ms |
+| Blazor Server | `/form` | 1,303 ms | 1,332 ms | 372 ms | 372 ms | 1,309 ms |
+| Blazor WebAssembly | `/` | 14,329 ms | 14,502 ms | 388 ms | 388 ms | 14,288 ms |
+| Blazor WebAssembly | `/grid` | 17,339 ms | 17,804 ms | 428 ms | 428 ms | 17,363 ms |
+| Blazor WebAssembly | `/form` | 14,099 ms | 14,386 ms | 368 ms | 368 ms | 14,134 ms |
 
 ## Click latency after load
 
@@ -78,23 +78,23 @@ Profile `weak-4g`:
 
 | Gesture | eQuantic.UI | Blazor Server | Blazor WebAssembly |
 |---|---|---|---|
-| toggle | 21 ms / 37 ms | 46 ms / 50 ms | 16 ms / 21 ms |
-| filter typing | 22 ms / 30 ms | 65 ms / 66 ms | 16 ms / 17 ms |
-| route change | 945 ms / 1,047 ms | 4,727 ms / 4,768 ms | 443 ms / 565 ms |
-| sort 1,000 rows | 554 ms / 770 ms | 1,011 ms / 1,100 ms | 338 ms / 459 ms |
-| inline edit | 164 ms / 206 ms | 1,988 ms / 2,019 ms | 197 ms / 246 ms |
-| form submit | 170 ms / 180 ms | 16 ms / 23 ms | 176 ms / 185 ms |
+| toggle | 38 ms / 51 ms | 48 ms / 52 ms | 18 ms / 41 ms |
+| filter typing | 38 ms / 48 ms | 65 ms / 68 ms | 16 ms / 24 ms |
+| route change | 1,455 ms / 1,626 ms | 4,951 ms / 5,067 ms | 655 ms / 808 ms |
+| sort 1,000 rows | 947 ms / 1,179 ms | 1,015 ms / 1,162 ms | 510 ms / 666 ms |
+| inline edit | 272 ms / 341 ms | 2,043 ms / 2,100 ms | 301 ms / 361 ms |
+| form submit | 179 ms / 189 ms | 17 ms / 25 ms | 186 ms / 196 ms |
 
 Profile `unthrottled`:
 
 | Gesture | eQuantic.UI | Blazor Server | Blazor WebAssembly |
 |---|---|---|---|
-| toggle | 16 ms / 16 ms | 16 ms / 16 ms | 16 ms / 17 ms |
-| filter typing | 16 ms / 16 ms | 16 ms / 16 ms | 16 ms / 17 ms |
-| route change | 248 ms / 277 ms | 135 ms / 153 ms | 103 ms / 138 ms |
-| sort 1,000 rows | 127 ms / 192 ms | 80 ms / 99 ms | 82 ms / 116 ms |
-| inline edit | 36 ms / 53 ms | 43 ms / 57 ms | 45 ms / 54 ms |
-| form submit | 16 ms / 16 ms | 16 ms / 16 ms | 16 ms / 16 ms |
+| toggle | 16 ms / 16 ms | 16 ms / 16 ms | 16 ms / 16 ms |
+| filter typing | 16 ms / 16 ms | 16 ms / 16 ms | 16 ms / 16 ms |
+| route change | 366 ms / 415 ms | 187 ms / 206 ms | 141 ms / 181 ms |
+| sort 1,000 rows | 207 ms / 278 ms | 109 ms / 140 ms | 115 ms / 156 ms |
+| inline edit | 52 ms / 66 ms | 62 ms / 78 ms | 65 ms / 81 ms |
+| form submit | 16 ms / 16 ms | 15 ms / 16 ms | 16 ms / 16 ms |
 
 ## Memory
 
@@ -102,18 +102,18 @@ The browser's JS heap after a garbage collection. A WebAssembly app keeps its ow
 
 | Browser heap | eQuantic.UI | Blazor Server | Blazor WebAssembly |
 |---|---|---|---|
-| after loading / | 5.0 MB | 2.0 MB | 3.8 MB |
-| after loading /grid | 20.1 MB | 4.6 MB | 6.5 MB |
-| after loading /form | 3.9 MB | 1.9 MB | 3.6 MB |
-| after 10 rounds of navigating the three routes | 7.4 MB | 2.2 MB | 4.3 MB |
+| after loading / | 5.1 MB | 2.0 MB | 3.8 MB |
+| after loading /grid | 19.9 MB | 4.6 MB | 6.5 MB |
+| after loading /form | 4.0 MB | 1.9 MB | 3.6 MB |
+| after 10 rounds of navigating the three routes | 7.5 MB | 2.2 MB | 4.3 MB |
 
 The server process's resident memory per connected session: what it grew by with that many browsers connected, divided by their number. All three are measured, not only the one that keeps its components on the server. It is resident memory, which includes what the garbage collector has freed and not yet returned, so a small count can read as nothing or even as a negative growth.
 
 | Sessions | eQuantic.UI | Blazor Server | Blazor WebAssembly |
 |---|---|---|---|
-| 1 | 14,388 KB | 11,912 KB | 7,384 KB |
-| 10 | 4,341 KB | 3,142 KB | 1,487 KB |
-| 50 | 919 KB | 1,622 KB | 669 KB |
+| 1 | 14,296 KB | 11,848 KB | 7,404 KB |
+| 10 | 4,190 KB | 2,895 KB | 1,504 KB |
+| 50 | 874 KB | 1,640 KB | 680 KB |
 
 ## Context
 
@@ -121,9 +121,9 @@ The published artifact is the publish folder as a package consumer's would be: e
 
 | Framework | Published artifact | Lines of code (`cloc`) | Clean build | Works offline after load | Rounds counted | Failed rounds | Failed loads |
 |---|---|---|---|---|---|---|---|
-| eQuantic.UI | 15.7 MB | 294 | 13 s | yes | 15 | 0 | 0 |
-| Blazor Server | 0.8 MB | 254 | 3 s | no | 15 | 0 | 0 |
-| Blazor WebAssembly | 23.5 MB | 271 | 15 s | yes | 15 | 0 | 0 |
+| eQuantic.UI | 15.9 MB | 294 | 18 s | yes | 15 | 0 | 0 |
+| Blazor Server | 0.8 MB | 254 | 4 s | no | 15 | 0 | 0 |
+| Blazor WebAssembly | 23.5 MB | 271 | 21 s | yes | 15 | 0 | 0 |
 
 ## Screenshots
 
@@ -148,6 +148,7 @@ The three apps share one visual target. Each route as each app drew it:
 
 | Run | Date | Commit | Release | Raw data |
 |---|---|---|---|---|
+| 20261231-195418-882133e1 | 2026-12-31 | 882133e17eb54a0ccd40127ffe2e95df6e85bb89 | v0.3.0-preview.5 | [`results/20261231-195418-882133e1`](results/20261231-195418-882133e1/) |
 | 20261231-032802-ffd7473f | 2026-12-31 | ffd7473ff3ee91b21c7b34027f8399b8a14ed4f6 | not a release tag | [`results/20261231-032802-ffd7473f`](results/20261231-032802-ffd7473f/) |
 | 20261226-195513-d1c773b2 | 2026-12-26 | d1c773b2cb97320d2e21d090efb03dd9a6ce29c6 | v0.3.0-preview.3 | [`results/20261226-195513-d1c773b2`](results/20261226-195513-d1c773b2/) |
 | 20261212-193053-62f1faf7 | 2026-12-12 | 62f1faf7f320adebfe61d569d54235bd5e36f57c | not a release tag | [`results/20261212-193053-62f1faf7`](results/20261212-193053-62f1faf7/) |
