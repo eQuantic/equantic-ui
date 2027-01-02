@@ -43,7 +43,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// <summary>How many regions of each kind the frame holds so far: where the next of each will stand.</summary>
     public RegionMark Mark => new(regions.Cursors.Count, regions.Texts.Count, regions.Links.Count, regions.Codes.Count,
         regions.Sheets.Count, regions.Hovers.Count, regions.Scrolls.Count, regions.Drags.Count, regions.Canvases.Count,
-        regions.Tables.Count, regions.ContextsOrEmpty.Count, regions.DropsOrEmpty.Count, regions.PointerOrEmpty.Count,
+        regions.Tables.Count, regions.ContextsOrEmpty.Count, regions.DropsOrEmpty.Count, regions.Pointer.Entries.Count,
         regions.SortsOrEmpty.Count);
 
     /// <summary>Where the next region a press may land on is drawn among all of them, whatever its kind: the lists are
@@ -171,11 +171,8 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// viewport and paints above the page, and stands in the focus tree where its node did (#1897).</summary>
     public InputSink WithFocus(int chain) => new(regions, Clip, suppressFocusStops, Transform, chain);
 
-    /// <summary>The frame's pointer targets, once its first listener or control started them (#1562, #2602), or null.</summary>
-    public PointerTargets? Targets => regions.Pointer;
-
-    /// <summary>Starts the frame's pointer targets, at its first listener or control.</summary>
-    public PointerTargets StartTargets() => regions.StartPointer();
+    /// <summary>The frame's pointer targets (#1562, #2923).</summary>
+    public PointerTargets Targets => regions.Pointer;
 
     /// <summary>Where <paramref name="rect"/>, laid out in this subtree, is drawn on screen, whole, and the part
     /// of it the clips leave (empty when they leave nothing).</summary>
@@ -217,10 +214,24 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         regions.Transformed.Add(new TransformedRegion(list, index, inverse, local, localDrawn));
     }
 
-    /// <summary>Records what turns a point on screen back into the space of the node about to enter
-    /// <paramref name="targets"/>, laid out at <paramref name="local"/>, as each region records its own.</summary>
-    public void NoteTarget(PointerTargets targets, Rect local) =>
-        Note(targets.Entries, targets.Entries.Count, local, local);
+    /// <summary>The node drawn next enters the frame's pointer targets where it is drawn, its box
+    /// <paramref name="local"/> in the space this subtree is laid out in, and what turns a point on screen back into that
+    /// space is recorded with it, as each region records its own.</summary>
+    public void EnterTarget(Rect local, VisualNode source, Element? element, int commands)
+    {
+        var (bounds, visible) = Locate(local);
+        Note(Targets.Entries, Targets.Entries.Count, local, local);
+        Targets.Enter(bounds, visible, source, element, commands);
+    }
+
+    /// <summary>The innermost node open answers through this sink, which a transform of its own content moved: its target
+    /// goes where its region goes (<see cref="PointerTargets.Move"/>).</summary>
+    public void MoveTarget(Rect local)
+    {
+        var (bounds, visible) = Locate(local);
+        Note(Targets.Entries, Targets.Innermost, local, local);
+        Targets.Move(bounds, visible);
+    }
 
     /// <summary>
     /// A stop that belongs to no region of its own: a COMPOSITE's (an Adjustable, a Navigable — one
@@ -248,7 +259,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
 
     public void Add(HitRegion region)
     {
-        regions.Pointer?.Answers();
+        regions.Pointer.Answers();
         // A control with nothing to DO is not somewhere Tab should ever land — disabled, or a
         // handler-less pressable that only exists as another control's visual — and neither is one
         // that may not take the keyboard (Pressable.CanRequestFocus). A pressable that lent itself to
@@ -283,7 +294,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
 
     public void Add(CanvasRegion region)
     {
-        regions.Pointer?.Answers();
+        regions.Pointer.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
         if (!Visible(placed.Bounds)) return;
         Note(regions.Canvases, regions.Canvases.Count, region.Bounds, region.Bounds);
@@ -292,7 +303,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
 
     public void Add(ScrollRegion region)
     {
-        regions.Pointer?.Answers();
+        regions.Pointer.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
         var visible = Visible(placed.Bounds);
         if (!visible && region.MaxOffset <= 0) return;
@@ -356,7 +367,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
 
     public void Add(DragRegion region)
     {
-        regions.Pointer?.Answers();
+        regions.Pointer.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
         if (!Visible(placed.Bounds)) return;
         Note(regions.Drags, regions.Drags.Count, region.Bounds, region.Bounds);
@@ -382,14 +393,14 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// </summary>
     public void Add(LinkRegion region)
     {
-        regions.Pointer?.Answers();
+        regions.Pointer.Answers();
         Note(regions.Links, regions.Links.Count, region.Bounds, region.Bounds);
         regions.Links.Add(Clipped(region with { Bounds = Place(region.Bounds) }) with { Order = NextOrder });
     }
 
     public void Add(TextRegion region)
     {
-        regions.Pointer?.Answers();
+        regions.Pointer.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
         if (!region.Entry.Disabled)
             AddTextStop(new FocusStop(region.Element.Id, region.Element, null, region.Entry, placed.Bounds), region.Bounds);
@@ -400,7 +411,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
 
     public void Add(CodeRegion region)
     {
-        regions.Pointer?.Answers();
+        regions.Pointer.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
         AddTextStop(new FocusStop(region.Element.Id, region.Element, null, null, placed.Bounds, null, region.Surface), region.Bounds);
         if (!Visible(placed.Bounds)) return;
@@ -492,7 +503,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
 
     public void Add(SheetRegion region)
     {
-        regions.Pointer?.Answers();
+        regions.Pointer.Answers();
         // The stop carries the SURFACE, like a text entry and a code surface carry theirs. It used
         // to carry nothing but a path, and every reader then had to work out what it was by
         // ELIMINATION — which is how a Navigable stop, added later and also carrying neither, fell
@@ -509,7 +520,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// cannot reach scrolls for nobody who only has a keyboard), and the keys it takes go to its scroll.</summary>
     public void Add(TableRegion region)
     {
-        regions.Pointer?.Answers();
+        regions.Pointer.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
         if (!suppressFocusStops && region.Viewport.CanRequestFocus)
             AddStop(new FocusStop(region.Element.Id, region.Element, null, null, placed.Bounds, Table: region.Viewport),

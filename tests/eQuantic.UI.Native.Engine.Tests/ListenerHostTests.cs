@@ -586,12 +586,4 @@ public class ListenerHostTests
         host.HoldsPointer.Should().BeFalse();
         page.Heard[^1].Event.Phase.Should().Be(PointerPhase.Cancel);
     }
-
-    [Fact]
-    public void AFrameWithNoListener_RecordsNothingForThem()
-    {
-        var (host, _) = Open(_ => Filled(200, 100));
-
-        host.LastFrame!.PointerTargets.Should().BeEmpty();
-    }
 }

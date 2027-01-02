@@ -3470,14 +3470,12 @@ public sealed partial class PhotonHost
         draggable.RestOffset + (draggable.Normalized && extent > 0 ? travel / extent : travel);
 
     // What a pointer lands on, as the browser finds it (#2602): the frontmost node under the point that drew or answers,
-    // so a dialog, or what is stacked in front, takes the pointer from a control behind it. The frame's pointer targets
-    // hold those nodes in paint order from its first control on (EmitVisitor); a frame that holds none answers null.
+    // so a dialog, or what is stacked in front, takes the pointer from a control behind it. Null where nothing does.
     private Element? LandsOn(Point point)
     {
-        if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return null;
-        for (var i = targets.Count - 1; i >= 0; i--)
-            if (targets[i].Solid && Covers(targets, i, targets[i].Visible, point))
-                return targets[i].Element;
+        var under = Under(point);
+        for (var i = under.Count - 1; i >= 0; i--)
+            if (under[i].Stops) return _lastFrame!.PointerTargets[under[i].Start].Element;
         return null;
     }
 
@@ -3937,8 +3935,9 @@ public sealed partial class PhotonHost
 
     /// <summary>
     /// The hit region <paramref name="point"/> lands on, as an index into <paramref name="regions"/>,
-    /// or -1. The topmost region DRAWN under the point takes it, unless a region in front of that one
-    /// reaches the point only with its slop (the target a control keeps beyond its box, §08) and
+    /// or -1. What is drawn over a region hides it there (<see cref="Hidden"/>, #2923): a sheet's own ground is in front of
+    /// the scrim that dismisses it. Of the others, the topmost one DRAWN under the point takes it, unless a region in front of
+    /// that one reaches the point only with its slop (the target a control keeps beyond its box, §08) and
     /// stands inside its box: an icon button's target over the card it sits in, a dialog's button
     /// over its barrier. A slop never takes a press from a box drawn BESIDE it: in a list of rows
     /// shorter than the minimum target, each row's slop reached over its neighbours, and the row
@@ -3964,13 +3963,24 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// Whether <paramref name="point"/> lands on the <paramref name="index"/>th region of
+    /// Whether the pointer at <paramref name="point"/> reaches the <paramref name="index"/>th region of
+    /// <paramref name="regions"/>, one of the frame's lists: the point is in it (<see cref="PointIn"/>) and nothing in front
+    /// keeps it (<see cref="Hidden"/>). Every lookup of a region under the pointer asks it, which is what makes a press, a
+    /// gesture, the hover, the cursor, a <paramref name="carried"/> item and files stop at what draws there.
+    /// </summary>
+    private bool Covers(object regions, int index, Rect box, Point point, bool drawn = false, Element? carried = null) =>
+        PointIn(regions, index, box, point, drawn)
+        && !(RegisteredBy(regions, index) is { } at
+            && Hidden(at, regions is IReadOnlyList<HitRegion> hits ? hits[index].Drawn : box, point, carried));
+
+    /// <summary>
+    /// Whether <paramref name="point"/> is in the <paramref name="index"/>th region of
     /// <paramref name="regions"/>, whose box on screen is <paramref name="box"/>: inside the box and,
     /// for a region a transform drew, inside its own rect once the point is taken back into its
     /// space, since a tilted region's box holds corners its drawing does not (#513).
     /// <paramref name="drawn"/> asks about a hit region's drawn box rather than its target.
     /// </summary>
-    private bool Covers(object regions, int index, Rect box, Point point, bool drawn = false)
+    private bool PointIn(object regions, int index, Rect box, Point point, bool drawn = false)
     {
         if (!box.Contains(point) || UnderAPanel(regions, index, point)) return false;
         var local = point;
@@ -4015,7 +4025,7 @@ public sealed partial class PhotonHost
     /// before a panel whose box holds <paramref name="point"/>: the panel stands over it, so a press, a
     /// gesture, a hover or the pointer there is the panel's and not that region's (#989, #2321), as
     /// <see cref="CoveredByPanel"/> decides for a hit region. Every lookup of a region under a point asks it through
-    /// <see cref="Covers"/>, which is what keeps a canvas, a scroll, a drag surface, a table, a context target, a sortable
+    /// <see cref="PointIn"/>, which is what keeps a canvas, a scroll, a drag surface, a table, a context target, a sortable
     /// item, a drop region and a hover region of the page from arming under a panel. A list the mark does not count, the
     /// hit regions, is left to <see cref="CoveredByPanel"/>.
     /// </summary>

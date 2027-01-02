@@ -25,9 +25,9 @@ public sealed class Overlay : SingleChildNode
         Motion = motion;
     }
 
-    /// <summary>False = a NON-MODAL layer (toasts): pointer input passes through everywhere except
-    /// the layer's own pressables. Native is passthrough by construction (only registered regions
-    /// hit); the web realizer lowers the pointer-events variant. Default TRUE (dialogs, sheets).</summary>
+    /// <summary>Whether the layer takes the pointer over the whole window (dialogs, sheets), whatever it holds. False is a
+    /// layer the page is used through (toasts): the pointer stops at its controls and at the boxes it paints, and goes
+    /// through the rest of it, words and pictures in no box included. Default true.</summary>
     public bool Modal { get; }
 
     /// <summary>The layer's accessible NAME as text — what a screen reader says on entry, before reading

@@ -46,10 +46,16 @@ public class Wave3bNativeTests
         var host = Host(root);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
-        // Tap where the page button sits: the scrim (topmost, full viewport) wins.
+        // Tap where the page button sits: the panel's own ground is in front of it, and of the scrim (#2923).
         var page = frame.HitRegions[0];
         host.PressDown(page.Bounds.Center.X, page.Bounds.Center.Y);
         host.PressUp(page.Bounds.Center.X, page.Bounds.Center.Y);
+        pagePressed.Should().BeFalse("the drawer covers the page");
+        dismissed.Should().BeFalse("the press is on the drawer");
+
+        // And beside the panel, on the scrim.
+        host.PressDown(host.Width - 4, page.Bounds.Center.Y);
+        host.PressUp(host.Width - 4, page.Bounds.Center.Y);
         pagePressed.Should().BeFalse("the drawer scrim blocks the page");
         dismissed.Should().BeTrue();
     }

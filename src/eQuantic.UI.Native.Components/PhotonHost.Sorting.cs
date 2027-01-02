@@ -238,9 +238,10 @@ public sealed partial class PhotonHost
     /// <summary>
     /// The list under the pointer that takes the item: the deepest one shown there of its group, or with no
     /// group its own list alone, as <see cref="Sortable.Group"/> promises; never one inside the carried item,
-    /// which would put it inside itself. -1 when none.
+    /// which would put it inside itself, nor, unless it is asked for one that is <paramref name="hidden"/>, one that something
+    /// is drawn over there. -1 when none.
     /// </summary>
-    private int ListUnder(IReadOnlyList<SortRegion> regions, SortGesture sort)
+    private int ListUnder(IReadOnlyList<SortRegion> regions, SortGesture sort, bool hidden = false)
     {
         var group = sort.SourceNode.Group;
         for (var i = regions.Count - 1; i >= 0; i--)
@@ -249,7 +250,7 @@ public sealed partial class PhotonHost
             var at = regions[i].Element;
             if (ReferenceEquals(at, sort.Item) || IsUnder(at, sort.Item)) continue;
             if (group.Length == 0 ? !ReferenceEquals(at, sort.Source) : list.Group != group) continue;
-            if (Covers(regions, i, regions[i].Visible, sort.Pointer)) return i;
+            if (Reaches(regions, i, sort, hidden)) return i;
         }
         return -1;
     }
@@ -412,7 +413,9 @@ public sealed partial class PhotonHost
         }
 
         var elapsed = EaseLean(sort, timeMs);
-        return ScrollUnder(sort.Landing?.List ?? sort.Source, sort.Pointer, elapsed);
+        var regions = _lastFrame?.SortRegions ?? Array.Empty<SortRegion>();
+        return ScrollUnder(sort.Landing?.List ?? Behind(regions, ListUnder(regions, sort), ListUnder(regions, sort, hidden: true))
+            ?? sort.Source, sort.Pointer, elapsed);
     }
 
     /// <summary>The copy's lean eased toward what the pointer asks, and stood up again once the pointer stopped. Answers
@@ -427,6 +430,19 @@ public sealed partial class PhotonHost
         if (MathF.Abs(lean - sort.Angle) < 0.05f) sort.Angle = lean;
         return elapsed;
     }
+
+    /// <summary>Whether a carry's pointer reaches the <paramref name="index"/>th list, zone or item of
+    /// <paramref name="regions"/>, as a press there would (<see cref="Covers"/>), or only lies in its box, whatever is drawn
+    /// over it there, for one that is <paramref name="hidden"/>.</summary>
+    private bool Reaches(IReadOnlyList<SortRegion> regions, int index, CarryGesture carry, bool hidden) => hidden
+        ? PointIn(regions, index, regions[index].Visible, carry.Pointer)
+        : Covers(regions, index, regions[index].Visible, carry.Pointer, carried: carry.Item);
+
+    /// <summary>The list or the zone under something drawn over it, a header at the top of its scroll view or a bar at the
+    /// foot of it, which takes no drop there and is scrolled on from there all the same: the one at
+    /// <paramref name="hidden"/>, where a press reaches none. Null where a press reaches one, which refused the item.</summary>
+    private static Element? Behind(IReadOnlyList<SortRegion> regions, int reached, int hidden) =>
+        reached < 0 && hidden >= 0 ? regions[hidden].Element : null;
 
     /// <summary>The scroll view nearest the list or the zone the item is <paramref name="over"/> scrolls when the
     /// pointer is near its edge, by <see cref="SortPlacement.EdgeScroll"/> a frame, counted in frames of a sixtieth of a

@@ -55,7 +55,7 @@ public sealed partial class PhotonHost
         _press.TravelledFrom = point;
         _press.TravelledKind = kind;
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return;
-        var heard = HeardAt(targets, point);
+        var heard = HeardAt(point);
         // A detector under the press is hit by the same rule and offers it to its recognizers instead (#1563).
         heard.RemoveAll(index => targets[index].Listener is null);
         if (heard.Count == 0) return;
@@ -121,7 +121,7 @@ public sealed partial class PhotonHost
         }
         // A press that went down outside every listener is held, and followed by none of them: no hover either.
         if (kind == PointerKind.Touch || _press.Held || _lastFrame is not { PointerTargets: { Count: > 0 } targets }) return;
-        foreach (var index in HeardAt(targets, point))
+        foreach (var index in HeardAt(point))
             Tell(targets[index], Heard(PointerPhase.Hover, point, delta, kind, PointerButtons.None, modifiers, timeMs, stylus));
     }
 
@@ -157,29 +157,21 @@ public sealed partial class PhotonHost
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return;
         var scrolled = Heard(PointerPhase.Scroll, point, default, kind, PointerButtons.None, modifiers, timeMs)
             with { ScrollDelta = new Point(across, down) };
-        foreach (var index in HeardAt(targets, point))
+        foreach (var index in HeardAt(point))
         {
             if (kind == PointerKind.Trackpad && targets[index].Listener is { HearsPanZoom: true }) continue;
             Tell(targets[index], scrolled);
         }
     }
 
-    /// <summary>The listeners and the gesture detectors of <paramref name="targets"/> that hear a pointer at
-    /// <paramref name="point"/>, as indices, the latest painted first: one hit test for both, as Flutter's is one
-    /// for every render object, so an opaque detector hides a listener behind it and the other way round.</summary>
-    private List<int> HeardAt(IReadOnlyList<PointerTarget> targets, Point point)
+    /// <summary>The listeners and the gesture detectors of the frame that hear a pointer at <paramref name="point"/>, as
+    /// indices into its targets, the latest painted first: one hit test for both, as Flutter's is one for every render
+    /// object, so an opaque detector hides a listener behind it and the other way round.</summary>
+    private List<int> HeardAt(Point point)
     {
-        var under = new List<ListenerHits.Under>();
-        var indices = new List<int>();
-        for (var i = 0; i < targets.Count; i++)
-        {
-            // What an anchored panel stands over hears none of the pointer where the panel is (#2321).
-            if (!targets[i].Visible.Contains(point) || UnderAPanel(targets, i, point)) continue;
-            under.Add(new ListenerHits.Under(i, targets[i].End, targets[i].Solid, targets[i].Behavior));
-            indices.Add(i);
-        }
+        var under = Under(point);
         var heard = ListenerHits.Hear(under);
-        for (var i = 0; i < heard.Count; i++) heard[i] = indices[heard[i]];
+        for (var i = 0; i < heard.Count; i++) heard[i] = under[heard[i]].Start;
         return heard;
     }
 

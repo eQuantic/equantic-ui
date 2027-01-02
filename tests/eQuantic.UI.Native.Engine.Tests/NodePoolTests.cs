@@ -148,23 +148,24 @@ public class NodePoolTests
         }
     }
 
-    /// <summary>A frame that fills the lists of a frame that had a listener records no pointer target before its own
-    /// first listener, and none at all without one (#2008): the walk records from a frame's first listener, and a
-    /// collector kept for reuse is not one it started.</summary>
+    /// <summary>A frame that fills the lists of an earlier one records the nodes it draws and none of the earlier frame's
+    /// (#2008), whether either of them had a listener (#2923).</summary>
     [Fact]
-    public void RecyclingHost_AFrameWithNoListener_RecordsNoPointerTarget_AfterOneThatHadOne()
+    public void RecyclingHost_AFrameRecordsItsOwnPointerTargets_AfterOneThatHadMore()
     {
         var page = new SometimesListening();
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 500) { RecycleFrames = true };
 
         var first = host.RenderFrame(new DisplayListBuilder());
-        first.PointerTargets.Should().NotBeEmpty("the first frame has a listener");
+        var listening = first.PointerTargets.Count;
+        first.PointerTargets.Should().Contain(target => target.Listener != null);
         page.Stop();
         host.RenderFrame(new DisplayListBuilder(), 16);
         var third = host.RenderFrame(new DisplayListBuilder(), 32);
 
         third.HitRegions.Should().BeSameAs(first.HitRegions, "the third frame fills the first frame's lists");
-        third.PointerTargets.Should().BeEmpty("a frame with no listener records no target");
+        third.PointerTargets.Should().NotBeEmpty().And.NotContain(target => target.Listener != null);
+        third.PointerTargets.Count.Should().BeLessThan(listening);
     }
 
     [Fact]

@@ -51,7 +51,8 @@ that answers the pointer (a control, a field, a scroll view, an `Opaque` listene
 anywhere in its box and SHALL hide the listeners behind it. `Translucent` SHALL hear anywhere in its box and
 SHALL let the listeners behind it hear as well. Listeners that hear the same pointer SHALL be told innermost
 and topmost first. The rule SHALL be the same on the web and on Photon, and both targets SHALL run the same
-cases.
+cases. A listener SHALL take no press, drag or scroll from what it holds, whatever its behaviour, and an `Opaque` one
+SHALL keep them from what it stands over, a control or a scroll view, on both targets.
 
 #### Scenario: The gap of a column
 
@@ -66,13 +67,19 @@ cases.
 - **THEN** with the upper one `Translucent` both hear the down, upper first; with it `Opaque` only the upper
   one hears it; and with it `DeferToChild` only the lower one hears it
 
+#### Scenario: A listener over a button
+
+- **WHEN** a listener that wraps a box that draws nothing stands over a button, and the button is pressed through it
+- **THEN** the button does not run where the listener is `Opaque`, on both targets, and on Photon it runs where it is
+  `Translucent` or `DeferToChild` (on the web the listener's box still takes the press, #3004)
+
 ### Requirement: Photon hears every phase its shells deliver
 
 The Photon host SHALL report a listener's down, move, up and cancel from the presses, moves and cancels its
 shells deliver, its hover from a mouse's moves, its scroll from `ScrollBy`, and a secondary click from
 `ContextRequest` as a down and an up with the secondary button, with the same rule and the same positions the
 web reports. Each event SHALL carry its pointer's id, and a move's `Delta` SHALL be measured from the same
-pointer's previous event. A frame with no listener SHALL record nothing for it. A press of a pointer that is still
+pointer's previous event. A press of a pointer that is still
 followed SHALL first end the followed one with a cancel, where it was last, with the keys held as the new press went
 down, before it is heard. A secondary click is a second button of the followed press, not a new press, and SHALL
 leave it followed.
