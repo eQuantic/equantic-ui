@@ -21,6 +21,7 @@ import { Box, BoxStyle, Column, Pressable, Stack, Text, TextEntry } from '../sha
 import { Focus, FocusScope } from '../shared/focus-nodes';
 import { commitFocusNodes, installFocusManager, resetFocusManager, type FocusHostAnswer } from './focus-manager';
 import { declarationFor, gateCompactUntil, gateExpandedFrom, hashDeclaration } from '../shared/style-atomizer';
+import { holdingPlaces } from './held-places';
 import { resetFocusRing } from './focus-ring';
 import { resetShortcuts } from './shortcuts';
 
@@ -1066,6 +1067,15 @@ describe('the document the manager is told of (#1900)', () => {
     document.querySelector('p')!.textContent = 'moved to 2 of 3';
     commitFocusNodes();
     expect(readings(query), 'nor did a text replaced whole').toBe(0);
+    // A page scrolled away from its start is held there while a box in it is measured, at every write (#3420).
+    document.documentElement.scrollTop = 40;
+    let held = 0;
+    holdingPlaces([document.querySelector('p')], () => (held = document.querySelectorAll('[data-eq-hold]').length));
+    document.documentElement.scrollTop = 0;
+    query.mockClear();
+    commitFocusNodes();
+    expect(held).toBe(1);
+    expect(readings(query), 'nor what held the page where it stands').toBe(0);
 
     page.write(() => (page.more = true));
     await nextFrame();

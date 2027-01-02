@@ -43,6 +43,7 @@ export default defineConfig({
         },
       },
     },
+    { name: 'webkit', testMatch: specsSaying('WebKit too'), use: { ...devices['Desktop Safari'] } },
   ],
   webServer: {
     command: `dotnet run --project ../../samples/DefaultUIDashboard --no-launch-profile --urls http://localhost:${port}`,

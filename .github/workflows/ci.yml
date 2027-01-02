@@ -1578,7 +1578,7 @@ jobs:
         working-directory: tests/e2e
         run: |
           npm ci
-          npx playwright install --with-deps chromium firefox
+          npx playwright install --with-deps chromium firefox webkit
 
       - name: The dashboard
         working-directory: tests/e2e
