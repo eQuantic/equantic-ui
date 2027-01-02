@@ -7,8 +7,9 @@ namespace eQuantic.UI.Native.Components;
 /// <summary>
 /// The one hit test of a frame (#2923). What lies under a point is read once, from every node the frame drew, in paint order
 /// (<see cref="PointerTarget"/>), and the listeners, the gesture detectors, a press, a gesture, the hover, the cursor and what
-/// takes a carried item or files all ask it, so the page has one answer to what is in front there. What draws or answers keeps the pointer from what it is
-/// drawn over, as Flutter's <c>hitTestSelf</c> and the browser's hit test do; a layout's empty space lets it through.
+/// takes a carried item or files all ask it, so the page has one answer to what is in front there. What draws or answers keeps
+/// the pointer from what it is drawn over, as Flutter's <c>hitTestSelf</c> and the browser's hit test do; a layout's empty
+/// space lets it through.
 /// </summary>
 public sealed partial class PhotonHost
 {

@@ -7,7 +7,8 @@ namespace eQuantic.UI.Native.Components;
 /// The frame's <see cref="PointerTarget"/>s, every node the paint walk drew: what the one hit test reads for the listeners
 /// (#1562), the gesture detectors (#1563), the controls (#2602), a press, the hover and the cursor (#2923).
 /// <para>
-/// A node is a solid when it painted something of its OWN: a command written while it was the innermost node
+/// A text, an icon, a picture, a drawing and a canvas are solids over the whole of their box (<see cref="IsInk"/>). Any
+/// other node is one when it painted something of its OWN: a command written while it was the innermost node
 /// open, before its first child, between two of them or after its last. A command counts as the builder counts
 /// it, and the layer a box opens for its opacity is no paint, so the walk settles past it
 /// (<see cref="Settle"/>). Registering input (a press, a drag, a scroll, a field) makes a node a solid too
@@ -68,9 +69,9 @@ internal sealed class PointerTargets(int capacity)
     {
         Painted(commands);
         var around = _open.Count > 0 ? _open[^1].Index : _around;
-        var inert = LetsThrough && source is (Text or Icon or Image or Drawing or Canvas or Spinner or CameraPreview);
-        _open.Add((_entries.Count, commands, inert));
-        _entries.Add(new PointerTarget(bounds, visible, End: -1, Solid: false, source as Listener,
+        var ink = IsInk(source);
+        _open.Add((_entries.Count, commands, Inert: ink && LetsThrough));
+        _entries.Add(new PointerTarget(bounds, visible, End: -1, Solid: ink && !LetsThrough, source as Listener,
             source as RawGestureDetector, element, around, Scrim is { } scrim && ReferenceEquals(scrim, source)));
     }
 
@@ -97,6 +98,11 @@ internal sealed class PointerTargets(int capacity)
     {
         if (_open.Count > 0) MarkSolid(_open[^1].Index);
     }
+
+    /// <summary>Whether the node is one the pointer lands on over the whole box it is laid out in, whatever it has painted
+    /// there so far: a picture that loads, a canvas that draws nothing yet.</summary>
+    private static bool IsInk(VisualNode source) =>
+        source is Text or Icon or Vector or Image or Drawing or Canvas or Spinner or CameraPreview;
 
     /// <summary>What was written since the innermost node's mark is its own paint.</summary>
     private void Painted(int commands)

@@ -148,22 +148,25 @@ public class CanvasNodeTests
             .Should().BeApproximately(MathF.PI / 2, 1e-4f, "clockwise from three o'clock, like the sector");
     }
 
-    [Fact]
-    public void ACanvasWithNoHandlers_TakesNoPointer()
+    /// <summary>A canvas with no handler is ornament, which is a part of the control it is drawn in and keeps the press from one
+    /// it is drawn over (#2923), as the web's and Flutter's <c>CustomPaint</c> do.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACanvasWithNoHandlers_IsAPartOfTheControlItIsIn_AndNotOfTheOneItIsOver(bool isIn)
     {
-        // Pure ornament must not swallow the press that belongs to what is under it.
         var pressed = false;
         var canvas = new Canvas(_ => { }, width: SizeValue.Fill, height: SizeValue.Fill);
+        var room = new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill };
         var stack = new Stack(Alignment.TopStart);
-        stack.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }),
-            () => pressed = true));
-        stack.Add(canvas);
+        stack.Add(new Pressable(isIn ? new Box(room, canvas) : new Box(room), () => pressed = true));
+        if (!isIn) stack.Add(canvas);
 
         var (host, _) = Render(stack);
         host.PressDown(50, 50);
         host.PressUp(50, 50);
 
-        pressed.Should().BeTrue("a decorative canvas is not in the way");
+        pressed.Should().Be(isIn);
     }
 }
 

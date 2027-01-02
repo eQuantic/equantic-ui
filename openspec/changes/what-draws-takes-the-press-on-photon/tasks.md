@@ -12,7 +12,7 @@
 
 - [x] 2.1 `WhatDrawsTakesThePressTests`: what draws and what does not, the slop, the three panels, a reader's activation
 - [x] 2.2 `WhatACarriedItemReachesTests` and `DropTargetHostTests`: an item and files over what covers a zone, a list and a target
-- [x] 2.3 `CanvasUnderALayerTests` says what is pressed over a canvas now
+- [x] 2.3 `CanvasUnderALayerTests` and `CanvasNodeTests` say what is pressed over a canvas, and under one, now
 - [x] 2.4 Each part of the rule taken away fails a test of its own
 
 ## 3. Texts

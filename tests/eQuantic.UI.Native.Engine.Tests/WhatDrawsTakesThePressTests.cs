@@ -52,6 +52,8 @@ public class WhatDrawsTakesThePressTests
         "a box with a background" => Filled(120, 40),
         "a box with a border" => new Box(new BoxStyle { Width = 120, Height = 40, Border = new Border(1, Ink) }),
         "a canvas that hears nothing" => new Canvas(p => p.FillCircle(new Point(20, 20), 20, Ink), 120, 40),
+        "a canvas that draws nothing yet" => new Canvas(_ => { }, 120, 40),
+        "a picture" => new Image("orders.png", 120, 40, label: "Orders"),
         "an icon" => new Icon(Icons.Search, 40),
         "an empty box" => new Box(new BoxStyle { Width = 120, Height = 40 }),
         "the gap of a row" => new Row(gap: 100) { Filled(1, 40), Filled(1, 40) },
@@ -64,6 +66,8 @@ public class WhatDrawsTakesThePressTests
     [InlineData("a box with a background", false)]
     [InlineData("a box with a border", false)]
     [InlineData("a canvas that hears nothing", false)]
+    [InlineData("a canvas that draws nothing yet", false)]
+    [InlineData("a picture", false)]
     [InlineData("an icon", false)]
     [InlineData("an empty box", true)]
     [InlineData("the gap of a row", true)]
@@ -256,8 +260,8 @@ public class WhatDrawsTakesThePressTests
     {
         var page = new Covered(this);
         var host = Open(page);
-        Press(host, new Point(20, 10));
         Press(host, new Point(150, 80));
+        Press(host, new Point(20, 10));
         _heard.Should().Equal("behind");
 
         page.Uncover();
@@ -318,7 +322,8 @@ public class WhatDrawsTakesThePressTests
         };
         return Open(kind switch
         {
-            "dialog" => new Dialog("Edit", content, [new DialogAction("Save", () => _heard.Add("saved"))], dismissible, dismissible ? close : null),
+            "dialog" => new Dialog("Edit", content, [new DialogAction("Save", () => _heard.Add("saved"))], dismissible,
+                dismissible ? close : null),
             "sheet" => new BottomSheet(content, dismissible ? close : null, dismissible),
             _ => new Drawer(content, true, dismissible ? close : null),
         });

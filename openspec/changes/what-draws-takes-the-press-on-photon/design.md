@@ -18,6 +18,14 @@ of the region's own node hides the region. The lists stay, each with what its ow
 Rewriting the lists into one that carries every handler was the alternative. It is a larger change with the same answer, and the regions'
 order among themselves (a slop beside a box, a panel over a page) is decided where it was.
 
+### What counts as drawn
+
+A text, an icon, a picture, a drawing and a canvas count over the whole of their box, whatever they have painted so far: a picture that
+loads and a canvas whose painter draws nothing yet keep the press as they will a moment later, as Flutter's render objects and the
+browser's elements do. A box, a row and a control count where the walk saw them paint or answer. Two pins of Photon said the opposite of a
+canvas, and are reversed: one with no handler let the press through, and one that follows the pointer heard it through the chrome painted
+over it (#97). Neither was so on the web.
+
 ### What is inside keeps nothing from what is around
 
 A node inside the region's own is a part of it: a button's label, a card's picture, a row of a list that scrolls. Each entry says the one
