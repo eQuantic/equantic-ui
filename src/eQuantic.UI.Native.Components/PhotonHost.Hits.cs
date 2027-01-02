@@ -6,8 +6,8 @@ namespace eQuantic.UI.Native.Components;
 
 /// <summary>
 /// The one hit test of a frame (#2923). What lies under a point is read once, from every node the frame drew, in paint order
-/// (<see cref="PointerTarget"/>), and the listeners, the gesture detectors, a press, a gesture, the hover and the cursor all
-/// ask it, so the page has one answer to what is in front there. What draws or answers keeps the pointer from what it is
+/// (<see cref="PointerTarget"/>), and the listeners, the gesture detectors, a press, a gesture, the hover, the cursor and what
+/// takes a carried item or files all ask it, so the page has one answer to what is in front there. What draws or answers keeps the pointer from what it is
 /// drawn over, as Flutter's <c>hitTestSelf</c> and the browser's hit test do; a layout's empty space lets it through.
 /// </summary>
 public sealed partial class PhotonHost
@@ -42,17 +42,25 @@ public sealed partial class PhotonHost
     /// <paramref name="at"/>, drawn in <paramref name="drawn"/>: a node painted after it and no part of it, that draws or
     /// answers under the point and stands over the region. A target that reaches beyond its box (the slop a control keeps, §08)
     /// keeps the point from what is drawn beside the control, a label or a card, and not from what is drawn over it.
+    /// An item that is <paramref name="carried"/> is dimmed where it stood and keeps its place from nothing, and the scrim
+    /// that hears a press outside an open panel lets it out, since it was picked up already.
     /// </summary>
-    private bool Hidden(Element at, Rect drawn, Point point)
+    private bool Hidden(Element at, Rect drawn, Point point, Element? carried = null)
     {
         var under = Under(point);
         var targets = _lastFrame!.PointerTargets;
         var own = -1;
+        var item = carried is null ? -1 : TargetOf(targets, carried);
         for (var i = under.Count - 1; i >= 0; i--)
         {
             if (!under[i].Stops) continue;
-            if (own < 0 && (own = TargetOf(targets, at)) < 0) return false;
             var front = under[i].Start;
+            if (carried is not null && (targets[front].Scrim || (item >= 0 && StandsIn(targets, front, item)))) continue;
+            if (own < 0 && (own = TargetOf(targets, at)) < 0)
+            {
+                Debug.Fail($"A {at.Configuration?.GetType().Name} has a region and the frame drew no such node (#2923).");
+                return false;
+            }
             if (front <= own || StandsIn(targets, front, own)) return false;
             if (StandsOver(targets[front].Visible, drawn)) return true;
         }
@@ -60,12 +68,11 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>The entry of the node at <paramref name="at"/>, from the last painted back, since what is asked about is
-    /// near what is in front.</summary>
+    /// near what is in front; -1 for one the frame did not draw.</summary>
     private static int TargetOf(IReadOnlyList<PointerTarget> targets, Element at)
     {
         for (var i = targets.Count - 1; i >= 0; i--)
             if (ReferenceEquals(targets[i].Element, at)) return i;
-        Debug.Fail($"A region of a {at.Configuration?.GetType().Name} was registered by a node the frame did not draw (#2923).");
         return -1;
     }
 
@@ -103,6 +110,7 @@ public sealed partial class PhotonHost
             case IReadOnlyList<CanvasRegion> canvases: return canvases[index].Element;
             case IReadOnlyList<ContextRegion> contexts: return contexts[index].Element;
             case IReadOnlyList<SortRegion> sorts: return sorts[index].Element;
+            case IReadOnlyList<DropRegion> drops: return drops[index].Element;
         }
         // Any other list escapes what is drawn over it: a debug build says so where it happens, as Before does of a panel.
         Debug.Fail($"Covers was handed a {regions.GetType().Name} that says no position (#2923).");

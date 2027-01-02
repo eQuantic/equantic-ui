@@ -3966,13 +3966,12 @@ public sealed partial class PhotonHost
     /// Whether the pointer at <paramref name="point"/> reaches the <paramref name="index"/>th region of
     /// <paramref name="regions"/>, one of the frame's lists: the point is in it (<see cref="PointIn"/>) and nothing in front
     /// keeps it (<see cref="Hidden"/>). Every lookup of a region under the pointer asks it, which is what makes a press, a
-    /// gesture, the hover and the cursor stop at what draws there. What takes a carried item or files asks
-    /// <see cref="PointIn"/> alone (#2834).
+    /// gesture, the hover, the cursor, a <paramref name="carried"/> item and files stop at what draws there.
     /// </summary>
-    private bool Covers(object regions, int index, Rect box, Point point, bool drawn = false) =>
+    private bool Covers(object regions, int index, Rect box, Point point, bool drawn = false, Element? carried = null) =>
         PointIn(regions, index, box, point, drawn)
         && !(RegisteredBy(regions, index) is { } at
-            && Hidden(at, regions is IReadOnlyList<HitRegion> hits ? hits[index].Drawn : box, point));
+            && Hidden(at, regions is IReadOnlyList<HitRegion> hits ? hits[index].Drawn : box, point, carried));
 
     /// <summary>
     /// Whether <paramref name="point"/> is in the <paramref name="index"/>th region of

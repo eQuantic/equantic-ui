@@ -173,9 +173,8 @@ internal sealed partial class EmitVisitor
         var filler = new Box((anchored.ScrimStyle ?? default) with { Width = SizeValue.Fill, Height = SizeValue.Fill });
         var layer = new Stack();
         // Hover-open panels take no scrim: leaving the anchor closes them.
-        layer.Add(anchored.OnDismiss is { } dismiss && !hoverOpen
-            ? new Pressable(filler, dismiss, label: "Dismiss")
-            : filler);
+        var scrim = anchored.OnDismiss is { } dismiss && !hoverOpen ? new Pressable(filler, dismiss, label: "Dismiss") : null;
+        layer.Add(scrim as VisualNode ?? filler);
         // Same rule for an anchored panel — a menu you opened with the keyboard has to be
         // closable with it. Hover-open panels are excluded: leaving closes them, and there is
         // nothing for Escape to do.
@@ -226,7 +225,7 @@ internal sealed partial class EmitVisitor
             s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Press.CollapseFraction,
             StatesOfItsControl(s), s.Content,
             comboField is null ? null : new ComboAnnouncement(PositionOf(s.Node), comboField, s.Node, anchored.ActiveIndex),
-            Panel: AnchoredPanel.Of(anchored, panel, place, b, gap), FocusChain: s.Input.FocusChain));
+            Panel: AnchoredPanel.Of(anchored, panel, place, b, gap), FocusChain: s.Input.FocusChain, Scrim: scrim));
     }
 
 

@@ -277,6 +277,24 @@ public class WhatDrawsTakesThePressTests
             _covered ? Over(Filled(120, 40), test.Behind()) : Layers(test.Behind());
     }
 
+    /// <summary>A layer the page is used through, as a toast's, stops the pointer where a box of it paints, and not at its
+    /// words; one that is modal stops it over the whole window, whatever it holds. As on the web.</summary>
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    public void ALayerOverThePage_StopsThePointer_WhereItSaysItDoes(bool modal, bool boxed, bool lets)
+    {
+        var words = new Text("Saved", TypeRole.BodyM);
+        var layer = new Overlay(boxed ? new Box(new BoxStyle { Width = 120, Height = 40, Background = Ink }, words) : words, modal);
+
+        var host = Open(Layers(Behind(), layer));
+        Press(host, new Point(5, 10));
+        Press(host, new Point(115, 30));
+
+        _heard.Should().Equal(lets ? ["behind", "behind"] : []);
+    }
+
     // ---- the panels -------------------------------------------------------------------------------------------
 
     private static readonly string[] Kinds = ["dialog", "sheet", "drawer"];

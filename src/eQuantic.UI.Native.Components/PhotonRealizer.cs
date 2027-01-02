@@ -601,6 +601,8 @@ public static class PhotonRealizer
             // keeps its focus, its press state and its presence snapshots. When layers were named
             // `ov{i}` by their place in this queue, the index had to stay for that (#976).
             var queued = overlays[i];
+            input.Targets.Scrim = queued.Scrim;
+            input.Targets.LetsThrough = queued is { Layer.Modal: false, Panel: null };
             // What a surface offers and explains is laid out already, with the surface: it is only drawn here (#1024).
             if (queued.Offers is { } offers)
             {
@@ -640,8 +642,16 @@ public static class PhotonRealizer
             {
                 layerInput = layerInput.WithFocusNodes(layerFocus.LayerWithin(layerInput.FocusNodes));
             }
+            // A modal layer takes the pointer over the whole window, whatever it holds.
+            var takesAll = layer is { Modal: true, Open: true } && queued.Panel is null;
+            if (takesAll)
+            {
+                input.EnterTarget(new Rect(0, 0, viewportWidth, viewportHeight), layer, queued.Holder, builder.CommandCount);
+                input.Targets.Answers();
+            }
             EmitVisitor.Shared.Emit(new EmitState(overlayLayout, layerInput, layerScope,
                 theme, mode, contrast, builder, motion, overlays) { Content = queued.Content, Section = layerElement.ThemeAbove() ?? theme });
+            if (takesAll) input.Targets.Leave(builder.CommandCount);
             // What an editable combobox's list says, ONE mark a frame, read from the layer's layout (#1088).
             if (queued.Combo is { } combo) input.Add(combo.Mark(overlayLayout));
             // The panel is the web's element, which takes a press where no control of it does (#989): its box, where

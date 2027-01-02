@@ -185,9 +185,9 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>The zone under the pointer that takes the item: the deepest one shown there of its group, or with no
-    /// group its own zone alone, as <see cref="DropZone.Group"/> promises; never one inside the carried item. -1 when
-    /// none.</summary>
-    private int ZoneUnder(IReadOnlyList<SortRegion> regions, ZoneGesture zone)
+    /// group its own zone alone, as <see cref="DropZone.Group"/> promises; never one inside the carried item, nor, unless it
+    /// is asked for one that is <paramref name="hidden"/>, one that something is drawn over there. -1 when none.</summary>
+    private int ZoneUnder(IReadOnlyList<SortRegion> regions, ZoneGesture zone, bool hidden = false)
     {
         var group = zone.SourceNode.Group;
         for (var i = regions.Count - 1; i >= 0; i--)
@@ -196,7 +196,7 @@ public sealed partial class PhotonHost
             var at = regions[i].Element;
             if (ReferenceEquals(at, zone.Item) || IsUnder(at, zone.Item)) continue;
             if (group.Length == 0 ? !ReferenceEquals(at, zone.Source) : node.Group != group) continue;
-            if (PointIn(regions, i, regions[i].Visible, zone.Pointer)) return i;
+            if (Reaches(regions, i, zone, hidden)) return i;
         }
         return -1;
     }
@@ -230,7 +230,9 @@ public sealed partial class PhotonHost
             PlaceZone(zone);
         }
         var elapsed = EaseLean(zone, timeMs);
-        return ScrollUnder(zone.Landing?.Zone ?? zone.Source, zone.Pointer, elapsed);
+        var regions = _lastFrame?.SortRegions ?? Array.Empty<SortRegion>();
+        return ScrollUnder(zone.Landing?.Zone ?? Behind(regions, ZoneUnder(regions, zone), ZoneUnder(regions, zone, hidden: true))
+            ?? zone.Source, zone.Pointer, elapsed);
     }
 
     /// <summary>After a frame is realized: the place again when the scroll moved the zones, the copy over everything
