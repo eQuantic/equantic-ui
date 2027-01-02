@@ -286,10 +286,13 @@ internal sealed partial class EmitVisitor
             else s.Builder.PushTransform(m);
             input = input.Under(m);
         }
+        // Neither end of the layer is paint of the loop's (PointerTargets).
         if (opacity is { } alpha) s.Builder.PushLayer(alpha);
+        s.Input.Targets.Settle(s.Builder.CommandCount);
         foreach (var child in s.Node)
             Emit(s with { Node = child, Input = input, UnderTransform = moved });
         if (opacity is not null) s.Builder.PopLayer();
+        s.Input.Targets.Settle(s.Builder.CommandCount);
         if (matrix is not null) s.Builder.Pop();
     }
 
@@ -316,10 +319,13 @@ internal sealed partial class EmitVisitor
             input = input.Under(matrix);
             moved = true;
         }
+        // Neither end of the layer is paint of the presence's (PointerTargets).
         if (entering) s.Builder.PushLayer(s.Node.Presence);
+        s.Input.Targets.Settle(s.Builder.CommandCount);
         foreach (var child in s.Node)
             Emit(s with { Node = child, Input = input, UnderTransform = moved });
         if (entering) s.Builder.PopLayer();
+        s.Input.Targets.Settle(s.Builder.CommandCount);
         if (rise != 0) s.Builder.Pop();
         if (s.Motion.Presences is { } presences && s.Node.Element is { } at)
             presences.Snapshot(at, presence.Enter, s.Builder.PictureFrom(start), start);

@@ -28,7 +28,12 @@ internal static class ListenerHits
     /// <param name="End">The place past its subtree: the entries between are inside it.</param>
     /// <param name="Solid">Whether it draws or answers.</param>
     /// <param name="Behavior">Its behaviour when it is a listener, or null.</param>
-    internal readonly record struct Under(int Start, int End, bool Solid, HitTestBehavior? Behavior);
+    internal readonly record struct Under(int Start, int End, bool Solid, HitTestBehavior? Behavior)
+    {
+        /// <summary>Whether the pointer stops at it by itself, whatever it holds: it draws, it answers, or it is a listener
+        /// that says it is <c>Opaque</c>.</summary>
+        public bool Stops => Solid || Behavior == HitTestBehavior.Opaque;
+    }
 
     /// <summary>The listeners of <paramref name="under"/> (in paint order) that hear, as indices into it, the
     /// latest painted first.</summary>
@@ -52,14 +57,13 @@ internal static class ListenerHits
         for (var j = 0; j < under.Count; j++)
         {
             if (!Inside(under[listener], under[j])) continue;
-            if (under[j].Solid || under[j].Behavior == HitTestBehavior.Opaque) return true;
+            if (under[j].Stops) return true;
         }
         return false;
     }
 
     private static bool Returns(IReadOnlyList<Under> under, int entry) =>
-        under[entry].Solid
-        || under[entry].Behavior == HitTestBehavior.Opaque
+        under[entry].Stops
         || (under[entry].Behavior is not null && ChildHit(under, entry));
 
     private static bool Reached(IReadOnlyList<Under> under, int listener)

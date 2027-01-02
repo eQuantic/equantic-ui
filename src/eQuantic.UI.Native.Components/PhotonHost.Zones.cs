@@ -196,7 +196,7 @@ public sealed partial class PhotonHost
             var at = regions[i].Element;
             if (ReferenceEquals(at, zone.Item) || IsUnder(at, zone.Item)) continue;
             if (group.Length == 0 ? !ReferenceEquals(at, zone.Source) : node.Group != group) continue;
-            if (Covers(regions, i, regions[i].Visible, zone.Pointer)) return i;
+            if (Holds(regions, i, regions[i].Visible, zone.Pointer)) return i;
         }
         return -1;
     }

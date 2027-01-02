@@ -65,10 +65,6 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     private void EmitNode(in EmitState s)
     {
         var node = s.Node;
-        // The listeners' hit test reads the frame's nodes in paint order from its first listener on (#1562), a gesture
-        // detector is hit by the same rule (#1563), and a press finds its control in the same nodes (#2602): what was
-        // drawn before the first of the three can be neither its child nor above it. A frame with none records nothing.
-        if (node.Source is Listener or RawGestureDetector or Control && s.Input.Targets is null) s.Input.StartTargets();
         var targets = s.Input.Targets;
         // Spec S1 — group opacity, the box's own blur and its static transform wrap the WHOLE box (chrome and children):
         // opacity is one PushLayer composite (overlaps never double-blend); the transform is the
@@ -124,33 +120,28 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
             // Neither the layer nor the transform is paint of the node around this one: settled past both, whatever
             // each writes (today the layer writes a command and the transform none).
-            targets?.Settle(s.Builder.CommandCount);
-            EnterTarget(targets, drawn);
+            targets.Settle(s.Builder.CommandCount);
+            EnterTarget(drawn);
             KeepKeyed(drawn);
             Dispatch(drawn);
-            targets?.Leave(s.Builder.CommandCount);
+            targets.Leave(s.Builder.CommandCount);
 
             if (layered) s.Builder.PopLayer();
             if (transformed) s.Builder.Pop();
-            targets?.Settle(s.Builder.CommandCount);
+            targets.Settle(s.Builder.CommandCount);
             return;
         }
 
-        EnterTarget(targets, s);
+        EnterTarget(s);
         KeepKeyed(s);
         Dispatch(s);
-        targets?.Leave(s.Builder.CommandCount);
+        targets.Leave(s.Builder.CommandCount);
     }
 
     /// <summary>The node is one of the frame's pointer targets (#1562), where it is drawn: through the transform
     /// that draws it, as its input regions are.</summary>
-    private static void EnterTarget(PointerTargets? targets, in EmitState s)
-    {
-        if (targets is null) return;
-        var (bounds, visible) = s.Input.Locate(s.Node.Bounds);
-        s.Input.NoteTarget(targets, s.Node.Bounds);
-        targets.Enter(bounds, visible, s.Node.Source, s.Node.Element, s.Builder.CommandCount);
-    }
+    private static void EnterTarget(in EmitState s) =>
+        s.Input.EnterTarget(s.Node.Bounds, s.Node.Source, s.Node.Element, s.Builder.CommandCount);
 
     /// <summary>The node carries a key its component may ask to have it brought into view by (#676): the frame keeps where
     /// it is drawn.</summary>
@@ -211,10 +202,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var targets = s.Input.Targets;
         s.Builder.PushOpacityMaskLayer(bounds, node.Gradient.Accept(OpacityMaskGeometry.Shared, bounds),
             (s.Motion.StopCache ?? OpacityStopCache.Shared).For(node.Gradient));
-        targets?.Settle(s.Builder.CommandCount);
+        targets.Settle(s.Builder.CommandCount);
         Descend(s);
         s.Builder.PopLayer();
-        targets?.Settle(s.Builder.CommandCount);
+        targets.Settle(s.Builder.CommandCount);
     }
 
     /// <summary>Paint the children where they were laid out. The default arm of the old dispatch,
@@ -291,7 +282,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     private static void DeferFixed(EmitState s) =>
         (s.Press.Fixed ??= []).Add(new FixedChrome(
             s with { Input = s.Input.AtTheWindow(), UnderTransform = false, Ring = null, Room = null },
-            s.Press.Look with { Control = StatesOfItsControl(s) }, s.Input.PlaceInDocument));
+            s.Press.Look with { Control = StatesOfItsControl(s) }, s.Input.PlaceInDocument, s.Input.Targets.Innermost));
 
     /// <summary>
     /// The states a layer written here is drawn in when it is painted, after the page or at the window: its control's,
@@ -320,7 +311,9 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             var chrome = fixedChrome[i];
             press.Look = chrome.Look;
             var since = chrome.State.Input.PlaceInDocument;
+            chrome.State.Input.Targets.StandIn(chrome.Around);
             Emit(chrome.State);
+            chrome.State.Input.Targets.StandIn(-1);
             var moved = chrome.State.Input.ReturnToDocument(chrome.Place, since);
             // Every later one stands after this one in the document, so each moves by what this one returned.
             for (var o = i + 1; o < fixedChrome.Count; o++)
@@ -330,8 +323,9 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     }
 
     /// <summary>Fixed chrome kept for the end of its layer: how it is painted, the states its place lends it, those of the
-    /// control it is a part of among them (<see cref="StatesOfItsControl"/>), and its place in the document.</summary>
-    internal readonly record struct FixedChrome(EmitState State, PlaceLook Look, InputSink.DocumentPlace Place);
+    /// control it is a part of among them (<see cref="StatesOfItsControl"/>), its place in the document, and the pointer
+    /// target it is written in (<see cref="PointerTargets.StandIn"/>).</summary>
+    internal readonly record struct FixedChrome(EmitState State, PlaceLook Look, InputSink.DocumentPlace Place, int Around);
 
     /// <summary>
     /// Emits the raised children, each returning its stops and shortcuts to its place; a place after it (or at it, for

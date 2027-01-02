@@ -32,9 +32,12 @@ internal sealed partial class EmitVisitor
         // A pressable answers where what it holds is DRAWN, as Flutter's GestureDetector defers to
         // its child: the lone box it wraps, moved by a transform (a hover lift, a press), takes the
         // pressable's target with it, where it stayed behind at the box's layout (#513).
-        var input = s.Node.Children.Count == 1 && DrawnUnder(s.Node.Children[0], s) is { } moved
-            ? s.Input.Under(moved)
-            : s.Input;
+        var input = s.Input;
+        if (s.Node.Children.Count == 1 && DrawnUnder(s.Node.Children[0], s) is { } moved)
+        {
+            input = s.Input.Under(moved);
+            input.MoveTarget(s.Node.Bounds);
+        }
         input.Add(new HitRegion(ExpandHitRect(s.Node.Bounds, s.Press.Density), s.Node.Bounds, pressable,
             PositionOf(s.Node))
         {

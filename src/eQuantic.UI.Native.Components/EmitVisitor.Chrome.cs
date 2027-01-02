@@ -22,7 +22,7 @@ internal sealed partial class EmitVisitor
     private Border? EmitStyledChrome(BoxStyle style, Box? box, EmitState s)
     {
         if (style.Cursor != PointerCursor.Default)
-            s.Input.Add(new CursorRegion(s.Node.Bounds, style.Cursor));
+            s.Input.Add(new CursorRegion(s.Node.Bounds, style.Cursor) { Element = s.Node.Element });
 
         // Spec S3 frosted glass: the backdrop blurs FIRST — under the shadow and the box's
         // own translucent fill (the engine consumes this as a pass split).

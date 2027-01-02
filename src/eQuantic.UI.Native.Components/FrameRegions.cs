@@ -38,6 +38,7 @@ internal sealed class FrameRegions
         Tables = new List<TableRegion>(sizedLike?.TableRegions.Count ?? 0);
         Cursors = new List<CursorRegion>(sizedLike?.CursorRegions.Count ?? 0);
         Canvases = new List<CanvasRegion>(sizedLike?.CanvasRegions.Count ?? 0);
+        Pointer = new PointerTargets(sizedLike?.PointerTargets.Count ?? 0);
         _chainsLike = sizedLike?.FocusChains.Count ?? 0;
     }
 
@@ -70,8 +71,7 @@ internal sealed class FrameRegions
         _drops?.Clear();
         _apart?.Clear();
         DisabledControls = 0;
-        _pointer?.Clear();
-        _pointerStarted = false;
+        Pointer.Clear();
         _sorts?.Clear();
         _scrollsOffScreen?.Clear();
         _keyed?.Clear();
@@ -221,28 +221,8 @@ internal sealed class FrameRegions
     /// frame, for all of its layers.</summary>
     public Action<Action?>? SurfaceChanged { get; set; }
 
-    /// <summary>
-    /// The nodes the listeners' hit test reads (#1562), and a press looks for its control in (#2602), from the first
-    /// listener or control the walk meets. LAZY like the context regions, and more: a frame with neither never starts
-    /// it.
-    /// </summary>
-    public PointerTargets? Pointer => _pointerStarted ? _pointer : null;
-
-    /// <summary>Starts collecting the frame's pointer targets, at its first listener or control.</summary>
-    public PointerTargets StartPointer()
-    {
-        _pointerStarted = true;
-        return _pointer ??= new PointerTargets();
-    }
-
-    /// <summary>The collector, kept across a reuse; and whether THIS frame has met its first listener or control. A
-    /// reused collector is no started one: the walk records from there, never from a frame's root (#2008).</summary>
-    private PointerTargets? _pointer;
-    private bool _pointerStarted;
-
-    /// <summary>What the frame reads back, without creating the collector to find out it is empty.</summary>
-    public IReadOnlyList<PointerTarget> PointerOrEmpty =>
-        Pointer?.Entries ?? Array.Empty<PointerTarget>();
+    /// <summary>The nodes the frame drew, in paint order, which the hit test of every pointer reads (#1562, #2923).</summary>
+    public PointerTargets Pointer { get; }
 
     /// <summary>
     /// The sortable lists and their items (#1537), in tree order, a list before what it holds. LAZY like

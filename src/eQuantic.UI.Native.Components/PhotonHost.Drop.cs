@@ -82,7 +82,7 @@ public sealed partial class PhotonHost
         if (_lastFrame is not { DropRegions: { Count: > 0 } regions }) return under;
         for (var i = 0; i < regions.Count; i++)
         {
-            if (Covers(regions, i, regions[i].Visible, point)) under.Add(regions[i]);
+            if (Holds(regions, i, regions[i].Visible, point)) under.Add(regions[i]);
         }
         return under;
     }

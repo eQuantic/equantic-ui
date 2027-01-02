@@ -33,7 +33,7 @@ public sealed partial class PhotonHost
         _panZoom = PanZoomReading.None;
         _panZoomAt = new Point(x, y + _lift);
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return;
-        foreach (var index in HeardAt(targets, _panZoomAt))
+        foreach (var index in HeardAt(_panZoomAt))
             if (targets[index] is { Listener.HearsPanZoom: true, Element: { } element }) _panZoomed.Add(element);
         TellPanZoom(PointerPhase.PanZoomStart, modifiers, at);
     }

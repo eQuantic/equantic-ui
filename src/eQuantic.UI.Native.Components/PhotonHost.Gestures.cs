@@ -129,7 +129,7 @@ public sealed partial class PhotonHost
     {
         var found = new List<(Element, int, IReadOnlyList<GestureRecognizer>)>();
         if (_detectors.Count == 0 || _lastFrame is not { PointerTargets: { Count: > 0 } targets }) return found;
-        foreach (var index in HeardAt(targets, point))
+        foreach (var index in HeardAt(point))
         {
             if (targets[index] is not { Detector: not null, Element: { } at }) continue;
             if (_detectors.TryGetValue(at, out var kept)) found.Add((at, index, kept.Recognizers));
@@ -140,8 +140,7 @@ public sealed partial class PhotonHost
     /// <summary>
     /// Places each detector's recognizers among the host's gestures in hit order: before every gesture of a node
     /// around the detector, after every gesture of a node inside it, and between nodes that do not hold each other,
-    /// the one painted later first. A node the frame recorded nothing of, painted before its first listener, detector or
-    /// control, lies under it.
+    /// the one painted later first.
     /// </summary>
     private void PlaceDetectors(List<(Element? At, IGestureArenaMember Member)> order,
         List<(Element At, int Paint, IReadOnlyList<GestureRecognizer> Recognizers)> detectors)

@@ -144,7 +144,11 @@ public readonly record struct SheetRegion(Rect Bounds, SheetSurface Surface, Ele
 
 /// <summary>A surface that changes what the mouse pointer looks like (BoxStyle.Cursor — the CSS
 /// cursor mirror). The host answers CursorAt from these, topmost first.</summary>
-public readonly record struct CursorRegion(Rect Bounds, PointerCursor Cursor);
+public readonly record struct CursorRegion(Rect Bounds, PointerCursor Cursor)
+{
+    /// <summary>The position of the box that says it.</summary>
+    internal Element? Element { get; init; }
+}
 
 /// <summary>An editable CODE surface. Like a text region it takes the caret on a click and the keys
 /// that follow, but what those keys mean lives in its controller, so the region only has to carry
@@ -701,7 +705,7 @@ public static class PhotonRealizer
             ContextRegions = regions.ContextsOrEmpty,
             DropRegions = regions.DropsOrEmpty,
             ApartStops = regions.ApartOrEmpty,
-            PointerTargets = regions.PointerOrEmpty,
+            PointerTargets = regions.Pointer.Entries,
             SortRegions = regions.SortsOrEmpty,
             OverlayLooks = layerLooks,
             FocusChains = regions.ChainsOrEmpty,
