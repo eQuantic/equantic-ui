@@ -54,11 +54,18 @@ public static class EmailRenderer
     /// the invariant culture, the one .NET associates with English. The ambient culture is the caller's
     /// again when the render returns or throws.
     /// </para>
+    ///
+    /// <para>
+    /// <paramref name="title"/> is the document's title, which a screen reader says first and a client that opens the
+    /// message in a tab, or prints it, names it by: the subject, as a rule. <paramref name="padding"/> is what the sheet keeps
+    /// around the tree, 24 on every side when not given. With <see cref="EdgeInsets.Zero"/> a band reaches
+    /// the sheet's edges, and what is under it brings its own.
+    /// </para>
     /// </summary>
     public static EmailMessage Render(VisualNode tree, IAppTheme theme, string? preheader = null,
-        CultureInfo? culture = null)
+        CultureInfo? culture = null, string? title = null, EdgeInsets? padding = null)
     {
-        if (culture is null) return Compose(tree, theme, preheader, English);
+        if (culture is null) return Compose(tree, theme, preheader, English, title, padding);
 
         var (formatting, lookup) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
         CultureInfo.CurrentCulture = culture;
@@ -69,7 +76,7 @@ public static class EmailRenderer
             // (zh-CHS, zh-CHT) are no language tag a client reads, and their tags are zh-Hans and
             // zh-Hant. The invariant culture has neither, and says English.
             var tag = culture.IetfLanguageTag;
-            return Compose(tree, theme, preheader, tag.Length > 0 ? tag : English);
+            return Compose(tree, theme, preheader, tag.Length > 0 ? tag : English, title, padding);
         }
         finally
         {
@@ -79,13 +86,13 @@ public static class EmailRenderer
     }
 
     /// <summary>Both parts, from the one tree, under whatever culture the caller put in force.</summary>
-    private static EmailMessage Compose(VisualNode tree, IAppTheme theme, string? preheader, string language)
+    private static EmailMessage Compose(VisualNode tree, IAppTheme theme, string? preheader, string language, string? title, EdgeInsets? padding)
     {
         var body = EmailRealizer.Lower(tree, theme);
-        return new EmailMessage(Shell(body, theme, preheader, language), PlainText(tree, theme));
+        return new EmailMessage(Shell(body, theme, preheader, language, title, padding ?? EdgeInsets.All(24)), PlainText(tree, theme));
     }
 
-    private static string Shell(string body, IAppTheme theme, string? preheader, string language)
+    private static string Shell(string body, IAppTheme theme, string? preheader, string language, string? title, EdgeInsets padding)
     {
         var page = EmailRealizer.Hex(theme.Background.Resolve(ThemeMode.Light, ContrastLevel.Standard));
         var surface = EmailRealizer.Hex(theme.Surface.Resolve(ThemeMode.Light, ContrastLevel.Standard));
@@ -100,7 +107,7 @@ public static class EmailRenderer
         // Tell the clients that honour it that we render ONE scheme, so they do not invert the
         // literal colors we just committed to.
         html.Append("<meta name=\"color-scheme\" content=\"light\">");
-        html.Append("<title></title>");
+        html.Append("<title>").Append(EmailRealizer.Escape(title ?? "")).Append("</title>");
         html.Append("</head>");
         html.Append($"<body style=\"margin: 0; padding: 0; background-color: {page}\">");
 
@@ -113,10 +120,15 @@ public static class EmailRenderer
                 .Append("</div>");
         }
 
-        html.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse\">");
+        // Fixed, so that the cell is as wide as the screen and the sheet's 100% is a width: a table laid out by its
+        // content makes the cell as wide as the sheet, and the cap then caps nothing. Word's engine reads neither this nor
+        // max-width, and keeps the sheet at the width it states.
+        html.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse; table-layout: fixed; width: 100%\">");
         html.Append("<tr><td align=\"center\" style=\"padding: 24px 12px\">");
         html.Append($"<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"{BodyWidth}\" style=\"border-collapse: collapse; width: {BodyWidth}px; max-width: 100%; background-color: {surface}\">");
-        html.Append("<tr><td style=\"padding: 24px\">");
+        // A word longer than the sheet, an address above all, breaks rather than push it wider. Both, because a client
+        // that strips one keeps the other: Gmail reads word-break and not overflow-wrap.
+        html.Append($"<tr><td style=\"padding: {EmailVisitor.Sides(padding.Resolve(theme.Spacing))}; word-break: break-word; overflow-wrap: anywhere\">");
         html.Append(body);
         html.Append("</td></tr></table>");
         html.Append("</td></tr></table>");
