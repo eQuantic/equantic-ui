@@ -383,11 +383,17 @@ public class WhatDrawsTakesThePressTests
         _heard.Should().BeEmpty();
     }
 
-    /// <summary>A panel on its way in is drawn through a layer of its own, which is nothing a pointer lands on.</summary>
-    [Fact]
-    public void AnEntranceAroundAnEmptyBox_StillLetsThePressThrough()
+    /// <summary>A node on its way in, and one that fades in a loop, are drawn through a layer of their own, which is nothing a
+    /// pointer lands on.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AMotionAroundAnEmptyBox_StillLetsThePressThrough(bool loops)
     {
-        var host = Open(Over(new Presence(new Box(new BoxStyle { Width = 120, Height = 40 }), PresenceMotion.Fade), Behind()));
+        var empty = new Box(new BoxStyle { Width = 120, Height = 40 });
+        var host = Open(Over(loops ? new LoopMotion(empty, LoopEffect.Fade, 1f, 0.4f, 1000) : new Presence(empty, PresenceMotion.Fade),
+            Behind()));
+        host.RenderFrame(new DisplayListBuilder(), 300);
 
         Press(host, new Point(20, 10));
 
