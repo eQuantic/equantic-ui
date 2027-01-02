@@ -15,6 +15,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.0.2" />
+    <PackageReference Include="Xunit.SkippableFact" Version="1.5.23" />
   </ItemGroup>
 
   <ItemGroup>
@@ -24,6 +25,8 @@
   <ItemGroup>
     <!-- A section that names its own faces (#2300), the one theme every subtree-face case places. -->
     <Compile Include="..\Shared\SubtreeFacesTheme.cs" Link="Shared\SubtreeFacesTheme.cs" />
+    <!-- A message is measured in a browser (#3442), started and read as every child process of the suites is. -->
+    <Compile Include="..\Shared\ChildProcess.cs" Link="Shared\ChildProcess.cs" />
     <!-- Every style member reaches every realizer (#2527): the enumeration, the samples, the stage, the baseline and
          the suite each realizer's project runs over its own output. -->
     <Compile Include="..\Shared\StyleStep.cs" Link="Shared\StyleStep.cs" />

@@ -22,6 +22,22 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     /// restored after it, and handed to the walk a subtree in another theme is written by.</summary>
     private ContentStyle? _content;
 
+    /// <summary>The ink a text with none of its own takes: the nearest box above it that states one.</summary>
+    private ColorToken? _foreground;
+
+    /// <summary>Whether what is being written stands in a cell of a <see cref="Row"/>, which is as wide as its content asks.</summary>
+    private bool _inRow;
+
+    /// <summary>Whether what is being written stands in a link drawn as a box, which is as wide as what it holds.</summary>
+    private bool _inLink;
+
+    /// <summary>
+    /// What a table of the whole width adds to its style: laid out by that width and not by its content, as the one around
+    /// the sheet is, or the cell grows with a wide box and the box's <c>max-width: 100%</c> is a share of itself. In a row
+    /// or a link the width is the content's own, and there is nothing to lay it out by.
+    /// </summary>
+    private string Held => _inRow || _inLink ? "" : "; table-layout: fixed";
+
     /// <summary>
     /// The dp a distance is in the theme this message is written in (#2448), which a spacer row, a cell's padding and every
     /// other length of the message is written as: a literal is itself, a step the rung of the scale of the theme in effect
@@ -43,7 +59,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     /// <inheritdoc/>
     private protected override EmailWalk Under(IAppTheme theme) =>
         new EmailVisitor(new ComponentContext(theme, context.TypeScale, context.Density,
-            route: context.Route, inFlow: context.InFlow, reducedMotion: context.ReducedMotion, appMode: context.AppMode), html) { _content = _content };
+            route: context.Route, inFlow: context.InFlow, reducedMotion: context.ReducedMotion, appMode: context.AppMode), html) { _content = _content, _foreground = _foreground, _inRow = _inRow, _inLink = _inLink };
 
     /// <summary>
     /// A Column is a table with one row per child. Its gap — which no email engine implements as a
@@ -62,7 +78,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
         var padding = Resolve(node.Padding);
         var gap = Resolve(node.Gap);
         OpenPadding(padding);
-        html.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse\">");
+        html.Append($"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse{Held}\">");
         var first = true;
         foreach (var child in node.Children)
         {
@@ -95,16 +111,20 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
         OpenPadding(padding);
         html.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse\"><tr>");
         var first = true;
+        var words = WordsStayWhole(node, padding, gap) ? "; word-break: normal; overflow-wrap: normal" : "";
+        var around = _inRow;
+        _inRow = true;
         foreach (var child in node.Children)
         {
             if (!first && gap > 0)
                 html.Append($"<td style=\"width: {Px(gap)}; font-size: 0\">&nbsp;</td>");
             first = false;
 
-            html.Append($"<td style=\"vertical-align: {CrossOf(child.AlignSelf ?? node.Cross)}\">");
+            html.Append($"<td style=\"vertical-align: {CrossOf(child.AlignSelf ?? node.Cross)}{words}\">");
             child.Accept(this, state);
             html.Append("</td>");
         }
+        _inRow = around;
         html.Append("</tr></table>");
         ClosePadding(padding);
         return state;
@@ -136,7 +156,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
 
         var theme = context.Theme;
         var style = node.Resolve(theme, theme, _content);
-        var ink = Literal(node.Color ?? theme.TextPrimary, theme);
+        var ink = Literal(node.Color ?? _foreground ?? theme.TextPrimary, theme);
 
         // text-align applies to blocks, so an aligned paragraph gets a block wrapper; a start-
         // aligned one (the default) stays inline and composes inside Rows and Links unchanged.
@@ -208,25 +228,103 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
             }
         }
 
-        html.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse\">")
-            .Append($"<tr><td style=\"{cell}\">");
+        var (table, floor) = SizeOf(node);
+        html.Append($"<table role=\"presentation\" {table}\"><tr><td ");
+        if (floor > 0)
+        {
+            html.Append($"height=\"{Whole(floor)}\" ");
+            cell.Append($"; height: {Px(floor)}");
+        }
+        // A cell with nothing in it is as tall as a line of text, whatever height is stated around it.
+        if (node.Child is null) cell.Append("; line-height: 0; font-size: 0");
+        html.Append($"style=\"{cell}\">");
         if (node.Child is { } child)
         {
             // Its look over the look around it, for its child only (#1577).
-            var around = _content;
+            var (around, ink) = (_content, _foreground);
             _content = ContentStyle.Merge(around, node.Style.Content);
+            _foreground = node.Style.Foreground ?? ink;
             try
             {
                 child.Accept(this, state);
             }
             finally
             {
-                _content = around;
+                (_content, _foreground) = (around, ink);
             }
         }
+        else html.Append("&nbsp;");
         html.Append("</td></tr></table>");
         return state;
     }
+
+    /// <summary>
+    /// The attributes of the box's table, its style left open, and the height its cell may not go under (0 = none).
+    /// A stated side is the whole box, padding and border included, as on every target, which is what a table's own
+    /// width and height are. A cell's height is its content's alone, so what surrounds the content comes out of the
+    /// minimum it carries. Whatever a table states, it is never shorter than what is in it, so a maximum height
+    /// holds a stated height and never the content. Word's engine reads the attributes and none of the bounds.
+    /// </summary>
+    private (string Table, float Floor) SizeOf(Box box)
+    {
+        var (width, height) = (Fixed(box.Style.Width), Fixed(box.Style.Height));
+        if (box.Style.AspectRatio is > 0 and var aspect)
+        {
+            if (width > 0 && box.Style.Height.Kind == SizeKind.Hug) height = width / aspect;
+            else if (height > 0 && box.Style.Width.Kind == SizeKind.Hug) width = height * aspect;
+        }
+        var widest = Fixed(box.Style.MaxWidth);
+        if (Fixed(box.Style.MaxHeight) is > 0 and var tallest) height = MathF.Min(height, tallest);
+        if (width > 0 && widest > 0) width = MathF.Min(width, widest);
+
+        var table = new StringBuilder(width > 0 ? $"width=\"{Whole(width)}\" " : "width=\"100%\" ");
+        if (height > 0) table.Append($"height=\"{Whole(height)}\" ");
+        table.Append("cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse");
+        table.Append(width > 0 ? $"; width: {Px(width)}" : Held);
+        if (box.Style.MinWidth > 0) table.Append($"; min-width: {Px(box.Style.MinWidth)}");
+        // A box wider than the phone takes the phone's width, as an image does, and not in a row, for the same reason.
+        if (width > 0 && !_inRow) table.Append("; max-width: 100%");
+        else if (width <= 0 && widest > 0) table.Append($"; max-width: {Px(widest)}");
+        if (height > 0) table.Append($"; height: {Px(height)}");
+
+        var padding = Resolve(box.Style.Padding);
+        var around = padding.Top + padding.Bottom;
+        if (box.Style.Border is { IsNone: false } border) around += border.Top.Width + border.Bottom.Width;
+        return (table.ToString(), MathF.Max(0, box.Style.MinHeight - around));
+    }
+
+    /// <summary>A size as an attribute takes it, a whole number, and never the 0 that would be no box at all.</summary>
+    private static int Whole(float size) => (int)MathF.Max(1, MathF.Round(size));
+
+    private static float Fixed(SizeValue value) => value.Kind == SizeKind.Fixed ? value.Value : 0;
+
+    /// <summary>What a sheet holds on a phone of 320, the narrowest there is: its margins and its own padding of 24 are out.</summary>
+    private const float NarrowestRoom = 320 - 2 * 12 - 2 * 24;
+
+    /// <summary>The room a cell needs for its words to break and still be read: about ten letters.</summary>
+    private const float ReadableRoom = 80;
+
+    /// <summary>
+    /// Whether the words of a row stay whole. The sheet lets a word longer than it break anywhere, and a cell whose words
+    /// may break anywhere can be made one letter wide. Two of them would share the row by their content, a short word
+    /// broken to fit a long sentence. One of them takes what the sized children leave, which has to be room enough on
+    /// the narrowest phone.
+    /// </summary>
+    private static bool WordsStayWhole(Row row, ResolvedInsets padding, float gap)
+    {
+        var sized = row.Children.Select(StatedWidth).Where(width => width > 0).ToList();
+        if (row.Children.Count - sized.Count > 1) return true;
+        var left = NarrowestRoom - padding.Start - padding.End - gap * (row.Children.Count - 1) - sized.Sum();
+        return left < ReadableRoom;
+    }
+
+    /// <summary>The width a child states for itself, so that what is inside it cannot make its cell narrower, or 0.</summary>
+    private static float StatedWidth(VisualNode child) => child switch
+    {
+        Image image => EmailBox(image).Width,
+        Box box => Fixed(box.Style.Width),
+        _ => 0,
+    };
 
     private static string LineStyle(BorderLine line) =>
         line switch { BorderLine.Dashed => "dashed", BorderLine.Dotted => "dotted", _ => "solid" };
@@ -249,7 +347,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     /// </summary>
     public override Nothing Visit(Image node, Nothing state)
     {
-        RequireAbsolute(node.Source.Location, "An image in an email", allowMailto: false);
+        if (!IsCarried(node.Source.Location)) RequireAbsolute(node.Source.Location, "An image in an email", allowMailto: false);
         var (width, height) = EmailBox(node);
 
         // One mode, decided once: colors take the theme's light leg, artwork takes the light source.
@@ -257,8 +355,14 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
         if (node.Fit != ImageFit.Contain)
             html.Append($"height=\"{(int)height}\" ");
         html.Append($"alt=\"{EscapeAttribute(node.Label)}\" ")
-            .Append($"style=\"display: block; border: 0; width: {Px(width)}; ")
-            .Append(node.Fit == ImageFit.Contain ? "height: auto" : $"height: {Px(height)}");
+            .Append($"style=\"display: block; border: 0; width: {Px(width)}; ");
+        // An image wider than the phone it is read on takes the phone's width, and the height follows by the file's own
+        // shape, so only one drawn in that shape can. In a row it keeps its width: a cell would rather make the image
+        // smaller than break the words beside it.
+        var keepsShape = node.Fit == ImageFit.Contain
+            || (node.Source.Aspect > 0 && MathF.Abs(width / node.Source.Aspect - height) <= 1);
+        if (keepsShape && !_inRow) html.Append("max-width: 100%; height: auto");
+        else html.Append(node.Fit == ImageFit.Contain ? "height: auto" : $"height: {Px(height)}");
         if (node.CornerRadius != CornerRadii.Zero)
             html.Append("; border-radius: ").Append(Radius(node.CornerRadius));
         html.Append("\">");
@@ -312,8 +416,11 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
         html.Append("")
             .Append(textual
                 ? "style=\"text-decoration: underline; color: inherit\">"
-                : "style=\"text-decoration: none; color: inherit; display: inline-block\">");
+                : "style=\"text-decoration: none; color: inherit; display: inline-block" + (_inRow ? "\">" : "; max-width: 100%\">"));
+        var around = _inLink;
+        _inLink = true;
         node.Child.Accept(this, state);
+        _inLink = around;
         html.Append("</a>");
         return state;
     }
@@ -324,7 +431,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     private void OpenPadding(ResolvedInsets padding)
     {
         if (padding == default) return;
-        html.Append($"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse\"><tr><td style=\"padding: {Sides(padding)}\">");
+        html.Append($"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse{Held}\"><tr><td style=\"padding: {Sides(padding)}\">");
     }
 
     private void ClosePadding(ResolvedInsets padding)
@@ -334,7 +441,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
 
     /// <summary>A padding's value as CSS writes it inline: one length when the four sides agree, else the four, Start and
     /// End as left and right.</summary>
-    private static string Sides(ResolvedInsets padding) =>
+    internal static string Sides(ResolvedInsets padding) =>
         padding.Top == padding.End && padding.End == padding.Bottom && padding.Bottom == padding.Start
             ? Px(padding.Top)
             : $"{Px(padding.Top)} {Px(padding.End)} {Px(padding.Bottom)} {Px(padding.Start)}";
@@ -387,6 +494,10 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
             html.Append($" style=\"{overrides.ToString().TrimEnd(' ', ';')}\"");
         html.Append('>').Append(EmailRealizer.Text(run.Content)).Append($"</{tag}>");
     }
+
+    /// <summary>Whether the message carries the image itself, as a part of it named by its Content-ID (RFC 2392).</summary>
+    private static bool IsCarried(string address) =>
+        address.StartsWith("cid:", StringComparison.OrdinalIgnoreCase) && address.Length > "cid:".Length;
 
     /// <summary>
     /// Absolute http(s) — the only address that means anything in an inbox — plus <c>mailto:</c>

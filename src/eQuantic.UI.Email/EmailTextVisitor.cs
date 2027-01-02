@@ -47,6 +47,10 @@ internal sealed class EmailTextVisitor(IAppTheme theme, StringBuilder text) : Em
 
     public override Nothing Visit(Text node, Nothing state)
     {
+        // What the author keeps from a screen reader is drawn for the eye alone, the initials in place of a picture,
+        // and this part of the message is the one with nothing to look at.
+        if (node.ExcludeFromSemantics) return state;
+
         if (node.Spans is { Count: > 0 } spans)
         {
             // Run by run, so a LINKED run keeps its address — inline, the convention is
@@ -55,7 +59,7 @@ internal sealed class EmailTextVisitor(IAppTheme theme, StringBuilder text) : Em
             foreach (var run in spans)
             {
                 inline.Append(run.Content);
-                if (run.Destination is { } destination) inline.Append($" ({destination})");
+                if (run.Destination is { } destination && !IsItsOwnLabel(run.Content, destination)) inline.Append($" ({destination})");
             }
             text.Append(inline.ToString()).Append(Newline);
             return state;
@@ -74,9 +78,12 @@ internal sealed class EmailTextVisitor(IAppTheme theme, StringBuilder text) : Em
         var firstChild = true;
         foreach (var child in node.Children)
         {
+            // A child that says nothing, a picture with no label, is no section to keep apart.
+            var said = Aside(child);
+            if (said.Length == 0) continue;
             if (!firstChild && theme.Spacing.Resolve(node.Gap) > 0) text.Append(Newline);
             firstChild = false;
-            child.Accept(this, state);
+            text.Append(said);
         }
         return state;
     }
@@ -116,8 +123,21 @@ internal sealed class EmailTextVisitor(IAppTheme theme, StringBuilder text) : Em
         // The same fallback the HTML's aria-label carries: an icon-only link with an empty alt is
         // exactly what Label exists for, and the two alternatives must not drift.
         if (trimmed.Length == 0 && !string.IsNullOrEmpty(node.Label)) trimmed = node.Label;
-        text.Append(trimmed.Length > 0 ? $"{trimmed}: {node.Destination}" : node.Destination).Append(Newline);
+        text.Append(trimmed.Length == 0 ? node.Destination : IsItsOwnLabel(trimmed, node.Destination) ? trimmed : $"{trimmed}: {node.Destination}").Append(Newline);
         return state;
+    }
+
+    /// <summary>
+    /// Whether the words of a link are its address already, as <c>ana@example.com</c> over
+    /// <c>mailto:ana@example.com?subject=Hello</c> is: said once, it is an address, and said twice it is noise. The case of a
+    /// mailbox is nobody's, while a web address of another case is another address.
+    /// </summary>
+    private static bool IsItsOwnLabel(string label, string destination)
+    {
+        const string mail = "mailto:";
+        return destination.StartsWith(mail, StringComparison.OrdinalIgnoreCase)
+            ? string.Equals(label.Trim(), Uri.UnescapeDataString(destination[mail.Length..].Split('?')[0]), StringComparison.OrdinalIgnoreCase)
+            : string.Equals(label.Trim(), destination, StringComparison.Ordinal);
     }
 
     /// <summary>What a subtree reads as, on its own — a cell of a Row, or a Link's label.</summary>

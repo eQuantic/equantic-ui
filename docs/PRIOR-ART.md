@@ -232,6 +232,23 @@ part took from them.
   [`ValidationMessageStore.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Forms/src/ValidationMessageStore.cs);
   docs: [forms](https://learn.microsoft.com/aspnet/core/blazor/forms/).
 
+### A message for an inbox
+
+What renders a component for a mail client, and how it fits a phone and Word's engine at once.
+
+- Flutter: nothing of its own.
+- Blazor: a component rendered to a string,
+  [Render Razor components outside of ASP.NET Core](https://learn.microsoft.com/aspnet/core/blazor/components/render-components-outside-of-aspnetcore),
+  which is the page's markup, with no table and no width of a message.
+- .NET MAUI: [`IEmail`](https://learn.microsoft.com/dotnet/maui/platform-integration/communication/email), which hands a text to the
+  phone's mail app.
+- Outside the three, since a message is all they do: MJML's
+  [`mj-section`](https://github.com/mjmlio/mjml/blob/master/packages/mjml-section/src/index.js) (a `max-width`, and a table of 600 in a comment
+  only Word's engine reads) and React Email's
+  [`Container`](https://github.com/resend/react-email/blob/canary/packages/react-email/src/components/container/container.tsx) (one table of
+  100% with a `max-width`).
+- What each client reads: [Can I email](https://www.caniemail.com) and [Gmail's list](https://developers.google.com/gmail/design/css).
+
 ### Server rendering, hydration and streaming
 
 - Blazor: [`EndpointHtmlRenderer.Prerendering.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Endpoints/src/Rendering/EndpointHtmlRenderer.Prerendering.cs),

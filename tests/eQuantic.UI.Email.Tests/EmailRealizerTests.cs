@@ -286,16 +286,35 @@ public class EmailMediaTests
         var html = Html(new Image(new ImageSource("https://example.com/logo.png", 264, 70), width: 132, label: "Example"));
 
         html.Should().Contain("width=\"132\" height=\"35\"")
-            .And.Contain("style=\"display: block; border: 0; width: 132px; height: 35px\">");
+            .And.Contain("style=\"display: block; border: 0; width: 132px; max-width: 100%; height: auto\">");
     }
 
-    [Theory]
-    [InlineData(100f, "height=\"27\"", "height: 27px")]
-    public void ADerivedSize_IsAWholePixel(float width, string attribute, string style)
-    {
-        var html = Html(new Image(new ImageSource("https://example.com/logo.png", 264, 70), width: width));
+    [Fact]
+    public void ADerivedSize_IsAWholePixel() =>
+        Html(new Image(new ImageSource("https://example.com/logo.png", 264, 70), width: 100)).Should().Contain("height=\"27\"");
 
-        html.Should().Contain(attribute).And.Contain(style);
+    /// <summary>An image follows a screen narrower than it only in the shape of its file: one drawn in another shape, or one
+    /// whose shape nobody states, would be squashed, so it keeps both its numbers (#3442).</summary>
+    [Fact]
+    public void AnImageInAnotherShapeThanItsFile_KeepsItsNumbers()
+    {
+        Html(new Image(new ImageSource("https://example.com/face.png", 640, 480), 60, 60))
+            .Should().Contain("width: 60px; height: 60px").And.NotContain("max-width");
+        Html(new Image("https://example.com/face.png", 60, 60))
+            .Should().Contain("width: 60px; height: 60px").And.NotContain("max-width");
+    }
+
+    /// <summary>A message carries its own picture as a part named by its Content-ID (RFC 2392, #3442). A link to one leads
+    /// nowhere, so it stays refused.</summary>
+    [Fact]
+    public void AnImageTheMessageCarries_IsDrawnByItsContentId()
+    {
+        Html(new Image(new ImageSource("cid:mark@example.com", 408, 88), width: 204, label: "Example"))
+            .Should().Contain("src=\"cid:mark@example.com\" width=\"204\" height=\"44\"");
+
+        FluentActions.Invoking(() => Html(new Image("cid:", 20, 20))).Should().Throw<NotSupportedException>();
+        FluentActions.Invoking(() => Html(new Link("cid:mark@example.com", new Text("the mark"))))
+            .Should().Throw<NotSupportedException>();
     }
 
     [Fact]
