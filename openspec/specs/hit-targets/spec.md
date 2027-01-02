@@ -177,11 +177,12 @@ nor SHALL what they hold. What a `Tooltip`, or an `Anchored` that opens under th
 box, so what it shows stays while the pointer goes from one part of it to another. On the web a `Box` that paints nothing and holds something still takes the pointer over the whole of it, as do
 a `Hoverable` and a `Listener` that defers around a row that paints nothing (#3004).
 
-On the web a text, an icon, a picture, a drawing and a canvas SHALL take the pointer over the box they are laid out in, whatever they
-stand in, so a press on one SHALL NOT reach what lies behind it. A text that a column stretches is as wide as the column. Those a
-control holds SHALL be the control's, past its edge and over another control it holds too, and those of a disabled control SHALL give
-the press to what is around the control. Those of a layer the page is used through SHALL let it through. The text of a layer SHALL
-be selected as any other, and a selection that began in it SHALL NOT leave it for what lies behind while the pointer is held.
+A text, an icon, a picture, a drawing and a canvas SHALL take the pointer over the box they are laid out in, whatever they
+stand in, so a press on one SHALL NOT reach what lies behind it, on the web and on Photon. A text that a column stretches is as wide
+as the column. Those a control holds SHALL be the control's, over another control it holds too, and on the web past its edge, and
+those of a disabled control SHALL give the press to what is around the control. Those of a layer the page is used through SHALL let it
+through, where no box of the layer paints behind them. On the web the text of a layer SHALL be selected as any other, and a selection
+that began in it SHALL NOT leave it for what lies behind while the pointer is held.
 
 #### Scenario: A press between what a row draws
 
@@ -202,8 +203,8 @@ be selected as any other, and a selection that began in it SHALL NOT leave it fo
 
 #### Scenario: A word over a button
 
-- **WHEN** on the web a word, an icon or a picture is drawn over a button of the page, in a `Row` that paints nothing, and is pressed
-- **THEN** the button does not run
+- **WHEN** a word, an icon or a picture is drawn over a button of the page, in a `Row` that paints nothing, and is pressed
+- **THEN** the button does not run, on both targets
 
 #### Scenario: A word of a card over a button the card holds
 
@@ -214,6 +215,12 @@ be selected as any other, and a selection that began in it SHALL NOT leave it fo
 
 - **WHEN** a modal `Overlay` with no scrim is a layer over a button of the page, and the page is pressed beside what the overlay holds
 - **THEN** the button does not run
+
+#### Scenario: A toast over a button
+
+- **WHEN** a layer that is not modal holds a box with a fill over one button of the page and a word in no box over another, and each is
+  pressed there
+- **THEN** the first button does not run, and the second does
 
 #### Scenario: Between the words of an open panel
 
@@ -334,3 +341,68 @@ keep what the browser does with it, though a link holds it.
 
 - **WHEN** a link holds a text and an anchored panel that is open, and the panel is pressed, and then the text
 - **THEN** nothing is followed, and then the link is, on both targets
+
+### Requirement: One hit test answers every pointer on Photon
+
+On Photon a press, a hover, the cursor, a wheel, a pan, a gesture, a request for a menu, an item that is carried and files that are
+dropped SHALL find what they reach by the hit test the listeners are found by: what paints or answers under the pointer, or is a listener
+that says it is `Opaque`, SHALL keep the pointer from everything painted before it, but for what it stands in. What a layout paints
+nothing of SHALL let it through. The target a small control keeps beyond its box SHALL keep the press from what is drawn beside the
+control, and not from what is drawn over some of it. A control a transform draws away from its place SHALL be found where it is drawn. A
+floating header SHALL be a part of the view it is written in.
+
+A panel that a press outside dismisses SHALL stay open at a press on its own ground, by a mouse, by a finger and by the tap the system
+makes of a reader's activation, and SHALL close at one beside it and at Escape.
+
+An item that is carried SHALL land in what a press at the same point would reach. Where it was picked up from SHALL keep it from nothing,
+and neither SHALL what hears a press outside the open panel it was picked up in. A list or a zone under a header that is drawn over it
+SHALL take no drop there, and SHALL scroll while the item is held there.
+
+#### Scenario: A word over a button, and a listener behind it
+
+- **WHEN** a text, a box with a fill, a box with a border alone, a picture or a canvas with no handler is drawn over a button that stands
+  in a listener, and the point is pressed, hovered and asked for its cursor
+- **THEN** the button does not run, is not hovered and lends no cursor, and the listener hears nothing
+
+#### Scenario: The gap of a row over a button
+
+- **WHEN** an empty box, or a row with a gap between two words, is over a button, and the empty part is pressed
+- **THEN** the button runs
+
+#### Scenario: A sheet pressed on its title
+
+- **WHEN** a `BottomSheet`, a `Dialog` or a `Drawer` that can be dismissed is open, and its title, its padding and the gap between two of
+  its rows are pressed, by a mouse and by a finger
+- **THEN** it stays open, and it closes at a press beside it and at Escape
+
+#### Scenario: A reader's double tap on a title
+
+- **WHEN** a reader activates the title of an open sheet, which answers nothing, and the system taps its centre
+- **THEN** the sheet stays open
+
+#### Scenario: A label beside a small checkbox
+
+- **WHEN** the target of a checkbox reaches over the label drawn beside it, and is pressed there
+- **THEN** the checkbox runs, and it does not where a card is drawn over the checkbox and the label
+
+#### Scenario: A hub over a chart
+
+- **WHEN** a box with a fill is drawn over the middle of a canvas that follows the pointer, in a listener around the two, and the middle
+  and then a point beside it are pressed
+- **THEN** the canvas hears the second press alone, and the listener hears both
+
+#### Scenario: An item let go on what covers a zone
+
+- **WHEN** an item is carried over a zone or a list and let go where a box with a fill, a control, a zone of another group or an opaque
+  listener stands over it, and then where a part of the zone's own content is
+- **THEN** it is not taken, and then it is
+
+#### Scenario: An item carried out of a menu
+
+- **WHEN** an item in an open panel that a press outside dismisses is carried out of it and let go over a zone of the page
+- **THEN** the zone takes it, and the panel is not dismissed
+
+#### Scenario: An item held at a header
+
+- **WHEN** an item of one list is held at the top of another, where a header is drawn over it in its scroll view
+- **THEN** the list scrolls back
