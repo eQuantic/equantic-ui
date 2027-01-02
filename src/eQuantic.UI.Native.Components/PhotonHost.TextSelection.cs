@@ -40,6 +40,9 @@ public sealed partial class PhotonHost
     /// field stood.</summary>
     private (Element Field, Point Window, Point Within, Point Corner)? _tapped;
 
+    /// <summary>The place of the last touch among those its platform counts together, and of the last of them that was no tap.</summary>
+    private int _counted, _noTap;
+
     /// <summary>Whether text is scrolling to a finger past its edge, which wants the next frame.</summary>
     private bool _textScrolls;
 
@@ -80,6 +83,29 @@ public sealed partial class PhotonHost
         var fields = _lastFrame!.TextRegions;
         return (TransformedAt(fields, i)?.Local ?? fields[i].Bounds).Size;
     }
+
+    // ---- The touches that count as quick ones ---------------------------------------------------
+
+    /// <summary>
+    /// How many quick taps the touch that lands makes, itself included. A platform counts the touches close to each other in time
+    /// and in place (<paramref name="clickCount"/>), and one that scrolled, held or was taken away was no tap: those up to it do
+    /// not count, for a field and for a code editor alike.
+    /// </summary>
+    private int TapsOf(int clickCount)
+    {
+        // Another count began.
+        if (clickCount <= _noTap) _noTap = 0;
+        _counted = clickCount;
+        return clickCount - _noTap;
+    }
+
+    /// <summary>A finger past the slop is no tap.</summary>
+    private void Slid(Point point, PointerKind kind)
+    {
+        if (kind == PointerKind.Touch && _press.Held && PastSlop(_press.LandedAt, InWindow(point))) CountsNoTap();
+    }
+
+    private void CountsNoTap() => _noTap = _counted;
 
     // ---- The press ------------------------------------------------------------------------------
 
@@ -319,6 +345,7 @@ public sealed partial class PhotonHost
         var at = ToLocal(fields, i, field.Bounds, InFrame(touch.At));
         (touch.Taken, touch.Part, touch.Reach) = (true, TextPart.Words, Point.Zero);
         TakePress(BuiltInGestureKind.Text, PointerKind.Touch);
+        CountsNoTap();
         BeginEditing(field, at, clickCount: 1);
         TakeWord(field);
         touch.Word = Selection;
@@ -390,10 +417,10 @@ public sealed partial class PhotonHost
         }
         if (ReferenceEquals(field.Element, _textAt))
         {
-            var (index, _) = IndexAt(field, at);
+            var (index, upstream) = IndexAt(field, at);
             var (start, end) = Selection;
-            // The caret is where the finger is, and on a phone of Apple's a selection under it stays.
-            if (start == end ? index == start : KeyboardConvention == KeyboardConvention.Apple && index >= start && index <= end)
+            // The caret is where the finger is, on the line it is on, and on a phone of Apple's a selection under it stays.
+            if (start == end ? index == start && upstream == _caretUpstream : KeyboardConvention == KeyboardConvention.Apple && index >= start && index <= end)
             {
                 LeaveByFinger();
                 ToggleTextMenu();
@@ -448,7 +475,8 @@ public sealed partial class PhotonHost
 
     /// <summary>
     /// Where the caret at <paramref name="index"/> stands in the <paramref name="i"/>th field, in the field's own space and
-    /// wherever that is: past its edges, for a place that is scrolled away.
+    /// wherever that is: past its edges, for a place that is scrolled away. After spaces that hang past the edge of a wrapped line
+    /// it stands at that edge, where the caret is drawn.
     /// </summary>
     private Rect PlaceIn(int i, string text, int index, bool upstream)
     {
@@ -456,8 +484,8 @@ public sealed partial class PhotonHost
         if (FieldLines.Takes(field.Entry) && FieldLines.Drawn(field.Element, text) is { } lines)
         {
             var line = lines.LineAt(index, upstream);
-            return new Rect(lines.Across(line, index), line * lines.LineHeight - ScrollOffsetOf(field.Element),
-                EntryPaint.CaretWidth, lines.LineHeight);
+            return new Rect(Math.Clamp(lines.Across(line, index), 0, MathF.Max(0, RoomOf(i).Width - EntryPaint.CaretWidth)),
+                line * lines.LineHeight - ScrollOffsetOf(field.Element), EntryPaint.CaretWidth, lines.LineHeight);
         }
         var style = TypeOf(field);
         return new Rect(AdvanceOf(Shown(field.Entry, text)[..index], style) - FieldText.SlidOf(field.Element), 0,

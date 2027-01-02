@@ -4,7 +4,8 @@
 
 On Photon a finger that stays still on a field for 500 ms SHALL take the word under it and begin the edit, and a finger that then
 moves on SHALL take the words up to where it is. A word SHALL hold no part of an emoji that stands beside it. Where no word is under it the caret SHALL go there with nothing selected. A second touch
-at the same place, soon after the first, SHALL take the word there, and a third SHALL take the whole text. An obscured field SHALL be taken whole by any of the
+at the same place, soon after the first, SHALL take the word there, and a third SHALL take the whole text. A touch that scrolled, held or was taken
+away SHALL not count as the first of them, nor for a code editor, whatever the platform counts. An obscured field SHALL be taken whole by any of the
 three, and by a double click, so that nothing tells where its words end. A disabled field SHALL take none.
 
 #### Scenario: A finger held on a word
@@ -21,6 +22,11 @@ three, and by a double click, so that nothing tells where its words end. A disab
 
 - **WHEN** a second touch lands on "quick" soon after the first and lifts
 - **THEN** "quick" is selected
+
+#### Scenario: A touch that stops a scroll
+
+- **WHEN** a finger that began on a field scrolls the page, and a touch the platform counts as the second lands where the first did
+- **THEN** it is a tap on what stands there now, and no word is selected
 
 #### Scenario: A field the keyboard lifted between the two touches
 
@@ -71,6 +77,11 @@ be drawn over the page, SHALL not be drawn where the field is scrolled away or c
 - **WHEN** the handle at the end of "quick" is dragged to the start of the text
 - **THEN** "q" is selected
 
+#### Scenario: An end after spaces
+
+- **WHEN** the end of a selection stands after spaces that hang past the edge of a wrapped line
+- **THEN** its handle is at that edge, where the caret is, and a finger moves it from there
+
 #### Scenario: Below the last line shown
 
 - **WHEN** a field of four lines holds twelve, a word of the first is selected, and the handle at its end is held under the field
@@ -84,7 +95,7 @@ be drawn over the page, SHALL not be drawn where the field is scrolled away or c
 ### Requirement: The platform's menu offers what can be done with the text
 
 When a finger that took a word, moved an end or moved the caret lifts, the host SHALL say that a menu stands over the selection, or over the caret, with the commands that have something to do. So
-SHALL a tap on the caret of the field being edited. Cut SHALL need a selection in a field that is neither obscured nor only read. Copy SHALL need a selection in a
+SHALL a tap on the caret of the field being edited, on the line it stands on. Cut SHALL need a selection in a field that is neither obscured nor only read. Copy SHALL need a selection in a
 field that is not obscured. Paste SHALL need a field that is not only read and a clipboard that holds text, which SHALL be asked without reading it. Select all SHALL need text
 that is not all selected. With no command there SHALL be no menu. There SHALL be none while a finger is down, while what it stands over moves, or where a panel covers it. It SHALL close when a command
 ran, when the text or the selection changes, when the edit ends and when the platform closed it. Select all SHALL open it again over the whole text, whatever

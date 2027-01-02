@@ -1,3 +1,4 @@
+using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
@@ -296,6 +297,97 @@ public class TouchSelectionTests
 
         phone.Host.TextTarget!.Label.Should().Be("Below");
         phone.Host.HasSelection.Should().BeFalse();
+    }
+
+    /// <summary>What a finger did before the touch that a platform counts as the second, and it was no tap.</summary>
+    public enum Before
+    {
+        Scrolled, LiftedFarAway, Held, MovedAnEnd, WasTakenAway,
+    }
+
+    /// <summary>A platform counts the touches by where and when they land, and not by what they did: one that stops a scroll is the
+    /// second it counted there.</summary>
+    [Theory]
+    [InlineData(Before.Scrolled)]
+    [InlineData(Before.LiftedFarAway)]
+    [InlineData(Before.Held)]
+    [InlineData(Before.MovedAnEnd)]
+    [InlineData(Before.WasTakenAway)]
+    public void ATouchAfterOneThatWasNoTap_IsTheFirst(Before before)
+    {
+        var phone = new Phone("send it today");
+        var at = phone.InWindow(phone.On(1));
+        var away = at with { Y = at.Y - 30 };
+        switch (before)
+        {
+            case Before.Scrolled:
+                phone.Drag(at, away);
+                phone.Up(away);
+                break;
+            case Before.LiftedFarAway:
+                phone.Down(at);
+                phone.Up(away);
+                break;
+            case Before.Held:
+                phone.HoldAndLift(at);
+                break;
+            case Before.MovedAnEnd:
+                phone.HoldAndLift(at);
+                var ball = phone.Ball(end: true);
+                phone.Drag(ball, ball with { X = ball.X + 16 });
+                phone.Up(ball with { X = ball.X + 16 });
+                break;
+            case Before.WasTakenAway:
+                phone.Tap(at with { Y = 300 });
+                phone.Down(at);
+                phone.Host.PointerCancel(PointerKind.Touch);
+                phone.Frames(1);
+                break;
+        }
+
+        // Where the page left the field, in case it moved, and far from every handle.
+        var word = phone.InWindow(phone.On(11));
+        phone.Tap(word, clicks: 2);
+        phone.Host.HasSelection.Should().BeFalse();
+
+        phone.Tap(word, clicks: 3);
+        phone.Selected.Should().Be("today", "it is the second tap");
+    }
+
+    /// <summary>The field that was under the finger as the scroll began is not what the next touch is on.</summary>
+    [Fact]
+    public void ATouchRightAfterAScroll_IsOnWhatStandsThere()
+    {
+        var phone = new Phone("send it today");
+        var at = phone.InWindow(phone.On(6));
+        phone.Drag(at, at with { Y = at.Y - 30 });
+        phone.Up(at with { Y = at.Y - 30 });
+
+        phone.Tap(at, clicks: 2);
+
+        phone.Page.Pressed.Should().Be(1, "the button is there now");
+        phone.Host.TextTarget.Should().BeNull();
+    }
+
+    /// <summary>A code editor takes the word of a second touch too, and reads the same count.</summary>
+    [Fact]
+    public void ATouchOnCodeAfterASwipe_TakesNoWord_AndTwoTapsDo()
+    {
+        var code = new CodeEditorController("send it today");
+        var phone = new Phone(with: page => page.Around = entry => new Column(gap: 0)
+        {
+            entry, new CodeSurface(new Box(new BoxStyle { Height = 100 }), code),
+        });
+        var box = phone.Host.LastFrame!.CodeRegions[0].Bounds;
+        var line = new Point(box.X + 5, box.Y + 5);
+        phone.Down(line);
+        phone.Up(line with { Y = line.Y - 60 });
+
+        phone.Tap(line, clicks: 2);
+        code.Selection.IsEmpty.Should().BeTrue();
+
+        phone.Tap(line, clicks: 3);
+        code.Selection.Should().Be(new CodeRange(new CodePosition(0, 0), new CodePosition(0, 4)));
     }
 
     /// <summary>The drop under the caret has a finger's room around it, and the word it is under is touched twice through
@@ -686,6 +778,23 @@ public class TouchSelectionTests
         phone.Selected.Should().Be("six");
     }
 
+    /// <summary>The spaces at the end of a wrapped line hang past its edge, and the end that stands after them is at that edge, as
+    /// the caret is.</summary>
+    [Fact]
+    public void AnEndAfterSpacesPastTheEdge_HasItsHandleAtTheEdge()
+    {
+        var phone = new Phone("send it" + new string(' ', 60), page => page.Lines = 4);
+        phone.HoldAndLift(phone.InWindow(phone.On(1, "send it")));
+        phone.Host.RunTextCommand(TextCommands.SelectAll);
+        phone.Frames(3);
+        var ball = phone.Ball(end: true);
+        ball.X.Should().BeApproximately(phone.Bounds.Right, 2);
+
+        phone.Drag(ball, ball with { X = phone.InWindow(phone.On(5, "send it")).X });
+
+        phone.Selected.Should().Be("send ");
+    }
+
     /// <summary>A finger that lands on the caret takes it along, on every phone.</summary>
     [Fact]
     public void TheCaretIsMovedWithTheFinger()
@@ -1025,6 +1134,26 @@ public class TouchSelectionTests
 
         phone.Tap(at);
         phone.Host.TextMenu!.Value.Commands.Should().Be(TextCommands.Paste | TextCommands.SelectAll);
+    }
+
+    /// <summary>The end of a wrapped line and the start of the next are one place in the text, and two on the screen.</summary>
+    [Fact]
+    public void ATapOnTheOtherSideOfAWrap_MovesTheCaretThere()
+    {
+        var phone = new Phone(string.Concat(Enumerable.Repeat("abcdefghij", 12)), page => page.Lines = 6);
+        var start = phone.InWindow(new Point(1, 1.5f * LineHeight));
+        var end = phone.InWindow(new Point(Width - 1, 0.5f * LineHeight));
+        phone.Tap(start);
+        var (index, second) = (phone.Host.CaretIndex, phone.Host.CaretRect()!.Value.Y);
+
+        phone.Tap(end);
+
+        phone.Host.CaretIndex.Should().Be(index);
+        phone.Host.CaretRect()!.Value.Y.Should().Be(second - LineHeight);
+        phone.Host.TextMenu.Should().BeNull();
+
+        phone.Tap(end);
+        phone.Host.TextMenu.Should().NotBeNull("the caret is there now");
     }
 
     // ---- The keyboard ----------------------------------------------------------------------------

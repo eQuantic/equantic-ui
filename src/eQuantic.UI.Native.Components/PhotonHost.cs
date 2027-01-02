@@ -2368,6 +2368,7 @@ public sealed partial class PhotonHost
         // the pointer here has already dropped what those armed.
         if (_press.Held) Route(PointerPhase.Move, new Point(x, y), delta, kind, PointerButtons.Primary, modifiers, time, stylus);
         MoveContext(new Point(x, y));
+        Slid(new Point(x, y), kind);
         // A finger that slid over a field taps nothing there, whether anything scrolled under it or not.
         if (_press.Taps is { } tap && PastSlop(tap.At, InWindow(new Point(x, y)))) _press.Taps = null;
         // One that selects in it, or moves its caret, has the pointer (#3432).
@@ -2987,6 +2988,8 @@ public sealed partial class PhotonHost
         _press.Kind = kind;
         if (_lastFrame is null) return false;
         var point = new Point(x, y);
+        if (kind == PointerKind.Touch) clickCount = TapsOf(clickCount);
+        _press.LandedAt = InWindow(point);
         var time = PointerTime(timeMs);
         stylus = ReadingOf(stylus, kind, touches: true);
         // The listeners under the press hear it and follow it, beside the press itself (#1562).
@@ -3319,6 +3322,7 @@ public sealed partial class PhotonHost
         // The recognizers tracking the pointer hear the cancel, and every member of its arena loses it (#1563).
         Route(PointerPhase.Cancel, _press.RoutedAt, Point.Zero, kind, PointerButtons.None, _pointerModifiers, time, default);
         _press.GestureTaken = false;
+        if (kind == PointerKind.Touch) CountsNoTap();
         // The press is over, released or not: the pointer moving next rests on the code again.
         _press.Held = false;
         // What the press armed ends first, its canvas's cancel among it (#2491), as the browser fires pointercancel before
@@ -3528,6 +3532,7 @@ public sealed partial class PhotonHost
         var time = PointerTime(timeMs);
         stylus = ReadingOf(stylus, kind, touches: false);
         HearUp(new Point(x, y), _pointerModifiers, time, stylus);
+        Slid(new Point(x, y), kind);
         LeaveArena();
         // The recognizers tracking the pointer hear the up first, and the arena is swept (#1563): with nothing
         // decided the first member, the innermost under the press, takes the pointer, which may be a recognizer's.

@@ -16,6 +16,9 @@ internal sealed class PointerPress(int id)
     /// <summary>The device of its last press.</summary>
     public PointerKind Kind { get; set; }
 
+    /// <summary>Where its last press went down, in the window.</summary>
+    public Point LandedAt { get; set; }
+
     /// <summary>The control the press began on, drawn pressed while it is held.</summary>
     public Pressable? Control { get; set; }
 
