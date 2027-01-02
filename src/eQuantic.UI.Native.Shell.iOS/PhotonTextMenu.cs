@@ -119,6 +119,9 @@ internal sealed class PhotonTextMenu : UIEditMenuInteractionDelegate
         return true;
     }
 
+    /// <summary>Whether <paramref name="action"/> is one of the text's four.</summary>
+    internal static bool IsOfTheText(Selector action) => CommandOf(action) is not null;
+
     private static TextCommands? CommandOf(Selector action) => action.Name switch
     {
         "cut:" => TextCommands.Cut,
