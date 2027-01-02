@@ -340,6 +340,21 @@ public class WhatDrawsTakesThePressTests
         _heard.Should().Equal("over", "behind");
     }
 
+    /// <summary>What an open panel holds stops the pointer as what the page holds does: a word drawn over a button of the panel takes
+    /// its press. Only a toast's layer lets what it writes through.</summary>
+    [Fact]
+    public void AWordOverAButtonOfAnOpenPanel_TakesThePress()
+    {
+        var panel = Over(new Text("New orders today", TypeRole.BodyM), new Pressable(Filled(160, 60), () => _heard.Add("the panel's"), "New"));
+        var host = Open(new Anchored(Filled(60, 30), panel, AnchorPlacement.BottomStart, open: true));
+        var word = TextAt(host, "New orders today");
+
+        Press(host, word.Center);
+        _heard.Should().BeEmpty();
+        Press(host, new Point(word.Center.X, word.Bottom + 15));
+        _heard.Should().Equal("the panel's");
+    }
+
     // ---- the panels -------------------------------------------------------------------------------------------
 
     private static readonly string[] Kinds = ["dialog", "sheet", "drawer"];
