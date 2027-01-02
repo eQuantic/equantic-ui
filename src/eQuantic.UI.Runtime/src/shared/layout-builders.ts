@@ -10,13 +10,15 @@
  * `contain-intrinsic-size`, so the two reads give it two intrinsic sizes and an axis that follows them
  * is sized by content, which is read as unbounded. One that does not is the parent's, zero included:
  * exactly the room Photon projects from its own constraints (`FillingRoom`). Content therefore never
- * feeds back into the constraints.
+ * feeds back into the constraints. What stands after an emptied box moves up, so for the two reads every scroller around it is
+ * held where it stands (`dom/held-places.ts`): left to the browser, a view near its end was cut to what it then held.
  *
  * When the measured room changes, the nearest component above the builder is marked to build. The
  * builder is that component's closure, so the render that follows patches that component, and its
  * lowering finds the room on the position, runs the builder and shows its child in the slot.
  */
 
+import { holdingPlaces } from '../dom/held-places';
 import { BoxConstraints } from './value-types';
 import { num } from './css-values';
 import { elementEngine } from './element-engine';
@@ -86,13 +88,14 @@ export class LayoutBuilderState implements NodeState {
     this.view = view;
     view.__eqLayoutBuilder = this;
     if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => this.remeasure());
+    const observer = new ResizeObserver(() => remeasure([this]));
     observer.observe(view);
     this.observer = observer;
   }
 
-  /** Reads the room the box is given now, and asks for a build when it is not the one the child was built for. */
-  remeasure(): void {
+  /** Reads the room the box is given now, and asks for a build when it is not the one the child was built for. The build comes
+   * after every box of the pass is read: `remeasure`, below. */
+  read(): void {
     const view = this.view;
     if (!view?.isConnected) return;
     const room = roomOf(view);
@@ -159,6 +162,13 @@ export function roomOf(view: HTMLElement): BoxConstraints {
 function restore(style: CSSStyleDeclaration, property: string, value: string): void {
   if (value) style.setProperty(property, value);
   else style.removeProperty(property);
+}
+
+/** Reads the rooms of `builders` again, with every scroller around their boxes held where it stands meanwhile (#3420). */
+function remeasure(builders: readonly LayoutBuilderState[]): void {
+  holdingPlaces(builders.map((builder) => builder.view), () => {
+    for (const builder of builders) builder.read();
+  });
 }
 
 /**
@@ -228,12 +238,14 @@ export function commitLayoutBuilders(): void {
 
   const pending = new Map(declared);
   declared.clear();
+  const found: LayoutBuilderState[] = [];
   for (const element of document.querySelectorAll<HTMLElement>('[data-eq-layout-builder]')) {
     const state = pending.get(element.getAttribute('data-eq-layout-builder') ?? '');
     if (!state) continue;
     if (state.view !== element) state.measure(element as MeasuredBox);
-    state.remeasure();
+    found.push(state);
   }
+  remeasure(found);
 }
 
 /** Whether a builder inside `within` is still to build: its box is measured after the pass that wrote it, and a pass after

@@ -1545,7 +1545,7 @@ jobs:
           retention-days: 7
 
   # The pages, read by a browser (#286): the dashboard sample and the hydration site, served as they ship and
-  # driven by Playwright in Chromium, and in Firefox where a spec says each engine answers for itself. Where a
+  # driven by Playwright in Chromium, and in Firefox and WebKit where a spec says each engine answers for itself. Where a
   # page stops, what is under a pointer, what holds the focus and what a cascade computes are the browser's to
   # say, and the Chrome the `test` job opens only draws pictures to compare with Photon's.
   #
@@ -1585,7 +1585,7 @@ jobs:
         working-directory: tests/e2e
         run: |
           npm ci
-          npx playwright install --with-deps chromium firefox
+          npx playwright install --with-deps chromium firefox webkit
 
       - name: The dashboard
         working-directory: tests/e2e

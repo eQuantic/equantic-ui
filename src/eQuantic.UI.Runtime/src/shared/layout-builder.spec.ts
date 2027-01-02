@@ -103,6 +103,11 @@ function column(...children: unknown[]): VisualNodeValue {
 
 /** A page whose builder lays out side by side from 480 and stacks below it, beside a counter of its own. */
 class Page extends StatefulComponent {
+  /** Builds the page again, and its builder with it. */
+  again(): void {
+    this.setState(() => {});
+  }
+
   build(): VisualNodeValue {
     const builder = new LayoutBuilder((room) => {
       told.push(room);
@@ -262,5 +267,32 @@ describe('a LayoutBuilder in the browser', () => {
 
     expect(log).toEqual([]);
     expect(builderBox(container).textContent).toContain('inside: 1');
+  });
+
+  it('is measured with the view around it held where it stands, in a pass and when its box is resized (#3420)', async () => {
+    const view = document.createElement('section');
+    document.body.appendChild(view);
+    const container = view.appendChild(document.createElement('div'));
+    const page = new Page();
+    page.mount(container);
+    await nextFrame();
+    view.scrollTop = 680;
+
+    const box = builderBox(container);
+    const measured = vi.mocked(HTMLElement.prototype.getBoundingClientRect);
+    const held: boolean[] = [];
+    const answer = measured.getMockImplementation()!;
+    measured.mockImplementation(function (this: HTMLElement) {
+      if (this === box) held.push(view.querySelector(':scope > [data-eq-hold]') !== null);
+      return answer.call(this);
+    });
+
+    page.again();
+    await nextFrame();
+    expect(held, 'both reads of the pass that wrote it').toEqual([true, true]);
+    for (const resized of observers) resized();
+    expect(held, 'and both of its observer').toEqual([true, true, true, true]);
+    expect(view.querySelector('[data-eq-hold]')).toBeNull();
+    expect(view.scrollTop).toBe(680);
   });
 });

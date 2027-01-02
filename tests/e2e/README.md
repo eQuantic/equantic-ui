@@ -8,7 +8,7 @@ under a pointer, what has the focus and what a cascade computes.
 
 ```bash
 npm ci
-npx playwright install chromium firefox
+npx playwright install chromium firefox webkit
 ```
 
 `capabilities.spec.ts` reads a file the sample's build writes, so build it once before the first run:
@@ -17,7 +17,7 @@ npx playwright install chromium firefox
 ## Running
 
 ```bash
-npm test                 # the dashboard's cases, in Chromium and in Firefox where a spec says so
+npm test                 # the dashboard's cases, in Chromium, and in Firefox and WebKit where a spec says so
 npm run test:space       # the hydration site's, in the same engines
 npm run test:hot         # the hot reload's, which edits the sample's sources: nothing else may run beside it
 npm run test:all         # the three, one after the other
@@ -41,6 +41,7 @@ The dashboard, in Chromium, unless the spec says otherwise on a line of its own,
 
 ```ts
 // Firefox too: each engine starts its own drag of a picture or a link at its own distance from the press (#2757).
+// WebKit too: what a page's own scroll does while a box in it is measured is each engine's own (#3420).
 // On the hydration site: /chapters, a pinned bar and three chapters taller than the window, each a bookmark.
 // On a server of its own: it runs the sample in Development and edits its sources.
 ```

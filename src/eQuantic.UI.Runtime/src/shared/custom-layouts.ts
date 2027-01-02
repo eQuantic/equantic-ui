@@ -13,6 +13,7 @@
  * Nothing is built: a layout writes styles only.
  */
 
+import { holdingPlaces } from '../dom/held-places';
 import { num } from './css-values';
 import type { Element as Position } from './components/Element';
 import { nodeStateFor, type NodeState } from './node-states';
@@ -56,7 +57,7 @@ export class CustomLayoutState implements NodeState {
     this.view = view;
     view.__eqCustomLayout = this;
     if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => this.layout());
+    const observer = new ResizeObserver(() => layOut([this]));
     observer.observe(view);
     this.observer = observer;
   }
@@ -187,18 +188,29 @@ export function commitCustomLayouts(): void {
   }
   const pending = new Map(declared);
   declared.clear();
+  const found: CustomLayoutState[] = [];
   for (const element of document.querySelectorAll<HTMLElement>('[data-eq-custom-layout]')) {
     const state = pending.get(element.getAttribute('data-eq-custom-layout') ?? '');
     if (!state) continue;
-    // Each box runs the app's delegate, and a delegate that throws costs its own box alone: thrown out of this loop,
-    // it left every custom layout after it on the page hidden, laid out by nothing.
-    try {
-      if (state.view !== element) state.measure(element as LaidOutBox);
-      state.layout();
-    } catch (error) {
-      reportUncaught(error);
-    }
+    if (state.view !== element) state.measure(element as LaidOutBox);
+    found.push(state);
   }
+  layOut(found);
+}
+
+/** Lays `layouts` out, with every scroller around their boxes held where it stands meanwhile (#3420): a box gives up its size
+ * before its room is read, and has one again once its delegate ran. */
+function layOut(layouts: readonly CustomLayoutState[]): void {
+  holdingPlaces(layouts.map((layout) => layout.view), () => {
+    for (const layout of layouts)
+      // Each box runs the app's delegate, and a delegate that throws costs its own box alone: thrown out of this loop,
+      // it left every custom layout after it on the page hidden, laid out by nothing.
+      try {
+        layout.layout();
+      } catch (error) {
+        reportUncaught(error);
+      }
+  });
 }
 
 /** Whether a custom layout inside `within` is still to be laid out for the pass that lowered it: until it is, its box has the

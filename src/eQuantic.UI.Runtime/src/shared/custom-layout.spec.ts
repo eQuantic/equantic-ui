@@ -170,6 +170,35 @@ describe('a CustomMultiChildLayout in the browser', () => {
     expect(places(layoutBox(container))[1]).toEqual(['100px', '0px']);
   });
 
+  it('is laid out with the view around it held where it stands, until the box has its size again (#3420)', async () => {
+    const view = document.createElement('section');
+    document.body.appendChild(view);
+    const container = mount();
+    view.appendChild(container);
+    await settle();
+    view.scrollTop = 680;
+
+    const box = layoutBox(container);
+    const height = box.style.height;
+    let held = 0;
+    vi.spyOn(Masonry.prototype, 'layout').mockImplementation(function (this: Masonry, constraints) {
+      expect(box.style.height, 'the box gave up its size to be measured').toBe('');
+      held += view.querySelectorAll(':scope > [data-eq-hold]').length;
+      const size = new Size(constraints.maxWidth, 210);
+      for (let i = 0; i < 4; i++) {
+        this.layoutChild(i, new BoxConstraints());
+        this.positionChild(i, new Point(0, 0));
+      }
+      return size;
+    });
+    for (const observe of [...observers]) observe();
+
+    expect(held).toBe(1);
+    expect(height).not.toBe('');
+    expect(box.style.height).toBe('210px');
+    expect(view.querySelector('[data-eq-hold]')).toBeNull();
+  });
+
   it('lets a delegate that throws cost its own box alone, and reports what it threw', async () => {
     class Throws extends MultiChildLayoutDelegate {
       override performLayout(): void {

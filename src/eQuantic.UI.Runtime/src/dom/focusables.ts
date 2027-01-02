@@ -108,12 +108,14 @@ export const READ_FROM = [
 
 /**
  * Whether a change the browser recorded may make a stop, end one, or move one in the walk: an element came or went, or an
- * attribute a stop is read from was written, a class only when it names a gate. A text that changes moves nothing.
+ * attribute a stop is read from was written, a class only when it names a gate. A text that changes moves nothing, and nor does
+ * what holds a scroller, which comes and goes at every measure of a page scrolled away from its start. It is known by its attribute,
+ * and `held-places.ts` imports nothing from here: a page that measures a box loads none of this for a name.
  */
 export function movesAStop(record: MutationRecord): boolean {
   if (record.type === 'childList') {
     return [record.addedNodes, record.removedNodes].some((nodes) =>
-      Array.from(nodes).some((node) => node.nodeType === Node.ELEMENT_NODE));
+      Array.from(nodes).some((node) => node instanceof Element && !node.hasAttribute('data-eq-hold')));
   }
   if (record.attributeName !== 'class') return true;
   const now = (record.target as Element).getAttribute('class');
