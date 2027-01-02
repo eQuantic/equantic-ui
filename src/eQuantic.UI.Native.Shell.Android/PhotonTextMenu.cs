@@ -24,7 +24,6 @@ internal sealed class PhotonTextMenu : ActionMode.Callback2
     private readonly PhotonSurfaceView _view;
     private readonly PhotonHost _host;
     private readonly Action _edited;
-    private readonly float _scale;
 
     /// <summary>What is on the screen, and the bar that shows it, or null for none.</summary>
     private TextMenu? _shown;
@@ -33,11 +32,8 @@ internal sealed class PhotonTextMenu : ActionMode.Callback2
     /// <param name="view">The view the app is drawn in.</param>
     /// <param name="host">What is edited in it.</param>
     /// <param name="edited">Tells the keyboard, whose text is a copy of the field's, what a command did to it.</param>
-    internal PhotonTextMenu(PhotonSurfaceView view, PhotonHost host, Action edited)
-    {
+    internal PhotonTextMenu(PhotonSurfaceView view, PhotonHost host, Action edited) =>
         (_view, _host, _edited) = (view, host, edited);
-        _scale = view.Resources!.DisplayMetrics!.Density;
-    }
 
     /// <summary>Shows what the host says after a frame.</summary>
     internal void Sync()
@@ -96,8 +92,9 @@ internal sealed class PhotonTextMenu : ActionMode.Callback2
     public override void OnGetContentRect(ActionMode? mode, View? view, Rect? outRect)
     {
         if (_shown is not { } shown) return;
-        var over = shown.Over;
-        outRect?.Set((int)(over.Left * _scale), (int)(over.Top * _scale), (int)(over.Right * _scale), (int)(over.Bottom * _scale));
+        // Read each time: the person may change the size of the display, or unfold the phone, with the app open.
+        var (over, scale) = (shown.Over, _view.Resources!.DisplayMetrics!.Density);
+        outRect?.Set((int)(over.Left * scale), (int)(over.Top * scale), (int)(over.Right * scale), (int)(over.Bottom * scale));
     }
 
     /// <summary>The bar is gone. When this did not ask it to, Android did, and the host's menu is over too.</summary>
