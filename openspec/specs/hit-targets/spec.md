@@ -354,6 +354,9 @@ floating header SHALL be a part of the view it is written in.
 A panel that a press outside dismisses SHALL stay open at a press on its own ground, by a mouse, by a finger and by the tap the system
 makes of a reader's activation, and SHALL close at one beside it and at Escape.
 
+What an open anchored panel puts under itself to hear a press outside it SHALL keep a wheel, a hover and the cursor from the page too,
+and a veil that only dims the page SHALL keep nothing from it.
+
 An item that is carried SHALL land in what a press at the same point would reach. Where it was picked up from SHALL keep it from nothing,
 and neither SHALL what hears a press outside the open panel it was picked up in. A list or a zone under a header that is drawn over it
 SHALL take no drop there, and SHALL scroll while the item is held there.
@@ -374,6 +377,12 @@ SHALL take no drop there, and SHALL scroll while the item is held there.
 - **WHEN** a `BottomSheet`, a `Dialog` or a `Drawer` that can be dismissed is open, and its title, its padding and the gap between two of
   its rows are pressed, by a mouse and by a finger
 - **THEN** it stays open, and it closes at a press beside it and at Escape
+
+#### Scenario: A panel that opens on hover and dims the page
+
+- **WHEN** the pointer rests on an anchor whose panel opens on hover, with a veil painted over the page, and a button of the page is
+  pressed
+- **THEN** the panel stays open while the pointer is on the anchor, and the button runs
 
 #### Scenario: A reader's double tap on a title
 

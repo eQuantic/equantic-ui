@@ -37,8 +37,9 @@ namespace eQuantic.UI.Native.Components;
 /// its node does, as it stands in the element tree, so a menu opened from inside a modal layer is in the layer's walk.</param>
 /// <param name="Offers">What a code surface or a sheet offers and explains, in place of a layer: laid out already, with the
 /// surface, and only drawn by the pass (#1024). Null for a layer.</param>
-/// <param name="Scrim">What the layer holds to hear a press outside its anchored panel, or null: an item that is carried
-/// goes through it (<see cref="PointerTargets.Scrim"/>, #2923).</param>
+/// <param name="Scrim">What the layer holds under its anchored panel, over the page: what hears a press outside the panel, which
+/// an item that is carried goes through, or a veil that only dims the page, which everything does
+/// (<see cref="PointerTargets.Scrim"/>, #2923). Null for any other layer.</param>
 internal readonly record struct QueuedLayer(Overlay? Layer, NodeElement? Holder, bool InScrolledHeader,
     float? CollapseFraction, ControlScope States, ContentStyle? Content, ComboAnnouncement? Combo = null, AnchoredPanel? Panel = null,
     int FocusChain = 0, SurfaceOffers? Offers = null, VisualNode? Scrim = null);

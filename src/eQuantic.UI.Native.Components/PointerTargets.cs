@@ -20,7 +20,7 @@ internal sealed class PointerTargets(int capacity)
     private readonly List<PointerTarget> _entries = new(capacity);
 
     /// <summary>The nodes open in the walk, innermost last: each one's entry, the command count its own paint is measured
-    /// from, and whether what it paints is nothing a pointer lands on (<see cref="LetsThrough"/>).</summary>
+    /// from, and whether what it paints is nothing a pointer lands on (<see cref="LetsThrough"/>, <see cref="Scrim"/>).</summary>
     private readonly List<(int Index, int Mark, bool Inert)> _open = [];
 
     /// <summary>The entry the next node with none open around it stands in (<see cref="StandIn"/>).</summary>
@@ -28,8 +28,9 @@ internal sealed class PointerTargets(int capacity)
 
     public IReadOnlyList<PointerTarget> Entries => _entries;
 
-    /// <summary>What the layer the walk is in holds to hear a press outside its anchored panel, or null
-    /// (<see cref="QueuedLayer.Scrim"/>).</summary>
+    /// <summary>What the layer the walk is in holds under its anchored panel, over the page, or null
+    /// (<see cref="QueuedLayer.Scrim"/>). It stops the pointer where it hears a press outside the panel, and one that only dims
+    /// the page does not.</summary>
     public VisualNode? Scrim { get; set; }
 
     /// <summary>Whether the layer the walk is in is one the page is used through, a toast's (<see cref="Overlay.Modal"/>):
@@ -70,9 +71,10 @@ internal sealed class PointerTargets(int capacity)
         Painted(commands);
         var around = _open.Count > 0 ? _open[^1].Index : _around;
         var ink = IsInk(source);
-        _open.Add((_entries.Count, commands, Inert: ink && LetsThrough));
+        var scrim = Scrim is not null && ReferenceEquals(Scrim, source);
+        _open.Add((_entries.Count, commands, Inert: scrim || (ink && LetsThrough)));
         _entries.Add(new PointerTarget(bounds, visible, End: -1, Solid: ink && !LetsThrough, source as Listener,
-            source as RawGestureDetector, element, around, Scrim is { } scrim && ReferenceEquals(scrim, source)));
+            source as RawGestureDetector, element, around, scrim));
     }
 
     /// <summary>The innermost node's visit ends, at <paramref name="commands"/> written: what it wrote since its

@@ -194,7 +194,7 @@ public class WhatDrawsTakesThePressTests
     }
 
     /// <summary>A floating header is painted after the view it is written in, and is a part of it: a wheel over it turns the
-    /// view, as a browser's goes up from a fixed header to what holds it.</summary>
+    /// view, as it did.</summary>
     [Fact]
     public void AWheelOverAFloatingHeader_TurnsTheViewItIsWrittenIn()
     {
@@ -297,6 +297,47 @@ public class WhatDrawsTakesThePressTests
         Press(host, new Point(115, 30));
 
         _heard.Should().Equal(lets ? ["behind", "behind"] : []);
+    }
+
+    /// <summary>What an open menu puts under itself to hear a press outside it answers the whole window, so the page behind it
+    /// neither turns under a wheel, nor lends its cursor, nor hears the pointer: only the press was kept from it.</summary>
+    [Fact]
+    public void AnOpenMenu_KeepsTheWheelAndTheHoverFromThePage()
+    {
+        var menu = new Anchored(Filled(60, 30), Filled(100, 60), AnchorPlacement.BottomStart, open: true,
+            onDismiss: () => _heard.Add("dismissed"));
+        var page = new Column(gap: 0) { menu, new Listener(Behind(), _ => { }, onPointerHover: _ => _heard.Add("hovered")), Filled(200, 900) };
+        var host = Open(new ScrollView(page) { Width = 300, Height = 200 });
+        var beside = new Point(180, 110);
+
+        host.ScrollBy(beside.X, beside.Y, 0, 30).Should().BeFalse();
+        host.PointerMove(beside.X, beside.Y);
+        host.CursorAt(beside.X, beside.Y).Should().Be(CursorShape.Pointer, "the scrim is a control of its own");
+        Press(host, beside);
+
+        _heard.Should().Equal("dismissed");
+    }
+
+    /// <summary>A veil that only dims the page, under a panel that opens on hover or that no press outside closes, answers nothing
+    /// and keeps nothing: the anchor under it is still hovered, which is what holds the panel open, and the page is pressed.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AVeilThatOnlyDims_KeepsNothingFromThePage(bool onHover)
+    {
+        var menu = new Anchored(new Hoverable(Filled(60, 30), over => _heard.Add(over ? "over" : "out")), Filled(100, 60),
+            AnchorPlacement.BottomStart, open: !onHover, openOnHover: onHover,
+            scrimStyle: new BoxStyle { Background = new ColorToken(Color.FromRgb(0, 0, 0).WithOpacity(0.3f)) });
+        var host = Open(new Column(gap: 80) { menu, Behind() });
+
+        for (var i = 0; i < 4; i++)
+        {
+            host.PointerMove(20 + i, 10);
+            host.RenderFrame(new DisplayListBuilder(), 16 * i);
+        }
+        Press(host, new Point(180, 190));
+
+        _heard.Should().Equal("over", "behind");
     }
 
     // ---- the panels -------------------------------------------------------------------------------------------

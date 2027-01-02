@@ -19,8 +19,8 @@ namespace eQuantic.UI.Native.Components;
 /// <param name="Element">Its position, by which a pointer followed from its down finds it in a later frame.</param>
 /// <param name="Around">The index of the entry the node stands in, or -1 for a layer's root: the entry open around it in the
 /// walk, and for fixed chrome, painted at the end of its layer, the one it is written in.</param>
-/// <param name="Scrim">Whether it is what an open anchored panel puts under itself to hear a press outside it
-/// (<see cref="PointerTargets.Scrim"/>), which keeps nothing from an item that is carried.</param>
+/// <param name="Scrim">Whether it is what an open anchored panel puts under itself (<see cref="PointerTargets.Scrim"/>), which
+/// keeps nothing from an item that is carried.</param>
 internal readonly record struct PointerTarget(
     Rect Bounds, Rect Visible, int End, bool Solid, Listener? Listener, RawGestureDetector? Detector, Element? Element, int Around,
     bool Scrim)

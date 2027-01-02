@@ -30,8 +30,8 @@ over it (#97). Neither was so on the web.
 
 A node inside the region's own is a part of it: a button's label, a card's picture, a row of a list that scrolls. Each entry says the one
 it stands in (`Around`), which is what tells a part from a neighbour painted later. Fixed chrome is painted at the end of its layer and is
-a part of what it is written in all the same, as an element of `position: fixed` is in the page, so a wheel over a floating header turns
-the view it is written in.
+a part of what it is written in all the same, as an element of `position: fixed` is in the page, and a wheel over a floating header
+still turns the view it is written in.
 
 ### The slop loses to what is drawn over the control, not to what is beside it
 
@@ -64,6 +64,13 @@ the item there scrolls the list back as it did.
 
 A modal layer enters the list with the whole window for a box. In one that is not, words and pictures count as nothing to land on, and
 the boxes it paints and its controls do: a toast's pill takes the press on it, and the page is used all around it.
+
+### What a panel puts under itself
+
+An open `Anchored` that a press outside dismisses puts a pressable under its panel, over the whole window. It answers, so the page behind
+it neither turns under a wheel nor hears the pointer while the panel is open, where only the press was kept from it. One that only dims
+the page (`ScrimStyle`, under a panel that opens on hover or that nothing dismisses) answers nothing, and keeps nothing: the anchor under
+it is still hovered, which is what holds the panel open.
 
 ### Alternatives
 

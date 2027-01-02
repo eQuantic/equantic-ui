@@ -225,7 +225,8 @@ internal sealed partial class EmitVisitor
             s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Press.CollapseFraction,
             StatesOfItsControl(s), s.Content,
             comboField is null ? null : new ComboAnnouncement(PositionOf(s.Node), comboField, s.Node, anchored.ActiveIndex),
-            Panel: AnchoredPanel.Of(anchored, panel, place, b, gap), FocusChain: s.Input.FocusChain, Scrim: scrim));
+            Panel: AnchoredPanel.Of(anchored, panel, place, b, gap), FocusChain: s.Input.FocusChain,
+            Scrim: scrim as VisualNode ?? filler));
     }
 
 
