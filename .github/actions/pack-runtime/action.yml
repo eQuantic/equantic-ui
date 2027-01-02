@@ -49,10 +49,14 @@ runs:
         dotnet pack "src/eQuantic.UI.Runtime.$RUNTIME/eQuantic.UI.Runtime.$RUNTIME.csproj" -c Release -p:Version="$VERSION"
         dotnet pack "src/eQuantic.UI.Runtime.$RUNTIME2/eQuantic.UI.Runtime.$RUNTIME2.csproj" -c Release -p:Version="$VERSION"
 
+    # `pack` is the one job that reads these, in the same run, and it never runs on a pull request's own run
+    # (#1385). Each run left 230 MB of them for 90 days, 683 GB by January 2027, most of it nobody's to read.
     - name: Upload Runtime.${{ inputs.runtime }} + ${{ inputs.runtime2 }} packages
+      if: github.event_name != 'pull_request'
       uses: actions/upload-artifact@v4
       with:
         name: runtime-${{ inputs.runtime }}-package
+        retention-days: 3
         path: |
           src/eQuantic.UI.Runtime.${{ inputs.runtime }}/bin/Release/*.nupkg
           src/eQuantic.UI.Runtime.${{ inputs.runtime2 }}/bin/Release/*.nupkg
